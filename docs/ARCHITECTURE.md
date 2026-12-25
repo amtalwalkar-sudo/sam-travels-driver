@@ -92,7 +92,6 @@ Android process lifetime is not guaranteed. The application must restore active 
 
 Do not introduce microservices, a message broker, full event sourcing, a separate live cloud database, continuous GPS tracking, financial intelligence, or fleet features in the initial driver release. Preserve extension points only where they protect a real boundary.
 
-
 ## Modular, composable, and rearrangeable UI
 
 The UI is composed from independently responsible feature components inside a shared application shell. The shell owns cross-cutting presentation concerns such as global header actions, navigation hosting, theme, safe-area handling, and layout coordination; it does not own feature business rules.
