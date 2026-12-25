@@ -79,7 +79,9 @@ export function useDriveController() {
       window.removeEventListener('focus', consumeOverlayAction)
       document.removeEventListener('visibilitychange', consumeOverlayAction)
     }
-  }, [workspace.activeShift, trips, cancellations])
+  // Handlers are read from the current render; only operational state changes rebind listeners.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [workspace.activeShift?.id, workspace.activeShift?.driverState])
 
   const previousOdometer = workspace.previousShift?.endOdometerKm
   const needsPreviousConfirmation =
