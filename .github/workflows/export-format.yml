@@ -1,0 +1,46 @@
+name: Export formatted source
+on:
+  push:
+    branches:
+      - chore/export-prettier-formatted-source
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Format refactor files and emit source
+        shell: bash
+        run: |
+          files=(
+            src/app/App.tsx
+            src/app/AppShell.tsx
+            src/app/components/AppNavigation.tsx
+            src/app/features/FeatureDefinition.test.ts
+            src/app/features/FeatureDefinition.ts
+            src/app/features/featureRegistry.ts
+            src/app/layout/LayoutRegion.tsx
+            src/app/layout/ResponsiveLayout.test.tsx
+            src/app/layout/ResponsiveLayout.tsx
+            src/app/shell.css
+            src/features/drive/components/DriverStatePanel.tsx
+            src/features/drive/components/EndShiftForm.tsx
+            src/features/drive/components/FareEntryForm.tsx
+            src/features/drive/components/OverlayStatusPanel.tsx
+            src/features/drive/components/ShiftSetupForm.tsx
+            src/features/drive/DriveScreen.tsx
+            src/features/drive/feature.ts
+            src/features/drive/useDriveController.ts
+          )
+          npx prettier --write "${files[@]}"
+          for file in "${files[@]}"; do
+            printf 'FILE_START:%s\n' "$file"
+            base64 -w0 "$file"
+            printf '\nFILE_END\n'
+          done
