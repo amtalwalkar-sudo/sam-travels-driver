@@ -1,11 +1,11 @@
 import { Capacitor } from '@capacitor/core'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import type { Shift } from '../domain/shift/Shift'
-import type { Trip } from '../domain/trip/Trip'
-import { nativeOverlay } from '../infrastructure/platform/OverlayControl'
+import type { Shift } from '../../domain/shift/Shift'
+import type { Trip } from '../../domain/trip/Trip'
+import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
 import { driverOperations } from '../../app/driverOperations'
-import { SwipeAction } from './components/SwipeAction'
+import { SwipeAction } from '../../app/components/SwipeAction'
 
 function formatDuration(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600)
