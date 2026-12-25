@@ -23,13 +23,25 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
   async getActiveShift(): Promise<Shift | null> {
     const database = await this.openDatabase()
     const transaction = database.transaction('shifts', 'readonly')
-    const request = transaction
-      .objectStore('shifts')
-      .index('status')
-      .get('active')
+    const request = transaction.objectStore('shifts').index('status').get('active')
     return requestResult<Shift | undefined>(request).then(
       (shift) => shift ?? null,
     )
+  }
+
+  async getLatestCompletedShift(): Promise<Shift | null> {
+    const database = await this.openDatabase()
+    const request = database
+      .transaction('shifts', 'readonly')
+      .objectStore('shifts')
+      .index('status')
+      .getAll('completed')
+    const shifts = await requestResult<Shift[]>(request)
+    shifts.sort(
+      (left, right) =>
+        Date.parse(right.endedAt ?? '') - Date.parse(left.endedAt ?? ''),
+    )
+    return shifts[0] ?? null
   }
 
   async getShiftById(id: EntityId): Promise<Shift | null> {
@@ -78,21 +90,42 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
         return
       }
 
-      const activeRequest = shifts.index('status').get('active')
-      activeRequest.onsuccess = () => {
-        const active = activeRequest.result as Shift | undefined
-        if (shift.status === 'active' && active && active.id !== shift.id) {
-          failure = new Error('A shift is already active.')
+      const existingRequest = shifts.get(shift.id)
+      existingRequest.onsuccess = () => {
+        const existing = existingRequest.result as Shift | undefined
+        if (shift.status === 'active' && existing) {
+          failure = new Error('A shift with this ID already exists.')
           transaction.abort()
           return
         }
-        shifts.put(shift)
-        operations.add({
-          operationId,
-          payload,
-          committedAt,
-        } satisfies StoredOperation)
-        receipt = { operationId, committedAt, outcome: 'committed' }
+        if (shift.status === 'completed' && existing?.status !== 'active') {
+          failure = new Error('Only the active shift can be completed.')
+          transaction.abort()
+          return
+        }
+
+        const activeRequest = shifts.index('status').get('active')
+        activeRequest.onsuccess = () => {
+          const active = activeRequest.result as Shift | undefined
+          if (shift.status === 'active' && active) {
+            failure = new Error('A shift is already active.')
+            transaction.abort()
+            return
+          }
+          if (shift.status === 'completed' && active?.id !== shift.id) {
+            failure = new Error('The shift is no longer active.')
+            transaction.abort()
+            return
+          }
+
+          shifts.put(shift)
+          operations.add({
+            operationId,
+            payload,
+            committedAt,
+          } satisfies StoredOperation)
+          receipt = { operationId, committedAt, outcome: 'committed' }
+        }
       }
     }
 
