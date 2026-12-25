@@ -36,11 +36,21 @@ export function useShiftActions(options: Options) {
         options.setPreviousShift(null)
         options.setEndOdometer('')
         options.setMessage('Shift saved on this device.')
-        await options.startOverlayForActiveShift()
+        try {
+          await options.startOverlayForActiveShift()
+        } catch {
+          options.setMessage(
+            'Shift saved on this device, but the floating overlay could not start.',
+          )
+        }
       } else if (result.reason === 'shift-already-active') {
         options.setMessage('A shift is already active.')
       } else if (result.reason === 'invalid-start-odometer') {
         options.setMessage('Enter a valid non-negative odometer reading.')
+      } else if (result.reason === 'start-odometer-before-previous-close') {
+        options.setMessage(
+          'Starting odometer cannot be lower than the previous shift closing reading.',
+        )
       } else {
         options.setMessage('The start time is invalid.')
       }
@@ -78,6 +88,10 @@ export function useShiftActions(options: Options) {
           )
         else if (result.reason === 'trip-in-progress')
           options.setMessage('End the passenger trip before ending the shift.')
+        else if (result.reason === 'pickup-in-progress')
+          options.setMessage(
+            'Start or cancel the current pickup before ending the shift.',
+          )
         else if (result.reason === 'fare-pending')
           options.setMessage('Submit the pending fare before ending the shift.')
         else options.setMessage('Enter a valid closing odometer reading.')
@@ -89,7 +103,15 @@ export function useShiftActions(options: Options) {
       options.setOdometerConfirmed(false)
       options.setEndOdometer('')
       options.setMessage('Shift ended and saved on this device.')
-      if (Capacitor.isNativePlatform()) await options.stopOverlayAfterShiftEnd()
+      if (Capacitor.isNativePlatform()) {
+        try {
+          await options.stopOverlayAfterShiftEnd()
+        } catch {
+          options.setMessage(
+            'Shift ended and saved, but the floating overlay could not close automatically.',
+          )
+        }
+      }
     } catch {
       options.setMessage(
         'The shift could not be ended. Your existing data has been preserved.',

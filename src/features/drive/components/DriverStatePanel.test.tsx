@@ -21,7 +21,7 @@ function renderState(driverState: Shift['driverState']) {
       shift={{ ...baseShift, driverState }}
       timer="00:12:34"
       tripBusy={false}
-      pendingFareEndedAt="2026-01-01T08:30:00.000Z"
+      onArriveAtPickup={() => undefined}
       onStartTrip={() => undefined}
       onEndTrip={() => undefined}
       onRequestCancellation={() => undefined}
@@ -35,23 +35,26 @@ describe('DriverStatePanel', () => {
     expect(markup).toContain('Going to Pickup')
     expect(markup).toContain('on your way to the next pickup')
     expect(markup).toContain('00:12:34')
-    expect(markup).toContain('Swipe to Start Trip')
-    expect(markup).toContain('Cancel pickup')
+    expect(markup).toContain('Arrived at Pickup')
+    expect(markup).not.toContain('Cancel pickup')
     expect(markup).toContain('data-driver-state="going-to-pickup"')
   })
 
-  it('shows the passenger-on-board state and End Trip action', () => {
+  it('shows At Pickup with Start Trip and cancellation actions', () => {
+    const markup = renderState('at-pickup')
+    expect(markup).toContain('At Pickup')
+    expect(markup).toContain('Swipe to Start Trip')
+    expect(markup).toContain('Cancel pickup')
+  })
+
+  it('shows the passenger trip state and End Trip action', () => {
     const markup = renderState('passenger-onboard')
-    expect(markup).toContain('Passenger On Board')
+    expect(markup).toContain('Passenger Trip')
     expect(markup).toContain('Swipe to End Trip')
     expect(markup).not.toContain('Cancel pickup')
   })
 
-  it('shows fare entry as the blocking next action', () => {
-    const markup = renderState('fare-pending')
-    expect(markup).toContain('Fare Entry Required')
-    expect(markup).toContain('Trip ended at')
-    expect(markup).not.toContain('state-timer')
-    expect(markup).not.toContain('Swipe to Start Trip')
+  it('leaves fare entry to its contextual pop-up form', () => {
+    expect(renderState('fare-pending')).toBe('')
   })
 })

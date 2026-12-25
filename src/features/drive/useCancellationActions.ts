@@ -52,33 +52,10 @@ export function useCancellationActions(options: Options) {
     }
   }, [cancellationType, cancellationFee, loadedDraftKey, key, setMessage])
 
-  useEffect(() => {
-    if (!activeShift || activeShift.driverState !== 'going-to-pickup') {
-      return
-    }
-    let mounted = true
-    const consumeAction = async () => {
-      try {
-        const result = await nativeOverlay.consumePendingAction()
-        if (mounted && result.action === 'cancel-pickup') {
-          setShowCancellationForm(true)
-        }
-      } catch {
-        // The native action bridge is optional outside a running Android app.
-      }
-    }
-    void consumeAction()
-    window.addEventListener('focus', consumeAction)
-    document.addEventListener('visibilitychange', consumeAction)
-    return () => {
-      mounted = false
-      window.removeEventListener('focus', consumeAction)
-      document.removeEventListener('visibilitychange', consumeAction)
-    }
-  }, [activeShift])
-
   function openCancellationForm() {
-    setShowCancellationForm(true)
+    if (activeShift?.driverState === 'at-pickup') {
+      setShowCancellationForm(true)
+    }
   }
 
   function closeCancellationForm() {
@@ -100,8 +77,8 @@ export function useCancellationActions(options: Options) {
       )
       if (!result.ok) {
         setMessage(
-          result.reason === 'not-going-to-pickup'
-            ? 'Cancellation is only available before a passenger trip starts.'
+          result.reason === 'not-at-pickup'
+            ? 'Cancellation is only available while At Pickup, before a passenger trip starts.'
             : result.reason === 'shift-not-active'
               ? 'There is no active shift.'
               : 'Please check the cancellation type, fee and event time.',
@@ -113,6 +90,7 @@ export function useCancellationActions(options: Options) {
       setShowCancellationForm(false)
       setCancellationType('')
       setCancellationFee('')
+      await nativeOverlay.restoreSwipeBarAfterFormSubmit()
       setMessage(
         'Cancellation saved on this device. Ready for the next pickup.',
       )

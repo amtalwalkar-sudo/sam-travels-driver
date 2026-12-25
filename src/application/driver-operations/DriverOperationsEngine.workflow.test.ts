@@ -21,6 +21,8 @@ describe('complete driver workflow regression', () => {
       getLatestCompletedShift: vi.fn(async () => latestCompletedShift),
       getShiftById: vi.fn(async () => latestCompletedShift),
       getCancellationById: vi.fn(async () => null),
+      getLatestFuelEntry: vi.fn(async () => null),
+      saveFuelEntry: vi.fn(async () => receipt),
       saveCancellationTransition: vi.fn(async (shift) => {
         activeShift = shift
         return receipt
@@ -49,6 +51,9 @@ describe('complete driver workflow regression', () => {
     expect(started.ok).toBe(true)
     if (!started.ok) return
 
+    const arrived = await engine.arriveAtPickup('2026-12-25T08:05:00.000Z')
+    expect(arrived.ok).toBe(true)
+
     const cancellation = await engine.submitCancellation(
       { cancellationType: 'driver', feeAmount: 0 },
       '2026-12-25T08:10:00.000Z',
@@ -58,10 +63,26 @@ describe('complete driver workflow regression', () => {
     if (!cancellation.ok) return
     savedCancellations.push(cancellation.cancellation)
     expect(cancellation.shift.stateEnteredAt).toBe('2026-12-25T08:10:01.000Z')
+    const nextArrival = await engine.arriveAtPickup('2026-12-25T08:15:00.000Z')
+    expect(nextArrival.ok).toBe(true)
     const tripStarted = await engine.startTrip('2026-12-25T08:20:00.000Z')
     expect(tripStarted.ok).toBe(true)
     if (!tripStarted.ok) return
     expect(tripStarted.shift.driverState).toBe('passenger-onboard')
+    expect(tripStarted.trip.pickupLegStartedAt).toBe('2026-12-25T08:10:01.000Z')
+
+    const fuel = await engine.recordFuel(
+      {
+        quantityKg: 3.5,
+        pricePerKg: 78,
+        odometerKm: 12020,
+        partialTankFill: true,
+      },
+      '2026-12-25T08:40:00.000Z',
+      '2026-12-25T08:40:01.000Z',
+    )
+    expect(fuel.ok).toBe(true)
+    expect(activeShift).toMatchObject({ driverState: 'passenger-onboard' })
 
     const tripEnded = await engine.endTrip('2026-12-25T09:00:00.000Z')
     expect(tripEnded.ok).toBe(true)
@@ -87,7 +108,7 @@ describe('complete driver workflow regression', () => {
     expect(activeShift).toBeNull()
     expect(latestCompletedShift).toEqual(ended.shift)
     expect(savedTrip).toEqual(fareSubmitted.trip)
-    expect(repository.saveShift).toHaveBeenCalledTimes(2)
+    expect(repository.saveShift).toHaveBeenCalledTimes(4)
     expect(repository.saveTripTransition).toHaveBeenCalledTimes(3)
     expect(repository.saveCancellationTransition).toHaveBeenCalledOnce()
     expect(savedCancellations).toHaveLength(1)

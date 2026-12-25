@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { Capacitor } from '@capacitor/core'
 import type { Shift } from '../../domain/shift/Shift'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
+import { getOverlayLifecycleAction } from './overlayLifecycle'
 
 interface Options {
   activeShift: Shift | null
@@ -16,65 +17,80 @@ export function useDriveOverlay({
   workspaceRestored,
   setMessage,
 }: Options) {
-  const [overlaySupported, setOverlaySupported] = useState(false)
-  const [overlayPermission, setOverlayPermission] = useState(false)
-  const [overlayRunning, setOverlayRunning] = useState(false)
-  const [overlayBusy, setOverlayBusy] = useState(false)
-  const initialSyncStarted = useRef(false)
+  const generation = useRef(0)
+  const syncQueue = useRef<Promise<void>>(Promise.resolve())
+  const hasActiveShift = activeShift !== null
 
-  useEffect(() => {
-    if (
-      loading ||
-      !workspaceRestored ||
-      !Capacitor.isNativePlatform() ||
-      initialSyncStarted.current
-    ) {
+  const synchronize = useCallback(() => {
+    if (loading || !workspaceRestored || !Capacitor.isNativePlatform()) {
       return
     }
-    initialSyncStarted.current = true
-    let mounted = true
 
-    async function synchronizeOverlay() {
+    const currentGeneration = ++generation.current
+    const task = syncQueue.current.then(async () => {
+      if (currentGeneration !== generation.current) return
       try {
         const status = await nativeOverlay.getStatus()
-        if (!mounted) return
-        setOverlaySupported(status.supported)
-        setOverlayPermission(status.permissionGranted)
-        setOverlayRunning(status.running)
+        if (currentGeneration !== generation.current || !status.supported) {
+          return
+        }
 
-        if (activeShift && status.permissionGranted && !status.running) {
+        const action = getOverlayLifecycleAction({
+          hasActiveShift,
+          permissionGranted: status.permissionGranted,
+          running: status.running,
+          supported: status.supported,
+        })
+
+        if (action === 'start') {
           await nativeOverlay.start()
-          if (mounted) setOverlayRunning(true)
-        } else if (!activeShift && status.running) {
+        } else if (action === 'stop') {
           await nativeOverlay.stop()
-          if (mounted) setOverlayRunning(false)
         }
       } catch {
-        if (mounted) {
-          setMessage('Local storage unavailable; existing data is unchanged.')
+        if (currentGeneration === generation.current) {
+          setMessage(
+            'The floating driver bar could not be synchronized. Your shift data is safe.',
+          )
         }
       }
+    })
+    syncQueue.current = task.catch(() => undefined)
+    return task
+  }, [hasActiveShift, loading, workspaceRestored, setMessage])
+
+  useEffect(() => {
+    void synchronize()
+  }, [synchronize])
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return
+
+    const synchronizeWhenForegrounded = () => {
+      if (document.visibilityState === 'visible') void synchronize()
     }
 
-    void synchronizeOverlay()
+    window.addEventListener('focus', synchronizeWhenForegrounded)
+    document.addEventListener('visibilitychange', synchronizeWhenForegrounded)
     return () => {
-      mounted = false
+      window.removeEventListener('focus', synchronizeWhenForegrounded)
+      document.removeEventListener(
+        'visibilitychange',
+        synchronizeWhenForegrounded,
+      )
     }
-  }, [activeShift, loading, workspaceRestored])
+  }, [synchronize])
 
   async function startForActiveShift() {
     if (!Capacitor.isNativePlatform()) return
     try {
       const status = await nativeOverlay.getStatus()
-      setOverlaySupported(status.supported)
-      setOverlayPermission(status.permissionGranted)
       if (status.permissionGranted) {
         await nativeOverlay.start()
-        setOverlayRunning(true)
         setMessage('Shift saved locally. The floating driver bar is active.')
       } else {
         setMessage(
-          'Shift saved locally. Allow the floating bar permission to show it over other apps.',
+          'Shift saved locally. The floating bar permission was not granted; you can continue without it.',
         )
       }
     } catch {
@@ -84,37 +100,10 @@ export function useDriveOverlay({
     }
   }
 
-  async function enableOverlay(activeShiftNow: Shift | null) {
-    setOverlayBusy(true)
-    setMessage('')
-    try {
-      let permissionGranted = overlayPermission
-      if (!permissionGranted) {
-        const result = await nativeOverlay.requestPermission()
-        permissionGranted = result.permissionGranted
-        setOverlayPermission(permissionGranted)
-      }
-      if (permissionGranted && activeShiftNow) {
-        await nativeOverlay.start()
-        setOverlayRunning(true)
-        setMessage('Floating driver bar is active.')
-      } else if (!permissionGranted) {
-        setMessage(
-          'Floating bar permission was not granted. Your shift remains saved.',
-        )
-      }
-    } catch {
-      setMessage('Android could not start the floating driver bar.')
-    } finally {
-      setOverlayBusy(false)
-    }
-  }
-
   async function stopAfterShiftEnd() {
     if (!Capacitor.isNativePlatform()) return
     try {
       await nativeOverlay.stop()
-      setOverlayRunning(false)
     } catch {
       setMessage(
         'Shift ended and saved. The floating bar may need to be closed manually.',
@@ -123,12 +112,7 @@ export function useDriveOverlay({
   }
 
   return {
-    overlaySupported,
-    overlayPermission,
-    overlayRunning,
-    overlayBusy,
     startForActiveShift,
-    enableOverlay,
     stopAfterShiftEnd,
   }
 }

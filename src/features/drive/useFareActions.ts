@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import type { Shift } from '../../domain/shift/Shift'
 import type { Trip } from '../../domain/trip/Trip'
 import { driverOperations } from '../../app/driverOperations'
+import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
 
 interface Options {
   setActiveShift: (shift: Shift | null) => void
@@ -14,7 +15,7 @@ function persistenceErrorMessage(error: unknown): string {
   if (!(error instanceof Error) || !error.message.trim()) {
     return 'The local database did not confirm the fare save.'
   }
-  return error.message.replace(/\s+/g, ' ').trim().slice(0, 160)
+  return error.message.replace(/\\s+/g, ' ').trim().slice(0, 160)
 }
 
 export function useFareActions(options: Options) {
@@ -54,6 +55,7 @@ export function useFareActions(options: Options) {
       setFareAmount('')
       setTollAmount('')
       setParkingAmount('')
+      await nativeOverlay.restoreSwipeBarAfterFormSubmit()
       options.setMessage(
         'Fare saved on this device. Ready for the next pickup.',
       )

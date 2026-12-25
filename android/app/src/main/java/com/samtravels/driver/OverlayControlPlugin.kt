@@ -69,6 +69,41 @@ class OverlayControlPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun expand(call: PluginCall) {
+        if (!Settings.canDrawOverlays(context) || !DriverOverlayServiceState.isRunning) {
+            call.resolve(JSObject().put("expanded", false))
+            return
+        }
+        val intent = Intent(context, DriverOverlayService::class.java).apply {
+            action = DriverOverlayService.ACTION_EXPAND
+        }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            context.startForegroundService(intent)
+        } else {
+            context.startService(intent)
+        }
+        call.resolve(JSObject().put("expanded", true))
+    }
+
+
+    @PluginMethod
+    fun minimize(call: PluginCall) {
+        if (!Settings.canDrawOverlays(context) || !DriverOverlayServiceState.isRunning) {
+            call.resolve(JSObject().put("minimized", false))
+            return
+        }
+        val intent = Intent(context, DriverOverlayService::class.java).apply {
+            action = DriverOverlayService.ACTION_MINIMIZE
+        }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            context.startForegroundService(intent)
+        } else {
+            context.startService(intent)
+        }
+        call.resolve(JSObject().put("minimized", true))
+    }
+
+    @PluginMethod
     fun stop(call: PluginCall) {
         context.stopService(Intent(context, DriverOverlayService::class.java))
         call.resolve(JSObject().put("stopped", true))

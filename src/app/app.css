@@ -527,8 +527,7 @@ h2 {
   }
 }
 
-
-/* State-aware driver controls: clear state hierarchy and a full-width swipe track. */
+/* State-aware driver controls and full-width swipe track. */
 .driver-state-panel {
   gap: 12px;
   padding: clamp(18px, 5vw, 26px);
@@ -629,5 +628,500 @@ h2 {
   .swipe-action-hint {
     right: 9px;
     font-size: 0.55rem;
+  }
+}
+
+/* Contextual fare/cancellation forms: focused pop-ups, not navigation pages. */
+.driver-form-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  padding-top: max(12px, env(safe-area-inset-top));
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  background: rgb(8 20 30 / 68%);
+  overscroll-behavior: contain;
+}
+
+.driver-form-surface {
+  width: min(100%, 520px);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: clamp(18px, 5vw, 28px);
+  border: 1px solid #d5e1eb;
+  border-radius: 20px;
+  background: #f8fafc;
+  color: #142536;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 32%);
+  overscroll-behavior: contain;
+}
+
+.driver-context-form {
+  max-height: 100%;
+  margin-top: 0;
+}
+
+.driver-context-form h3 {
+  margin: 0 0 8px;
+  color: #132b40;
+  font-size: 1.25rem;
+}
+
+.driver-context-form button[type='submit'] {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  box-shadow: 0 -8px 16px #f8fafc;
+}
+
+@media (max-width: 520px) {
+  .driver-form-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .driver-form-surface {
+    width: 100%;
+    max-height: 100dvh;
+    padding: 18px 18px max(18px, env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+  }
+}
+
+@media (max-height: 560px) {
+  .driver-form-backdrop {
+    align-items: stretch;
+  }
+
+  .driver-form-surface {
+    max-height: 100dvh;
+    border-radius: 12px;
+  }
+
+  .driver-context-form {
+    gap: 7px;
+  }
+
+  .driver-context-form input,
+  .driver-context-form button {
+    min-height: 44px;
+  }
+}
+
+.cancellation-type-options {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cancellation-type-options legend {
+  margin-bottom: 8px;
+  color: #29455d;
+  font-size: 0.9rem;
+}
+
+.end-shift-form .choice-button,
+.end-shift-form .zero-fee-button {
+  min-height: 52px;
+  border: 1px solid #bdccd8;
+  border-radius: 12px;
+  background: #fff;
+  color: #29455d;
+  font-weight: 750;
+}
+
+.end-shift-form .choice-button.selected {
+  border-color: #176da8;
+  background: #eaf4fb;
+  color: #124f7d;
+  outline: 2px solid rgb(23 109 168 / 18%);
+}
+
+.end-shift-form .zero-fee-button {
+  border-color: #8bbca5;
+  background: #edf8f2;
+  color: #1b6246;
+}
+
+.fare-total {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #eaf4fb;
+  color: #124f7d;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+#fare-amount {
+  min-height: 64px;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.form-context {
+  margin: 0;
+  color: #60778a;
+  font-size: 0.82rem;
+}
+
+/* Keep the active state/action dominant; administration stays collapsed. */
+.shift-context {
+  margin: -8px 0 0;
+  color: #60778a;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.driver-utility-disclosure {
+  margin-top: 14px;
+  border-top: 1px solid #e0e8ef;
+  color: #60778a;
+}
+
+.driver-utility-disclosure > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 700;
+  list-style-position: inside;
+}
+
+.driver-utility-disclosure[open] > summary {
+  margin-bottom: 8px;
+  color: #29455d;
+}
+
+.driver-utility-disclosure .overlay-panel {
+  margin-top: 0;
+}
+
+.driver-utility-disclosure .end-shift-trigger {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #bdccd8;
+  border-radius: 10px;
+  background: transparent;
+  color: #60778a;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.driver-utility-disclosure .end-shift-form {
+  margin-top: 8px;
+}
+
+.utility-description {
+  margin: 0 0 10px;
+  color: #60778a;
+  font-size: 0.82rem;
+}
+
+/* First-launch Android overlay permission setup lives outside the driver workspace. */
+.startup-permission-screen {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) 20px
+    max(24px, env(safe-area-inset-bottom));
+  background: #101820;
+  color: #f4f6f8;
+}
+
+.startup-permission-card {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 480px);
+  padding: clamp(22px, 6vw, 34px);
+  border: 1px solid #344958;
+  border-radius: 22px;
+  background: #1b2a36;
+  box-shadow: 0 18px 48px rgb(0 0 0 / 28%);
+}
+
+.startup-permission-card h1 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.55rem, 6vw, 2rem);
+  line-height: 1.12;
+}
+
+.startup-permission-card > p:not(.eyebrow) {
+  margin: 0;
+  color: #c5d1da;
+  font-size: 0.96rem;
+  line-height: 1.6;
+}
+
+.startup-permission-primary,
+.startup-permission-secondary {
+  min-height: 52px;
+  border-radius: 12px;
+  font-weight: 750;
+}
+
+.startup-permission-primary {
+  margin-top: 4px;
+  border: 0;
+  background: #58c58a;
+  color: #102019;
+}
+
+.startup-permission-secondary {
+  border: 1px solid #60798b;
+  background: transparent;
+  color: #e4edf3;
+}
+
+.startup-permission-primary:disabled,
+.startup-permission-secondary:disabled {
+  opacity: 0.6;
+}
+
+.startup-permission-card .startup-permission-note {
+  color: #9fb1bf;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.startup-permission-loading {
+  color: #dce7ee;
+}
+
+/* Global CNG shortcut and state-preserving fuel entry surface. */
+.fuel-shortcut-button {
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #176da8;
+  border-radius: 12px;
+  background: #eaf4fb;
+  color: #124f7d;
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.fuel-form-backdrop {
+  position: fixed;
+  z-index: 1002;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top)) 12px
+    max(12px, env(safe-area-inset-bottom));
+  background: rgb(8 20 30 / 72%);
+  overscroll-behavior: contain;
+}
+
+.fuel-form-surface {
+  width: min(100%, 480px);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: clamp(18px, 5vw, 28px);
+  border: 1px solid #d5e1eb;
+  border-radius: 20px;
+  background: #f8fafc;
+  color: #142536;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 32%);
+  overscroll-behavior: contain;
+}
+
+.fuel-form-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.fuel-form-heading .eyebrow {
+  margin-bottom: 6px;
+  color: #587087;
+}
+
+.fuel-form-heading h2 {
+  margin: 0;
+  color: #132b40;
+  font-size: 1.55rem;
+}
+
+.fuel-close-button {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #bdccd8;
+  border-radius: 12px;
+  background: #fff;
+  color: #29455d;
+  font-size: 1.6rem;
+}
+
+.fuel-reference {
+  margin: 0 0 6px;
+  color: #60778a;
+  font-size: 0.8rem;
+}
+
+.fuel-entry-form {
+  display: grid;
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.fuel-entry-form > label:not(.fuel-partial-toggle) {
+  color: #29455d;
+  font-size: 0.86rem;
+  font-weight: 750;
+}
+
+.fuel-entry-form > input {
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 14px;
+  border: 1px solid #bdccd8;
+  border-radius: 12px;
+  background: #fff;
+  color: #142536;
+  font-size: 1.08rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fuel-entry-form > input:focus {
+  border-color: #176da8;
+  outline: 3px solid rgb(23 109 168 / 15%);
+}
+
+.fuel-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 2px 0 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #eaf4fb;
+  color: #29455d;
+  font-size: 0.9rem;
+}
+
+.fuel-total strong {
+  color: #124f7d;
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fuel-partial-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  margin-top: 4px;
+  padding: 10px 12px;
+  border: 1px solid #bdccd8;
+  border-radius: 12px;
+  background: #fff;
+  color: #29455d;
+}
+
+.fuel-partial-toggle input {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  accent-color: #176da8;
+}
+
+.fuel-partial-toggle span {
+  display: grid;
+  gap: 3px;
+}
+
+.fuel-partial-toggle small {
+  color: #60778a;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.fuel-form-message {
+  margin: 2px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff2e5;
+  color: #704016;
+  font-size: 0.85rem;
+}
+
+.fuel-form-actions {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  background: #f8fafc;
+}
+
+.fuel-save-button,
+.fuel-cancel-button {
+  min-height: 52px;
+  border-radius: 12px;
+  font-weight: 800;
+}
+
+.fuel-save-button {
+  border: 0;
+  background: #176da8;
+  color: #fff;
+}
+
+.fuel-save-button:disabled {
+  opacity: 0.55;
+}
+
+.fuel-cancel-button {
+  border: 1px solid #bdccd8;
+  background: transparent;
+  color: #29455d;
+}
+
+@media (max-width: 520px) {
+  .fuel-form-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .fuel-form-surface {
+    width: 100%;
+    max-height: 100dvh;
+    padding: 18px 18px max(18px, env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+  }
+}
+
+@media (max-height: 560px) {
+  .fuel-form-backdrop {
+    align-items: stretch;
+  }
+
+  .fuel-form-surface {
+    max-height: 100dvh;
+    border-radius: 12px;
+  }
+
+  .fuel-entry-form {
+    gap: 6px;
+  }
+
+  .fuel-entry-form > input,
+  .fuel-save-button,
+  .fuel-cancel-button {
+    min-height: 44px;
   }
 }

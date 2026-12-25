@@ -16,7 +16,7 @@ export interface CancellationSubmission {
 }
 export type CancellationValidationError =
   | 'shift-not-active'
-  | 'not-going-to-pickup'
+  | 'not-at-pickup'
   | 'invalid-cancellation-type'
   | 'invalid-cancellation-fee'
   | 'invalid-cancellation-time'
@@ -30,8 +30,8 @@ export function validateCancellation(
   recordedAt: string,
 ): CancellationValidationError | null {
   if (shift.status !== 'active') return 'shift-not-active'
-  if (shift.driverState !== 'going-to-pickup' || shift.activeTripId !== null)
-    return 'not-going-to-pickup'
+  if (shift.driverState !== 'at-pickup' || shift.activeTripId !== null)
+    return 'not-at-pickup'
   if (
     submission.cancellationType !== 'driver' &&
     submission.cancellationType !== 'passenger'

@@ -17,6 +17,8 @@ describe('CancellationEntryForm', () => {
     )
     expect(markup).toContain('Passenger cancellation')
     expect(markup).toContain('Cancellation fee')
+    expect(markup).toContain('No fee — ₹0')
+    expect(markup).toContain('Driver cancellation')
     expect(markup).toContain('value="0"')
     expect(markup).toContain('Save cancellation')
     expect(markup).toContain('not a completed passenger trip')

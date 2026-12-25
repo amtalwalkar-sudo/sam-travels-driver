@@ -4,6 +4,15 @@ import type {
   CancellationSubmission,
 } from '../../domain/trip/Cancellation'
 import { validateCancellation } from '../../domain/trip/Cancellation'
+import type {
+  FuelEntry,
+  FuelSubmission,
+  FuelValidationError,
+} from '../../domain/fuel/FuelEntry'
+import {
+  calculateFuelTotal,
+  validateFuelSubmission,
+} from '../../domain/fuel/FuelEntry'
 import type { Shift, ShiftValidationError } from '../../domain/shift/Shift'
 import { validateShiftEnd, validateShiftStart } from '../../domain/shift/Shift'
 import { createEntityId } from '../../domain/shared/EntityId'
@@ -27,11 +36,23 @@ export type StartShiftResult =
         | 'shift-already-active'
         | 'invalid-start-time'
         | 'invalid-start-odometer'
+        | 'start-odometer-before-previous-close'
     }
 
 export type EndShiftResult =
   | { ok: true; shift: Shift; outcome: 'ended' }
   | { ok: false; reason: ShiftValidationError | 'shift-not-active' }
+
+export type ArriveAtPickupResult =
+  | { ok: true; shift: Shift; outcome: 'arrived' }
+  | {
+      ok: false
+      reason:
+        | 'shift-not-active'
+        | 'not-going-to-pickup'
+        | 'invalid-event-time'
+        | 'event-before-state'
+    }
 
 export type StartTripResult =
   | { ok: true; shift: Shift; trip: Trip; outcome: 'started' }
@@ -62,7 +83,7 @@ export type SubmitCancellationResult =
       ok: false
       reason:
         | 'shift-not-active'
-        | 'not-going-to-pickup'
+        | 'not-at-pickup'
         | 'invalid-cancellation-type'
         | 'invalid-cancellation-fee'
         | 'invalid-cancellation-time'
@@ -70,6 +91,10 @@ export type SubmitCancellationResult =
         | 'invalid-recorded-time'
         | 'recorded-before-cancellation'
     }
+
+export type RecordFuelResult =
+  | { ok: true; entry: FuelEntry; outcome: 'recorded' }
+  | { ok: false; reason: FuelValidationError }
 
 export type EndTripResult =
   | { ok: true; shift: Shift; trip: Trip; outcome: 'ended' }
@@ -86,7 +111,8 @@ export type EndTripResult =
 
 /**
  * Central authority for driver operational workflows.
- * Interfaces call this engine; they do not implement operational rules or write to storage.
+ * Interfaces call this engine; they do not implement operational rules or
+ * write to storage.
  */
 export class DriverOperationsEngine {
   constructor(private readonly repository: DriverStateRepository) {}
@@ -99,6 +125,56 @@ export class DriverOperationsEngine {
     return this.repository.getLatestCompletedShift()
   }
 
+  getLatestFuelEntry(): Promise<FuelEntry | null> {
+    return this.repository.getLatestFuelEntry()
+  }
+
+  async recordFuel(
+    submission: FuelSubmission,
+    eventAt: string,
+    recordedAt: string,
+  ): Promise<RecordFuelResult> {
+    const [activeShift, latestFuelEntry] = await Promise.all([
+      this.repository.getActiveShift(),
+      this.repository.getLatestFuelEntry(),
+    ])
+    const minimumOdometerKm = Math.max(
+      latestFuelEntry?.odometerKm ?? 0,
+      activeShift?.startOdometerKm ?? 0,
+    )
+    const validation = validateFuelSubmission(
+      submission,
+      eventAt,
+      recordedAt,
+      minimumOdometerKm,
+    )
+    if (validation) return { ok: false, reason: validation }
+    if (
+      activeShift &&
+      Date.parse(eventAt) < Date.parse(activeShift.startedAt)
+    ) {
+      return { ok: false, reason: 'fuel-event-before-active-shift' }
+    }
+
+    const entry: FuelEntry = {
+      id: createEntityId(),
+      shiftId: activeShift?.id ?? null,
+      fuelType: 'cng',
+      quantityKg: submission.quantityKg,
+      pricePerKg: submission.pricePerKg,
+      totalAmount: calculateFuelTotal(
+        submission.quantityKg,
+        submission.pricePerKg,
+      ),
+      odometerKm: submission.odometerKm,
+      partialTankFill: submission.partialTankFill,
+      eventAt,
+      recordedAt,
+    }
+    await this.repository.saveFuelEntry(entry, createOperationId())
+    return { ok: true, entry, outcome: 'recorded' }
+  }
+
   async getActiveTrip(): Promise<Trip | null> {
     const shift = await this.repository.getActiveShift()
     if (!shift?.activeTripId) return null
@@ -109,16 +185,24 @@ export class DriverOperationsEngine {
     startedAt: string,
     startOdometerKm: number,
   ): Promise<StartShiftResult> {
-    const validation = validateShiftStart(startedAt, startOdometerKm)
+    const activeShift = await this.repository.getActiveShift()
+    if (activeShift) return { ok: false, reason: 'shift-already-active' }
+
+    const previousShift = await this.repository.getLatestCompletedShift()
+    const validation = validateShiftStart(
+      startedAt,
+      startOdometerKm,
+      previousShift?.endOdometerKm,
+    )
     if (validation === 'invalid-start-time') {
       return { ok: false, reason: validation }
     }
     if (validation === 'invalid-start-odometer') {
       return { ok: false, reason: validation }
     }
-
-    const activeShift = await this.repository.getActiveShift()
-    if (activeShift) return { ok: false, reason: 'shift-already-active' }
+    if (validation === 'start-odometer-before-previous-close') {
+      return { ok: false, reason: validation }
+    }
 
     const shift: Shift = {
       id: createEntityId(),
@@ -129,6 +213,7 @@ export class DriverOperationsEngine {
       status: 'active',
       driverState: 'going-to-pickup',
       stateEnteredAt: startedAt,
+      pickupLegStartedAt: startedAt,
       activeTripId: null,
     }
     await this.repository.saveShift(shift, createOperationId())
@@ -155,6 +240,33 @@ export class DriverOperationsEngine {
     return { ok: true, shift: completedShift, outcome: 'ended' }
   }
 
+  async arriveAtPickup(arrivedAt: string): Promise<ArriveAtPickupResult> {
+    const activeShift = await this.repository.getActiveShift()
+    if (!activeShift) return { ok: false, reason: 'shift-not-active' }
+    if (
+      activeShift.driverState !== 'going-to-pickup' ||
+      activeShift.activeTripId !== null
+    ) {
+      return { ok: false, reason: 'not-going-to-pickup' }
+    }
+    const arrivedTime = Date.parse(arrivedAt)
+    if (!Number.isFinite(arrivedTime)) {
+      return { ok: false, reason: 'invalid-event-time' }
+    }
+    if (arrivedTime < Date.parse(activeShift.stateEnteredAt)) {
+      return { ok: false, reason: 'event-before-state' }
+    }
+    const updatedShift: Shift = {
+      ...activeShift,
+      driverState: 'at-pickup',
+      stateEnteredAt: arrivedAt,
+      pickupLegStartedAt:
+        activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
+    }
+    await this.repository.saveShift(updatedShift, createOperationId())
+    return { ok: true, shift: updatedShift, outcome: 'arrived' }
+  }
+
   async startTrip(passengerStartedAt: string): Promise<StartTripResult> {
     const activeShift = await this.repository.getActiveShift()
     if (!activeShift) return { ok: false, reason: 'shift-not-active' }
@@ -171,7 +283,8 @@ export class DriverOperationsEngine {
     const trip: Trip = {
       id: createEntityId(),
       shiftId: activeShift.id,
-      pickupLegStartedAt: activeShift.stateEnteredAt,
+      pickupLegStartedAt:
+        activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
       passengerStartedAt,
       endedAt: null,
       status: 'in-progress',
@@ -184,6 +297,8 @@ export class DriverOperationsEngine {
       ...activeShift,
       driverState: 'passenger-onboard',
       stateEnteredAt: passengerStartedAt,
+      pickupLegStartedAt:
+        activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
       activeTripId: trip.id,
     }
     await this.repository.saveTripTransition(
@@ -247,7 +362,8 @@ export class DriverOperationsEngine {
     const cancellation: Cancellation = {
       id: createEntityId(),
       shiftId: activeShift.id,
-      pickupLegStartedAt: activeShift.stateEnteredAt,
+      pickupLegStartedAt:
+        activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
       cancellationType: submission.cancellationType,
       feeAmount: submission.feeAmount,
       eventAt,
@@ -257,6 +373,7 @@ export class DriverOperationsEngine {
       ...activeShift,
       driverState: 'going-to-pickup',
       stateEnteredAt: recordedAt,
+      pickupLegStartedAt: recordedAt,
       activeTripId: null,
     }
     await this.repository.saveCancellationTransition(
@@ -299,6 +416,7 @@ export class DriverOperationsEngine {
       ...activeShift,
       driverState: 'going-to-pickup',
       stateEnteredAt: submittedAt,
+      pickupLegStartedAt: submittedAt,
       activeTripId: null,
     }
     await this.repository.saveTripTransition(

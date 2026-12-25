@@ -6,6 +6,7 @@ import type { EntityId } from '../../../domain/shared/EntityId'
 import type { Shift } from '../../../domain/shift/Shift'
 import type { Trip } from '../../../domain/trip/Trip'
 import type { Cancellation } from '../../../domain/trip/Cancellation'
+import type { FuelEntry } from '../../../domain/fuel/FuelEntry'
 
 interface StoredOperation {
   operationId: string
@@ -14,7 +15,7 @@ interface StoredOperation {
 }
 
 const DATABASE_NAME = 'sam-travels-driver'
-const DATABASE_VERSION = 3
+const DATABASE_VERSION = 5
 
 /**
  * Browser-local source of truth. No network access is used by this repository.
@@ -80,6 +81,147 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
     )
   }
 
+  async getLatestFuelEntry(): Promise<FuelEntry | null> {
+    const database = await this.openDatabase()
+    const request = database
+      .transaction('fuelEntries', 'readonly')
+      .objectStore('fuelEntries')
+      .index('eventAt')
+      .openCursor(null, 'prev')
+    return new Promise((resolve, reject) => {
+      request.onsuccess = () => {
+        const cursor = request.result
+        resolve(cursor ? (cursor.value as FuelEntry) : null)
+      }
+      request.onerror = () => {
+        reject(
+          request.error ?? new Error('Could not read the latest fuel entry.'),
+        )
+      }
+    })
+  }
+
+  async saveFuelEntry(
+    entry: FuelEntry,
+    operationId: OperationId,
+  ): Promise<WriteReceipt> {
+    const database = await this.openDatabase()
+    const transaction = database.transaction(
+      ['fuelEntries', 'operations', 'shifts'],
+      'readwrite',
+    )
+    const fuelEntries = transaction.objectStore('fuelEntries')
+    const operations = transaction.objectStore('operations')
+    const shifts = transaction.objectStore('shifts')
+    const payload = JSON.stringify(entry)
+    const committedAt = new Date().toISOString()
+    let receipt: WriteReceipt | null = null
+    let failure: Error | null = null
+
+    const operationRequest = operations.get(operationId)
+    operationRequest.onsuccess = () => {
+      const prior = operationRequest.result as StoredOperation | undefined
+      if (prior) {
+        if (prior.payload !== payload) {
+          failure = new Error(
+            'Operation ID was already used for a different command.',
+          )
+          transaction.abort()
+          return
+        }
+        receipt = {
+          operationId,
+          committedAt: prior.committedAt,
+          outcome: 'already-committed',
+        }
+        return
+      }
+
+      const latestRequest = fuelEntries.index('eventAt').getAll()
+      latestRequest.onsuccess = () => {
+        const latest = (latestRequest.result as FuelEntry[]).sort(
+          (left, right) => Date.parse(right.eventAt) - Date.parse(left.eventAt),
+        )[0]
+        const save = (minimumOdometerKm: number) => {
+          if (
+            !Number.isFinite(entry.odometerKm) ||
+            entry.odometerKm < minimumOdometerKm ||
+            !Number.isFinite(entry.quantityKg) ||
+            entry.quantityKg <= 0 ||
+            !Number.isFinite(entry.pricePerKg) ||
+            entry.pricePerKg <= 0 ||
+            !Number.isFinite(entry.totalAmount) ||
+            entry.totalAmount < 0 ||
+            Math.abs(
+              entry.totalAmount -
+                Math.round(
+                  (entry.quantityKg * entry.pricePerKg + Number.EPSILON) * 100,
+                ) /
+                  100,
+            ) >= 0.01 ||
+            entry.fuelType !== 'cng' ||
+            typeof entry.partialTankFill !== 'boolean' ||
+            !Number.isFinite(Date.parse(entry.eventAt)) ||
+            !Number.isFinite(Date.parse(entry.recordedAt)) ||
+            Date.parse(entry.recordedAt) < Date.parse(entry.eventAt)
+          ) {
+            failure = new Error(
+              'Fuel entry is invalid or its odometer is older than the previous reading.',
+            )
+            transaction.abort()
+            return
+          }
+          const existingRequest = fuelEntries.get(entry.id)
+          existingRequest.onsuccess = () => {
+            if (existingRequest.result) {
+              failure = new Error('Fuel entry ID already exists.')
+              transaction.abort()
+              return
+            }
+            fuelEntries.add(entry)
+            operations.add({
+              operationId,
+              payload,
+              committedAt,
+            } satisfies StoredOperation)
+            receipt = { operationId, committedAt, outcome: 'committed' }
+          }
+        }
+
+        const minimumFromFuel = latest?.odometerKm ?? 0
+        if (entry.shiftId === null) {
+          save(minimumFromFuel)
+          return
+        }
+        const shiftRequest = shifts.get(entry.shiftId)
+        shiftRequest.onsuccess = () => {
+          const shift = shiftRequest.result as Shift | undefined
+          if (!shift || shift.status !== 'active') {
+            failure = new Error(
+              'The associated active shift could not be found.',
+            )
+            transaction.abort()
+            return
+          }
+          if (Date.parse(entry.eventAt) < Date.parse(shift.startedAt)) {
+            failure = new Error(
+              'Fuel event cannot precede the associated shift.',
+            )
+            transaction.abort()
+            return
+          }
+          save(Math.max(minimumFromFuel, shift.startOdometerKm))
+        }
+      }
+    }
+
+    return transactionReceipt(
+      transaction,
+      () => receipt,
+      () => failure,
+    )
+  }
+
   async saveCancellationTransition(
     shift: Shift,
     cancellation: Cancellation,
@@ -122,13 +264,14 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
         if (
           !current ||
           current.status !== 'active' ||
-          current.driverState !== 'going-to-pickup' ||
+          current.driverState !== 'at-pickup' ||
           current.activeTripId !== null ||
           shift.status !== 'active' ||
           shift.driverState !== 'going-to-pickup' ||
           shift.activeTripId !== null ||
+          shift.pickupLegStartedAt !== cancellation.recordedAt ||
           cancellation.shiftId !== shift.id ||
-          cancellation.pickupLegStartedAt !== current.stateEnteredAt ||
+          cancellation.pickupLegStartedAt !== current.pickupLegStartedAt ||
           shift.stateEnteredAt !== cancellation.recordedAt ||
           !Number.isFinite(Date.parse(cancellation.eventAt)) ||
           Date.parse(cancellation.eventAt) <
@@ -210,20 +353,52 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       existingRequest.onsuccess = () => {
         const existing = existingRequest.result as Shift | undefined
         if (shift.status === 'active' && existing) {
-          failure = new Error('A shift with this ID already exists.')
-          transaction.abort()
-          return
+          const current = normalizeShift(existing)
+          const isArrivalTransition =
+            current.status === 'active' &&
+            current.driverState === 'going-to-pickup' &&
+            current.activeTripId === null &&
+            shift.driverState === 'at-pickup' &&
+            shift.activeTripId === null &&
+            shift.id === current.id &&
+            shift.startedAt === current.startedAt &&
+            shift.startOdometerKm === current.startOdometerKm &&
+            shift.pickupLegStartedAt === current.pickupLegStartedAt &&
+            Date.parse(shift.stateEnteredAt) >=
+              Date.parse(current.stateEnteredAt)
+          if (!isArrivalTransition) {
+            failure = new Error(
+              'Only a valid arrival-at-pickup transition may update an active shift.',
+            )
+            transaction.abort()
+            return
+          }
         }
-        if (shift.status === 'completed' && existing?.status !== 'active') {
-          failure = new Error('Only the active shift can be completed.')
-          transaction.abort()
-          return
+        if (shift.status === 'completed') {
+          const current = existing ? normalizeShift(existing) : null
+          if (
+            !current ||
+            current.status !== 'active' ||
+            current.driverState !== 'going-to-pickup' ||
+            current.activeTripId !== null ||
+            shift.id !== current.id ||
+            shift.startedAt !== current.startedAt ||
+            shift.startOdometerKm !== current.startOdometerKm ||
+            shift.driverState !== 'going-to-pickup' ||
+            shift.activeTripId !== null
+          ) {
+            failure = new Error(
+              'Only the active shift in Going to Pickup can be completed.',
+            )
+            transaction.abort()
+            return
+          }
         }
 
         const activeRequest = shifts.index('status').get('active')
         activeRequest.onsuccess = () => {
           const active = activeRequest.result as Shift | undefined
-          if (shift.status === 'active' && active) {
+          if (shift.status === 'active' && active && active.id !== shift.id) {
             failure = new Error('A shift is already active.')
             transaction.abort()
             return
@@ -309,8 +484,9 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
           const storedTrip = tripRequest.result as Trip | undefined
           if (trip.status === 'in-progress') {
             if (
-              currentShift.driverState !== 'going-to-pickup' ||
+              currentShift.driverState !== 'at-pickup' ||
               currentShift.activeTripId !== null ||
+              currentShift.pickupLegStartedAt !== trip.pickupLegStartedAt ||
               shift.driverState !== 'passenger-onboard' ||
               shift.activeTripId !== trip.id ||
               storedTrip
@@ -416,6 +592,13 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
         if (!database.objectStoreNames.contains('cancellations')) {
           database.createObjectStore('cancellations', { keyPath: 'id' })
         }
+        if (!database.objectStoreNames.contains('fuelEntries')) {
+          const fuelEntries = database.createObjectStore('fuelEntries', {
+            keyPath: 'id',
+          })
+          fuelEntries.createIndex('eventAt', 'eventAt', { unique: false })
+          fuelEntries.createIndex('shiftId', 'shiftId', { unique: false })
+        }
       }
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => {
@@ -435,12 +618,15 @@ function normalizeShift(shift: Shift): Shift {
   const stored = shift as Shift & {
     driverState?: Shift['driverState']
     stateEnteredAt?: string
+    pickupLegStartedAt?: string
     activeTripId?: Shift['activeTripId']
   }
   return {
     ...stored,
     driverState: stored.driverState ?? 'going-to-pickup',
     stateEnteredAt: stored.stateEnteredAt ?? stored.startedAt,
+    pickupLegStartedAt:
+      stored.pickupLegStartedAt ?? stored.stateEnteredAt ?? stored.startedAt,
     activeTripId: stored.activeTripId ?? null,
   }
 }

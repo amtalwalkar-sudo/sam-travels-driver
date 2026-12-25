@@ -2,7 +2,7 @@
 
 Status: confirmed product workflow
 Scope: first-release single-driver, single-vehicle workflow
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 This document is the product reference for shift, trip, overlay, timer, and event-location behavior. Detailed screen styling and gesture thresholds may be refined later without changing the business rules below.
 
@@ -17,9 +17,17 @@ This document is the product reference for shift, trip, overlay, timer, and even
 - Show only information and actions relevant to the current state.
 - All core actions work offline. A GPS or geocoding failure must never block a shift, trip, cancellation, or fare operation.
 
-## 2. Shift start in the PWA
+## 2. App startup and shift start in the PWA
 
-1. The driver opens the PWA.
+On supported Android devices, collect the system **Display over other apps** permission during app startup, before entering the operational workspace:
+
+- Explain that the floating bar is shown only during an active shift, can be minimized to a timer bubble, and closes after a successfully saved shift end.
+- Provide a direct action to open Android's overlay-permission settings. Android owns the actual permission screen; the app must not imitate or bypass it.
+- If permission is declined or unavailable, allow the driver to continue using the app. Shift start, trips, fares, cancellations, and shift end must remain usable without the overlay.
+- If the driver skips permission, offer the setup again on a later app startup. Do not leave a permission/setup panel or floating-bar controls in the active driver workspace.
+- Once permission is granted, remember the OS permission state and do not ask again unless Android permission is revoked.
+
+1. The driver opens the app. Android overlay permission setup is handled at startup as described above; it does not consume space in the operational workspace.
 2. Before starting a shift, the driver must enter the starting odometer.
 3. On the second and later shifts, prefill the value from the previous shift's closing odometer. The prefilled value is a suggestion, not an automatic confirmation.
 4. The driver must explicitly confirm the prefilled value or edit it before starting.
@@ -32,66 +40,72 @@ A missing or inaccurate GPS fix must not prevent shift start. The odometer remai
 
 ## 3. Driver states and transitions
 
-There are three driver-facing operational states. The state timer is displayed in HH:MM:SS and measures elapsed time since entering the current state.
+The operational workflow has three distinct driver-facing screens. Fare Entry and Cancellation Entry are contextual forms, not additional operational states.
 
 ### Going to Pickup
 
-Meaning: the driver is travelling from the garage at the beginning of the shift, or from the previous trip/cancellation location, towards the next passenger pickup.
-
-Available actions:
-
-- Swipe to Start Trip when the passenger has boarded and the actual passenger ride is beginning.
-- Cancel the ride when the driver reaches the pickup and the ride is not proceeding.
-
-The timer begins when this state is entered. After a completed trip or submitted cancellation, a fresh Going to Pickup state and timer begin for the next pickup journey.
-
-### Start Trip (passenger onboard / ride in progress)
-
-Meaning: the passenger has boarded and the actual ride has started. The state timer measures travel with the passenger.
-
-Entry:
-
-- The driver swipes from Going to Pickup to Start Trip.
-- The transition captures the pickup/start event time and requests a GPS snapshot.
+Meaning: the driver is travelling from the garage at the beginning of the shift, or from the previous completed trip/cancellation location, towards the next passenger pickup.
 
 Available action:
 
-- Swipe End Trip when the passenger ride is complete.
+- Swipe **Arrived at Pickup** only after reaching the pickup. This records arrival and enters At Pickup; it does not start the passenger trip.
 
-The state timer stops at the End Trip event. The End Trip action opens the fare form. The driver cannot end the shift while in this state.
+The pickup-leg timer begins when this state is entered. After a completed trip or submitted cancellation, a fresh Going to Pickup state and timer begin for the next pickup journey. Shift end is available only from this state after required work is resolved.
 
-### End Trip (completion action)
+### At Pickup
 
-End Trip is the driver's completion action from the passenger-onboard state. It records the ride end time and requests a GPS snapshot at the destination, then opens the fare form.
+Meaning: the driver has reached the pickup location and is waiting for the passenger/ride to proceed.
+
+Available actions:
+
+- Swipe **Start Trip** when the passenger has boarded and the actual passenger ride is beginning.
+- Select **Cancel Pickup** if the ride will not proceed. Cancellation is available only in this state, before the passenger trip starts.
+
+The At Pickup timer begins on the successful Arrived at Pickup transition. Cancellation is recorded as a separate cancellation record, not as a completed passenger trip. A successful cancellation submission returns to Going to Pickup with a fresh timer.
+
+### Passenger Trip
+
+Meaning: the passenger has boarded and the actual ride is in progress.
+
+Entry:
+
+- The driver swipes Start Trip from At Pickup.
+- The transition captures the trip start event time and requests a GPS snapshot.
+
+Available action:
+
+- Swipe **End Trip** when the passenger ride is complete.
+
+The passenger-trip timer stops at the End Trip event. The End Trip action opens Fare Entry. Cancellation is not available after the passenger trip starts, and the driver cannot end the shift while a passenger trip is active.
+
+### Fare Entry
+
+End Trip records the ride end time and requests a GPS snapshot at the destination, then opens the fare form.
 
 Required fare form:
 
-- Fare amount: mandatory. A genuine zero value must be distinguishable from a missing value and should be accepted only if business validation allows it.
+- Fare amount: mandatory; zero is valid.
 - Toll: optional.
 - Parking: optional.
 
 On successful local submission, the completed trip and its fare/toll/parking entries are committed consistently, and the driver returns to Going to Pickup with a new timer. The UI must not show success before the local transaction is durable.
 
-### Cancellation
+### Cancellation Entry
 
-Cancellation is available while in Going to Pickup, after the driver reaches the pickup and before the passenger ride starts. It is not an action during an active passenger ride.
+Cancellation is opened only from At Pickup, before Start Trip.
 
 Required cancellation form:
 
-- Cancellation type: driver cancellation or passenger cancellation; the driver selects one.
-- Cancellation fee: required field, with zero allowed to represent no fee received.
+- Cancellation type: Driver or Passenger; the driver selects one.
+- Cancellation fee: required, non-negative, and zero is valid to represent no fee received.
 
 On successful local submission:
 
 - The cancellation is recorded separately from passenger trips against the current pickup attempt.
-- The cancellation event time and location snapshot are retained.
+- The cancellation event time and location snapshot are retained where available.
 - The driver returns to Going to Pickup with a fresh timer for the next pickup journey.
 
-The cancellation record retains event time separately from record time. Zero cancellation fees are valid. Cancellation submission atomically stores the cancellation and the next-pickup state.
-
-The cancellation record retains event time separately from record time. Zero cancellation fees are valid. Cancellation submission atomically stores the cancellation and the next-pickup state.
-
-A cancellation is not a completed passenger trip and must not be represented as one.
+Cancellation submission atomically stores the cancellation and the next-pickup state. A cancellation is never represented as a completed passenger trip.
 
 ## 4. Shift end in the PWA
 
@@ -161,7 +175,7 @@ A snapshot should include:
 - Reverse-geocoding status.
 - Resolved locality and state when available.
 
-Location is descriptive context, not a prerequisite for the operational event. If permission is denied, the fix is unavailable, or accuracy is poor, record the appropriate status and continue the business operation. Never invent coordinates or locality names.
+A GPS snapshot is descriptive context, not a prerequisite for the operational event. If permission is denied, the fix is unavailable, or accuracy is poor, record the appropriate status and continue the business operation. Never invent coordinates or locality names.
 
 Reverse geocoding:
 
@@ -205,11 +219,14 @@ The PWA and overlay may have different presentation code, but must not duplicate
 ## 10. Acceptance checks before calling the workflow complete
 
 - Starting odometer is mandatory; previous closing odometer is prefilled on later shifts and requires explicit confirmation.
+- On Android startup, request the overlay permission outside the driver workspace; declining it must not block offline operations.
+- When permission is granted, a successful Start Shift commit starts the overlay automatically; a successful End Shift commit closes it.
+- No floating-bar permission or manual start/stop panel appears in the active shift viewport.
 - Starting a shift from PWA opens the overlay only after local commit.
 - PWA and overlay show the same state and HH:MM:SS timer without manual refresh.
 - Going to Pickup timer starts at the start of the leg and restarts after completed/cancelled work.
 - Start Trip begins only when the passenger has boarded; its timer ends at End Trip.
-- Cancellation is available from Going to Pickup, records selected cancellation type and required fee, and returns to a fresh Going to Pickup state.
+- Cancellation is available only from At Pickup, records selected cancellation type and required fee, and returns to a fresh Going to Pickup state.
 - End Trip records destination/time, requires fare, allows optional toll and parking, and returns to Going to Pickup.
 - Shift end is unavailable during an active passenger ride and is available in Going to Pickup only after required work is resolved.
 - Closing odometer is mandatory and checked against the starting odometer.
@@ -218,7 +235,6 @@ The PWA and overlay may have different presentation code, but must not duplicate
 - Offline snapshots are queued for later reverse geocoding; the queue does not continuously wake the device or drain battery through polling.
 - Process death/restart restores the active state and timer without inventing completion.
 - Duplicate taps and uncertain retries cannot create duplicate business records.
-
 
 ---
 
@@ -231,8 +247,8 @@ This section supersedes the earlier three-state presentation wording wherever it
 1. **Going to Pickup screen** — shown immediately after a successful shift start and after every successful fare/cancellation submission. It is the idle/travelling state. Show the prominent state title "GOING TO PICKUP", the elapsed pickup-leg timer, and a large swipe control labelled "ARRIVED AT PICKUP" with a short instruction to swipe only after reaching the pickup. This swipe records arrival; it must not start a passenger trip.
 2. **At Pickup screen** — shown after the arrival swipe. Show "AT PICKUP", the time spent at pickup, one dominant "START TRIP" swipe control, and a clearly visible secondary "CANCEL PICKUP" action. Cancellation is available only on this screen, before a passenger trip starts.
 3. **Passenger Trip screen** — shown after the Start Trip swipe. Show "TRIP IN PROGRESS", the passenger-trip timer, and one dominant "END TRIP" swipe control. Do not show cancellation here.
-4. **Fare Entry screen** — shown immediately after End Trip commits. This is a dedicated full-screen task surface, not a form appended below the trip screen.
-5. **Cancellation Entry screen** — opened from At Pickup. This is a dedicated full-screen task surface with the same ergonomic and keyboard-safe behavior as Fare Entry.
+4. **Fare Entry form surface** — appears as a focused pop-up immediately after End Trip commits. It is visually separate from the Passenger Trip screen, but does not need to behave like a normal navigation destination. It may expand to full-screen when space or keyboard visibility requires it.
+5. **Cancellation Entry form surface** — appears as a focused pop-up from At Pickup. It is visually separate from the At Pickup screen, but does not need to behave like a normal navigation destination. It may expand to full-screen when space or keyboard visibility requires it.
 
 A successful fare or cancellation commit returns to the Going to Pickup screen with a fresh pickup-leg timer. A failed commit stays on its form, preserves all entered values, and clearly explains that the operation was not confirmed. The UI must not optimistically navigate away before the durable local commit succeeds.
 
@@ -242,7 +258,7 @@ The native overlay mirrors the active operational screen/state and offers only t
 
 Design for a driver who has just ended a ride and may be entering values with one thumb:
 
-- Use a dedicated, uncluttered screen with a compact header ("TRIP ENDED" / "ADD FARE"), a clear trip-end time, and no unrelated shift summary, navigation clutter, or decorative cards.
+- Use a focused, uncluttered pop-up form surface with a compact header ("TRIP ENDED" / "ADD FARE"), a clear trip-end time, and no unrelated shift summary, navigation clutter, or decorative cards. The form may expand to full-screen when needed, especially inside the Android overlay.
 - Put the required **Fare (₹)** field first, visually largest, and focus it as the primary task when safe to do so. Use a decimal numeric keyboard and a large touch target.
 - Show **Toll (₹)** and **Parking (₹)** as compact, clearly labelled optional amount rows beneath Fare. Empty/zero optional values must not require extra navigation or a separate page. Do not hide them behind accordions.
 - Use decimal input semantics, sensible non-negative validation, and a visible ₹ prefix/suffix. Do not use spinner controls that make precise amount entry difficult.
@@ -254,7 +270,7 @@ Design for a driver who has just ended a ride and may be entering values with on
 
 ### 11.3 Cancellation Entry — two quick decisions
 
-- Use a dedicated screen with a compact "CANCEL PICKUP" heading and pickup context.
+- Use a focused pop-up form surface with a compact "CANCEL PICKUP" heading and pickup context. The form may expand to full-screen when needed, especially inside the Android overlay.
 - Present **Driver cancellation** and **Passenger cancellation** as two large, thumb-friendly selectable options (not a tiny dropdown).
 - Present **Cancellation fee (₹)** immediately below. Zero is valid. Include a one-tap "No fee — ₹0" choice; when a fee was received, the driver can enter the amount in the adjacent/next visible decimal numeric field. Do not force typing a zero just to record no fee.
 - Keep the primary "Save cancellation" action visible above the keyboard, using the same keyboard-aware layout rules as Fare Entry.
@@ -276,14 +292,11 @@ Design for a driver who has just ended a ride and may be entering values with on
 - Shift start opens the Going to Pickup screen; its swipe means Arrived at Pickup, not Start Trip.
 - Arrival opens a distinct At Pickup screen with Start Trip and Cancel Pickup.
 - Start Trip opens a distinct Passenger Trip screen with End Trip.
-- End Trip opens a distinct Fare Entry screen; fare is mandatory, toll/parking optional, and Submit remains visible with the numeric keyboard open.
-- Cancel Pickup opens a distinct Cancellation Entry screen; cancellation type is easy to select, zero fee is quick to record, and Submit remains visible with the numeric keyboard open.
+- End Trip opens the Fare Entry pop-up form; fare is mandatory, toll/parking optional, and Submit remains visible with the numeric keyboard open.
+- Cancel Pickup opens the Cancellation Entry pop-up form; cancellation type is easy to select, zero fee is quick to record, and Submit remains visible with the numeric keyboard open.
 - Successful fare/cancellation commits return to Going to Pickup with a new timer; failed commits preserve the form and its draft.
 - Screen changes, forms, and timers restore correctly after process death/relaunch and remain consistent between PWA and overlay.
 - Automated tests cover each screen/state, valid/invalid transitions, keyboard/viewport layout, draft recovery, duplicate submission, and persistence failure. Physical Android acceptance verifies the actual IME and overlay behavior before merge.
-
-
----
 
 ## 12. Odometer verification and 4:00 AM operational-day boundary
 
@@ -312,7 +325,7 @@ Design for a driver who has just ended a ride and may be entering values with on
 - The driver enters the current closing odometer. The reference starting reading remains visible while entering it.
 - Validate that the closing reading is numeric, finite, non-negative, and not lower than the shift's starting odometer. Also apply the prior-odometer continuity checks where relevant; never silently rewrite a reading.
 - The driver submits End Shift. Only after the closing odometer and shift-end event are durably committed locally is the shift closed and the overlay stopped.
-- On validation or persistence failure, keep the shift active, preserve the entered closing value, and explain the problem. Never show the shift as ended before the local commit succeeds.
+- On validation or persistence failure, keep the shift active, preserve the entered closing reading, and explain the problem. Never show the shift as ended before the local commit succeeds.
 
 ### 12.4 Operational day boundary — 4:00 AM
 
@@ -335,3 +348,56 @@ Design for a driver who has just ended a ride and may be entering values with on
 - Persistence failure leaves the shift active and preserves the entered closing reading.
 - Operational-day calculation assigns 03:59:59 to the prior operational date and 04:00:00 to the new operational date.
 - Crossing 04:00 does not automatically end or split an active shift.
+
+## 13. Android floating overlay interaction
+
+- The normal floating overlay uses a full-width swipe bar with the same state labels, valid actions, timer context, and state colours as the PWA.
+- The normal overlay is translucent enough to retain visibility of the underlying app while keeping its text and controls readable.
+- The bar can be dragged vertically. Dragging it above the upper screen edge minimizes it into a timer bubble.
+- The bubble displays the current state's timer and state colour. It can be dragged and docked against either the left or right screen edge; tapping it restores the full-width bar.
+- The overlay offers only actions valid for the authoritative current state. Arrival, Start Trip, End Trip, and Cancel Pickup hand off to the shared PWA Driver Operations Engine; the native overlay must not duplicate domain rules or write a second record.
+- Fare Entry and Cancellation Entry are launched directly from the overlay workflow. For these forms, the full-width bar collapses to the timer bubble and the same shared PWA form surface takes the foreground in an opaque, keyboard-aware full-screen presentation. This preserves one form implementation and one persistence path rather than introducing separate native-only business forms.
+- After a form commits, the native bridge requests expansion of the existing overlay service. The timer bubble is replaced by the full-width swipe bar, which reads the latest committed state from the shared local database. This is a presentation-only restoration; it does not create another business transition or record.
+- The bubble remains visible while a form is open or a save is pending/failed. A failed save keeps the form and its values available for retry. Overlay expansion failure must never turn a successful database commit into a failed business operation.
+- Dismissing a form without saving should restore the full-width bar when the native overlay is still running and no other form remains active.
+- The overlay appears automatically on successful shift start and closes automatically on successful shift end.
+- Android may stop the process. A foreground service and platform lifecycle handling may be used, but the product must rely on durable state and restoration, not a promise that Android will never stop it.
+- Verify actual Android overlay permission behavior, drag thresholds, top-edge minimization, docking, translucency, keyboard/IME resizing, successful-save expansion, failed-save bubble retention, and form dismissal on the physical device before release.
+
+## 14. Fuel entry and partial-fill-aware mileage
+
+Fuel is a global operational utility, not a competing driver state or a navigation destination.
+
+- Keep a compact **Fuel** shortcut available in the PWA app header in every driver state, including Passenger Trip and while Fare Entry is pending.
+- Keep a compact **FUEL** action available from the native floating bar. It opens the same PWA fuel form through the app handoff; do not create a second native fuel form or separate persistence path.
+- Opening Fuel foregrounds the fuel form and minimizes the native swipe bar to its timer bubble. Closing or successfully saving the form restores the swipe bar when the service is still active.
+- The exact current shift, driver state, trip, timer origin, and pending fare/cancellation form remain unchanged while Fuel is opened and closed.
+- Fuel remains available offline and must never require network access.
+
+The initial CNG fuel record contains:
+
+- Quantity in kilograms.
+- Price per kilogram.
+- Calculated total amount in rupees.
+- Actual odometer reading at refuelling.
+- Partial Tank Fill boolean.
+- Fuel event timestamp and separate record/commit timestamp.
+- Optional association with the active shift; the record is also allowed outside a shift.
+
+Validation and persistence:
+
+- Quantity and price per kg must be finite and greater than zero.
+- Total is calculated and stored to two decimal places from quantity × unit price.
+- Odometer must not be lower than the previous recorded fuel odometer or the active shift's starting odometer.
+- The active shift association is informational. Saving fuel must not update the shift, trip, driver state, timer, or trip records.
+- Use an atomic, idempotent local write in browser IndexedDB and Android SQLite. Show success only after the durable write completes.
+- On validation or persistence failure, keep the fuel form and entered values available for correction/retry. Never report an uncertain write as saved.
+
+Partial-fill-aware mileage foundation:
+
+- A partial CNG refill is retained as a fuel input but does not create a full-tank mileage boundary.
+- The first full fill establishes the starting boundary. Subsequent partial fills accumulate until the next full fill.
+- Calculate mileage only across valid full-to-full intervals, using the distance between full-fill odometer readings divided by the accumulated kilograms filled within that interval (including the ending full fill).
+- Partial fills before the first known full-fill boundary do not produce a mileage interval because the starting tank level is unknown.
+- Keep raw fuel records intact; mileage intervals are derived data and must be recalculable from the source records.
+- Physical Android testing must verify the shortcut works over every state, the form remains legible with the keyboard open, the timer bubble persists, and the exact prior workflow is restored after cancel/save.

@@ -12,11 +12,11 @@ export function cancellationDraftKey(shift: Shift | null): string | null {
   if (
     !shift ||
     shift.status !== 'active' ||
-    shift.driverState !== 'going-to-pickup'
+    shift.driverState !== 'at-pickup'
   ) {
     return null
   }
-  return `sam-travels:cancellation-draft:${shift.id}:${shift.stateEnteredAt}`
+  return `sam-travels:cancellation-draft:${shift.id}:${shift.pickupLegStartedAt ?? shift.stateEnteredAt}`
 }
 
 export function readCancellationDraft(
