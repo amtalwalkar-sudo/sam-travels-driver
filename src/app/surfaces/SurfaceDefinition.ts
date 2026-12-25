@@ -32,7 +32,7 @@ export function createSurfaceRegistry(
   for (const surface of surfaces) {
     validateIdentifier(surface.id, 'Surface id')
     validateIdentifier(surface.featureId, 'Surface feature id')
-    if (typeof surface.component !== 'function') {
+    if (!surface.component) {
       throw new Error(`Surface ${surface.id} must provide a component.`)
     }
     if (seen.has(surface.id)) {
@@ -40,7 +40,9 @@ export function createSurfaceRegistry(
     }
     seen.add(surface.id)
   }
-  return surfaces.map((surface) => ({ ...surface }))
+  return Object.freeze(
+    surfaces.map((surface) => Object.freeze({ ...surface })),
+  )
 }
 
 /** Register a feature-owned surface by returning a new validated registry. */
@@ -56,5 +58,7 @@ export function unregisterSurface(
   registry: SurfaceRegistry,
   surfaceId: string,
 ): SurfaceRegistry {
-  return registry.filter((surface) => surface.id !== surfaceId)
+  return createSurfaceRegistry(
+    registry.filter((surface) => surface.id !== surfaceId),
+  )
 }
