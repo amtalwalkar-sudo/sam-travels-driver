@@ -83,7 +83,9 @@ export function useShiftActions(options: Options) {
         else if (result.reason === 'trip-in-progress')
           options.setMessage('End the passenger trip before ending the shift.')
         else if (result.reason === 'pickup-in-progress')
-          options.setMessage('Start or cancel the current pickup before ending the shift.')
+          options.setMessage(
+            'Start or cancel the current pickup before ending the shift.',
+          )
         else if (result.reason === 'fare-pending')
           options.setMessage('Submit the pending fare before ending the shift.')
         else options.setMessage('Enter a valid closing odometer reading.')
