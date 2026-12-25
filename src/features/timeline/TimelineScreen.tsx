@@ -232,6 +232,7 @@ export default function TimelineScreen() {
 
         {selectedTarget && (
           <CorrectionEntryForm
+            key={`${selectedTarget.targetType}:${selectedTarget.targetId}`}
             targetType={selectedTarget.targetType}
             targetId={selectedTarget.targetId}
             fields={selectedTarget.fields}
