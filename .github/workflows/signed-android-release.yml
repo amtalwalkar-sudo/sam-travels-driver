@@ -2,6 +2,9 @@ name: Signed Android Release
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/driver-workflow-five-state
 
 permissions:
   contents: read
