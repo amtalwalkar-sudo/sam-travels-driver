@@ -2,13 +2,16 @@ package com.samtravels.driver
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
+import com.getcapacitor.ActivityCallback
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import com.getcapacitor.PluginCall
+import com.getcapacitor.PluginResult
+import android.app.Activity
 
 /** User-controlled permission and lifecycle bridge for the native floating bar. */
 @CapacitorPlugin(name = "OverlayControl")
@@ -33,7 +36,15 @@ class OverlayControlPlugin : Plugin() {
             Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
             Uri.parse("package:${context.packageName}"),
         )
-        activity.startActivityForResult(call, intent, "overlayPermission")
+        startActivityForResult(call, intent, "overlayPermissionResult")
+    }
+
+    @ActivityCallback
+    private fun overlayPermissionResult(call: PluginCall?, result: ActivityResult) {
+        if (call == null) return
+        call.resolve(
+            JSObject().put("permissionGranted", Settings.canDrawOverlays(context)),
+        )
     }
 
     @PluginMethod
@@ -43,11 +54,7 @@ class OverlayControlPlugin : Plugin() {
             return
         }
         val intent = Intent(context, DriverOverlayService::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.startForegroundService(intent)
-        } else {
-            context.startService(intent)
-        }
+        context.startForegroundService(intent)
         call.resolve(JSObject().put("started", true))
     }
 
@@ -56,10 +63,4 @@ class OverlayControlPlugin : Plugin() {
         context.stopService(Intent(context, DriverOverlayService::class.java))
         call.resolve(JSObject().put("stopped", true))
     }
-}
-
-/** Process-local indication only; Android may recreate the service after process death. */
-internal object DriverOverlayServiceState {
-    @Volatile
-    var isRunning: Boolean = false
 }
