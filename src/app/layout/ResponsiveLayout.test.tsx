@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import {
@@ -67,6 +68,12 @@ describe('responsive breakpoints', () => {
     expect(getRegionColumnSpan(columns, 'tablet')).toBe(6)
     expect(getRegionColumnSpan(columns, 'desktop')).toBe(4)
     expect(getRegionColumnSpan({}, 'desktop')).toBe(12)
+  })
+
+  it('keeps the stylesheet media queries aligned with the tested breakpoints', () => {
+    const stylesheet = readFileSync(new URL('../shell.css', import.meta.url), 'utf8')
+    expect(stylesheet).toContain(`@media (min-width: 760px)`)
+    expect(stylesheet).toContain(`@media (min-width: 1040px)`)
   })
 
   it('rejects invalid viewport widths', () => {
