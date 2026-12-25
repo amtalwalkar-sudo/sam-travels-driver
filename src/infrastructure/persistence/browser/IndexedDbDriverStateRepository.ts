@@ -94,7 +94,9 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
         resolve(cursor ? (cursor.value as FuelEntry) : null)
       }
       request.onerror = () => {
-        reject(request.error ?? new Error('Could not read the latest fuel entry.'))
+        reject(
+          request.error ?? new Error('Could not read the latest fuel entry.'),
+        )
       }
     })
   }
@@ -163,7 +165,9 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
             !Number.isFinite(Date.parse(entry.recordedAt)) ||
             Date.parse(entry.recordedAt) < Date.parse(entry.eventAt)
           ) {
-            failure = new Error('Fuel entry is invalid or its odometer is older than the previous reading.')
+            failure = new Error(
+              'Fuel entry is invalid or its odometer is older than the previous reading.',
+            )
             transaction.abort()
             return
           }
@@ -193,12 +197,16 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
         shiftRequest.onsuccess = () => {
           const shift = shiftRequest.result as Shift | undefined
           if (!shift || shift.status !== 'active') {
-            failure = new Error('The associated active shift could not be found.')
+            failure = new Error(
+              'The associated active shift could not be found.',
+            )
             transaction.abort()
             return
           }
           if (Date.parse(entry.eventAt) < Date.parse(shift.startedAt)) {
-            failure = new Error('Fuel event cannot precede the associated shift.')
+            failure = new Error(
+              'Fuel event cannot precede the associated shift.',
+            )
             transaction.abort()
             return
           }
