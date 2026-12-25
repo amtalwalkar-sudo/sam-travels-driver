@@ -28,6 +28,14 @@ import {
 } from '../../domain/trip/Trip'
 import { createOperationId } from '../shared/OperationId'
 import type { TimelineSource } from '../../domain/timeline/Timeline'
+import type {
+  OperationalCorrection,
+  CorrectionValidationError,
+} from '../../domain/corrections/Correction'
+import {
+  applyCorrections,
+  validateCorrection,
+} from '../../domain/corrections/Correction'
 
 export type StartShiftResult =
   | { ok: true; shift: Shift; outcome: 'started' }
@@ -97,6 +105,22 @@ export type RecordFuelResult =
   | { ok: true; entry: FuelEntry; outcome: 'recorded' }
   | { ok: false; reason: FuelValidationError }
 
+export type CorrectionSubmission = Omit<
+  OperationalCorrection,
+  'id' | 'recordedAt'
+>
+
+export type RecordCorrectionResult =
+  | {
+      ok: true
+      correction: OperationalCorrection
+      outcome: 'recorded'
+    }
+  | {
+      ok: false
+      reason: CorrectionValidationError | 'correction-persistence-failed'
+    }
+
 export type EndTripResult =
   | { ok: true; shift: Shift; trip: Trip; outcome: 'ended' }
   | {
@@ -130,6 +154,10 @@ export class DriverOperationsEngine {
     return this.repository.getLatestFuelEntry()
   }
 
+  getTimelineCorrections(): Promise<OperationalCorrection[]> {
+    return this.repository.getAllCorrections()
+  }
+
   async getTimelineSource(): Promise<TimelineSource> {
     const [shifts, trips, cancellations, fuelEntries] = await Promise.all([
       this.repository.getAllShifts(),
@@ -138,6 +166,43 @@ export class DriverOperationsEngine {
       this.repository.getAllFuelEntries(),
     ])
     return { shifts, trips, cancellations, fuelEntries }
+  }
+
+  async recordCorrection(
+    submission: CorrectionSubmission,
+    recordedAt: string,
+  ): Promise<RecordCorrectionResult> {
+    const correction: OperationalCorrection = {
+      ...submission,
+      id: createEntityId(),
+      recordedAt,
+    }
+    const validation = validateCorrection(correction)
+    if (validation) return { ok: false, reason: validation }
+
+    try {
+      const [source, existingCorrections] = await Promise.all([
+        this.getTimelineSource(),
+        this.repository.getAllCorrections(),
+      ])
+      applyCorrections(source, [...existingCorrections, correction])
+      await this.repository.saveCorrection(correction, createOperationId())
+      return { ok: true, correction, outcome: 'recorded' }
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : ''
+      const knownErrors: CorrectionValidationError[] = [
+        'correction-reason-required',
+        'invalid-correction-time',
+        'invalid-correction-value',
+        'correction-field-not-supported',
+        'correction-target-not-found',
+        'correction-stale-value',
+      ]
+      if (knownErrors.includes(reason as CorrectionValidationError)) {
+        return { ok: false, reason: reason as CorrectionValidationError }
+      }
+      return { ok: false, reason: 'correction-persistence-failed' }
+    }
   }
 
   async recordFuel(
