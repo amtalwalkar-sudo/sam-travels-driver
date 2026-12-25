@@ -8,7 +8,10 @@ import type { Shift } from '../../../domain/shift/Shift'
 interface DriverStatePlugin {
   getActiveShift(): Promise<{ shift: Shift | null }>
   getShiftById(options: { id: string }): Promise<{ shift: Shift | null }>
-  saveShift(options: { shift: Shift; operationId: string }): Promise<{ receipt: WriteReceipt }>
+  saveShift(options: {
+    shift: Shift
+    operationId: string
+  }): Promise<{ receipt: WriteReceipt }>
 }
 
 const driverState = registerPlugin<DriverStatePlugin>('DriverState')
@@ -25,7 +28,10 @@ export class NativeDriverStateRepository implements DriverStateRepository {
     return result.shift
   }
 
-  async saveShift(shift: Shift, operationId: OperationId): Promise<WriteReceipt> {
+  async saveShift(
+    shift: Shift,
+    operationId: OperationId,
+  ): Promise<WriteReceipt> {
     const result = await driverState.saveShift({ shift, operationId })
     return result.receipt
   }
