@@ -219,7 +219,6 @@ The PWA and overlay may have different presentation code, but must not duplicate
 - Process death/restart restores the active state and timer without inventing completion.
 - Duplicate taps and uncertain retries cannot create duplicate business records.
 
-
 ---
 
 ## 11. State-conscious screens and driver-first form design (authoritative UX clarification)
@@ -281,7 +280,6 @@ Design for a driver who has just ended a ride and may be entering values with on
 - Successful fare/cancellation commits return to Going to Pickup with a new timer; failed commits preserve the form and its draft.
 - Screen changes, forms, and timers restore correctly after process death/relaunch and remain consistent between PWA and overlay.
 - Automated tests cover each screen/state, valid/invalid transitions, keyboard/viewport layout, draft recovery, duplicate submission, and persistence failure. Physical Android acceptance verifies the actual IME and overlay behavior before merge.
-
 
 ---
 
