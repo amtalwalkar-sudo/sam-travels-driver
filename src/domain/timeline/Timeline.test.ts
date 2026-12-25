@@ -107,8 +107,12 @@ describe('buildTimeline', () => {
       cancellations: [],
       fuelEntries: [],
     }, [correction])
-    expect(entries.find((entry) => entry.type === 'fare-submitted')?.detail).toContain('Fare ₹300.00')
-    expect(entries.find((entry) => entry.type === 'correction')?.detail).toContain('Receipt verified')
+    expect(
+      entries.find((entry) => entry.type === 'fare-submitted')?.detail,
+    ).toContain('Fare ₹300.00')
+    expect(
+      entries.find((entry) => entry.type === 'correction')?.detail,
+    ).toContain('Receipt verified')
     expect(trip.fareAmount).toBe(250)
   })
 
