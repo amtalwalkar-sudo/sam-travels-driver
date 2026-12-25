@@ -298,7 +298,7 @@ internal class DriverStateDatabase(context: Context) :
                     )
                 } ?: throw IllegalArgumentException("The active shift could not be found.")
                 require(
-                    current[2] == "going-to-pickup" && current[5] == "null" &&
+                    current[2] == "going-to-pickup" && current[5] == null &&
                         current[0] == startedAt && current[1].toDouble() == startOdometer &&
                         current[4] == pickupLegStartedAt &&
                         Instant.parse(stateEnteredAt) >= Instant.parse(current[3])
@@ -429,7 +429,7 @@ internal class DriverStateDatabase(context: Context) :
                 val fareSubmittedAt = trip.optString("fareSubmittedAt")
                 require(
                     existingState[1] == "fare-pending" &&
-                        existingState.third == tripId &&
+                        existingState[2] == tripId &&
                         existingTripStatus == "awaiting-fare" &&
                         driverState == "going-to-pickup" &&
                         activeTripId == null,
