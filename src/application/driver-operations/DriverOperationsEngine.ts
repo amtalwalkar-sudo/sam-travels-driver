@@ -1,8 +1,6 @@
 import type { DriverStateRepository } from '../ports/DriverStateRepository'
 import type { Cancellation, CancellationSubmission } from '../../domain/trip/Cancellation'
 import { validateCancellation } from '../../domain/trip/Cancellation'
-import type { Cancellation, CancellationSubmission } from '../../domain/trip/Cancellation'
-import { validateCancellation } from '../../domain/trip/Cancellation'
 import type { Shift, ShiftValidationError } from '../../domain/shift/Shift'
 import { validateShiftEnd, validateShiftStart } from '../../domain/shift/Shift'
 import { createEntityId } from '../../domain/shared/EntityId'
