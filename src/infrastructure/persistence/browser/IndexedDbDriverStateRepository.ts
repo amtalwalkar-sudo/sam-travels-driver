@@ -222,7 +222,8 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
             shift.startedAt === current.startedAt &&
             shift.startOdometerKm === current.startOdometerKm &&
             shift.pickupLegStartedAt === current.pickupLegStartedAt &&
-            Date.parse(shift.stateEnteredAt) >= Date.parse(current.stateEnteredAt)
+            Date.parse(shift.stateEnteredAt) >=
+              Date.parse(current.stateEnteredAt)
           if (!isArrivalTransition) {
             failure = new Error(
               'Only a valid arrival-at-pickup transition may update an active shift.',
@@ -475,7 +476,8 @@ function normalizeShift(shift: Shift): Shift {
     ...stored,
     driverState: stored.driverState ?? 'going-to-pickup',
     stateEnteredAt: stored.stateEnteredAt ?? stored.startedAt,
-    pickupLegStartedAt: stored.pickupLegStartedAt ?? stored.stateEnteredAt ?? stored.startedAt,
+    pickupLegStartedAt:
+      stored.pickupLegStartedAt ?? stored.stateEnteredAt ?? stored.startedAt,
     activeTripId: stored.activeTripId ?? null,
   }
 }
