@@ -40,12 +40,13 @@ No vehicle or driver profile fields are mandatory yet. The readiness design must
 
 - [x] Start a shift locally with a mandatory starting odometer and event timestamp.
 - [x] Prevent a second active shift.
-- [ ] Prefill the previous completed shift's closing odometer and require explicit confirmation or editing.
-- [ ] Restore the active shift and its state after app/process/device interruption.
-- [ ] End a shift from the PWA with a mandatory closing odometer and validation.
-- [ ] Prevent shift end during a passenger trip or unresolved required submission.
-- [ ] Close the overlay only after the local end-shift commit succeeds.
-- [ ] Preserve active shifts overnight unless the driver explicitly ends them.
+- [x] Prefill the previous completed shift's closing odometer and require explicit confirmation or editing.
+- [x] Restore the active shift when the app reopens and re-establish the overlay when permission is available.
+- [x] End a shift from the PWA with a mandatory closing odometer and validation.
+- [ ] Prevent shift end during a passenger trip or unresolved required submission; this guard is completed with the trip and submission workflows.
+- [x] Close the overlay only after the local end-shift commit succeeds.
+- [x] Preserve active shifts overnight unless the driver explicitly ends them.
+- [ ] Verify process-death, device-restart, and end-to-end Android restoration on a physical device.
 
 ## 6. Trip lifecycle and overlay
 
