@@ -63,7 +63,9 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       .transaction('trips', 'readonly')
       .objectStore('trips')
       .get(id)
-    return requestResult<Trip | undefined>(request).then((trip) => trip ?? null)
+    return requestResult<Trip | undefined>(request).then((trip) =>
+      trip ? normalizeTrip(trip) : null,
+    )
   }
 
   async saveShift(
@@ -228,6 +230,27 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
               transaction.abort()
               return
             }
+          } else if (trip.status === 'completed') {
+            if (
+              currentShift.driverState !== 'fare-pending' ||
+              currentShift.activeTripId !== trip.id ||
+              shift.driverState !== 'going-to-pickup' ||
+              shift.activeTripId !== null ||
+              storedTrip?.status !== 'awaiting-fare' ||
+              trip.fareAmount === null ||
+              trip.fareAmount === undefined ||
+              !Number.isFinite(trip.fareAmount) ||
+              trip.fareAmount < 0 ||
+              trip.tollAmount === null ||
+              trip.tollAmount === undefined ||
+              trip.parkingAmount === null ||
+              trip.parkingAmount === undefined ||
+              !trip.fareSubmittedAt
+            ) {
+              failure = new Error('The fare cannot be submitted from the current state.')
+              transaction.abort()
+              return
+            }
           } else {
             failure = new Error('Unsupported trip transition.')
             transaction.abort()
@@ -341,4 +364,20 @@ function requestResult<T>(request: IDBRequest<T>): Promise<T> {
       reject(request.error ?? new Error('Local database request failed.'))
     }
   })
+}
+
+function normalizeTrip(trip: Trip): Trip {
+  const stored = trip as Trip & {
+    fareAmount?: number | null
+    tollAmount?: number | null
+    parkingAmount?: number | null
+    fareSubmittedAt?: string | null
+  }
+  return {
+    ...stored,
+    fareAmount: stored.fareAmount ?? null,
+    tollAmount: stored.tollAmount ?? null,
+    parkingAmount: stored.parkingAmount ?? null,
+    fareSubmittedAt: stored.fareSubmittedAt ?? null,
+  }
 }
