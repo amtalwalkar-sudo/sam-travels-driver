@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { Capacitor } from '@capacitor/core'
 import type { Shift } from '../../domain/shift/Shift'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
+import { getOverlayLifecycleAction } from './overlayLifecycle'
 
 interface Options {
   activeShift: Shift | null
@@ -16,42 +17,62 @@ export function useDriveOverlay({
   workspaceRestored,
   setMessage,
 }: Options) {
-  const initialSyncStarted = useRef(false)
+  const generation = useRef(0)
+  const hasActiveShift = activeShift !== null
 
-  useEffect(() => {
+  const synchronize = useCallback(async () => {
     if (
       loading ||
       !workspaceRestored ||
-      !Capacitor.isNativePlatform() ||
-      initialSyncStarted.current
+      !Capacitor.isNativePlatform()
     ) {
       return
     }
-    initialSyncStarted.current = true
-    let mounted = true
 
-    async function synchronizeOverlay() {
-      try {
-        const status = await nativeOverlay.getStatus()
-        if (!mounted) return
+    const currentGeneration = ++generation.current
+    try {
+      const status = await nativeOverlay.getStatus()
+      if (currentGeneration !== generation.current || !status.supported) return
 
-        if (activeShift && status.permissionGranted && !status.running) {
-          await nativeOverlay.start()
-        } else if (!activeShift && status.running) {
-          await nativeOverlay.stop()
-        }
-      } catch {
-        if (mounted) {
-          setMessage('The floating driver bar could not be synchronized. Your shift data is safe.')
-        }
+      const action = getOverlayLifecycleAction({
+        hasActiveShift,
+        permissionGranted: status.permissionGranted,
+        running: status.running,
+        supported: status.supported,
+      })
+
+      if (action === 'start') {
+        await nativeOverlay.start()
+      } else if (action === 'stop') {
+        await nativeOverlay.stop()
+      }
+    } catch {
+      if (currentGeneration === generation.current) {
+        setMessage(
+          'The floating driver bar could not be synchronized. Your shift data is safe.',
+        )
       }
     }
+  }, [hasActiveShift, loading, workspaceRestored, setMessage])
 
-    void synchronizeOverlay()
-    return () => {
-      mounted = false
+  useEffect(() => {
+    void synchronize()
+  }, [synchronize])
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return
+
+    const synchronizeWhenForegrounded = () => {
+      if (document.visibilityState === 'visible') void synchronize()
     }
-  }, [activeShift, loading, workspaceRestored, setMessage])
+
+    window.addEventListener('focus', synchronizeWhenForegrounded)
+    document.addEventListener('visibilitychange', synchronizeWhenForegrounded)
+    return () => {
+      window.removeEventListener('focus', synchronizeWhenForegrounded)
+      document.removeEventListener('visibilitychange', synchronizeWhenForegrounded)
+    }
+  }, [synchronize])
 
   async function startForActiveShift() {
     if (!Capacitor.isNativePlatform()) return
