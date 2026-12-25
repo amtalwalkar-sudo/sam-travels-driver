@@ -26,4 +26,16 @@ describe('feature registry', () => {
       createFeatureRegistry([{ id: ' ', label: 'Invalid', component: screen }]),
     ).toThrow('Feature id cannot be empty.')
   })
+
+  it('rejects feature identifiers with surrounding whitespace', () => {
+    expect(() =>
+      createFeatureRegistry([{ id: ' drive ', label: 'Drive', component: screen }]),
+    ).toThrow('Feature id cannot contain surrounding whitespace.')
+  })
+
+  it('rejects blank navigation labels', () => {
+    expect(() =>
+      createFeatureRegistry([{ id: 'drive', label: '  ', component: screen }]),
+    ).toThrow('Feature label cannot be empty.')
+  })
 })
