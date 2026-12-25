@@ -43,14 +43,12 @@ export default function App() {
         setActiveShift(result.shift)
         setOdometer('')
         setMessage('Shift saved on this device.')
+      } else if (result.reason === 'shift-already-active') {
+        setMessage('A shift is already active.')
+      } else if (result.reason === 'invalid-start-odometer') {
+        setMessage('Enter a valid non-negative odometer reading.')
       } else {
-        setMessage(
-          result.reason === 'shift-already-active'
-            ? 'A shift is already active.'
-            : result.reason === 'invalid-start-odometer'
-              ? 'Enter a valid non-negative odometer reading.'
-              : 'The start time is invalid.',
-        )
+        setMessage('The start time is invalid.')
       }
     } catch {
       setMessage(
@@ -60,6 +58,10 @@ export default function App() {
       setSaving(false)
     }
   }
+
+  const shiftTitle = activeShift
+    ? 'Your shift is active.'
+    : 'Your shift starts here.'
 
   return (
     <main className="app-shell">
@@ -76,12 +78,9 @@ export default function App() {
 
       <section className="welcome-panel" aria-labelledby="welcome-title">
         <p className="eyebrow">DRIVER EDITION</p>
-        <h2 id="welcome-title">
-          {activeShift ? 'Your shift is active.' : 'Your shift starts here.'}
-        </h2>
-        {loading ? (
-          <p>Restoring saved shift…</p>
-        ) : activeShift ? (
+        <h2 id="welcome-title">{shiftTitle}</h2>
+        {loading && <p>Restoring saved shift…</p>}
+        {!loading && activeShift && (
           <div className="shift-summary">
             <strong>Active shift</strong>
             <span>
@@ -91,7 +90,8 @@ export default function App() {
               Start odometer: {activeShift.startOdometerKm.toLocaleString()} km
             </span>
           </div>
-        ) : (
+        )}
+        {!loading && !activeShift && (
           <form className="shift-form" onSubmit={handleStartShift}>
             <label htmlFor="start-odometer">Starting odometer (km)</label>
             <input
