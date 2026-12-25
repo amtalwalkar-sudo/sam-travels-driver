@@ -8,6 +8,9 @@ android {
         targetCompatibility JavaVersion.VERSION_17
         coreLibraryDesugaringEnabled true
     }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.samtravels.driver"
