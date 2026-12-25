@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import com.getcapacitor.ActivityCallback
+import com.getcapacitor.ActivityResult
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -51,7 +52,11 @@ class OverlayControlPlugin : Plugin() {
             return
         }
         val intent = Intent(context, DriverOverlayService::class.java)
-        context.startForegroundService(intent)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            context.startForegroundService(intent)
+        } else {
+            context.startService(intent)
+        }
         call.resolve(JSObject().put("started", true))
     }
 
