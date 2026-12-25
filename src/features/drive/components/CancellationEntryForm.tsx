@@ -10,6 +10,7 @@ interface Props {
   busy: boolean
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   onCancel: () => void
+  arrivedAt?: string
 }
 
 export function CancellationEntryForm(props: Props) {
@@ -20,6 +21,14 @@ export function CancellationEntryForm(props: Props) {
         onSubmit={props.onSubmit}
       >
         <h3>Cancel pickup</h3>
+        {props.arrivedAt && (
+          <p className="form-context">
+            Arrived at {new Date(props.arrivedAt).toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </p>
+        )}
         <fieldset className="cancellation-type-options">
           <legend>Who cancelled?</legend>
           <button
