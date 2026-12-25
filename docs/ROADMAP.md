@@ -17,7 +17,11 @@ Each stage must be implemented as a small, testable vertical slice. Acceptance c
 - [ ] Prove native bridge communication, process recreation, and restoration.
 - [ ] Build a GitHub-hosted debug APK for device testing.
 
-## 3. Confirmed driver workflow\n\n- [x] Agree and document shift start/end, odometer confirmation, trip/cancellation transitions, state timers, Uber-style swipe bar, and GPS snapshot/geocoding behavior. See [Driver Workflow](./DRIVER_WORKFLOW.md).\n\n## 4. Shift lifecycle
+## 3. Confirmed driver workflow
+
+- [x] Agree and document shift start/end, odometer confirmation, trip/cancellation transitions, state timers, Uber-style swipe bar, and GPS snapshot/geocoding behavior. See [Driver Workflow](./DRIVER_WORKFLOW.md).
+
+## 4. Shift lifecycle
 
 - [ ] Start shift with odometer and event timestamp.
 - [ ] Restore active shift after app/process/device interruption.
