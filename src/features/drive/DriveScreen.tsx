@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { EndShiftForm } from './components/EndShiftForm'
 import { FareEntryForm } from './components/FareEntryForm'
 import { DriverStatePanel } from './components/DriverStatePanel'
@@ -19,6 +20,22 @@ export default function DriveScreen() {
   const drive = useDriveController()
   const { activeShift, previousShift } = drive
   const previousOdometer = previousShift?.endOdometerKm
+  const [showEndShiftForm, setShowEndShiftForm] = useState(false)
+
+  useEffect(() => {
+    setShowEndShiftForm(false)
+  }, [activeShift?.id, activeShift?.driverState])
+
+  useEffect(() => {
+    const transientSuccessMessages = [
+      'Cancellation saved on this device. Ready for the next pickup.',
+      'Shift saved on this device.',
+      'Shift ended and saved on this device.',
+    ]
+    if (!transientSuccessMessages.includes(drive.message)) return
+    const timeout = window.setTimeout(() => drive.setMessage(''), 3500)
+    return () => window.clearTimeout(timeout)
+  }, [drive.message, drive.setMessage])
 
   return (
     <section className="drive-screen" aria-label="Driver workspace">
@@ -93,13 +110,26 @@ export default function DriveScreen() {
               )}
 
             {activeShift.driverState === 'going-to-pickup' && (
-              <EndShiftForm
-                startOdometerKm={activeShift.startOdometerKm}
-                value={drive.endOdometer}
-                onChange={drive.setEndOdometer}
-                busy={drive.ending}
-                onSubmit={drive.handleEndShift}
-              />
+              <section className="end-shift-entry">
+                {!showEndShiftForm ? (
+                  <button
+                    className="end-shift-trigger"
+                    type="button"
+                    onClick={() => setShowEndShiftForm(true)}
+                  >
+                    End shift
+                  </button>
+                ) : (
+                  <EndShiftForm
+                    startOdometerKm={activeShift.startOdometerKm}
+                    value={drive.endOdometer}
+                    onChange={drive.setEndOdometer}
+                    busy={drive.ending}
+                    onSubmit={drive.handleEndShift}
+                    onCancel={() => setShowEndShiftForm(false)}
+                  />
+                )}
+              </section>
             )}
           </>
         )}
