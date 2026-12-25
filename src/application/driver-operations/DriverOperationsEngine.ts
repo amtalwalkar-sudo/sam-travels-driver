@@ -299,7 +299,8 @@ export class DriverOperationsEngine {
     const cancellation: Cancellation = {
       id: createEntityId(),
       shiftId: activeShift.id,
-      pickupLegStartedAt: activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
+      pickupLegStartedAt:
+        activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
       cancellationType: submission.cancellationType,
       feeAmount: submission.feeAmount,
       eventAt,
