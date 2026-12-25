@@ -23,7 +23,8 @@ export function CancellationEntryForm(props: Props) {
         <h3>Cancel pickup</h3>
         {props.arrivedAt && (
           <p className="form-context">
-            Arrived at {new Date(props.arrivedAt).toLocaleTimeString([], {
+            Arrived at{' '}
+            {new Date(props.arrivedAt).toLocaleTimeString([], {
               hour: '2-digit',
               minute: '2-digit',
             })}
