@@ -18,6 +18,42 @@ describe('fuel entry domain rules', () => {
     expect(calculateFuelQuantity(665.13, 78.25)).toBe(8.5)
   })
 
+  it('accepts a valid background GPS snapshot', () => {
+    expect(
+      validateFuelSubmission(
+        {
+          ...validSubmission,
+          location: {
+            latitude: 19.076,
+            longitude: 72.8777,
+            accuracyMeters: 12,
+            capturedAt: '2026-12-26T10:00:00.000Z',
+          },
+        },
+        '2026-12-26T10:00:00.000Z',
+        '2026-12-26T10:00:01.000Z',
+      ),
+    ).toBeNull()
+  })
+
+  it('rejects invalid GPS coordinates without requiring location to exist', () => {
+    expect(
+      validateFuelSubmission(
+        {
+          ...validSubmission,
+          location: {
+            latitude: 91,
+            longitude: 72,
+            accuracyMeters: null,
+            capturedAt: '2026-12-26T10:00:00.000Z',
+          },
+        },
+        '2026-12-26T10:00:00.000Z',
+        '2026-12-26T10:00:01.000Z',
+      ),
+    ).toBe('invalid-fuel-location')
+  })
+
   it('accepts a valid full CNG refill', () => {
     expect(
       validateFuelSubmission(
