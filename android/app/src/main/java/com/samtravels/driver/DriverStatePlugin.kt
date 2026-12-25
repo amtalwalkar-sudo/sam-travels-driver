@@ -75,6 +75,35 @@ class DriverStatePlugin : Plugin() {
         }
     }
 
+
+    @PluginMethod
+    fun getLatestFuelEntry(call: PluginCall) {
+        runSafely(call) {
+            val entry = database.getLatestFuelEntry()
+            val result = JSObject()
+            if (entry == null) result.put("entry", JSObject.NULL)
+            else result.put("entry", JSObject(entry.toString()))
+            call.resolve(result)
+        }
+    }
+
+    @PluginMethod
+    fun saveFuelEntry(call: PluginCall) {
+        runSafely(call) {
+            val entry = call.getObject("entry")
+                ?: throw IllegalArgumentException("Fuel entry payload is required.")
+            val operationId = call.getString("operationId")
+                ?.takeIf { it.isNotBlank() }
+                ?: throw IllegalArgumentException("Operation ID is required.")
+            val receipt = database.saveFuelEntry(
+                JSONObject(entry.toString()),
+                operationId,
+            )
+            call.resolve(JSObject().put("receipt", JSObject(receipt.toString())))
+            notifyListeners("driverStateChanged", JSObject().put("entity", "fuel"))
+        }
+    }
+
     @PluginMethod
     fun saveCancellationTransition(call: PluginCall) {
         runSafely(call) {
