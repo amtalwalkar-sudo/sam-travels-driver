@@ -168,6 +168,79 @@ h2 {
   accent-color: #58c58a;
 }
 
+.driver-state-panel {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 18px;
+  border: 1px solid #3b5664;
+  border-radius: 16px;
+  background: #192c38;
+  color: #eaf0f4;
+}
+
+.driver-state-panel .eyebrow {
+  margin-bottom: 0;
+}
+
+.driver-state-panel > strong {
+  font-size: 1.15rem;
+}
+
+.driver-state-panel > span {
+  color: #b9c7d1;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.state-timer {
+  font-size: clamp(2rem, 9vw, 2.8rem) !important;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  color: #fff !important;
+}
+
+.swipe-action {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 9px 16px 9px 9px;
+  border: 1px solid #58c58a;
+  border-radius: 16px;
+  background: linear-gradient(100deg, #24483b, #1b3540);
+  color: #f4fff8;
+  font-weight: 750;
+  text-align: left;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+
+.swipe-action:active {
+  cursor: grabbing;
+}
+
+.swipe-action:focus-visible {
+  outline: 3px solid #8ce0b2;
+  outline-offset: 3px;
+}
+
+.swipe-action-handle {
+  display: grid;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  background: #58c58a;
+  color: #102019;
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
 .operation-message {
   margin: 16px 0 0;
   color: #d5e6f0;
