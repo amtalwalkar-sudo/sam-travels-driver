@@ -64,9 +64,10 @@ export function useTripActions(options: Options) {
         )
       else if (result.reason === 'invalid-event-time')
         options.setMessage('The trip start time is invalid.')
-      else options.setMessage(
-        'Confirm arrival at Pickup before starting the passenger trip.',
-      )
+      else
+        options.setMessage(
+          'Confirm arrival at Pickup before starting the passenger trip.',
+        )
     } catch {
       options.setMessage(
         'The trip could not be saved. Your shift remains unchanged.',
