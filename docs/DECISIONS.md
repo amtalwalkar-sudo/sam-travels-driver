@@ -114,7 +114,6 @@ This file records decisions that affect product behavior or architecture. New de
 - Backup retention count and exact important-change trigger policy.
 - Final visual design and interaction thresholds for the swipe bar.
 
-
 ### Modular, rearrangeable UI and navigation (2026-12-25)
 
 - The user interface must be modular and composable, with independently responsible components and feature modules connected through explicit contracts.
