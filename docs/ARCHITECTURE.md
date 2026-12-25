@@ -94,7 +94,7 @@ Do not introduce microservices, a message broker, full event sourcing, a separat
 
 ## Modular, composable, and rearrangeable UI
 
-The binding implementation rules are in [Surface Composition Contract](./SURFACE_COMPOSITION_CONTRACT.md), [UI Architecture Implementation Contract](./UI_ARCHITECTURE_IMPLEMENTATION_CONTRACT.md), and [UI Architecture Verification Contract](./UI_ARCHITECTURE_VERIFICATION_CONTRACT.md). These documents define the implementation boundaries and evidence required for future screen and shell changes.
+The binding implementation rules are in [Surface Composition Contract](./SURFACE_COMPOSITION_CONTRACT.md), [App Shell Composition Contract](./APP_SHELL_COMPOSITION_CONTRACT.md), [UI Architecture Implementation Contract](./UI_ARCHITECTURE_IMPLEMENTATION_CONTRACT.md), and [UI Architecture Verification Contract](./UI_ARCHITECTURE_VERIFICATION_CONTRACT.md). These documents define the implementation boundaries and evidence required for future screen and shell changes.
 
 The UI is composed from independently responsible feature components inside a shared application shell. The shell owns cross-cutting presentation concerns such as global header actions, navigation hosting, theme, safe-area handling, and layout coordination; it does not own feature business rules.
 

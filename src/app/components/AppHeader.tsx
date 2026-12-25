@@ -1,14 +1,34 @@
-export function AppHeader() {
+import type { ReactNode } from 'react'
+
+interface Props {
+  leadingSlots: ReactNode[]
+  centerSlots: ReactNode[]
+  trailingSlots: ReactNode[]
+  globalControls: ReactNode[]
+}
+
+export function AppHeader({
+  leadingSlots,
+  centerSlots,
+  trailingSlots,
+  globalControls,
+}: Props) {
   return (
     <header className="app-header">
-      <div>
-        <p className="eyebrow">SAM TRAVELS</p>
-        <h1>Driver workspace</h1>
+      <div className="header-slot-region header-slot-region--leading">
+        {leadingSlots}
       </div>
-      <span className="connection-state">
-        <span className="status-dot" />
-        Offline ready
-      </span>
+      <div className="header-slot-region header-slot-region--center">
+        {centerSlots}
+      </div>
+      <div className="header-slot-region header-slot-region--trailing">
+        {trailingSlots}
+        {globalControls.length > 0 && (
+          <div className="global-controls" aria-label="Global controls">
+            {globalControls}
+          </div>
+        )}
+      </div>
     </header>
   )
 }
