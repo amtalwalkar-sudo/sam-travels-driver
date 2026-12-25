@@ -23,21 +23,30 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    signingConfigs {
-        release {
-            storeFile file(System.getenv('ANDROID_KEYSTORE_PATH') ?: 'release-keystore.jks')
-            storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD') ?: ''
-            keyAlias System.getenv('ANDROID_KEY_ALIAS') ?: ''
-            keyPassword System.getenv('ANDROID_KEY_PASSWORD') ?: ''
-        }
-    }
     buildTypes {
         release {
-            signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
+}
+
+// Keep debug CI independent of release credentials. Configure permanent signing
+// only when the complete set of release values is supplied by the release workflow.
+def releaseSigningValues = [
+    System.getenv('ANDROID_KEYSTORE_PATH'),
+    System.getenv('ANDROID_KEYSTORE_PASSWORD'),
+    System.getenv('ANDROID_KEY_ALIAS'),
+    System.getenv('ANDROID_KEY_PASSWORD')
+]
+if (releaseSigningValues.every { value -> value != null && !value.isEmpty() }) {
+    android.signingConfigs.create('release') {
+        storeFile rootProject.file(System.getenv('ANDROID_KEYSTORE_PATH'))
+        storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+        keyAlias System.getenv('ANDROID_KEY_ALIAS')
+        keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+    }
+    android.buildTypes.release.signingConfig = android.signingConfigs.release
 }
 
 repositories {
