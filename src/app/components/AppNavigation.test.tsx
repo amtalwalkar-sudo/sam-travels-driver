@@ -16,7 +16,10 @@ describe('AppNavigation', () => {
       activeFeatureId: 'timeline',
       onNavigate: () => undefined,
     })
-    const markup = tree.props.children as ReactElement<{ 'aria-current'?: string; children: string }>[]
+    const markup = tree.props.children as ReactElement<{
+      'aria-current'?: string
+      children: string
+    }>[]
 
     expect(markup).toHaveLength(2)
     expect(markup[1].props['aria-current']).toBe('page')
@@ -27,18 +30,23 @@ describe('AppNavigation', () => {
     ])
   })
 
-  it('invokes the selected destination callback when a navigation button is activated', () => {
-    const onNavigate = vi.fn()
-    const tree = AppNavigation({
-      features,
-      activeFeatureId: 'drive',
-      onNavigate,
-    })
-    const buttons = tree.props.children as ReactElement<{ onClick: () => void }>[]
+  it(
+    'invokes the selected destination callback when a navigation button is activated',
+    () => {
+      const onNavigate = vi.fn()
+      const tree = AppNavigation({
+        features,
+        activeFeatureId: 'drive',
+        onNavigate,
+      })
+      const buttons = tree.props.children as ReactElement<{
+        onClick: () => void
+      }>[]
 
-    buttons[1].props.onClick()
+      buttons[1].props.onClick()
 
-    expect(onNavigate).toHaveBeenCalledOnce()
-    expect(onNavigate).toHaveBeenCalledWith('timeline')
-  })
+      expect(onNavigate).toHaveBeenCalledOnce()
+      expect(onNavigate).toHaveBeenCalledWith('timeline')
+    },
+  )
 })
