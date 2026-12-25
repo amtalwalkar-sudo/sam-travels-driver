@@ -33,7 +33,6 @@ function captureLocation(): Promise<FuelLocationSnapshot | null> {
   })
 }
 
-
 export function FuelShortcut() {
   const [open, setOpen] = useState(false)
   const [amountPaid, setAmountPaid] = useState('')
