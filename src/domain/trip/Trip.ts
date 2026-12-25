@@ -7,6 +7,8 @@ export interface Trip {
   readonly id: EntityId
   readonly shiftId: EntityId
   readonly pickupLegStartedAt: string
+  /** Actual arrival time, retained when the trip begins. Null for legacy records. */
+  readonly pickupArrivedAt?: string | null
   readonly passengerStartedAt: string
   readonly endedAt: string | null
   readonly status: TripStatus
