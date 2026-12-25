@@ -76,8 +76,8 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       .transaction('cancellations', 'readonly')
       .objectStore('cancellations')
       .get(id)
-    return requestResult<Cancellation | undefined>(request).then(
-      (value) => value ?? null,
+    return requestResult<Cancellation | undefined>(request).then((value) =>
+      value ? { ...value, pickupArrivedAt: value.pickupArrivedAt ?? null } : null,
     )
   }
 
@@ -96,7 +96,10 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
   async getAllCancellations(): Promise<Cancellation[]> {
     const database = await this.openDatabase()
     const request = database.transaction('cancellations', 'readonly').objectStore('cancellations').getAll()
-    return requestResult<Cancellation[]>(request)
+    return (await requestResult<Cancellation[]>(request)).map((value) => ({
+      ...value,
+      pickupArrivedAt: value.pickupArrivedAt ?? null,
+    }))
   }
 
   async getAllFuelEntries(): Promise<FuelEntry[]> {
