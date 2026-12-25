@@ -418,7 +418,12 @@ describe('DriverOperationsEngine', () => {
     expect(store.saveCancellationTransition).not.toHaveBeenCalled()
   })
   it('rejects cancellation events before arrival and negative fees', async () => {
-    const store = repository(makeShift({ driverState: 'at-pickup', stateEnteredAt: '2026-01-01T08:10:00.000Z' }))
+    const store = repository(
+      makeShift({
+        driverState: 'at-pickup',
+        stateEnteredAt: '2026-01-01T08:10:00.000Z',
+      }),
+    )
     const early = await new DriverOperationsEngine(store).submitCancellation(
       { cancellationType: 'driver', feeAmount: 0 },
       '2026-01-01T08:09:00.000Z',
