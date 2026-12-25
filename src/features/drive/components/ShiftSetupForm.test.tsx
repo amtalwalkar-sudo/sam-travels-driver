@@ -18,7 +18,9 @@ describe('ShiftSetupForm', () => {
       />,
     )
 
-    expect(markup).toContain('I confirm this previous closing odometer reading.')
+    expect(markup).toContain(
+      'I confirm this previous closing odometer reading.',
+    )
     expect(markup).toContain('type="checkbox"')
     expect(markup).toContain('disabled=""')
   })
