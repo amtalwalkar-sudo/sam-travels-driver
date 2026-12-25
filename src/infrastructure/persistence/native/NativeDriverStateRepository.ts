@@ -16,6 +16,10 @@ interface DriverStatePlugin {
   getCancellationById(options: {
     id: string
   }): Promise<{ cancellation: Cancellation | null }>
+  getAllShifts(): Promise<{ shifts: Shift[] }>
+  getAllTrips(): Promise<{ trips: Trip[] }>
+  getAllCancellations(): Promise<{ cancellations: Cancellation[] }>
+  getAllFuelEntries(): Promise<{ entries: FuelEntry[] }>
   getLatestFuelEntry(): Promise<{ entry: FuelEntry | null }>
   saveFuelEntry(options: {
     entry: FuelEntry
@@ -63,6 +67,25 @@ export class NativeDriverStateRepository implements DriverStateRepository {
 
   async getCancellationById(id: EntityId): Promise<Cancellation | null> {
     return (await driverState.getCancellationById({ id })).cancellation
+  }
+
+  async getAllShifts(): Promise<Shift[]> {
+    return (await driverState.getAllShifts()).shifts
+  }
+
+  async getAllTrips(): Promise<Trip[]> {
+    return (await driverState.getAllTrips()).trips
+  }
+
+  async getAllCancellations(): Promise<Cancellation[]> {
+    return (await driverState.getAllCancellations()).cancellations
+  }
+
+  async getAllFuelEntries(): Promise<FuelEntry[]> {
+    return (await driverState.getAllFuelEntries()).entries.map((entry) => ({
+      ...entry,
+      location: entry.location ?? null,
+    }))
   }
 
   async getLatestFuelEntry(): Promise<FuelEntry | null> {
