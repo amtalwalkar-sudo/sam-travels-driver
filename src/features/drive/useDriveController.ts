@@ -45,7 +45,6 @@ export function useDriveController() {
   const needsPreviousConfirmation =
     previousOdometer !== null &&
     previousOdometer !== undefined &&
-    workspace.odometer === String(previousOdometer) &&
     !workspace.odometerConfirmed
 
   return {
@@ -56,6 +55,10 @@ export function useDriveController() {
     ...fares,
     ...cancellations,
     needsPreviousConfirmation,
+    handleStartOdometerChange: (value: string) => {
+      workspace.setOdometer(value)
+      workspace.setOdometerConfirmed(false)
+    },
     stateTimer,
     handleStartShift: (event: Parameters<typeof shifts.startShift>[0]) =>
       shifts.startShift(event, workspace.odometer),
