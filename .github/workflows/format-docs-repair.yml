@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - maintenance/restore-ci-and-roadmap
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: write
