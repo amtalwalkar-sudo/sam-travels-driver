@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react'
 import type { Shift } from '../domain/shift/Shift'
+import type { Trip } from '../domain/trip/Trip'
 import { nativeOverlay } from '../infrastructure/platform/OverlayControl'
 import { driverOperations } from './driverOperations'
 
@@ -67,6 +68,11 @@ function formatDuration(totalSeconds: number): string {
 
 export default function App() {
   const [activeShift, setActiveShift] = useState<Shift | null>(null)
+  const [pendingFareTrip, setPendingFareTrip] = useState<Trip | null>(null)
+  const [fareAmount, setFareAmount] = useState('')
+  const [tollAmount, setTollAmount] = useState('')
+  const [parkingAmount, setParkingAmount] = useState('')
+  const [fareBusy, setFareBusy] = useState(false)
   const [previousShift, setPreviousShift] = useState<Shift | null>(null)
   const [odometer, setOdometer] = useState('')
   const [odometerConfirmed, setOdometerConfirmed] = useState(false)
@@ -95,6 +101,11 @@ export default function App() {
         const shift = await driverOperations.getActiveShift()
         if (!mounted) return
         setActiveShift(shift)
+        if (shift?.driverState === 'fare-pending') {
+          const trip = await driverOperations.getActiveTrip()
+          if (!mounted) return
+          setPendingFareTrip(trip)
+        }
 
         if (!shift) {
           try {
@@ -336,6 +347,45 @@ export default function App() {
     }
   }
 
+
+  async function handleSubmitFare(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setMessage('')
+    setFareBusy(true)
+    try {
+      const result = await driverOperations.submitFare(
+        {
+          fareAmount: Number(fareAmount),
+          tollAmount: tollAmount.trim() ? Number(tollAmount) : 0,
+          parkingAmount: parkingAmount.trim() ? Number(parkingAmount) : 0,
+        },
+        new Date().toISOString(),
+      )
+      if (!result.ok) {
+        setMessage(
+          result.reason === 'fare-not-pending'
+            ? 'There is no fare waiting to be submitted.'
+            : result.reason === 'trip-not-found'
+              ? 'The trip record could not be found. Your data is unchanged.'
+              : 'Please check the fare, toll and parking amounts.',
+        )
+        return
+      }
+      setActiveShift(result.shift)
+      setPendingFareTrip(null)
+      setFareAmount('')
+      setTollAmount('')
+      setParkingAmount('')
+      setMessage('Fare saved on this device. Ready for the next pickup.')
+    } catch {
+      setMessage(
+        'Fare could not be saved. The trip remains safely pending; retry when ready.',
+      )
+    } finally {
+      setFareBusy(false)
+    }
+  }
+
   const shiftTitle = activeShift
     ? 'Your shift is active.'
     : 'Your shift starts here.'
@@ -415,11 +465,60 @@ export default function App() {
               )}
               {activeShift.driverState === 'fare-pending' && (
                 <span>
-                  The trip is saved. Fare entry must be completed before the
-                  next pickup or shift end.
+                  Trip ended at{' '}
+                  {pendingFareTrip?.endedAt
+                    ? new Date(pendingFareTrip.endedAt).toLocaleTimeString()
+                    : 'the saved trip end time'}
+                  . Submit the fare to begin the next pickup leg.
                 </span>
               )}
             </div>
+
+            {activeShift.driverState === 'fare-pending' && (
+              <form className="end-shift-form" onSubmit={handleSubmitFare}>
+                <label htmlFor="fare-amount">Fare amount (₹)</label>
+                <input
+                  id="fare-amount"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  required
+                  value={fareAmount}
+                  onChange={(event) => setFareAmount(event.target.value)}
+                  placeholder="Enter fare"
+                />
+                <label htmlFor="toll-amount">Toll (₹) — optional</label>
+                <input
+                  id="toll-amount"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={tollAmount}
+                  onChange={(event) => setTollAmount(event.target.value)}
+                  placeholder="0"
+                />
+                <label htmlFor="parking-amount">Parking (₹) — optional</label>
+                <input
+                  id="parking-amount"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={parkingAmount}
+                  onChange={(event) => setParkingAmount(event.target.value)}
+                  placeholder="0"
+                />
+                <span className="form-hint">
+                  Fare is required. Enter 0 if no fare was collected. Toll and
+                  parking can be left blank.
+                </span>
+                <button type="submit" disabled={fareBusy || !fareAmount.trim()}>
+                  {fareBusy ? 'Saving fare…' : 'Save fare and continue'}
+                </button>
+              </form>
+            )}
 
             {activeShift.driverState === 'going-to-pickup' && (
               <form className="end-shift-form" onSubmit={handleEndShift}>
