@@ -28,8 +28,18 @@ export function DriverStatePanel({
   if (shift.driverState === 'going-to-pickup')
     action = (
       <>
-        <SwipeAction label={tripBusy ? 'Please wait…' : 'Swipe right to Start Trip'} onAction={onStartTrip} />
-        <button type="button" className="secondary-button" disabled={tripBusy} onClick={onRequestCancellation}>Cancel pickup</button>
+        <SwipeAction
+          label={tripBusy ? 'Please wait…' : 'Swipe right to Start Trip'}
+          onAction={onStartTrip}
+        />
+        <button
+          type="button"
+          className="secondary-button"
+          disabled={tripBusy}
+          onClick={onRequestCancellation}
+        >
+          Cancel pickup
+        </button>
       </>
     )
   if (shift.driverState === 'passenger-onboard')

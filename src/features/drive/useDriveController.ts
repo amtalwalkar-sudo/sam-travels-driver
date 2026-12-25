@@ -30,7 +30,10 @@ export function useDriveController() {
     setPendingFareTrip: workspace.setPendingFareTrip,
     setMessage: workspace.setMessage,
   })
-  const cancellations = useCancellationActions({ setActiveShift: workspace.setActiveShift, setMessage: workspace.setMessage })
+  const cancellations = useCancellationActions({
+    setActiveShift: workspace.setActiveShift,
+    setMessage: workspace.setMessage,
+  })
   const fares = useFareActions({
     setActiveShift: workspace.setActiveShift,
     setPendingFareTrip: workspace.setPendingFareTrip,

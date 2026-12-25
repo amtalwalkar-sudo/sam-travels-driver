@@ -1,5 +1,8 @@
 import type { DriverStateRepository } from '../ports/DriverStateRepository'
-import type { Cancellation, CancellationSubmission } from '../../domain/trip/Cancellation'
+import type {
+  Cancellation,
+  CancellationSubmission,
+} from '../../domain/trip/Cancellation'
 import { validateCancellation } from '../../domain/trip/Cancellation'
 import type { Shift, ShiftValidationError } from '../../domain/shift/Shift'
 import { validateShiftEnd, validateShiftStart } from '../../domain/shift/Shift'
@@ -55,7 +58,18 @@ export type SubmitFareResult =
 
 export type SubmitCancellationResult =
   | { ok: true; shift: Shift; cancellation: Cancellation; outcome: 'submitted' }
-  | { ok: false; reason: 'shift-not-active' | 'not-going-to-pickup' | 'invalid-cancellation-type' | 'invalid-cancellation-fee' | 'invalid-cancellation-time' | 'cancellation-before-pickup-leg' | 'invalid-recorded-time' | 'recorded-before-cancellation' }
+  | {
+      ok: false
+      reason:
+        | 'shift-not-active'
+        | 'not-going-to-pickup'
+        | 'invalid-cancellation-type'
+        | 'invalid-cancellation-fee'
+        | 'invalid-cancellation-time'
+        | 'cancellation-before-pickup-leg'
+        | 'invalid-recorded-time'
+        | 'recorded-before-cancellation'
+    }
 
 export type EndTripResult =
   | { ok: true; shift: Shift; trip: Trip; outcome: 'ended' }
@@ -216,19 +230,40 @@ export class DriverOperationsEngine {
     )
     return { ok: true, shift: updatedShift, trip: endedTrip, outcome: 'ended' }
   }
-  async submitCancellation(submission: CancellationSubmission, eventAt: string, recordedAt: string): Promise<SubmitCancellationResult> {
+  async submitCancellation(
+    submission: CancellationSubmission,
+    eventAt: string,
+    recordedAt: string,
+  ): Promise<SubmitCancellationResult> {
     const activeShift = await this.repository.getActiveShift()
     if (!activeShift) return { ok: false, reason: 'shift-not-active' }
-    const validation = validateCancellation(activeShift, submission, eventAt, recordedAt)
+    const validation = validateCancellation(
+      activeShift,
+      submission,
+      eventAt,
+      recordedAt,
+    )
     if (validation) return { ok: false, reason: validation }
     const cancellation: Cancellation = {
-      id: createEntityId(), shiftId: activeShift.id,
+      id: createEntityId(),
+      shiftId: activeShift.id,
       pickupLegStartedAt: activeShift.stateEnteredAt,
-      cancellationType: submission.cancellationType, feeAmount: submission.feeAmount,
-      eventAt, recordedAt,
+      cancellationType: submission.cancellationType,
+      feeAmount: submission.feeAmount,
+      eventAt,
+      recordedAt,
     }
-    const updatedShift: Shift = { ...activeShift, driverState: 'going-to-pickup', stateEnteredAt: recordedAt, activeTripId: null }
-    await this.repository.saveCancellationTransition(updatedShift, cancellation, createOperationId())
+    const updatedShift: Shift = {
+      ...activeShift,
+      driverState: 'going-to-pickup',
+      stateEnteredAt: recordedAt,
+      activeTripId: null,
+    }
+    await this.repository.saveCancellationTransition(
+      updatedShift,
+      cancellation,
+      createOperationId(),
+    )
     return { ok: true, shift: updatedShift, cancellation, outcome: 'submitted' }
   }
 

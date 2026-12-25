@@ -51,18 +51,28 @@ export default function DriveScreen() {
                 onSubmit={drive.handleSubmitFare}
               />
             )}
-            {activeShift.driverState === 'going-to-pickup' && drive.showCancellationForm && (
-              <CancellationEntryForm cancellationType={drive.cancellationType} setCancellationType={drive.setCancellationType} feeAmount={drive.cancellationFee} setFeeAmount={drive.setCancellationFee} busy={drive.cancellationBusy} onSubmit={drive.handleSubmitCancellation} onCancel={drive.closeCancellationForm} />
-            )}
-            {activeShift.driverState === 'going-to-pickup' && !drive.showCancellationForm && (
-              <EndShiftForm
-                startOdometerKm={activeShift.startOdometerKm}
-                value={drive.endOdometer}
-                onChange={drive.setEndOdometer}
-                busy={drive.ending}
-                onSubmit={drive.handleEndShift}
-              />
-            )}
+            {activeShift.driverState === 'going-to-pickup' &&
+              drive.showCancellationForm && (
+                <CancellationEntryForm
+                  cancellationType={drive.cancellationType}
+                  setCancellationType={drive.setCancellationType}
+                  feeAmount={drive.cancellationFee}
+                  setFeeAmount={drive.setCancellationFee}
+                  busy={drive.cancellationBusy}
+                  onSubmit={drive.handleSubmitCancellation}
+                  onCancel={drive.closeCancellationForm}
+                />
+              )}
+            {activeShift.driverState === 'going-to-pickup' &&
+              !drive.showCancellationForm && (
+                <EndShiftForm
+                  startOdometerKm={activeShift.startOdometerKm}
+                  value={drive.endOdometer}
+                  onChange={drive.setEndOdometer}
+                  busy={drive.ending}
+                  onSubmit={drive.handleEndShift}
+                />
+              )}
           </>
         )}
         {!drive.loading && !activeShift && (
@@ -96,9 +106,9 @@ export default function DriveScreen() {
         <div className="setup-note">
           <strong>Saved locally on this device</strong>
           <span>
-            Starting and ending shifts, recording trip transitions and cancellations works
-            without internet. Your active state is restored when you reopen the
-            app.
+            Starting and ending shifts, recording trip transitions and
+            cancellations works without internet. Your active state is restored
+            when you reopen the app.
           </span>
         </div>
       </section>

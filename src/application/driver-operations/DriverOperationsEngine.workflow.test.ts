@@ -21,7 +21,10 @@ describe('complete driver workflow regression', () => {
       getLatestCompletedShift: vi.fn(async () => latestCompletedShift),
       getShiftById: vi.fn(async () => latestCompletedShift),
       getCancellationById: vi.fn(async () => null),
-      saveCancellationTransition: vi.fn(async (shift) => { activeShift = shift; return receipt }),
+      saveCancellationTransition: vi.fn(async (shift) => {
+        activeShift = shift
+        return receipt
+      }),
       getTripById: vi.fn(async (id) =>
         savedTrip?.id === id ? savedTrip : null,
       ),
@@ -46,7 +49,11 @@ describe('complete driver workflow regression', () => {
     expect(started.ok).toBe(true)
     if (!started.ok) return
 
-    const cancellation = await engine.submitCancellation({ cancellationType: 'driver', feeAmount: 0 }, '2026-12-25T08:10:00.000Z', '2026-12-25T08:10:01.000Z')
+    const cancellation = await engine.submitCancellation(
+      { cancellationType: 'driver', feeAmount: 0 },
+      '2026-12-25T08:10:00.000Z',
+      '2026-12-25T08:10:01.000Z',
+    )
     expect(cancellation.ok).toBe(true)
     if (!cancellation.ok) return
     savedCancellations.push(cancellation.cancellation)
