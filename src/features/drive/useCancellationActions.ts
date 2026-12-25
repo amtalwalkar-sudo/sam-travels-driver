@@ -19,7 +19,8 @@ interface Options {
 }
 
 export function useCancellationActions(options: Options) {
-  const key = cancellationDraftKey(options.activeShift)
+  const { activeShift, setActiveShift, setMessage } = options
+  const key = cancellationDraftKey(activeShift)
   const [showCancellationForm, setShowCancellationForm] = useState(false)
   const [cancellationType, setCancellationType] = useState<
     CancellationType | ''
@@ -45,7 +46,7 @@ export function useCancellationActions(options: Options) {
       feeAmount: cancellationFee,
     })
     if (!saved) {
-      options.setMessage(
+      setMessage(
         'Cancellation draft could not be saved on this device. Keep the form open until it is submitted.',
       )
     }
@@ -54,13 +55,13 @@ export function useCancellationActions(options: Options) {
     cancellationFee,
     loadedDraftKey,
     key,
-    options.setMessage,
+    setMessage,
   ])
 
   useEffect(() => {
     if (
-      !options.activeShift ||
-      options.activeShift.driverState !== 'going-to-pickup'
+      !activeShift ||
+      activeShift.driverState !== 'going-to-pickup'
     ) {
       return
     }
@@ -83,7 +84,7 @@ export function useCancellationActions(options: Options) {
       window.removeEventListener('focus', consumeAction)
       document.removeEventListener('visibilitychange', consumeAction)
     }
-  }, [options.activeShift])
+  }, [activeShift])
 
   function openCancellationForm() {
     setShowCancellationForm(true)
@@ -117,7 +118,7 @@ export function useCancellationActions(options: Options) {
         return
       }
       clearCancellationDraft(getCancellationDraftStorage(), key)
-      options.setActiveShift(result.shift)
+      setActiveShift(result.shift)
       setShowCancellationForm(false)
       setCancellationType('')
       setCancellationFee('')
