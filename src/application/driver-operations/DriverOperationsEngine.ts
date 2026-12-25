@@ -27,6 +27,7 @@ export type StartShiftResult =
         | 'shift-already-active'
         | 'invalid-start-time'
         | 'invalid-start-odometer'
+        | 'start-odometer-before-previous-close'
     }
 
 export type EndShiftResult =
@@ -113,7 +114,12 @@ export class DriverOperationsEngine {
     startedAt: string,
     startOdometerKm: number,
   ): Promise<StartShiftResult> {
-    const validation = validateShiftStart(startedAt, startOdometerKm)
+    const previousShift = await this.repository.getLatestCompletedShift()
+    const validation = validateShiftStart(
+      startedAt,
+      startOdometerKm,
+      previousShift?.endOdometerKm,
+    )
     if (validation === 'invalid-start-time') {
       return { ok: false, reason: validation }
     }
