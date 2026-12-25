@@ -31,7 +31,8 @@ export function FareEntryForm(props: Props) {
         <h3>Trip ended · Add fare</h3>
         {props.tripEndedAt && (
           <p className="form-context">
-            Trip ended at {new Date(props.tripEndedAt).toLocaleTimeString([], {
+            Trip ended at{' '}
+            {new Date(props.tripEndedAt).toLocaleTimeString([], {
               hour: '2-digit',
               minute: '2-digit',
             })}
