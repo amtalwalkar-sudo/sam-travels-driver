@@ -14,8 +14,16 @@ interface Props {
 }
 
 export function FareEntryForm(props: Props) {
-  const amounts = [props.fareAmount, props.tollAmount, props.parkingAmount]
-  const total = amounts.reduce((sum, amount) => sum + Number(amount || 0), 0)
+  const total =
+    Number(props.fareAmount || 0) +
+    Number(props.tollAmount || 0) +
+    Number(props.parkingAmount || 0)
+  const tripEndedTime = props.tripEndedAt
+    ? new Date(props.tripEndedAt).toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : null
   return (
     <ContextualFormSurface title="Fare entry">
       <form
@@ -23,14 +31,8 @@ export function FareEntryForm(props: Props) {
         onSubmit={props.onSubmit}
       >
         <h3>Trip ended · Add fare</h3>
-        {props.tripEndedAt && (
-          <p className="form-context">
-            Trip ended at{' '}
-            {new Date(props.tripEndedAt).toLocaleTimeString([], {
-              hour: '2-digit',
-              minute: '2-digit',
-            })}
-          </p>
+        {tripEndedTime && (
+          <p className="form-context">Trip ended at {tripEndedTime}</p>
         )}
         <label htmlFor="fare-amount">Fare amount (₹)</label>
         <input
