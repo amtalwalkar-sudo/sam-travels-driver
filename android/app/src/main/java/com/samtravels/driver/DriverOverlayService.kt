@@ -59,6 +59,11 @@ class DriverOverlayService : Service() {
             return START_NOT_STICKY
         }
         startAsForeground()
+        if (intent?.action == ACTION_EXPAND) {
+            if (bubbleView != null) expandOverlay()
+            else if (overlayView == null) showOverlay()
+            return START_STICKY
+        }
         if (overlayView == null && bubbleView == null) showOverlay()
         return START_STICKY
     }
@@ -460,6 +465,7 @@ class DriverOverlayService : Service() {
     companion object {
         const val ACTION_START = "com.samtravels.driver.overlay.START"
         const val ACTION_STOP = "com.samtravels.driver.overlay.STOP"
+        const val ACTION_EXPAND = "com.samtravels.driver.overlay.EXPAND"
         const val EXTRA_OVERLAY_ACTION = "samTravelsOverlayAction"
         private const val CHANNEL_ID = "driver-floating-bar"
         private const val NOTIFICATION_ID = 4102
