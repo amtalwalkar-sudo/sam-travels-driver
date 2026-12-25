@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FuelEntry } from '../fuel/FuelEntry'
+import type { OperationalCorrection } from './Correction'
 import type { Trip } from '../trip/Trip'
 import { applyCorrections, validateCorrection } from './Correction'
 
@@ -31,7 +32,7 @@ const fuel: FuelEntry = {
   location: null,
 }
 
-function correction(overrides: Record<string, unknown> = {}) {
+function correction(overrides: Partial<OperationalCorrection> = {}): OperationalCorrection {
   return {
     id: 'correction-1' as never,
     targetType: 'trip' as const,
