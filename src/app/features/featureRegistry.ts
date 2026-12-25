@@ -2,7 +2,10 @@ import { createFeatureRegistry } from './FeatureDefinition'
 import { driveFeature } from '../../features/drive/feature'
 import { timelineFeature } from '../../features/timeline/feature'
 
-export const featureRegistry = createFeatureRegistry([driveFeature, timelineFeature])
+export const featureRegistry = createFeatureRegistry([
+  driveFeature,
+  timelineFeature,
+])
 
 export function getDefaultFeatureId(): string {
   const defaultFeature = featureRegistry[0]
