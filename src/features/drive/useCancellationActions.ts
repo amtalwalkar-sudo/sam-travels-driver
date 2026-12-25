@@ -53,7 +53,7 @@ export function useCancellationActions(options: Options) {
   }, [cancellationType, cancellationFee, loadedDraftKey, key, setMessage])
 
   useEffect(() => {
-    if (!activeShift || activeShift.driverState !== 'going-to-pickup') {
+    if (!activeShift || activeShift.driverState !== 'at-pickup') {
       return
     }
     let mounted = true
@@ -78,7 +78,9 @@ export function useCancellationActions(options: Options) {
   }, [activeShift])
 
   function openCancellationForm() {
-    setShowCancellationForm(true)
+    if (activeShift?.driverState === 'at-pickup') {
+      setShowCancellationForm(true)
+    }
   }
 
   function closeCancellationForm() {
@@ -100,8 +102,8 @@ export function useCancellationActions(options: Options) {
       )
       if (!result.ok) {
         setMessage(
-          result.reason === 'not-going-to-pickup'
-            ? 'Cancellation is only available before a passenger trip starts.'
+          result.reason === 'not-at-pickup'
+            ? 'Cancellation is only available while At Pickup, before a passenger trip starts.'
             : result.reason === 'shift-not-active'
               ? 'There is no active shift.'
               : 'Please check the cancellation type, fee and event time.',
