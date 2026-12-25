@@ -46,11 +46,11 @@ describe('ResponsiveLayout composition', () => {
   it(
     'rejects duplicate region identities and invalid column spans',
     () => {
-    expect(() =>
-      validateResponsiveRegions([region('drive', 'A'), region('drive', 'B')]),
-    ).toThrow('Duplicate layout region id: drive')
-    expect(() =>
-      getRegionColumnSpan({ desktop: 13 }, 'desktop'),
+      expect(() =>
+        validateResponsiveRegions([region('drive', 'A'), region('drive', 'B')]),
+      ).toThrow('Duplicate layout region id: drive')
+      expect(() =>
+        getRegionColumnSpan({ desktop: 13 }, 'desktop'),
       ).toThrow('must be an integer from 1 to 12')
     },
   )
@@ -82,11 +82,11 @@ describe('responsive breakpoints', () => {
   it(
     'keeps the stylesheet media queries aligned with the tested breakpoints',
     () => {
-    const stylesheet = readFileSync(
-      new URL('../shell.css', import.meta.url),
-      'utf8',
-    )
-    expect(stylesheet).toContain('@media (min-width: 760px)')
+      const stylesheet = readFileSync(
+        new URL('../shell.css', import.meta.url),
+        'utf8',
+      )
+      expect(stylesheet).toContain('@media (min-width: 760px)')
       expect(stylesheet).toContain('@media (min-width: 1040px)')
     },
   )
