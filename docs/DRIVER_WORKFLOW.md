@@ -276,8 +276,8 @@ Design for a driver who has just ended a ride and may be entering values with on
 - Shift start opens the Going to Pickup screen; its swipe means Arrived at Pickup, not Start Trip.
 - Arrival opens a distinct At Pickup screen with Start Trip and Cancel Pickup.
 - Start Trip opens a distinct Passenger Trip screen with End Trip.
-- End Trip opens a distinct Fare Entry screen; fare is mandatory, toll/parking optional, and Submit remains visible with the numeric keyboard open.
-- Cancel Pickup opens a distinct Cancellation Entry screen; cancellation type is easy to select, zero fee is quick to record, and Submit remains visible with the numeric keyboard open.
+- End Trip opens the Fare Entry pop-up form; fare is mandatory, toll/parking optional, and Submit remains visible with the numeric keyboard open.
+- Cancel Pickup opens the Cancellation Entry pop-up form; cancellation type is easy to select, zero fee is quick to record, and Submit remains visible with the numeric keyboard open.
 - Successful fare/cancellation commits return to Going to Pickup with a new timer; failed commits preserve the form and its draft.
 - Screen changes, forms, and timers restore correctly after process death/relaunch and remain consistent between PWA and overlay.
 - Automated tests cover each screen/state, valid/invalid transitions, keyboard/viewport layout, draft recovery, duplicate submission, and persistence failure. Physical Android acceptance verifies the actual IME and overlay behavior before merge.
@@ -336,15 +336,3 @@ Design for a driver who has just ended a ride and may be entering values with on
 - Operational-day calculation assigns 03:59:59 to the prior operational date and 04:00:00 to the new operational date.
 - Crossing 04:00 does not automatically end or split an active shift.
 
-
-## 13. Fare and cancellation presentation clarification (2026-12-26)
-
-Fare Entry and Cancellation Entry are separate **form surfaces**, not ordinary navigation screens. The driver experience has three primary operational screens (Going to Pickup, At Pickup, Passenger Trip) plus two contextual pop-up forms.
-
-- Fare Entry appears immediately after a successful End Trip transition.
-- Cancellation Entry opens from the At Pickup screen.
-- The forms may be modal, bottom-sheet, or equivalent focused overlays in the PWA, provided the complete agreed field hierarchy and keyboard-safe submission behavior are preserved.
-- In the Android floating overlay, either form may expand to consume the full screen when required. Form mode must be opaque enough for clear reading and entry; the normal operational overlay remains translucent.
-- The forms use the same shared application operations, validation, drafts, and local persistence in both PWA and Android overlay. They are not independent workflows and must not create duplicate records.
-- A successful commit closes the form and returns to Going to Pickup. A failed commit leaves the form open with all entered values intact.
-- This clarification supersedes any earlier wording that could be interpreted as requiring Fare Entry or Cancellation Entry to be ordinary navigation destinations.
