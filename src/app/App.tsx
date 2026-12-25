@@ -1,6 +1,8 @@
+import { Capacitor } from '@capacitor/core'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Shift } from '../domain/shift/Shift'
+import { nativeOverlay } from '../infrastructure/platform/OverlayControl'
 import { driverOperations } from './driverOperations'
 
 export default function App() {
@@ -9,6 +11,10 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
+  const [overlaySupported, setOverlaySupported] = useState(false)
+  const [overlayPermission, setOverlayPermission] = useState(false)
+  const [overlayRunning, setOverlayRunning] = useState(false)
+  const [overlayBusy, setOverlayBusy] = useState(false)
 
   useEffect(() => {
     let mounted = true
@@ -25,10 +31,52 @@ export default function App() {
       .finally(() => {
         if (mounted) setLoading(false)
       })
+
+    if (Capacitor.isNativePlatform()) {
+      nativeOverlay
+        .getStatus()
+        .then((status) => {
+          if (!mounted) return
+          setOverlaySupported(status.supported)
+          setOverlayPermission(status.permissionGranted)
+          setOverlayRunning(status.running)
+        })
+        .catch(() => {
+          if (mounted) setMessage('Floating bar status is currently unavailable.')
+        })
+    }
     return () => {
       mounted = false
     }
   }, [])
+
+  async function handleOverlayControl() {
+    setOverlayBusy(true)
+    setMessage('')
+    try {
+      if (!overlayPermission) {
+        const result = await nativeOverlay.requestPermission()
+        setOverlayPermission(result.permissionGranted)
+        setMessage(
+          result.permissionGranted
+            ? 'Overlay permission granted. Start the floating bar when ready.'
+            : 'Overlay permission was not granted.',
+        )
+      } else if (overlayRunning) {
+        await nativeOverlay.stop()
+        setOverlayRunning(false)
+        setMessage('Floating bar stopped.')
+      } else {
+        await nativeOverlay.start()
+        setOverlayRunning(true)
+        setMessage('Floating bar started. You can move it over other apps.')
+      }
+    } catch {
+      setMessage('Android could not change the floating bar state.')
+    } finally {
+      setOverlayBusy(false)
+    }
+  }
 
   async function handleStartShift(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -109,6 +157,29 @@ export default function App() {
               {saving ? 'Saving shift…' : 'Start shift'}
             </button>
           </form>
+        )}
+        {overlaySupported && (
+          <div className="overlay-panel">
+            <strong>Floating driver bar</strong>
+            <span>
+              Show a small draggable shortcut above other apps. Operational
+              records are still handled by the main driver engine.
+            </span>
+            <button
+              className="overlay-control-button"
+              type="button"
+              onClick={handleOverlayControl}
+              disabled={overlayBusy}
+            >
+              {overlayBusy
+                ? 'Please wait…'
+                : !overlayPermission
+                  ? 'Enable floating bar'
+                  : overlayRunning
+                    ? 'Stop floating bar'
+                    : 'Start floating bar'}
+            </button>
+          </div>
         )}
         {message && (
           <p className="operation-message" role="status">
