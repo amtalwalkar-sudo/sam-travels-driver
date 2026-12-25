@@ -334,7 +334,6 @@ Design for a driver who has just ended a ride and may be entering values with on
 - Operational-day calculation assigns 03:59:59 to the prior operational date and 04:00:00 to the new operational date.
 - Crossing 04:00 does not automatically end or split an active shift.
 
-
 ## 13. Android floating overlay interaction
 
 - The normal floating overlay uses a full-width swipe bar with the same state labels, valid actions, timer context, and state colours as the PWA.

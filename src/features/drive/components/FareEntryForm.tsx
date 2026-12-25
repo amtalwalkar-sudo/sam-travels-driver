@@ -75,10 +75,7 @@ export function FareEntryForm(props: Props) {
           Fare is required. Enter 0 if no fare was collected. Toll and parking
           can be left blank.
         </span>
-        <button
-          type="submit"
-          disabled={props.busy || !props.fareAmount.trim()}
-        >
+        <button type="submit" disabled={props.busy || !props.fareAmount.trim()}>
           {props.busy ? 'Saving fare…' : 'Save Fare'}
         </button>
       </form>
