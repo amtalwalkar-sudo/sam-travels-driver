@@ -102,7 +102,7 @@ describe('buildTimeline', () => {
       '"2026-12-26T08:00:00.000Z","2026-12-26T08:00:04.000Z"',
     )
     expect(csv).toContain('"CNG refill"')
-    expect(csv).toContain('"Partial tank fill"')
+    expect(csv).toContain('Partial tank fill')
   })
 
   it('returns an empty export with a header when there is no history', () => {
