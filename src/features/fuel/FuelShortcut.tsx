@@ -4,6 +4,11 @@ import { calculateFuelTotal } from '../../domain/fuel/FuelEntry'
 import { driverOperations } from '../../app/driverOperations'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
 
+function toLocalDateTimeValue(value: Date): string {
+  const local = new Date(value.getTime() - value.getTimezoneOffset() * 60_000)
+  return local.toISOString().slice(0, 16)
+}
+
 function formatAmount(value: number): string {
   return value.toLocaleString('en-IN', {
     minimumFractionDigits: 2,
@@ -21,6 +26,10 @@ export function FuelShortcut() {
   const [activeShiftStartedAt, setActiveShiftStartedAt] = useState<string | null>(
     null,
   )
+  const [activeShiftStartOdometerKm, setActiveShiftStartOdometerKm] = useState<number | null>(null)
+  const [eventAtLocal, setEventAtLocal] = useState(() =>
+    toLocalDateTimeValue(new Date()),
+  )
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -34,6 +43,7 @@ export function FuelShortcut() {
 
   const openFuelForm = useCallback(async () => {
     setMessage('')
+    setEventAtLocal(toLocalDateTimeValue(new Date()))
     setOpen(true)
     void nativeOverlay.minimize()
     try {
@@ -43,12 +53,14 @@ export function FuelShortcut() {
       ])
       setLatestOdometerKm(latest?.odometerKm ?? null)
       setActiveShiftStartedAt(activeShift?.startedAt ?? null)
+      setActiveShiftStartOdometerKm(activeShift?.startOdometerKm ?? null)
     } catch {
       setMessage(
         'Could not load the previous fuel reference. You can still enter a new reading.',
       )
       setLatestOdometerKm(null)
       setActiveShiftStartedAt(null)
+      setActiveShiftStartOdometerKm(null)
     }
   }, [])
 
@@ -75,6 +87,11 @@ export function FuelShortcut() {
     setMessage('')
     const now = new Date().toISOString()
     try {
+      const eventTime = new Date(eventAtLocal)
+      if (!Number.isFinite(eventTime.getTime())) {
+        setMessage('Choose a valid refuelling date and time.')
+        return
+      }
       const result = await driverOperations.recordFuel(
         {
           quantityKg: Number(quantityKg),
@@ -82,7 +99,7 @@ export function FuelShortcut() {
           odometerKm: Number(odometerKm),
           partialTankFill,
         },
-        now,
+        eventTime.toISOString(),
         now,
       )
       if (!result.ok) {
@@ -95,6 +112,7 @@ export function FuelShortcut() {
           'invalid-fuel-event-time': 'The fuel event time is invalid.',
           'invalid-fuel-recorded-time': 'The recording time is invalid.',
           'fuel-recorded-before-event': 'The recording time cannot precede the fuel event.',
+          'fuel-event-before-active-shift': 'Fuel event time cannot be before the current shift started.',
         }
         setMessage(messages[result.reason])
         return
@@ -160,6 +178,8 @@ export function FuelShortcut() {
                   hour: 'numeric',
                   minute: '2-digit',
                 })}
+                {activeShiftStartOdometerKm !== null &&
+                  ` · Start odometer ${activeShiftStartOdometerKm.toLocaleString('en-IN')} km`}
               </p>
             )}
 
@@ -206,6 +226,15 @@ export function FuelShortcut() {
                 value={odometerKm}
                 onChange={(event) => setOdometerKm(event.target.value)}
                 placeholder="Enter actual dashboard reading"
+              />
+
+              <label htmlFor="fuel-event-at">Refuelled at</label>
+              <input
+                id="fuel-event-at"
+                type="datetime-local"
+                required
+                value={eventAtLocal}
+                onChange={(event) => setEventAtLocal(event.target.value)}
               />
 
               <label className="fuel-partial-toggle" htmlFor="fuel-partial-fill">
