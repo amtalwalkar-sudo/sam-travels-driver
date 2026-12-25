@@ -145,9 +145,7 @@ export function applyCorrections(
     (left, right) => Date.parse(left.eventAt) - Date.parse(right.eventAt),
   )
   for (let index = 1; index < orderedFuel.length; index += 1) {
-    if (
-      orderedFuel[index]!.odometerKm < orderedFuel[index - 1]!.odometerKm
-    ) {
+    if (orderedFuel[index]!.odometerKm < orderedFuel[index - 1]!.odometerKm) {
       throw new Error('invalid-correction-value')
     }
   }
