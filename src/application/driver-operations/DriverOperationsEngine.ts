@@ -33,6 +33,10 @@ export type EndShiftResult =
   | { ok: true; shift: Shift; outcome: 'ended' }
   | { ok: false; reason: ShiftValidationError | 'shift-not-active' }
 
+export type ArriveAtPickupResult =
+  | { ok: true; shift: Shift; outcome: 'arrived' }
+  | { ok: false; reason: 'shift-not-active' | 'not-at-pickup' | 'invalid-event-time' | 'event-before-state' }
+
 export type StartTripResult =
   | { ok: true; shift: Shift; trip: Trip; outcome: 'started' }
   | {
@@ -129,6 +133,7 @@ export class DriverOperationsEngine {
       status: 'active',
       driverState: 'going-to-pickup',
       stateEnteredAt: startedAt,
+      pickupLegStartedAt: startedAt,
       activeTripId: null,
     }
     await this.repository.saveShift(shift, createOperationId())
@@ -155,6 +160,31 @@ export class DriverOperationsEngine {
     return { ok: true, shift: completedShift, outcome: 'ended' }
   }
 
+  async arriveAtPickup(arrivedAt: string): Promise<ArriveAtPickupResult> {
+    const activeShift = await this.repository.getActiveShift()
+    if (!activeShift) return { ok: false, reason: 'shift-not-active' }
+    if (
+      activeShift.driverState !== 'going-to-pickup' ||
+      activeShift.activeTripId !== null
+    ) {
+      return { ok: false, reason: 'not-going-to-pickup' }
+    }
+    const arrivedTime = Date.parse(arrivedAt)
+    if (!Number.isFinite(arrivedTime)) {
+      return { ok: false, reason: 'invalid-event-time' }
+    }
+    if (arrivedTime < Date.parse(activeShift.stateEnteredAt)) {
+      return { ok: false, reason: 'event-before-state' }
+    }
+    const updatedShift: Shift = {
+      ...activeShift,
+      driverState: 'at-pickup',
+      stateEnteredAt: arrivedAt,
+    }
+    await this.repository.saveShift(updatedShift, createOperationId())
+    return { ok: true, shift: updatedShift, outcome: 'arrived' }
+  }
+
   async startTrip(passengerStartedAt: string): Promise<StartTripResult> {
     const activeShift = await this.repository.getActiveShift()
     if (!activeShift) return { ok: false, reason: 'shift-not-active' }
@@ -171,7 +201,7 @@ export class DriverOperationsEngine {
     const trip: Trip = {
       id: createEntityId(),
       shiftId: activeShift.id,
-      pickupLegStartedAt: activeShift.stateEnteredAt,
+      pickupLegStartedAt: activeShift.pickupLegStartedAt,
       passengerStartedAt,
       endedAt: null,
       status: 'in-progress',
@@ -184,6 +214,7 @@ export class DriverOperationsEngine {
       ...activeShift,
       driverState: 'passenger-onboard',
       stateEnteredAt: passengerStartedAt,
+      pickupLegStartedAt: activeShift.pickupLegStartedAt,
       activeTripId: trip.id,
     }
     await this.repository.saveTripTransition(
@@ -257,6 +288,7 @@ export class DriverOperationsEngine {
       ...activeShift,
       driverState: 'going-to-pickup',
       stateEnteredAt: recordedAt,
+      pickupLegStartedAt: recordedAt,
       activeTripId: null,
     }
     await this.repository.saveCancellationTransition(
@@ -299,6 +331,7 @@ export class DriverOperationsEngine {
       ...activeShift,
       driverState: 'going-to-pickup',
       stateEnteredAt: submittedAt,
+      pickupLegStartedAt: submittedAt,
       activeTripId: null,
     }
     await this.repository.saveTripTransition(
