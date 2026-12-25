@@ -83,9 +83,11 @@ Required cancellation form:
 
 On successful local submission:
 
-- The cancellation is recorded against the current pickup attempt.
+- The cancellation is recorded separately from passenger trips against the current pickup attempt.
 - The cancellation event time and location snapshot are retained.
 - The driver returns to Going to Pickup with a fresh timer for the next pickup journey.
+
+The cancellation record retains event time separately from record time. Zero cancellation fees are valid. Cancellation submission atomically stores the cancellation and the next-pickup state.
 
 A cancellation is not a completed passenger trip and must not be represented as one.
 
