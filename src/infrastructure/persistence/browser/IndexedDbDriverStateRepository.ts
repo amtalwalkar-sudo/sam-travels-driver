@@ -224,6 +224,24 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
           completed += 1
           if (completed !== 4) return
           try {
+            const latestForField = correctionValues
+              .filter(
+                (item) =>
+                  item.targetType === correction.targetType &&
+                  item.targetId === correction.targetId &&
+                  item.field === correction.field,
+              )
+              .sort(
+                (left, right) =>
+                  Date.parse(right.recordedAt) - Date.parse(left.recordedAt),
+              )[0]
+            if (
+              latestForField &&
+              Date.parse(correction.recordedAt) <=
+                Date.parse(latestForField.recordedAt)
+            ) {
+              throw new Error('invalid-correction-time')
+            }
             applyCorrections(
               {
                 shifts: [],
