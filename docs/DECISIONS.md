@@ -113,3 +113,16 @@ This file records decisions that affect product behavior or architecture. New de
 - Per-event GPS snapshot policy and user-facing permission copy.
 - Backup retention count and exact important-change trigger policy.
 - Final visual design and interaction thresholds for the swipe bar.
+
+### Modular, rearrangeable UI and navigation (2026-12-25)
+
+- The user interface must be modular and composable, with independently responsible components and feature modules connected through explicit contracts.
+- Apply uncoupling both within components and between features. A screen composes components; it must not own their business rules or depend on other features' internal implementations.
+- Adopt a responsive layout/composition system: adding, removing, reordering, or resizing a component should automatically reflow the rest of the screen without requiring unrelated components or screens to be rewritten.
+- Support developer-level rearrangement/configuration from the start. Do not leave visible empty space for future targets or other unknown features; use extensible composition regions and add components when needed.
+- Future user-driven drag-and-drop customization (reordering, resizing, showing/hiding eligible widgets) is a possible later capability. Do not implement it prematurely.
+- Protect the driver workflow hierarchy: current operational state and primary swipe action remain prominent and cannot be accidentally hidden by optional content or future customization.
+- Use a configurable navigation registry rather than hard-coded navigation coupling. Drive, Timeline, Performance, Admin, and future destinations should be independently registerable and permission-aware. Fuel must also remain accessible through a persistent global header shortcut regardless of the current destination or driver state.
+- Adapt navigation if destinations grow; do not overcrowd the bottom bar.
+- Keep this architecture practical and avoid speculative plugin frameworks. Preserve offline-first operation, the shared Driver Operations Engine, and the existing modular-monolith dependency boundaries.
+- The detailed UI composition and navigation principles are documented in [ARCHITECTURE.md](./ARCHITECTURE.md), under “Modular, composable, and rearrangeable UI”.
