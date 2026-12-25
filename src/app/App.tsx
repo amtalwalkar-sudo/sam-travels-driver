@@ -118,8 +118,8 @@ export default function App() {
         <div className="setup-note">
           <strong>Saved locally on this device</strong>
           <span>
-            Starting a shift works without internet. Your shift is restored
-            when you reopen the app.
+            Starting a shift works without internet. Your shift is restored when
+            you reopen the app.
           </span>
         </div>
       </section>
