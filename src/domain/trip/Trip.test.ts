@@ -22,6 +22,10 @@ const trip: Trip = {
   passengerStartedAt: '2026-12-25T05:00:00.000Z',
   endedAt: null,
   status: 'in-progress',
+  fareAmount: null,
+  tollAmount: null,
+  parkingAmount: null,
+  fareSubmittedAt: null,
 }
 
 describe('trip validation', () => {
