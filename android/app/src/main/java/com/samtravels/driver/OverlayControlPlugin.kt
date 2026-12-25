@@ -46,6 +46,14 @@ class OverlayControlPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun consumePendingAction(call: PluginCall) {
+        val intent = activity.intent
+        val action = intent.getStringExtra(DriverOverlayService.EXTRA_OVERLAY_ACTION)
+        intent.removeExtra(DriverOverlayService.EXTRA_OVERLAY_ACTION)
+        call.resolve(JSObject().put("action", action ?: JSObject.NULL))
+    }
+
+    @PluginMethod
     fun start(call: PluginCall) {
         if (!Settings.canDrawOverlays(context)) {
             call.reject("Allow display over other apps before starting the floating bar.")

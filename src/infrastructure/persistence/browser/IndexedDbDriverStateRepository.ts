@@ -5,6 +5,7 @@ import type { OperationId } from '../../../application/shared/OperationId'
 import type { EntityId } from '../../../domain/shared/EntityId'
 import type { Shift } from '../../../domain/shift/Shift'
 import type { Trip } from '../../../domain/trip/Trip'
+import type { Cancellation } from '../../../domain/trip/Cancellation'
 
 interface StoredOperation {
   operationId: string
@@ -13,7 +14,7 @@ interface StoredOperation {
 }
 
 const DATABASE_NAME = 'sam-travels-driver'
-const DATABASE_VERSION = 2
+const DATABASE_VERSION = 3
 
 /**
  * Browser-local source of truth. No network access is used by this repository.
@@ -65,6 +66,108 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       .get(id)
     return requestResult<Trip | undefined>(request).then((trip) =>
       trip ? normalizeTrip(trip) : null,
+    )
+  }
+
+  async getCancellationById(id: EntityId): Promise<Cancellation | null> {
+    const database = await this.openDatabase()
+    const request = database
+      .transaction('cancellations', 'readonly')
+      .objectStore('cancellations')
+      .get(id)
+    return requestResult<Cancellation | undefined>(request).then(
+      (value) => value ?? null,
+    )
+  }
+
+  async saveCancellationTransition(
+    shift: Shift,
+    cancellation: Cancellation,
+    operationId: OperationId,
+  ): Promise<WriteReceipt> {
+    const database = await this.openDatabase()
+    const transaction = database.transaction(
+      ['shifts', 'cancellations', 'operations'],
+      'readwrite',
+    )
+    const shifts = transaction.objectStore('shifts')
+    const cancellations = transaction.objectStore('cancellations')
+    const operations = transaction.objectStore('operations')
+    const payload = JSON.stringify({ shift, cancellation })
+    const committedAt = new Date().toISOString()
+    let receipt: WriteReceipt | null = null
+    let failure: Error | null = null
+    const operationRequest = operations.get(operationId)
+    operationRequest.onsuccess = () => {
+      const prior = operationRequest.result as StoredOperation | undefined
+      if (prior) {
+        if (prior.payload !== payload) {
+          failure = new Error(
+            'Operation ID was already used for a different command.',
+          )
+          transaction.abort()
+          return
+        }
+        receipt = {
+          operationId,
+          committedAt: prior.committedAt,
+          outcome: 'already-committed',
+        }
+        return
+      }
+      const shiftRequest = shifts.get(shift.id)
+      shiftRequest.onsuccess = () => {
+        const stored = shiftRequest.result as Shift | undefined
+        const current = stored ? normalizeShift(stored) : null
+        if (
+          !current ||
+          current.status !== 'active' ||
+          current.driverState !== 'going-to-pickup' ||
+          current.activeTripId !== null ||
+          shift.status !== 'active' ||
+          shift.driverState !== 'going-to-pickup' ||
+          shift.activeTripId !== null ||
+          cancellation.shiftId !== shift.id ||
+          cancellation.pickupLegStartedAt !== current.stateEnteredAt ||
+          shift.stateEnteredAt !== cancellation.recordedAt ||
+          !Number.isFinite(Date.parse(cancellation.eventAt)) ||
+          Date.parse(cancellation.eventAt) <
+            Date.parse(current.stateEnteredAt) ||
+          !Number.isFinite(Date.parse(cancellation.recordedAt)) ||
+          Date.parse(cancellation.recordedAt) <
+            Date.parse(cancellation.eventAt) ||
+          !Number.isFinite(cancellation.feeAmount) ||
+          cancellation.feeAmount < 0 ||
+          !['driver', 'passenger'].includes(cancellation.cancellationType)
+        ) {
+          failure = new Error(
+            'The cancellation cannot be saved from the current driver state.',
+          )
+          transaction.abort()
+          return
+        }
+        const existing = cancellations.get(cancellation.id)
+        existing.onsuccess = () => {
+          if (existing.result) {
+            failure = new Error('Cancellation ID already exists.')
+            transaction.abort()
+            return
+          }
+          shifts.put(shift)
+          cancellations.add(cancellation)
+          operations.add({
+            operationId,
+            payload,
+            committedAt,
+          } satisfies StoredOperation)
+          receipt = { operationId, committedAt, outcome: 'committed' }
+        }
+      }
+    }
+    return transactionReceipt(
+      transaction,
+      () => receipt,
+      () => failure,
     )
   }
 
@@ -309,6 +412,9 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
         }
         if (!database.objectStoreNames.contains('trips')) {
           database.createObjectStore('trips', { keyPath: 'id' })
+        }
+        if (!database.objectStoreNames.contains('cancellations')) {
+          database.createObjectStore('cancellations', { keyPath: 'id' })
         }
       }
       request.onsuccess = () => resolve(request.result)

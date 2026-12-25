@@ -58,7 +58,7 @@ No vehicle or driver profile fields are mandatory yet. The readiness design must
 - [x] Persist fare, optional toll and parking amounts with the completed trip in one local transaction.
 - [x] Restore the pending trip and fare form after app restart; allow a zero fare when no fare was collected.
 - [ ] Persist fare-form drafts incrementally before submission.
-- [ ] Add cancellation type and fee submission, then return to Going to Pickup with a fresh timer.
+- [x] Add cancellation type and fee submission, stored separately from completed trips, then return to Going to Pickup with a fresh timer.
 - [ ] Implement native overlay swipe commands through the same authoritative workflow path.
 - [ ] Verify trip state, timer continuity, and overlay synchronization on a physical Android device.
 

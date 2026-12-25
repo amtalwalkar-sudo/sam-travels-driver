@@ -1,34 +1,59 @@
 import { EndShiftForm } from './components/EndShiftForm'
 import { FareEntryForm } from './components/FareEntryForm'
 import { DriverStatePanel } from './components/DriverStatePanel'
+import { CancellationEntryForm } from './components/CancellationEntryForm'
 import { OverlayStatusPanel } from './components/OverlayStatusPanel'
 import { ShiftSetupForm } from './components/ShiftSetupForm'
 import { useDriveController } from './useDriveController'
+
+function formatShiftStart(value: string): string {
+  return new Date(value).toLocaleString([], {
+    day: '2-digit',
+    month: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+}
 
 export default function DriveScreen() {
   const drive = useDriveController()
   const { activeShift, previousShift } = drive
   const previousOdometer = previousShift?.endOdometerKm
+
   return (
-    <section className="drive-screen">
-      <section className="welcome-panel" aria-labelledby="welcome-title">
-        <p className="eyebrow">DRIVER EDITION</p>
-        <h2 id="welcome-title">
-          {activeShift ? 'Your shift is active.' : 'Your shift starts here.'}
-        </h2>
-        {drive.loading && <p>Restoring saved shift…</p>}
+    <section className="drive-screen" aria-label="Driver workspace">
+      <section className="welcome-panel" aria-labelledby="drive-title">
+        <div className="drive-heading">
+          <p className="eyebrow">DRIVER EDITION</p>
+          <h2 id="drive-title">
+            {activeShift ? 'Shift in progress' : 'Ready when you are'}
+          </h2>
+        </div>
+
+        {drive.loading && (
+          <p className="workspace-loading" role="status">
+            Restoring your saved shift…
+          </p>
+        )}
+
         {!drive.loading && activeShift && (
           <>
-            <div className="shift-summary">
-              <strong>Active shift</strong>
-              <span>
-                Started {new Date(activeShift.startedAt).toLocaleString()}
-              </span>
-              <span>
-                Starting odometer:{' '}
-                {activeShift.startOdometerKm.toLocaleString()} km
-              </span>
-            </div>
+            <section
+              className="shift-summary"
+              aria-label="Active shift details"
+            >
+              <div>
+                <span className="summary-label">STARTED</span>
+                <strong>{formatShiftStart(activeShift.startedAt)}</strong>
+              </div>
+              <div>
+                <span className="summary-label">START ODOMETER</span>
+                <strong>
+                  {activeShift.startOdometerKm.toLocaleString()} km
+                </strong>
+              </div>
+            </section>
+
             <DriverStatePanel
               shift={activeShift}
               timer={drive.stateTimer}
@@ -36,7 +61,9 @@ export default function DriveScreen() {
               pendingFareEndedAt={drive.pendingFareTrip?.endedAt}
               onStartTrip={() => void drive.handleStartTrip()}
               onEndTrip={() => void drive.handleEndTrip()}
+              onRequestCancellation={drive.openCancellationForm}
             />
+
             {activeShift.driverState === 'fare-pending' && (
               <FareEntryForm
                 fareAmount={drive.fareAmount}
@@ -49,17 +76,33 @@ export default function DriveScreen() {
                 onSubmit={drive.handleSubmitFare}
               />
             )}
-            {activeShift.driverState === 'going-to-pickup' && (
-              <EndShiftForm
-                startOdometerKm={activeShift.startOdometerKm}
-                value={drive.endOdometer}
-                onChange={drive.setEndOdometer}
-                busy={drive.ending}
-                onSubmit={drive.handleEndShift}
-              />
-            )}
+
+            {activeShift.driverState === 'going-to-pickup' &&
+              drive.showCancellationForm && (
+                <CancellationEntryForm
+                  cancellationType={drive.cancellationType}
+                  setCancellationType={drive.setCancellationType}
+                  feeAmount={drive.cancellationFee}
+                  setFeeAmount={drive.setCancellationFee}
+                  busy={drive.cancellationBusy}
+                  onSubmit={drive.handleSubmitCancellation}
+                  onCancel={drive.closeCancellationForm}
+                />
+              )}
+
+            {activeShift.driverState === 'going-to-pickup' &&
+              !drive.showCancellationForm && (
+                <EndShiftForm
+                  startOdometerKm={activeShift.startOdometerKm}
+                  value={drive.endOdometer}
+                  onChange={drive.setEndOdometer}
+                  busy={drive.ending}
+                  onSubmit={drive.handleEndShift}
+                />
+              )}
           </>
         )}
+
         {!drive.loading && !activeShift && (
           <ShiftSetupForm
             odometer={drive.odometer}
@@ -75,6 +118,7 @@ export default function DriveScreen() {
             onSubmit={drive.handleStartShift}
           />
         )}
+
         {drive.overlaySupported && activeShift && (
           <OverlayStatusPanel
             running={drive.overlayRunning}
@@ -83,18 +127,16 @@ export default function DriveScreen() {
             onEnable={() => void drive.handleOverlayControl()}
           />
         )}
+
         {drive.message && (
-          <p className="operation-message" role="status">
+          <p className="operation-message" role="status" aria-live="polite">
             {drive.message}
           </p>
         )}
-        <div className="setup-note">
-          <strong>Saved locally on this device</strong>
-          <span>
-            Starting and ending shifts, and recording trip transitions, works
-            without internet. Your active state is restored when you reopen the
-            app.
-          </span>
+
+        <div className="local-status">
+          <strong>Saved on this device</strong>
+          <span>Core driver actions remain available offline.</span>
         </div>
       </section>
     </section>

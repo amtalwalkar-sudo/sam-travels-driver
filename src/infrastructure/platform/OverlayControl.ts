@@ -11,6 +11,7 @@ interface OverlayControlPlugin {
   requestPermission(): Promise<{ permissionGranted: boolean }>
   start(): Promise<{ started: boolean }>
   stop(): Promise<{ stopped: boolean }>
+  consumePendingAction(): Promise<{ action: string | null }>
 }
 
 const overlayControl = registerPlugin<OverlayControlPlugin>('OverlayControl')
@@ -20,4 +21,5 @@ export const nativeOverlay = {
   requestPermission: () => overlayControl.requestPermission(),
   start: () => overlayControl.start(),
   stop: () => overlayControl.stop(),
+  consumePendingAction: () => overlayControl.consumePendingAction(),
 }

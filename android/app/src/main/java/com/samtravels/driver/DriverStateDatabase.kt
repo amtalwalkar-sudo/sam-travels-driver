@@ -31,6 +31,7 @@ internal class DriverStateDatabase(context: Context) :
         )
         db.execSQL("CREATE UNIQUE INDEX one_active_shift ON shifts(status) WHERE status = 'active'")
         createTripsTable(db)
+        createCancellationsTable(db)
         createOperationsTable(db)
     }
 
@@ -48,6 +49,7 @@ internal class DriverStateDatabase(context: Context) :
             db.execSQL("ALTER TABLE trips ADD COLUMN parking_amount REAL")
             db.execSQL("ALTER TABLE trips ADD COLUMN fare_submitted_at TEXT")
         }
+        if (oldVersion < 4) createCancellationsTable(db)
         if (newVersion > DATABASE_VERSION) {
             throw IllegalStateException("Database version $newVersion is newer than this app supports.")
         }
@@ -66,6 +68,20 @@ internal class DriverStateDatabase(context: Context) :
                 toll_amount REAL CHECK(toll_amount IS NULL OR toll_amount >= 0),
                 parking_amount REAL CHECK(parking_amount IS NULL OR parking_amount >= 0),
                 fare_submitted_at TEXT
+            )""".trimIndent()
+        )
+    }
+
+    private fun createCancellationsTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE cancellations (
+                id TEXT PRIMARY KEY NOT NULL,
+                shift_id TEXT NOT NULL,
+                pickup_leg_started_at TEXT NOT NULL,
+                cancellation_type TEXT NOT NULL CHECK(cancellation_type IN ('driver', 'passenger')),
+                fee_amount REAL NOT NULL CHECK(fee_amount >= 0),
+                event_at TEXT NOT NULL,
+                recorded_at TEXT NOT NULL
             )""".trimIndent()
         )
     }
@@ -106,6 +122,70 @@ internal class DriverStateDatabase(context: Context) :
         arrayOf(id),
     ).use { cursor ->
         if (cursor.moveToFirst()) cursor.toTripJson() else null
+    }
+
+    fun getCancellationById(id: String): JSONObject? = readableDatabase.rawQuery(
+        "SELECT * FROM cancellations WHERE id = ? LIMIT 1", arrayOf(id),
+    ).use { cursor -> if (cursor.moveToFirst()) cursor.toCancellationJson() else null }
+
+    @Synchronized
+    fun saveCancellationTransition(shift: JSONObject, cancellation: JSONObject, operationId: String): JSONObject {
+        require(operationId.isNotBlank()) { "Operation ID cannot be empty." }
+        val shiftId = shift.getString("id")
+        val cancellationId = cancellation.getString("id")
+        val eventAt = Instant.parse(cancellation.getString("eventAt"))
+        val recordedAt = Instant.parse(cancellation.getString("recordedAt"))
+        val pickupStartedAt = Instant.parse(cancellation.getString("pickupLegStartedAt"))
+        val feeAmount = cancellation.getDouble("feeAmount")
+        val cancellationType = cancellation.getString("cancellationType")
+        require(shift.getString("status") == "active" && shift.getString("driverState") == "going-to-pickup" && shift.isNull("activeTripId")) {
+            "Cancellation is only available while Going to Pickup."
+        }
+        require(cancellation.getString("shiftId") == shiftId && cancellationId.isNotBlank()) {
+            "Cancellation and shift IDs do not match."
+        }
+        require(cancellationType in setOf("driver", "passenger")) { "Invalid cancellation type." }
+        require(feeAmount.isFinite() && feeAmount >= 0) { "Invalid cancellation fee." }
+        require(eventAt >= pickupStartedAt && recordedAt >= eventAt) { "Cancellation timestamps are invalid." }
+        require(Instant.parse(shift.getString("stateEnteredAt")) == recordedAt) {
+            "Next pickup timer must start when cancellation is recorded."
+        }
+        val payload = JSONObject().put("shift", shift).put("cancellation", cancellation).toString()
+        val digest = sha256(payload)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            priorReceipt(db, operationId, digest)?.let { db.setTransactionSuccessful(); return it }
+            val current = db.rawQuery(
+                "SELECT status, driver_state, active_trip_id, state_entered_at FROM shifts WHERE id = ? LIMIT 1",
+                arrayOf(shiftId),
+            ).use { c ->
+                if (c.moveToFirst()) listOf(c.getString(0), c.getString(1), c.getString(2), c.getString(3)) else null
+            } ?: throw IllegalArgumentException("The active shift could not be found.")
+            require(current[0] == "active" && current[1] == "going-to-pickup" && current[2] == null) {
+                "Cancellation is not valid from the current driver state."
+            }
+            require(pickupStartedAt == Instant.parse(current[3])) {
+                "Cancellation does not belong to the current pickup leg."
+            }
+            require(!db.rawQuery("SELECT id FROM cancellations WHERE id = ? LIMIT 1", arrayOf(cancellationId)).use { it.moveToFirst() }) {
+                "Cancellation ID already exists."
+            }
+            check(db.update("shifts", shiftValues(shift), "id = ?", arrayOf(shiftId)) == 1) {
+                "The active shift could not be updated."
+            }
+            val values = ContentValues().apply {
+                put("id", cancellationId); put("shift_id", shiftId)
+                put("pickup_leg_started_at", pickupStartedAt.toString())
+                put("cancellation_type", cancellationType); put("fee_amount", feeAmount)
+                put("event_at", eventAt.toString()); put("recorded_at", recordedAt.toString())
+            }
+            check(db.insertOrThrow("cancellations", null, values) != -1L) { "Cancellation could not be saved." }
+            val committedAt = Instant.now().toString()
+            insertOperation(db, operationId, digest, committedAt)
+            db.setTransactionSuccessful()
+            return receipt(operationId, committedAt, "committed")
+        } finally { db.endTransaction() }
     }
 
     @Synchronized
@@ -406,6 +486,15 @@ internal class DriverStateDatabase(context: Context) :
         if (fareSubmittedAt == null) putNull("fare_submitted_at") else put("fare_submitted_at", fareSubmittedAt)
     }
 
+    private fun android.database.Cursor.toCancellationJson(): JSONObject = JSONObject()
+        .put("id", getString(getColumnIndexOrThrow("id")))
+        .put("shiftId", getString(getColumnIndexOrThrow("shift_id")))
+        .put("pickupLegStartedAt", getString(getColumnIndexOrThrow("pickup_leg_started_at")))
+        .put("cancellationType", getString(getColumnIndexOrThrow("cancellation_type")))
+        .put("feeAmount", getDouble(getColumnIndexOrThrow("fee_amount")))
+        .put("eventAt", getString(getColumnIndexOrThrow("event_at")))
+        .put("recordedAt", getString(getColumnIndexOrThrow("recorded_at")))
+
     private fun android.database.Cursor.toShiftJson(): JSONObject = JSONObject()
         .put("id", getString(getColumnIndexOrThrow("id")))
         .put("startedAt", getString(getColumnIndexOrThrow("started_at")))
@@ -435,7 +524,7 @@ internal class DriverStateDatabase(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "sam-travels-driver.db"
-        private const val DATABASE_VERSION = 3
+        private const val DATABASE_VERSION = 4
         private val DRIVER_STATES = setOf("going-to-pickup", "passenger-onboard", "fare-pending")
     }
 }
