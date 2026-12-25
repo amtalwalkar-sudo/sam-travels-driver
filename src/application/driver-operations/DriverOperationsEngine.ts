@@ -98,7 +98,8 @@ export type EndTripResult =
 
 /**
  * Central authority for driver operational workflows.
- * Interfaces call this engine; they do not implement operational rules or write to storage.
+ * Interfaces call this engine; they do not implement operational rules or
+ * write to storage.
  */
 export class DriverOperationsEngine {
   constructor(private readonly repository: DriverStateRepository) {}
@@ -219,7 +220,8 @@ export class DriverOperationsEngine {
     const trip: Trip = {
       id: createEntityId(),
       shiftId: activeShift.id,
-      pickupLegStartedAt: activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
+      pickupLegStartedAt:
+        activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
       passengerStartedAt,
       endedAt: null,
       status: 'in-progress',
