@@ -17,7 +17,10 @@ export interface DriverStateRepository {
   getTripById(id: EntityId): Promise<Trip | null>
   getCancellationById(id: EntityId): Promise<Cancellation | null>
   getLatestFuelEntry(): Promise<FuelEntry | null>
-  saveFuelEntry(entry: FuelEntry, operationId: OperationId): Promise<WriteReceipt>
+  saveFuelEntry(
+    entry: FuelEntry,
+    operationId: OperationId,
+  ): Promise<WriteReceipt>
   saveShift(shift: Shift, operationId: OperationId): Promise<WriteReceipt>
   saveCancellationTransition(
     shift: Shift,
