@@ -58,7 +58,6 @@ export default function DriveScreen() {
               shift={activeShift}
               timer={drive.stateTimer}
               tripBusy={drive.tripBusy}
-              pendingFareEndedAt={drive.pendingFareTrip?.endedAt}
               onArriveAtPickup={() => void drive.handleArriveAtPickup()}
               onStartTrip={() => void drive.handleStartTrip()}
               onEndTrip={() => void drive.handleEndTrip()}
