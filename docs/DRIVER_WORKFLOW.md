@@ -380,7 +380,6 @@ The initial CNG fuel record contains:
 - Price per kilogram (entered manually).
 - Refill amount in rupees (entered manually).
 - Quantity in kilograms, calculated automatically as refill amount ÷ price per kg and rounded to 0.001 kg.
-- Actual odometer reading at refuelling.
 - Partial Tank Fill boolean.
 - Fuel event timestamp and separate record/commit timestamp.
 - Optional association with the active shift; the record is also allowed outside a shift.
