@@ -1,28 +1,33 @@
 import { AppHeader } from './components/AppHeader'
 import { AppNavigation } from './components/AppNavigation'
-import type { FeatureDefinition } from './features/FeatureDefinition'
 import { ResponsiveLayout } from './layout/ResponsiveLayout'
 import {
   createShellComposition,
   renderShellSlots,
 } from './shell/ShellComposition'
 import type { AppShellCompositionInput } from './shell/ShellComposition'
+import { resolveActiveDestination } from './navigation/NavigationRegistry'
+import type { NavigationRegistry } from './navigation/NavigationRegistry'
 import './shell.css'
 
 interface Props {
   composition: AppShellCompositionInput
-  features: readonly FeatureDefinition[]
-  activeFeatureId: string
+  navigationRegistry: NavigationRegistry
+  activeDestinationId: string
   onNavigate: (id: string) => void
 }
 
 export function AppShell({
   composition,
-  features,
-  activeFeatureId,
+  navigationRegistry,
+  activeDestinationId,
   onNavigate,
 }: Props) {
   const shell = createShellComposition(composition)
+  const activeDestination = resolveActiveDestination(
+    navigationRegistry,
+    activeDestinationId,
+  )
 
   return (
     <div className="app-shell">
@@ -36,8 +41,8 @@ export function AppShell({
         <ResponsiveLayout regions={shell.contentRegions} />
       </main>
       <AppNavigation
-        features={features}
-        activeFeatureId={activeFeatureId}
+        registry={navigationRegistry}
+        activeDestinationId={activeDestination.id}
         onNavigate={onNavigate}
       />
     </div>

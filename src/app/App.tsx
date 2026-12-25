@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { AppShell } from './AppShell'
 import {
-  featureRegistry,
-  getDefaultFeatureId,
   getFeatureById,
 } from './features/featureRegistry'
+import {
+  navigationRegistry,
+} from './navigation/navigationRegistry'
+import { resolveActiveDestination } from './navigation/NavigationRegistry'
 
 function BrandSlot() {
   return (
@@ -25,8 +27,14 @@ function ConnectionStatusSlot() {
 }
 
 export default function App() {
-  const [activeFeatureId, setActiveFeatureId] = useState(getDefaultFeatureId)
-  const activeFeature = getFeatureById(activeFeatureId)
+  const [activeDestinationId, setActiveDestinationId] = useState(
+    navigationRegistry.defaultDestinationId,
+  )
+  const activeDestination = resolveActiveDestination(
+    navigationRegistry,
+    activeDestinationId,
+  )
+  const activeFeature = getFeatureById(activeDestination.featureId)
   const FeatureScreen = activeFeature.component
   const composition = {
     header: {
@@ -63,9 +71,9 @@ export default function App() {
   return (
     <AppShell
       composition={composition}
-      features={featureRegistry}
-      activeFeatureId={activeFeature.id}
-      onNavigate={setActiveFeatureId}
+      navigationRegistry={navigationRegistry}
+      activeDestinationId={activeDestination.id}
+      onNavigate={setActiveDestinationId}
     />
   )
 }

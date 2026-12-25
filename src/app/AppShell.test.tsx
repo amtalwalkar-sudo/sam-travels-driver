@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { AppShell } from './AppShell'
-import type { FeatureDefinition } from './features/FeatureDefinition'
 import { createShellComposition } from './shell/ShellComposition'
+import { createNavigationRegistry } from './navigation/NavigationRegistry'
 
 function Brand() {
   return <h1>Sam Travels</h1>
@@ -16,11 +16,10 @@ function DriveScreen() {
   return <p>Drive screen</p>
 }
 
-const feature: FeatureDefinition = {
-  id: 'drive',
-  label: 'Drive',
-  component: DriveScreen,
-}
+const navigationRegistry = createNavigationRegistry(
+  [{ id: 'drive', featureId: 'drive', label: 'Drive', order: 0 }],
+  ['drive'],
+)
 
 describe('AppShell', () => {
   it('composes configured header, controls, content, and navigation', () => {
@@ -45,8 +44,8 @@ describe('AppShell', () => {
     const markup = renderToStaticMarkup(
       <AppShell
         composition={composition}
-        features={[feature]}
-        activeFeatureId="drive"
+        navigationRegistry={navigationRegistry}
+        activeDestinationId="drive"
         onNavigate={() => undefined}
       />,
     )
