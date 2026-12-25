@@ -20,12 +20,18 @@ jobs:
 
       - name: Verify signing secrets are configured
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_BASE64_1: ${{ secrets.ANDROID_KEYSTORE_BASE64_1 }}
+          KEYSTORE_BASE64_2: ${{ secrets.ANDROID_KEYSTORE_BASE64_2 }}
+          KEYSTORE_BASE64_3: ${{ secrets.ANDROID_KEYSTORE_BASE64_3 }}
+          KEYSTORE_BASE64_4: ${{ secrets.ANDROID_KEYSTORE_BASE64_4 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          test -n "$KEYSTORE_BASE64" || { echo "Missing ANDROID_KEYSTORE_BASE64"; exit 1; }
+          test -n "$KEYSTORE_BASE64_1" || { echo "Missing ANDROID_KEYSTORE_BASE64_1"; exit 1; }
+          test -n "$KEYSTORE_BASE64_2" || { echo "Missing ANDROID_KEYSTORE_BASE64_2"; exit 1; }
+          test -n "$KEYSTORE_BASE64_3" || { echo "Missing ANDROID_KEYSTORE_BASE64_3"; exit 1; }
+          test -n "$KEYSTORE_BASE64_4" || { echo "Missing ANDROID_KEYSTORE_BASE64_4"; exit 1; }
           test -n "$KEYSTORE_PASSWORD" || { echo "Missing ANDROID_KEYSTORE_PASSWORD"; exit 1; }
           test -n "$KEY_ALIAS" || { echo "Missing ANDROID_KEY_ALIAS"; exit 1; }
           test -n "$KEY_PASSWORD" || { echo "Missing ANDROID_KEY_PASSWORD"; exit 1; }
@@ -60,14 +66,19 @@ jobs:
 
       - name: Prepare permanent signing key
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_BASE64_1: ${{ secrets.ANDROID_KEYSTORE_BASE64_1 }}
+          KEYSTORE_BASE64_2: ${{ secrets.ANDROID_KEYSTORE_BASE64_2 }}
+          KEYSTORE_BASE64_3: ${{ secrets.ANDROID_KEYSTORE_BASE64_3 }}
+          KEYSTORE_BASE64_4: ${{ secrets.ANDROID_KEYSTORE_BASE64_4 }}
         run: |
-          BASE64_CHAR_COUNT=$(printf '%s' "$KEYSTORE_BASE64" | wc -c | tr -d ' ')
-          echo "Received Base64 character count: $BASE64_CHAR_COUNT"
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/sam-travels-release.jks"
+          printf '%s%s%s%s' "$KEYSTORE_BASE64_1" "$KEYSTORE_BASE64_2" "$KEYSTORE_BASE64_3" "$KEYSTORE_BASE64_4" > "$RUNNER_TEMP/keystore-base64.txt"
+          BASE64_CHAR_COUNT=$(wc -c < "$RUNNER_TEMP/keystore-base64.txt" | tr -d ' ')
+          echo "Received combined Base64 character count: $BASE64_CHAR_COUNT"
+          base64 --decode "$RUNNER_TEMP/keystore-base64.txt" > "$RUNNER_TEMP/sam-travels-release.jks"
           DECODED_BYTE_COUNT=$(wc -c < "$RUNNER_TEMP/sam-travels-release.jks" | tr -d ' ')
           echo "Decoded keystore byte count: $DECODED_BYTE_COUNT"
           test "$DECODED_BYTE_COUNT" -gt 0
+          rm -f "$RUNNER_TEMP/keystore-base64.txt"
 
       - name: Verify keystore password and signing alias
         env:
