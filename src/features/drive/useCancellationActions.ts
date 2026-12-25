@@ -21,10 +21,14 @@ interface Options {
 export function useCancellationActions(options: Options) {
   const key = cancellationDraftKey(options.activeShift)
   const [showCancellationForm, setShowCancellationForm] = useState(false)
-  const [cancellationType, setCancellationType] = useState<CancellationType | ''>('')
+  const [cancellationType, setCancellationType] = useState<CancellationType | ''>(
+    '',
+  )
   const [cancellationFee, setCancellationFee] = useState('')
   const [cancellationBusy, setCancellationBusy] = useState(false)
-  const [loadedDraftKey, setLoadedDraftKey] = useState<string | null | undefined>(undefined)
+  const [loadedDraftKey, setLoadedDraftKey] = useState<
+    string | null | undefined
+  >(undefined)
 
   useEffect(() => {
     const draft = readCancellationDraft(getCancellationDraftStorage(), key)
@@ -41,17 +45,26 @@ export function useCancellationActions(options: Options) {
       feeAmount: cancellationFee,
     })
     if (!saved) {
-      options.setMessage('Cancellation draft could not be saved on this device. Keep the form open until it is submitted.')
+      options.setMessage(
+        'Cancellation draft could not be saved on this device. Keep the form open until it is submitted.',
+      )
     }
-  }, [cancellationType, cancellationFee, loadedDraftKey, key])
+  }, [cancellationType, cancellationFee, loadedDraftKey, key, options.setMessage])
 
   useEffect(() => {
-    if (!options.activeShift || options.activeShift.driverState !== 'going-to-pickup') return
+    if (
+      !options.activeShift ||
+      options.activeShift.driverState !== 'going-to-pickup'
+    ) {
+      return
+    }
     let mounted = true
     const consumeAction = async () => {
       try {
         const result = await nativeOverlay.consumePendingAction()
-        if (mounted && result.action === 'cancel-pickup') setShowCancellationForm(true)
+        if (mounted && result.action === 'cancel-pickup') {
+          setShowCancellationForm(true)
+        }
       } catch {
         // The native action bridge is optional outside a running Android app.
       }
@@ -64,7 +77,7 @@ export function useCancellationActions(options: Options) {
       window.removeEventListener('focus', consumeAction)
       document.removeEventListener('visibilitychange', consumeAction)
     }
-  }, [options.activeShift?.id, options.activeShift?.driverState])
+  }, [options.activeShift])
 
   function openCancellationForm() {
     setShowCancellationForm(true)
@@ -102,9 +115,13 @@ export function useCancellationActions(options: Options) {
       setShowCancellationForm(false)
       setCancellationType('')
       setCancellationFee('')
-      options.setMessage('Cancellation saved on this device. Ready for the next pickup.')
+      options.setMessage(
+        'Cancellation saved on this device. Ready for the next pickup.',
+      )
     } catch {
-      options.setMessage('Cancellation could not be saved. Your current pickup state is unchanged.')
+      options.setMessage(
+        'Cancellation could not be saved. Your current pickup state is unchanged.',
+      )
     } finally {
       setCancellationBusy(false)
     }
