@@ -1,6 +1,10 @@
 import type { EntityId } from '../shared/EntityId'
 
 export type ShiftStatus = 'active' | 'completed'
+export type DriverStateName =
+  | 'going-to-pickup'
+  | 'passenger-onboard'
+  | 'fare-pending'
 
 export interface Shift {
   readonly id: EntityId
@@ -9,6 +13,9 @@ export interface Shift {
   readonly endedAt: string | null
   readonly endOdometerKm: number | null
   readonly status: ShiftStatus
+  readonly driverState: DriverStateName
+  readonly stateEnteredAt: string
+  readonly activeTripId: EntityId | null
 }
 
 export type ShiftValidationError =
@@ -18,6 +25,8 @@ export type ShiftValidationError =
   | 'invalid-end-odometer'
   | 'end-before-start'
   | 'end-odometer-before-start'
+  | 'trip-in-progress'
+  | 'fare-pending'
 
 export function validateShiftStart(
   startedAt: string,
@@ -36,6 +45,10 @@ export function validateShiftEnd(
   endOdometerKm: number,
 ): ShiftValidationError | null {
   if (shift.status !== 'active') return 'invalid-end-time'
+  if (shift.driverState === 'passenger-onboard' || shift.activeTripId) {
+    return 'trip-in-progress'
+  }
+  if (shift.driverState === 'fare-pending') return 'fare-pending'
   if (!Number.isFinite(Date.parse(endedAt))) return 'invalid-end-time'
   if (Date.parse(endedAt) < Date.parse(shift.startedAt)) {
     return 'end-before-start'
