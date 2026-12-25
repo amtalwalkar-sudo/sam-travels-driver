@@ -37,9 +37,9 @@ function correction(
 ): OperationalCorrection {
   return {
     id: 'correction-1' as never,
-    targetType: 'trip' as const,
+    targetType: 'trip',
     targetId: trip.id,
-    field: 'fareAmount' as const,
+    field: 'fareAmount',
     previousValue: 250,
     correctedValue: 275,
     reason: 'Corrected from the receipt',
@@ -58,7 +58,7 @@ describe('operational corrections', () => {
     )
   })
 
-  it('applies sequential corrections without mutating the source record', () => {
+  it('applies sequential corrections without mutating the source', () => {
     const source = {
       shifts: [],
       trips: [trip],
@@ -74,40 +74,36 @@ describe('operational corrections', () => {
         recordedAt: '2026-12-26T09:01:00.000Z',
       }),
     ])
+
     expect(trip.fareAmount).toBe(250)
     expect(result.trips[0].fareAmount).toBe(300)
   })
 
-  it(
-    'rejects stale previous values instead of overwriting a newer correction',
-    () => {
-      expect(() =>
-        applyCorrections(
-          { shifts: [], trips: [trip], cancellations: [], fuelEntries: [] },
-          [correction({ previousValue: 200 })],
-        ),
-      ).toThrow('correction-stale-value')
-    },
-  )
+  it('rejects stale correction values', () => {
+    expect(() =>
+      applyCorrections(
+        { shifts: [], trips: [trip], cancellations: [], fuelEntries: [] },
+        [correction({ previousValue: 200 })],
+      ),
+    ).toThrow('correction-stale-value')
+  })
 
-  it(
-    'recalculates CNG quantity when price or paid amount is corrected',
-    () => {
-      const result = applyCorrections(
-        { shifts: [], trips: [], cancellations: [], fuelEntries: [fuel] },
-        [
-          correction({
-            targetType: 'fuel',
-            targetId: fuel.id,
-            field: 'totalAmount',
-            previousValue: 400,
-            correctedValue: 440,
-          }),
-        ],
-      )
-      expect(result.fuelEntries[0].totalAmount).toBe(440)
-      expect(result.fuelEntries[0].quantityKg).toBe(5.5)
-      expect(fuel.totalAmount).toBe(400)
-    },
-  )
+  it('recalculates fuel quantity after amount correction', () => {
+    const result = applyCorrections(
+      { shifts: [], trips: [], cancellations: [], fuelEntries: [fuel] },
+      [
+        correction({
+          targetType: 'fuel',
+          targetId: fuel.id,
+          field: 'totalAmount',
+          previousValue: 400,
+          correctedValue: 440,
+        }),
+      ],
+    )
+
+    expect(result.fuelEntries[0].totalAmount).toBe(440)
+    expect(result.fuelEntries[0].quantityKg).toBe(5.5)
+    expect(fuel.totalAmount).toBe(400)
+  })
 })
