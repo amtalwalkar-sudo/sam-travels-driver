@@ -45,6 +45,10 @@ function repository(
     getLatestCompletedShift: vi.fn(async () => latestCompletedShift),
     getShiftById: vi.fn(async () => null),
     getCancellationById: vi.fn(async () => null),
+    getAllShifts: vi.fn(async () => []),
+    getAllTrips: vi.fn(async () => []),
+    getAllCancellations: vi.fn(async () => []),
+    getAllFuelEntries: vi.fn(async () => []),
     getLatestFuelEntry: vi.fn(async () => null),
     saveFuelEntry: vi.fn(async () => ({
       operationId: 'operation-test' as never,
