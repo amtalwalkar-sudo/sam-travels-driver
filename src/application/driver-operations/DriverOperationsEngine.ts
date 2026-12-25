@@ -185,6 +185,23 @@ export class DriverOperationsEngine {
         this.getTimelineSource(),
         this.repository.getAllCorrections(),
       ])
+      const latestForField = existingCorrections
+        .filter(
+          (item) =>
+            item.targetType === correction.targetType &&
+            item.targetId === correction.targetId &&
+            item.field === correction.field,
+        )
+        .sort(
+          (left, right) =>
+            Date.parse(right.recordedAt) - Date.parse(left.recordedAt),
+        )[0]
+      if (
+        latestForField &&
+        Date.parse(correction.recordedAt) <= Date.parse(latestForField.recordedAt)
+      ) {
+        return { ok: false, reason: 'invalid-correction-time' }
+      }
       applyCorrections(source, [...existingCorrections, correction])
       await this.repository.saveCorrection(correction, createOperationId())
       return { ok: true, correction, outcome: 'recorded' }
