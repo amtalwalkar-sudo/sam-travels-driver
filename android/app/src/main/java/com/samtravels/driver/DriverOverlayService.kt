@@ -169,7 +169,8 @@ class DriverOverlayService : Service() {
             y = dp(180)
         }
 
-        attachDragAndTap(container, params)
+        // Keep the button's click target available; only the label handles drag/tap.
+        attachDragAndTap(label, params)
         windowManager.addView(container, params)
         overlayView = container
         stateLabel = label
