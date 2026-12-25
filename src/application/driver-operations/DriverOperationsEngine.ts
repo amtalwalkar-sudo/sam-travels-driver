@@ -27,6 +27,7 @@ import {
   validateTripStart,
 } from '../../domain/trip/Trip'
 import { createOperationId } from '../shared/OperationId'
+import type { TimelineSource } from '../../domain/timeline/Timeline'
 
 export type StartShiftResult =
   | { ok: true; shift: Shift; outcome: 'started' }
@@ -127,6 +128,16 @@ export class DriverOperationsEngine {
 
   getLatestFuelEntry(): Promise<FuelEntry | null> {
     return this.repository.getLatestFuelEntry()
+  }
+
+  async getTimelineSource(): Promise<TimelineSource> {
+    const [shifts, trips, cancellations, fuelEntries] = await Promise.all([
+      this.repository.getAllShifts(),
+      this.repository.getAllTrips(),
+      this.repository.getAllCancellations(),
+      this.repository.getAllFuelEntries(),
+    ])
+    return { shifts, trips, cancellations, fuelEntries }
   }
 
   async recordFuel(
