@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   calculateFuelTotal,
+  calculateFullToFullMileageIntervals,
   validateFuelSubmission,
 } from './FuelEntry'
 
@@ -63,6 +64,70 @@ describe('fuel entry domain rules', () => {
         12500,
       ),
     ).toBe('fuel-odometer-before-previous-entry')
+  })
+
+
+  it('accumulates partial refills without treating them as full-tank boundaries', () => {
+    const entries = [
+      {
+        id: 'full-1' as never,
+        shiftId: null,
+        fuelType: 'cng' as const,
+        quantityKg: 10,
+        pricePerKg: 78,
+        totalAmount: 780,
+        odometerKm: 1000,
+        partialTankFill: false,
+        eventAt: '2026-12-26T08:00:00.000Z',
+        recordedAt: '2026-12-26T08:00:01.000Z',
+      },
+      {
+        id: 'partial-1' as never,
+        shiftId: null,
+        fuelType: 'cng' as const,
+        quantityKg: 4,
+        pricePerKg: 78,
+        totalAmount: 312,
+        odometerKm: 1050,
+        partialTankFill: true,
+        eventAt: '2026-12-26T09:00:00.000Z',
+        recordedAt: '2026-12-26T09:00:01.000Z',
+      },
+      {
+        id: 'partial-2' as never,
+        shiftId: null,
+        fuelType: 'cng' as const,
+        quantityKg: 3,
+        pricePerKg: 78,
+        totalAmount: 234,
+        odometerKm: 1100,
+        partialTankFill: true,
+        eventAt: '2026-12-26T10:00:00.000Z',
+        recordedAt: '2026-12-26T10:00:01.000Z',
+      },
+      {
+        id: 'full-2' as never,
+        shiftId: null,
+        fuelType: 'cng' as const,
+        quantityKg: 8,
+        pricePerKg: 78,
+        totalAmount: 624,
+        odometerKm: 1200,
+        partialTankFill: false,
+        eventAt: '2026-12-26T11:00:00.000Z',
+        recordedAt: '2026-12-26T11:00:01.000Z',
+      },
+    ]
+
+    expect(calculateFullToFullMileageIntervals(entries)).toMatchObject([
+      {
+        startFuelEntryId: 'full-1',
+        endFuelEntryId: 'full-2',
+        distanceKm: 200,
+        fuelKg: 15,
+        kilometresPerKg: 200 / 15,
+      },
+    ])
   })
 
   it('requires valid timestamps and recording after the event', () => {
