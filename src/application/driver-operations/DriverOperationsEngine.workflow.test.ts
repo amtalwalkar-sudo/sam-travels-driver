@@ -48,9 +48,7 @@ describe('complete driver workflow regression', () => {
       expect(started.ok).toBe(true)
       if (!started.ok) return
 
-      const tripStarted = await engine.startTrip(
-        '2026-12-25T08:20:00.000Z',
-      )
+      const tripStarted = await engine.startTrip('2026-12-25T08:20:00.000Z')
       expect(tripStarted.ok).toBe(true)
       if (!tripStarted.ok) return
       expect(tripStarted.shift.driverState).toBe('passenger-onboard')
