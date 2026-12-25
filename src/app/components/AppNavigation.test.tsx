@@ -22,8 +22,8 @@ describe('AppNavigation', () => {
     }>[]
 
     expect(markup).toHaveLength(2)
-    expect(markup[1].props['aria-current']).toBe('page')
-    expect(markup[0].props['aria-current']).toBeUndefined()
+    expect(markup[1]!.props['aria-current']).toBe('page')
+    expect(markup[0]!.props['aria-current']).toBeUndefined()
     expect(markup.map((item) => item.props.children)).toEqual([
       'Drive',
       'Timeline',
@@ -41,7 +41,7 @@ describe('AppNavigation', () => {
       onClick: () => void
     }>[]
 
-    buttons[1].props.onClick()
+    buttons[1]!.props.onClick()
 
     expect(onNavigate).toHaveBeenCalledOnce()
     expect(onNavigate).toHaveBeenCalledWith('timeline')
