@@ -91,7 +91,7 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
     return new Promise((resolve, reject) => {
       request.onsuccess = () => {
         const cursor = request.result
-        resolve(cursor ? (cursor.value as FuelEntry) : null)
+        resolve(cursor ? { ...(cursor.value as FuelEntry), location: (cursor.value as FuelEntry).location ?? null } : null)
       }
       request.onerror = () => {
         reject(
