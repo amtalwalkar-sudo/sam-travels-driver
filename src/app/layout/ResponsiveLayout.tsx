@@ -32,10 +32,10 @@ export function resolveLayoutBreakpoint(width: number): LayoutBreakpoint {
 }
 
 export function getRegionColumnSpan(
-  columns: RegionColumns = {},
+  columns: RegionColumns | undefined,
   breakpoint: LayoutBreakpoint,
 ): number {
-  const span = columns[breakpoint] ?? 12
+  const span = columns?.[breakpoint] ?? 12
   if (!Number.isInteger(span) || span < 1 || span > 12) {
     throw new Error(`Region column span for ${breakpoint} must be an integer from 1 to 12.`)
   }
