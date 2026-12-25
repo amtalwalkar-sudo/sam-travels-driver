@@ -3,7 +3,6 @@ import { EndShiftForm } from './components/EndShiftForm'
 import { FareEntryForm } from './components/FareEntryForm'
 import { DriverStatePanel } from './components/DriverStatePanel'
 import { CancellationEntryForm } from './components/CancellationEntryForm'
-import { OverlayStatusPanel } from './components/OverlayStatusPanel'
 import { ShiftSetupForm } from './components/ShiftSetupForm'
 import { useDriveController } from './useDriveController'
 
@@ -98,22 +97,6 @@ export default function DriveScreen() {
                   arrivedAt={activeShift.stateEnteredAt}
                 />
               )}
-
-            <details className="driver-utility-disclosure">
-              <summary>Floating bar settings</summary>
-              {drive.overlaySupported ? (
-                <OverlayStatusPanel
-                  running={drive.overlayRunning}
-                  permission={drive.overlayPermission}
-                  busy={drive.overlayBusy}
-                  onEnable={() => void drive.handleOverlayControl()}
-                />
-              ) : (
-                <p className="utility-description">
-                  The floating bar is available on supported Android devices.
-                </p>
-              )}
-            </details>
 
             {activeShift.driverState === 'going-to-pickup' && (
               <details className="driver-utility-disclosure shift-options">
