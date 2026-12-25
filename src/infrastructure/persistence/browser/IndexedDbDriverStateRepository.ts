@@ -224,7 +224,9 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
             shift.pickupLegStartedAt === current.pickupLegStartedAt &&
             Date.parse(shift.stateEnteredAt) >= Date.parse(current.stateEnteredAt)
           if (!isArrivalTransition) {
-            failure = new Error('Only a valid arrival-at-pickup transition may update an active shift.')
+            failure = new Error(
+              'Only a valid arrival-at-pickup transition may update an active shift.',
+            )
             transaction.abort()
             return
           }
