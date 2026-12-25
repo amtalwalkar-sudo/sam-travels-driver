@@ -32,7 +32,10 @@ This file records decisions that affect product behavior or architecture. New de
 
 ### Reliability and privacy
 
-- Core driver workflows must work offline.
+- The product is offline-first: all core driver operations must work without internet. Local device storage is the primary source of truth.
+- The browser/PWA uses IndexedDB. The Capacitor Android app and native overlay share one Android SQLite database/coordinator.
+- Every business submission uses a stable operation ID and an atomic local transaction. Repeated operation IDs must not create duplicate records.
+- A submission is shown as successful only after durable local commit confirmation.
 - Drafts are persisted incrementally.
 - Distinguish event time from record creation time; store UTC internally and preserve local timezone context.
 - App/process death or phone restart must not automatically end a shift or trip.
@@ -56,7 +59,6 @@ This file records decisions that affect product behavior or architecture. New de
 
 ## Decisions to revisit only when the relevant stage begins
 
-- Exact browser/Android persistence adapter and schema migration implementation.
 - Android foreground-service behavior and overlay permission onboarding.
 - Per-event GPS snapshot policy and user-facing permission copy.
 - Backup schedule and retention defaults.
