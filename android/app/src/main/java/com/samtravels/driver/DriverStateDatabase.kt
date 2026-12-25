@@ -91,6 +91,12 @@ internal class DriverStateDatabase(context: Context) :
             db.execSQL("CREATE UNIQUE INDEX one_active_shift ON shifts(status) WHERE status = 'active'")
         }
         if (oldVersion < 6) createFuelEntriesTable(db)
+        if (oldVersion < 7) {
+            db.execSQL("ALTER TABLE fuel_entries ADD COLUMN location_latitude REAL")
+            db.execSQL("ALTER TABLE fuel_entries ADD COLUMN location_longitude REAL")
+            db.execSQL("ALTER TABLE fuel_entries ADD COLUMN location_accuracy_m REAL")
+            db.execSQL("ALTER TABLE fuel_entries ADD COLUMN location_captured_at TEXT")
+        }
         if (newVersion > DATABASE_VERSION) {
             throw IllegalStateException("Database version $newVersion is newer than this app supports.")
         }
@@ -139,7 +145,11 @@ internal class DriverStateDatabase(context: Context) :
                 odometer_km REAL NOT NULL CHECK(odometer_km >= 0),
                 partial_tank_fill INTEGER NOT NULL CHECK(partial_tank_fill IN (0, 1)),
                 event_at TEXT NOT NULL,
-                recorded_at TEXT NOT NULL
+                recorded_at TEXT NOT NULL,
+                location_latitude REAL,
+                location_longitude REAL,
+                location_accuracy_m REAL,
+                location_captured_at TEXT
             )""".trimIndent()
         )
         db.execSQL(
@@ -208,6 +218,11 @@ internal class DriverStateDatabase(context: Context) :
         val totalAmount = entry.getDouble("totalAmount")
         val odometerKm = entry.getDouble("odometerKm")
         val partialTankFill = entry.getBoolean("partialTankFill")
+        val location = entry.optJSONObject("location")
+        val latitude = location?.optDouble("latitude")?.takeIf { it.isFinite() }
+        val longitude = location?.optDouble("longitude")?.takeIf { it.isFinite() }
+        val accuracyMeters = location?.optDouble("accuracyMeters")?.takeIf { it.isFinite() && it >= 0 }
+        val locationCapturedAt = location?.optString("capturedAt")?.takeIf { !it.isNullOrBlank() && it != "null" }
         val eventAt = Instant.parse(entry.getString("eventAt"))
         val recordedAt = Instant.parse(entry.getString("recordedAt"))
         require(id.isNotBlank()) { "Fuel entry ID cannot be empty." }
@@ -221,6 +236,12 @@ internal class DriverStateDatabase(context: Context) :
         }
         require(odometerKm.isFinite() && odometerKm >= 0) { "Invalid fuel odometer." }
         require(recordedAt >= eventAt) { "Fuel recording time precedes the event." }
+        require((latitude == null) == (longitude == null)) { "Fuel GPS coordinates are incomplete." }
+        if (latitude != null && longitude != null) {
+            require(latitude in -90.0..90.0 && longitude in -180.0..180.0) { "Fuel GPS coordinates are invalid." }
+            require(locationCapturedAt != null) { "Fuel GPS capture time is missing." }
+            Instant.parse(locationCapturedAt)
+        }
 
         val digest = sha256(entry.toString())
         val db = writableDatabase
@@ -267,6 +288,10 @@ internal class DriverStateDatabase(context: Context) :
                 put("partial_tank_fill", if (partialTankFill) 1 else 0)
                 put("event_at", eventAt.toString())
                 put("recorded_at", recordedAt.toString())
+                if (latitude == null) putNull("location_latitude") else put("location_latitude", latitude)
+                if (longitude == null) putNull("location_longitude") else put("location_longitude", longitude)
+                if (accuracyMeters == null) putNull("location_accuracy_m") else put("location_accuracy_m", accuracyMeters)
+                if (locationCapturedAt == null) putNull("location_captured_at") else put("location_captured_at", locationCapturedAt)
             }
             check(db.insertOrThrow("fuel_entries", null, values) != -1L) {
                 "Fuel entry could not be saved."
@@ -692,6 +717,11 @@ internal class DriverStateDatabase(context: Context) :
         .put("partialTankFill", getInt(getColumnIndexOrThrow("partial_tank_fill")) == 1)
         .put("eventAt", getString(getColumnIndexOrThrow("event_at")))
         .put("recordedAt", getString(getColumnIndexOrThrow("recorded_at")))
+        .put("location", if (isNull(getColumnIndexOrThrow("location_latitude")) || isNull(getColumnIndexOrThrow("location_longitude")) || isNull(getColumnIndexOrThrow("location_captured_at"))) JSONObject.NULL else JSONObject()
+            .put("latitude", getDouble(getColumnIndexOrThrow("location_latitude")))
+            .put("longitude", getDouble(getColumnIndexOrThrow("location_longitude")))
+            .put("accuracyMeters", if (isNull(getColumnIndexOrThrow("location_accuracy_m"))) JSONObject.NULL else getDouble(getColumnIndexOrThrow("location_accuracy_m")))
+            .put("capturedAt", getString(getColumnIndexOrThrow("location_captured_at"))))
 
     private fun android.database.Cursor.toCancellationJson(): JSONObject = JSONObject()
         .put("id", getString(getColumnIndexOrThrow("id")))
@@ -732,7 +762,7 @@ internal class DriverStateDatabase(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "sam-travels-driver.db"
-        private const val DATABASE_VERSION = 6
+        private const val DATABASE_VERSION = 7
         private val DRIVER_STATES = setOf("going-to-pickup", "at-pickup", "passenger-onboard", "fare-pending")
     }
 }
