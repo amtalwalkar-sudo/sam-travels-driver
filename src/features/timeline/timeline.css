@@ -27,6 +27,13 @@
   line-height: 1.55;
 }
 
+.timeline-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.timeline-refresh,
 .timeline-export {
   min-height: 46px;
   padding: 0 16px;
@@ -38,6 +45,7 @@
   white-space: nowrap;
 }
 
+.timeline-refresh:disabled,
 .timeline-export:disabled {
   opacity: 0.45;
 }
@@ -160,7 +168,12 @@
     flex-direction: column;
   }
 
-  .timeline-export {
+  .timeline-actions {
     width: 100%;
+  }
+
+  .timeline-refresh,
+  .timeline-export {
+    flex: 1;
   }
 }
