@@ -38,7 +38,10 @@ export default function DriveScreen() {
 
         {!drive.loading && activeShift && (
           <>
-            <section className="shift-summary" aria-label="Active shift details">
+            <section
+              className="shift-summary"
+              aria-label="Active shift details"
+            >
               <div>
                 <span className="summary-label">STARTED</span>
                 <strong>{formatShiftStart(activeShift.startedAt)}</strong>
