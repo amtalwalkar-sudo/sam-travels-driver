@@ -1,0 +1,154 @@
+import type { FuelEntry } from '../fuel/FuelEntry'
+import type { Shift } from '../shift/Shift'
+import type { Cancellation } from '../trip/Cancellation'
+import type { Trip } from '../trip/Trip'
+import type { EntityId } from '../shared/EntityId'
+import type { TimelineSource } from '../timeline/Timeline'
+
+export type CorrectionTargetType = 'trip' | 'cancellation' | 'fuel'
+export type CorrectionField =
+  | 'fareAmount'
+  | 'tollAmount'
+  | 'parkingAmount'
+  | 'feeAmount'
+  | 'pricePerKg'
+  | 'totalAmount'
+  | 'odometerKm'
+
+export interface OperationalCorrection {
+  readonly id: EntityId
+  readonly targetType: CorrectionTargetType
+  readonly targetId: EntityId
+  readonly field: CorrectionField
+  readonly previousValue: number
+  readonly correctedValue: number
+  readonly reason: string
+  readonly recordedAt: string
+}
+
+export type CorrectionValidationError =
+  | 'correction-reason-required'
+  | 'invalid-correction-time'
+  | 'invalid-correction-value'
+  | 'correction-field-not-supported'
+  | 'correction-target-not-found'
+  | 'correction-stale-value'
+
+const supportedFields: Record<CorrectionTargetType, readonly CorrectionField[]> = {
+  trip: ['fareAmount', 'tollAmount', 'parkingAmount'],
+  cancellation: ['feeAmount'],
+  fuel: ['pricePerKg', 'totalAmount', 'odometerKm'],
+}
+
+export function validateCorrection(
+  correction: OperationalCorrection,
+): CorrectionValidationError | null {
+  if (!correction.reason.trim()) return 'correction-reason-required'
+  if (!Number.isFinite(Date.parse(correction.recordedAt))) {
+    return 'invalid-correction-time'
+  }
+  if (
+    !supportedFields[correction.targetType]?.includes(correction.field)
+  ) {
+    return 'correction-field-not-supported'
+  }
+  if (
+    !Number.isFinite(correction.previousValue) ||
+    !Number.isFinite(correction.correctedValue) ||
+    correction.correctedValue < 0 ||
+    (correction.targetType === 'fuel' &&
+      correction.field !== 'odometerKm' &&
+      correction.correctedValue <= 0)
+  ) {
+    return 'invalid-correction-value'
+  }
+  return null
+}
+
+export interface CorrectedTimelineSource extends TimelineSource {
+  readonly corrections: readonly OperationalCorrection[]
+}
+
+/**
+ * Apply append-only corrections in recorded order. A stale previousValue or
+ * missing target is treated as an integrity error, never silently ignored.
+ */
+export function applyCorrections(
+  source: TimelineSource,
+  corrections: readonly OperationalCorrection[],
+): TimelineSource {
+  const shifts: Shift[] = [...source.shifts]
+  const trips: Trip[] = [...source.trips]
+  const cancellations: Cancellation[] = [...source.cancellations]
+  const fuelEntries: FuelEntry[] = [...source.fuelEntries]
+
+  const ordered = [...corrections].sort(
+    (left, right) =>
+      Date.parse(left.recordedAt) - Date.parse(right.recordedAt) ||
+      left.id.localeCompare(right.id),
+  )
+
+  for (const correction of ordered) {
+    const invalid = validateCorrection(correction)
+    if (invalid) throw new Error(invalid)
+
+    if (correction.targetType === 'trip') {
+      const index = trips.findIndex((item) => item.id === correction.targetId)
+      if (index < 0) throw new Error('correction-target-not-found')
+      const target = trips[index]
+      const current = target[correction.field as keyof Trip]
+      if (typeof current !== 'number' || current !== correction.previousValue) {
+        throw new Error('correction-stale-value')
+      }
+      trips[index] = { ...target, [correction.field]: correction.correctedValue }
+    } else if (correction.targetType === 'cancellation') {
+      const index = cancellations.findIndex((item) => item.id === correction.targetId)
+      if (index < 0) throw new Error('correction-target-not-found')
+      const target = cancellations[index]
+      if (target.feeAmount !== correction.previousValue) {
+        throw new Error('correction-stale-value')
+      }
+      cancellations[index] = { ...target, feeAmount: correction.correctedValue }
+    } else {
+      const index = fuelEntries.findIndex((item) => item.id === correction.targetId)
+      if (index < 0) throw new Error('correction-target-not-found')
+      const target = fuelEntries[index]
+      const current = target[correction.field as keyof FuelEntry]
+      if (typeof current !== 'number' || current !== correction.previousValue) {
+        throw new Error('correction-stale-value')
+      }
+      const updated = { ...target, [correction.field]: correction.correctedValue }
+      if (correction.field === 'pricePerKg' || correction.field === 'totalAmount') {
+        updated.quantityKg =
+          Math.round((updated.totalAmount / updated.pricePerKg + Number.EPSILON) * 1000) / 1000
+      }
+      fuelEntries[index] = updated
+    }
+  }
+
+  return { shifts, trips, cancellations, fuelEntries }
+}
+
+export function correctionAuditEntries(
+  corrections: readonly OperationalCorrection[],
+): Array<{
+  id: string
+  type: 'correction'
+  eventAt: string
+  recordedAt: string
+  shiftId: string | null
+  title: string
+  detail: string
+  amount: number | null
+}> {
+  return corrections.map((correction) => ({
+    id: `correction:${correction.id}`,
+    type: 'correction' as const,
+    eventAt: correction.recordedAt,
+    recordedAt: correction.recordedAt,
+    shiftId: null,
+    title: 'Record corrected',
+    detail: `${correction.targetType} ${correction.targetId}: ${correction.field} changed from ${correction.previousValue} to ${correction.correctedValue}. Reason: ${correction.reason}`,
+    amount: null,
+  }))
+}
