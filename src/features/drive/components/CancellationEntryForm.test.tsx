@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { CancellationEntryForm } from './CancellationEntryForm'
 
 describe('CancellationEntryForm', () => {
-  it('requires a cancellation type and fee while allowing a zero fee', () => {
+  it('shows required cancellation fields and allows a zero fee', () => {
     const markup = renderToStaticMarkup(
       <CancellationEntryForm
         cancellationType="passenger"
@@ -15,7 +15,6 @@ describe('CancellationEntryForm', () => {
         onCancel={() => undefined}
       />,
     )
-
     expect(markup).toContain('Passenger cancellation')
     expect(markup).toContain('Cancellation fee')
     expect(markup).toContain('value="0"')
