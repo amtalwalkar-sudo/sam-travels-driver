@@ -122,7 +122,7 @@ class DriverOverlayService : Service() {
             setTextColor(0xFFFFFFFF.toInt())
             gravity = Gravity.CENTER
             setPadding(dp(20), dp(14), dp(20), dp(14))
-            background = stateBackground(currentState(), 0xD9)
+            background = stateBackground(currentState(), 0xB8)
             contentDescription = "Full-width Sam Travels swipe bar. Swipe right to perform the current action. Drag vertically; drag above the top edge to minimize."
             setOnClickListener { openDriverWorkspace() }
         }
@@ -137,9 +137,9 @@ class DriverOverlayService : Service() {
 
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(5), dp(4), dp(5), dp(4))
+            setPadding(0, 0, 0, 0)
             background = GradientDrawable().apply {
-                setColor(0xB814202C.toInt())
+                setColor(0xA814202C.toInt())
                 cornerRadius = dp(16).toFloat()
             }
             addView(
@@ -400,7 +400,7 @@ class DriverOverlayService : Service() {
                 mainHandler.post {
                     stateLabel?.let { label ->
                         if (label.text.toString() != updatedLabel) label.text = updatedLabel
-                        label.background = stateBackground(state, 0xD9)
+                        label.background = stateBackground(state, 0xB8)
                     }
                     cancellationButton?.visibility =
                         if (canCancelPickup()) View.VISIBLE else View.GONE
