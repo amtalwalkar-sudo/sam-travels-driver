@@ -15,16 +15,17 @@ function captureLocation(): Promise<FuelLocationSnapshot | null> {
   return new Promise((resolve) => {
     try {
       navigator.geolocation.getCurrentPosition(
-      (position) => resolve({
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude,
-        accuracyMeters: Number.isFinite(position.coords.accuracy)
-          ? position.coords.accuracy
-          : null,
-        capturedAt: new Date(position.timestamp).toISOString(),
-      }),
-      () => resolve(null),
-      { enableHighAccuracy: true, maximumAge: 30_000, timeout: 4_000 },
+        (position) =>
+          resolve({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            accuracyMeters: Number.isFinite(position.coords.accuracy)
+              ? position.coords.accuracy
+              : null,
+            capturedAt: new Date(position.timestamp).toISOString(),
+          }),
+        () => resolve(null),
+        { enableHighAccuracy: true, maximumAge: 30_000, timeout: 4_000 },
       )
     } catch {
       resolve(null)
@@ -43,7 +44,8 @@ export function FuelShortcut() {
   const [open, setOpen] = useState(false)
   const [amountPaid, setAmountPaid] = useState('')
   const [pricePerKg, setPricePerKg] = useState('')
-  const [locationSnapshot, setLocationSnapshot] = useState<FuelLocationSnapshot | null>(null)
+  const [locationSnapshot, setLocationSnapshot] =
+    useState<FuelLocationSnapshot | null>(null)
   const [odometerKm, setOdometerKm] = useState('')
   const [partialTankFill, setPartialTankFill] = useState(false)
   const [latestOdometerKm, setLatestOdometerKm] = useState<number | null>(null)
@@ -153,7 +155,8 @@ export function FuelShortcut() {
             'The recording time cannot precede the fuel event.',
           'fuel-event-before-active-shift':
             'Fuel event time cannot be before the current shift started.',
-          'invalid-fuel-location': 'The GPS snapshot is invalid. Try saving again.',
+          'invalid-fuel-location':
+            'The GPS snapshot is invalid. Try saving again.',
         }
         setMessage(messages[result.reason])
         return
