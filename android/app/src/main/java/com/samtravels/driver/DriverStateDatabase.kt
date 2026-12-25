@@ -199,6 +199,42 @@ internal class DriverStateDatabase(context: Context) :
         "SELECT * FROM cancellations WHERE id = ? LIMIT 1", arrayOf(id),
     ).use { cursor -> if (cursor.moveToFirst()) cursor.toCancellationJson() else null }
 
+    fun getAllShifts(): List<JSONObject> = readableDatabase.rawQuery(
+        "SELECT * FROM shifts ORDER BY started_at DESC",
+        null,
+    ).use { cursor ->
+        mutableListOf<JSONObject>().apply {
+            while (cursor.moveToNext()) add(cursor.toShiftJson())
+        }
+    }
+
+    fun getAllTrips(): List<JSONObject> = readableDatabase.rawQuery(
+        "SELECT * FROM trips ORDER BY passenger_started_at DESC",
+        null,
+    ).use { cursor ->
+        mutableListOf<JSONObject>().apply {
+            while (cursor.moveToNext()) add(cursor.toTripJson())
+        }
+    }
+
+    fun getAllCancellations(): List<JSONObject> = readableDatabase.rawQuery(
+        "SELECT * FROM cancellations ORDER BY event_at DESC, recorded_at DESC",
+        null,
+    ).use { cursor ->
+        mutableListOf<JSONObject>().apply {
+            while (cursor.moveToNext()) add(cursor.toCancellationJson())
+        }
+    }
+
+    fun getAllFuelEntries(): List<JSONObject> = readableDatabase.rawQuery(
+        "SELECT * FROM fuel_entries ORDER BY event_at DESC, recorded_at DESC",
+        null,
+    ).use { cursor ->
+        mutableListOf<JSONObject>().apply {
+            while (cursor.moveToNext()) add(cursor.toFuelJson())
+        }
+    }
+
     fun getLatestFuelEntry(): JSONObject? = readableDatabase.rawQuery(
         "SELECT * FROM fuel_entries ORDER BY event_at DESC, recorded_at DESC LIMIT 1",
         null,
