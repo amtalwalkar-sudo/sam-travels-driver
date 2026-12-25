@@ -59,7 +59,9 @@ const fuel: FuelEntry = {
 }
 
 describe('buildTimeline', () => {
-  it('projects records in event-time order without inventing saved times', () => {
+  it(
+    'projects records in event-time order without inventing saved times',
+    () => {
     const entries = buildTimeline({
       shifts: [shift],
       trips: [trip],
@@ -85,10 +87,11 @@ describe('buildTimeline', () => {
       recordedAt: fuel.recordedAt,
       detail: expect.stringContaining('Partial tank fill'),
     })
-    expect(
-      entries.find((entry) => entry.type === 'shift-started')?.recordedAt,
-    ).toBeNull()
-  })
+      expect(
+        entries.find((entry) => entry.type === 'shift-started')?.recordedAt,
+      ).toBeNull()
+    },
+  )
 
   it('shows corrected values and a separate audit event', () => {
     const correction: OperationalCorrection = {
