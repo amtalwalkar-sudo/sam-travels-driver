@@ -8,16 +8,16 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 
 ## Current delivery checkpoint
 
-- [x] PR #34 implements cancellation recording, cancellation drafts, and the earlier overlay/fare reliability fixes.
-- [x] PR #35 implements the five-step driver flow, explicit At Pickup persistence, odometer confirmation, the 04:00 operational-date helper, and the shared PWA/native overlay handoff.
-- [x] PWA CI passed on the previous PR #35 source head `1c6a1d90c01afc0aa0bdc5d3d5cd4eebb9646a31`.
-- [x] Android debug build passed on that previous source head (workflow run 51844492567).
-- [x] Fresh signed acceptance APK generated from the updated implementation (release workflow run 51847513772; artifact sam-travels-driver-release-9). The temporary push trigger was removed; the release workflow is restored to manual dispatch only.
-- [x] Native expand command and post-commit swipe-bar restoration are now implemented in the current branch.
-- [x] Re-run PWA CI on the restored implementation head: formatting, typecheck, lint, unit tests, and production build passed (run 51847518668).
-- [x] Re-run Android debug build on the restored implementation head (run 51847526407).
-- [ ] Complete physical Android acceptance and safe in-place upgrade verification.
-- [ ] Integrate the stacked PRs and rerun all required gates on the final merge candidate. Do not merge before the physical acceptance checkpoint.
+- [x] PR #34 contains the original cancellation workflow and earlier fare/overlay reliability fixes.
+- [x] PR #35 contains the five-step driver flow, explicit At Pickup persistence, odometer confirmation, the 04:00 operational-date helper, shared PWA/native overlay handoff, and startup permission setup.
+- [x] Overlay lifecycle reconciliation runs on workspace restoration and app foreground/focus, serializes competing start/stop requests, and respects revoked permission without blocking the shift.
+- [x] PWA Fuel shortcut and native overlay FUEL action open the same shared CNG entry form without changing the current shift, trip, driver state, or timer.
+- [x] Fuel records persist locally in IndexedDB and Android SQLite with additive schema migrations, idempotent writes, event/record timestamps, odometer validation, and the Partial Tank Fill flag.
+- [x] Full-to-full CNG mileage interval foundation accumulates partial refills without treating them as boundaries.
+- [x] PWA CI passed on PR #35 head `c0d0f376e64582782f41d0c906d29481c8315482` (run 51852867630: formatting, typecheck, lint, unit tests, and PWA build).
+- [x] Android debug APK build passed on the same head (run 51852873508).
+- [ ] Complete physical Android acceptance, including safe in-place upgrade from the existing app data and Fuel shortcut/form restoration in every driver state.
+- [ ] Integrate the stacked PRs and rerun all required gates on the final merge candidate. Do not merge before physical acceptance.
 
 ## Phase 1 — Product and architecture foundation
 
