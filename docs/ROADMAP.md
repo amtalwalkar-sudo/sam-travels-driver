@@ -54,7 +54,10 @@ No vehicle or driver profile fields are mandatory yet. The readiness design must
 - [x] Store state-entry timestamps and derive HH:MM:SS timers rather than persisting a ticking counter.
 - [x] Show the shared driver state and timer in the PWA and native overlay.
 - [x] Add PWA swipe actions for Start Trip and End Trip.
-- [ ] Complete the required fare form after End Trip and return to Going to Pickup after its local commit.
+- [x] Complete the required fare form after End Trip and return to Going to Pickup after its local commit.
+- [x] Persist fare, optional toll and parking amounts with the completed trip in one local transaction.
+- [x] Restore the pending trip and fare form after app restart; allow a zero fare when no fare was collected.
+- [ ] Persist fare-form drafts incrementally before submission.
 - [ ] Add cancellation type and fee submission, then return to Going to Pickup with a fresh timer.
 - [ ] Implement native overlay swipe commands through the same authoritative workflow path.
 - [ ] Verify trip state, timer continuity, and overlay synchronization on a physical Android device.
