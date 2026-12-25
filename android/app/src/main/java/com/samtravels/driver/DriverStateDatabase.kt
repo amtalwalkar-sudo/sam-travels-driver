@@ -42,7 +42,7 @@ internal class DriverStateDatabase(context: Context) :
             db.execSQL("UPDATE shifts SET state_entered_at = started_at WHERE state_entered_at IS NULL")
             createTripsTable(db)
         }
-        if (oldVersion < 3) {
+        if (oldVersion >= 2 && oldVersion < 3) {
             db.execSQL("ALTER TABLE trips ADD COLUMN fare_amount REAL")
             db.execSQL("ALTER TABLE trips ADD COLUMN toll_amount REAL")
             db.execSQL("ALTER TABLE trips ADD COLUMN parking_amount REAL")
