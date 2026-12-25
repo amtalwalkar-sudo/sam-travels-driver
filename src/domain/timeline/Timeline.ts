@@ -6,7 +6,7 @@ import type { Trip } from '../trip/Trip'
 export type TimelineEventType =
   | 'shift-started'
   | 'shift-ended'
-  | 'pickup-arrived'
+  | 'pickup-leg-started'
   | 'trip-started'
   | 'trip-ended'
   | 'fare-submitted'
@@ -62,13 +62,13 @@ export function buildTimeline(source: TimelineSource): TimelineEntry[] {
 
   for (const trip of source.trips) {
     entries.push({
-      id: `pickup-arrived:${trip.id}`,
-      type: 'pickup-arrived',
+      id: `pickup-leg-started:${trip.id}`,
+      type: 'pickup-leg-started',
       eventAt: trip.pickupLegStartedAt,
       recordedAt: null,
       shiftId: trip.shiftId,
-      title: 'Arrived at pickup',
-      detail: 'Pickup waiting period started',
+      title: 'Pickup leg started',
+      detail: 'Started travelling to the pickup',
       amount: null,
     })
     entries.push({
@@ -113,13 +113,13 @@ export function buildTimeline(source: TimelineSource): TimelineEntry[] {
 
   for (const cancellation of source.cancellations) {
     entries.push({
-      id: `pickup-arrived:cancellation:${cancellation.id}`,
-      type: 'pickup-arrived',
+      id: `pickup-leg-started:cancellation:${cancellation.id}`,
+      type: 'pickup-leg-started',
       eventAt: cancellation.pickupLegStartedAt,
       recordedAt: null,
       shiftId: cancellation.shiftId,
-      title: 'Arrived at pickup',
-      detail: 'Pickup waiting period started',
+      title: 'Pickup leg started',
+      detail: 'Started travelling to the pickup',
       amount: null,
     })
     entries.push({
