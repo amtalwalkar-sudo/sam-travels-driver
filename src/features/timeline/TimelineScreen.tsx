@@ -39,10 +39,12 @@ export default function TimelineScreen() {
     let mounted = true
     setLoading(true)
     setError('')
-    void driverOperations
-      .getTimelineSource()
-      .then((source) => {
-        if (mounted) setEntries(buildTimeline(source))
+    void Promise.all([
+      driverOperations.getTimelineSource(),
+      driverOperations.getTimelineCorrections(),
+    ])
+      .then(([source, corrections]) => {
+        if (mounted) setEntries(buildTimeline(source, corrections))
       })
       .catch(() => {
         if (mounted) setError('Timeline could not be loaded from this device.')
