@@ -24,11 +24,7 @@ export type StartTripResult =
   | { ok: true; shift: Shift; trip: Trip; outcome: 'started' }
   | {
       ok: false
-      reason:
-        | 'shift-not-active'
-        | 'trip-already-active'
-        | 'fare-pending'
-        | Exclude<TripValidationError, 'shift-not-active'>
+      reason: TripValidationError | 'trip-already-active' | 'fare-pending'
     }
 
 export type EndTripResult =
