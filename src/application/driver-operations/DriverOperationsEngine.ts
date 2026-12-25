@@ -149,11 +149,16 @@ export class DriverOperationsEngine {
   async endTrip(endedAt: string): Promise<EndTripResult> {
     const activeShift = await this.repository.getActiveShift()
     if (!activeShift) return { ok: false, reason: 'shift-not-active' }
-    if (activeShift.driverState !== 'passenger-onboard' || !activeShift.activeTripId) {
+    if (
+      activeShift.driverState !== 'passenger-onboard' ||
+      !activeShift.activeTripId
+    ) {
       return { ok: false, reason: 'no-active-trip' }
     }
 
-    const activeTrip = await this.repository.getTripById(activeShift.activeTripId)
+    const activeTrip = await this.repository.getTripById(
+      activeShift.activeTripId,
+    )
     if (!activeTrip) return { ok: false, reason: 'trip-not-found' }
 
     const validation = validateTripEnd(activeTrip, endedAt)

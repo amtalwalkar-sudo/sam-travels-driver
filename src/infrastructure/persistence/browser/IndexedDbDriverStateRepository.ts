@@ -63,9 +63,7 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       .transaction('trips', 'readonly')
       .objectStore('trips')
       .get(id)
-    return requestResult<Trip | undefined>(request).then(
-      (trip) => trip ?? null,
-    )
+    return requestResult<Trip | undefined>(request).then((trip) => trip ?? null)
   }
 
   async saveShift(
@@ -142,7 +140,11 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       }
     }
 
-    return transactionReceipt(transaction, () => receipt, () => failure)
+    return transactionReceipt(
+      transaction,
+      () => receipt,
+      () => failure,
+    )
   }
 
   async saveTripTransition(
@@ -208,7 +210,9 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
               shift.activeTripId !== trip.id ||
               storedTrip
             ) {
-              failure = new Error('The trip cannot start from the current state.')
+              failure = new Error(
+                'The trip cannot start from the current state.',
+              )
               transaction.abort()
               return
             }
@@ -242,7 +246,11 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       }
     }
 
-    return transactionReceipt(transaction, () => receipt, () => failure)
+    return transactionReceipt(
+      transaction,
+      () => receipt,
+      () => failure,
+    )
   }
 
   private openDatabase(): Promise<IDBDatabase> {
@@ -310,9 +318,7 @@ function transactionReceipt(
       if (receipt) {
         resolve(receipt)
       } else {
-        reject(
-          new Error('The local transaction completed without a receipt.'),
-        )
+        reject(new Error('The local transaction completed without a receipt.'))
       }
     }
     transaction.onabort = () => {

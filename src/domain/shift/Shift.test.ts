@@ -30,21 +30,13 @@ describe('shift validation', () => {
 
   it('rejects an end odometer below the start reading', () => {
     expect(
-      validateShiftEnd(
-        activeShift(),
-        '2026-12-25T12:00:00.000Z',
-        11999,
-      ),
+      validateShiftEnd(activeShift(), '2026-12-25T12:00:00.000Z', 11999),
     ).toBe('end-odometer-before-start')
   })
 
   it('rejects an end time before the shift start', () => {
     expect(
-      validateShiftEnd(
-        activeShift(),
-        '2026-12-25T03:00:00.000Z',
-        12010,
-      ),
+      validateShiftEnd(activeShift(), '2026-12-25T03:00:00.000Z', 12010),
     ).toBe('end-before-start')
   })
 

@@ -182,7 +182,9 @@ export default function App() {
         setOverlayRunning(true)
         setMessage('Floating driver bar is active.')
       } else if (!permissionGranted) {
-        setMessage('Floating bar permission was not granted. Your shift remains saved.')
+        setMessage(
+          'Floating bar permission was not granted. Your shift remains saved.',
+        )
       }
     } catch {
       setMessage('Android could not start the floating driver bar.')
@@ -235,7 +237,9 @@ export default function App() {
         if (result.reason === 'shift-not-active') {
           setMessage('There is no active shift to end.')
         } else if (result.reason === 'end-odometer-before-start') {
-          setMessage('Closing odometer cannot be lower than the starting odometer.')
+          setMessage(
+            'Closing odometer cannot be lower than the starting odometer.',
+          )
         } else if (result.reason === 'end-before-start') {
           setMessage('The shift end time cannot be before its start time.')
         } else if (result.reason === 'trip-in-progress') {
@@ -260,7 +264,9 @@ export default function App() {
           await nativeOverlay.stop()
           setOverlayRunning(false)
         } catch {
-          setMessage('Shift ended and saved. The floating bar may need to be closed manually.')
+          setMessage(
+            'Shift ended and saved. The floating bar may need to be closed manually.',
+          )
         }
       }
     } catch {
@@ -287,7 +293,9 @@ export default function App() {
       } else if (result.reason === 'fare-pending') {
         setMessage('Submit the previous fare before starting another trip.')
       } else if (result.reason === 'event-before-state') {
-        setMessage('The trip start time is earlier than the current pickup leg.')
+        setMessage(
+          'The trip start time is earlier than the current pickup leg.',
+        )
       } else if (result.reason === 'invalid-event-time') {
         setMessage('The trip start time is invalid.')
       } else {
@@ -320,7 +328,9 @@ export default function App() {
         setMessage('The trip could not be ended with the supplied time.')
       }
     } catch {
-      setMessage('The trip could not be saved. Your current state is unchanged.')
+      setMessage(
+        'The trip could not be saved. Your current state is unchanged.',
+      )
     } finally {
       setTripBusy(false)
     }
@@ -369,7 +379,8 @@ export default function App() {
                 Started {new Date(activeShift.startedAt).toLocaleString()}
               </span>
               <span>
-                Starting odometer: {activeShift.startOdometerKm.toLocaleString()} km
+                Starting odometer:{' '}
+                {activeShift.startOdometerKm.toLocaleString()} km
               </span>
             </div>
 
@@ -390,7 +401,9 @@ export default function App() {
 
               {activeShift.driverState === 'going-to-pickup' && (
                 <SwipeAction
-                  label={tripBusy ? 'Please wait…' : 'Swipe right to Start Trip'}
+                  label={
+                    tripBusy ? 'Please wait…' : 'Swipe right to Start Trip'
+                  }
                   onAction={() => void handleStartTrip()}
                 />
               )}
@@ -423,8 +436,9 @@ export default function App() {
                   placeholder="Enter current odometer"
                 />
                 <span className="form-hint">
-                  Your starting reading is {activeShift.startOdometerKm.toLocaleString()} km.
-                  The closing reading cannot be lower.
+                  Your starting reading is{' '}
+                  {activeShift.startOdometerKm.toLocaleString()} km. The closing
+                  reading cannot be lower.
                 </span>
                 <button type="submit" disabled={ending || !endOdometer.trim()}>
                   {ending ? 'Saving shift end…' : 'End shift'}
@@ -461,7 +475,9 @@ export default function App() {
                 <input
                   type="checkbox"
                   checked={odometerConfirmed}
-                  onChange={(event) => setOdometerConfirmed(event.target.checked)}
+                  onChange={(event) =>
+                    setOdometerConfirmed(event.target.checked)
+                  }
                 />
                 I confirm this previous closing odometer reading.
               </label>
