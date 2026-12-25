@@ -42,7 +42,8 @@ export default function App() {
           setOverlayRunning(status.running)
         })
         .catch(() => {
-          if (mounted) setMessage('Floating bar status is currently unavailable.')
+          if (mounted)
+            setMessage('Floating bar status is currently unavailable.')
         })
     }
     return () => {
