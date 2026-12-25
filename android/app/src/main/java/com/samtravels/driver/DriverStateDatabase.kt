@@ -117,7 +117,7 @@ internal class DriverStateDatabase(context: Context) :
         val status = shift.getString("status")
         val driverState = shift.optString("driverState", "going-to-pickup")
         val stateEnteredAt = shift.optString("stateEnteredAt", startedAt)
-        val activeTripId = shift.optString("activeTripId").takeIf { it.isNotBlank() && it != "null" }.takeIf { it.isNotBlank() && it != "null" }
+        val activeTripId = shift.optString("activeTripId").takeIf { it.isNotBlank() && it != "null" }
         require(id.isNotBlank()) { "Shift ID cannot be empty." }
         require(startOdometer.isFinite() && startOdometer >= 0) { "Invalid start odometer." }
         require(status == "active" || status == "completed") { "Invalid shift status." }
