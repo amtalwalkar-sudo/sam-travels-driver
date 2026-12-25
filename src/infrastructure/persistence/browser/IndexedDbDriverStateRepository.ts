@@ -231,10 +231,25 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
             return
           }
         }
-        if (shift.status === 'completed' && existing?.status !== 'active') {
-          failure = new Error('Only the active shift can be completed.')
-          transaction.abort()
-          return
+        if (shift.status === 'completed') {
+          const current = existing ? normalizeShift(existing) : null
+          if (
+            !current ||
+            current.status !== 'active' ||
+            current.driverState !== 'going-to-pickup' ||
+            current.activeTripId !== null ||
+            shift.id !== current.id ||
+            shift.startedAt !== current.startedAt ||
+            shift.startOdometerKm !== current.startOdometerKm ||
+            shift.driverState !== 'going-to-pickup' ||
+            shift.activeTripId !== null
+          ) {
+            failure = new Error(
+              'Only the active shift in Going to Pickup can be completed.',
+            )
+            transaction.abort()
+            return
+          }
         }
 
         const activeRequest = shifts.index('status').get('active')
