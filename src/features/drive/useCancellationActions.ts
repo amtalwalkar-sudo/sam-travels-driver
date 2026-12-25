@@ -4,6 +4,13 @@ import type { CancellationType } from '../../domain/trip/Cancellation'
 import type { Shift } from '../../domain/shift/Shift'
 import { driverOperations } from '../../app/driverOperations'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
+import {
+  cancellationDraftKey,
+  clearCancellationDraft,
+  getCancellationDraftStorage,
+  readCancellationDraft,
+  writeCancellationDraft,
+} from './cancellationDraft'
 
 interface Options {
   activeShift: Shift | null
@@ -11,33 +18,8 @@ interface Options {
   setMessage: (message: string) => void
 }
 
-interface CancellationDraft {
-  cancellationType: CancellationType | ''
-  feeAmount: string
-}
-
-function draftKey(shift: Shift | null): string | null {
-  if (!shift || shift.status !== 'active' || shift.driverState !== 'going-to-pickup') return null
-  return `sam-travels:cancellation-draft:${shift.id}:${shift.stateEnteredAt}`
-}
-
-function readDraft(key: string | null): CancellationDraft {
-  if (!key || typeof localStorage === 'undefined') return { cancellationType: '', feeAmount: '' }
-  try {
-    const value = localStorage.getItem(key)
-    if (!value) return { cancellationType: '', feeAmount: '' }
-    const parsed = JSON.parse(value) as Partial<CancellationDraft>
-    return {
-      cancellationType: parsed.cancellationType === 'driver' || parsed.cancellationType === 'passenger' ? parsed.cancellationType : '',
-      feeAmount: typeof parsed.feeAmount === 'string' ? parsed.feeAmount : '',
-    }
-  } catch {
-    return { cancellationType: '', feeAmount: '' }
-  }
-}
-
 export function useCancellationActions(options: Options) {
-  const key = draftKey(options.activeShift)
+  const key = cancellationDraftKey(options.activeShift)
   const [showCancellationForm, setShowCancellationForm] = useState(false)
   const [cancellationType, setCancellationType] = useState<CancellationType | ''>('')
   const [cancellationFee, setCancellationFee] = useState('')
@@ -45,7 +27,7 @@ export function useCancellationActions(options: Options) {
   const [loadedDraftKey, setLoadedDraftKey] = useState<string | null | undefined>(undefined)
 
   useEffect(() => {
-    const draft = readDraft(key)
+    const draft = readCancellationDraft(getCancellationDraftStorage(), key)
     setCancellationType(draft.cancellationType)
     setCancellationFee(draft.feeAmount)
     setShowCancellationForm(Boolean(draft.cancellationType || draft.feeAmount))
@@ -53,12 +35,13 @@ export function useCancellationActions(options: Options) {
   }, [key])
 
   useEffect(() => {
-    if (loadedDraftKey !== key || !key || typeof localStorage === 'undefined') return
-    try {
-      if (!cancellationType && !cancellationFee) localStorage.removeItem(key)
-      else localStorage.setItem(key, JSON.stringify({ cancellationType, feeAmount: cancellationFee }))
-    } catch {
-      options.setMessage('Cancellation draft could not be saved by this browser. Keep the form open until it is submitted.')
+    if (loadedDraftKey !== key || !key) return
+    const saved = writeCancellationDraft(getCancellationDraftStorage(), key, {
+      cancellationType,
+      feeAmount: cancellationFee,
+    })
+    if (!saved) {
+      options.setMessage('Cancellation draft could not be saved on this device. Keep the form open until it is submitted.')
     }
   }, [cancellationType, cancellationFee, loadedDraftKey, key])
 
@@ -114,9 +97,7 @@ export function useCancellationActions(options: Options) {
         )
         return
       }
-      if (key && typeof localStorage !== 'undefined') {
-        try { localStorage.removeItem(key) } catch { /* The saved cancellation remains authoritative. */ }
-      }
+      clearCancellationDraft(getCancellationDraftStorage(), key)
       options.setActiveShift(result.shift)
       setShowCancellationForm(false)
       setCancellationType('')
