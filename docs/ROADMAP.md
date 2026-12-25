@@ -60,9 +60,12 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 
 ## Phase 4 — Fuel, timeline, corrections, and export
 
-- [ ] Add fuel entry available from all driver states without interrupting or resetting the active workflow; return to the exact prior state after save/cancel.
-- [ ] Store fuel quantity, unit price, total amount, odometer, event time, and a Partial Tank Fill flag.
-- [ ] Treat partial CNG refills as accumulated fuel inputs, not full-tank mileage boundaries; use appropriate full-to-full intervals for mileage calculations.
+- [x] Fuel domain record and validation, including CNG quantity, unit price, total, odometer, event/record timestamps, and Partial Tank Fill flag.
+- [x] Atomic offline fuel persistence adapters for IndexedDB and Android SQLite with additive schema migrations and idempotent operation receipts.
+- [x] Global Fuel shortcut in the PWA header and native overlay, handing off to the same PWA form without changing active driver state.
+- [x] Full-to-full CNG mileage interval foundation that accumulates partial refills and does not treat them as boundaries.
+- [ ] Verify fuel entry and state preservation on physical Android devices, including keyboard/IME and overlay restoration.
+
 - [ ] Build a chronological operational timeline with event time distinct from record creation/commit time.
 - [ ] Support traceable corrections, missed/delayed entries, history, and human-readable export.
 - [ ] Verify offline operation, drafts, duplicate prevention, and data integrity.
