@@ -1,6 +1,7 @@
 import { EndShiftForm } from './components/EndShiftForm'
 import { FareEntryForm } from './components/FareEntryForm'
 import { DriverStatePanel } from './components/DriverStatePanel'
+import { CancellationEntryForm } from './components/CancellationEntryForm'
 import { OverlayStatusPanel } from './components/OverlayStatusPanel'
 import { ShiftSetupForm } from './components/ShiftSetupForm'
 import { useDriveController } from './useDriveController'
@@ -36,6 +37,7 @@ export default function DriveScreen() {
               pendingFareEndedAt={drive.pendingFareTrip?.endedAt}
               onStartTrip={() => void drive.handleStartTrip()}
               onEndTrip={() => void drive.handleEndTrip()}
+              onRequestCancellation={drive.openCancellationForm}
             />
             {activeShift.driverState === 'fare-pending' && (
               <FareEntryForm
@@ -49,7 +51,10 @@ export default function DriveScreen() {
                 onSubmit={drive.handleSubmitFare}
               />
             )}
-            {activeShift.driverState === 'going-to-pickup' && (
+            {activeShift.driverState === 'going-to-pickup' && drive.showCancellationForm && (
+              <CancellationEntryForm cancellationType={drive.cancellationType} setCancellationType={drive.setCancellationType} feeAmount={drive.cancellationFee} setFeeAmount={drive.setCancellationFee} busy={drive.cancellationBusy} onSubmit={drive.handleSubmitCancellation} onCancel={drive.closeCancellationForm} />
+            )}
+            {activeShift.driverState === 'going-to-pickup' && !drive.showCancellationForm && (
               <EndShiftForm
                 startOdometerKm={activeShift.startOdometerKm}
                 value={drive.endOdometer}
