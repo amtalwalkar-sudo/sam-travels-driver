@@ -98,8 +98,9 @@ describe('DriverOperationsEngine persistence failure paths', () => {
   it('propagates cancellation transaction failure rather than reporting success', async () => {
     const pickup = {
       ...pendingShift,
-      driverState: 'going-to-pickup' as const,
-      stateEnteredAt: '2026-12-25T08:00:00.000Z',
+      driverState: 'at-pickup' as const,
+      stateEnteredAt: '2026-12-25T08:05:00.000Z',
+      pickupLegStartedAt: '2026-12-25T08:00:00.000Z',
       activeTripId: null,
     }
     const store = repository(pickup, null)
