@@ -293,7 +293,7 @@ class DriverOverlayService : Service() {
                         view.performClick()
                     } else {
                         val dockRight = event.rawX >= resources.displayMetrics.widthPixels / 2f
-                        params.gravity = Gravity.TOP or if (dockRight) Gravity.END else Gravity.START
+                        params.gravity = Gravity.TOP or (if (dockRight) Gravity.END else Gravity.START)
                         params.x = dp(4)
                         params.y = params.y.coerceAtLeast(0)
                         runCatching { windowManager.updateViewLayout(view, params) }
@@ -422,6 +422,13 @@ class DriverOverlayService : Service() {
     }.getOrDefault(false)
 
     private fun openDriverWorkspace(action: String? = null) {
+        if (
+            action == "cancel-pickup" ||
+            action == "end-trip" ||
+            action == "open-fare-entry"
+        ) {
+            if (overlayView != null) minimizeOverlay()
+        }
         val intent = Intent(this, MainActivity::class.java).apply {
             addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or
