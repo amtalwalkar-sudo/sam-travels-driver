@@ -81,6 +81,34 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
     )
   }
 
+  async getAllShifts(): Promise<Shift[]> {
+    const database = await this.openDatabase()
+    const request = database.transaction('shifts', 'readonly').objectStore('shifts').getAll()
+    return (await requestResult<Shift[]>(request)).map(normalizeShift)
+  }
+
+  async getAllTrips(): Promise<Trip[]> {
+    const database = await this.openDatabase()
+    const request = database.transaction('trips', 'readonly').objectStore('trips').getAll()
+    return (await requestResult<Trip[]>(request)).map(normalizeTrip)
+  }
+
+  async getAllCancellations(): Promise<Cancellation[]> {
+    const database = await this.openDatabase()
+    const request = database.transaction('cancellations', 'readonly').objectStore('cancellations').getAll()
+    return requestResult<Cancellation[]>(request)
+  }
+
+  async getAllFuelEntries(): Promise<FuelEntry[]> {
+    const database = await this.openDatabase()
+    const request = database.transaction('fuelEntries', 'readonly').objectStore('fuelEntries').getAll()
+    const entries = await requestResult<FuelEntry[]>(request)
+    return entries.map((entry) => ({
+      ...entry,
+      location: entry.location ?? null,
+    }))
+  }
+
   async getLatestFuelEntry(): Promise<FuelEntry | null> {
     const database = await this.openDatabase()
     const request = database
