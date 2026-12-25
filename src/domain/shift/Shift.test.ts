@@ -24,21 +24,13 @@ describe('shift validation', () => {
 
   it('rejects a starting odometer below the previous shift closing reading', () => {
     expect(
-      validateShiftStart(
-        '2026-12-26T04:00:00.000Z',
-        11999,
-        12000,
-      ),
+      validateShiftStart('2026-12-26T04:00:00.000Z', 11999, 12000),
     ).toBe('start-odometer-before-previous-close')
   })
 
   it('accepts a starting odometer equal to the previous closing reading', () => {
     expect(
-      validateShiftStart(
-        '2026-12-26T04:00:00.000Z',
-        12000,
-        12000,
-      ),
+      validateShiftStart('2026-12-26T04:00:00.000Z', 12000, 12000),
     ).toBeNull()
   })
 
