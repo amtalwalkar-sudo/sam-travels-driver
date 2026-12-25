@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { OverlayPermissionStartup } from './OverlayPermissionStartup'
 import { AppShell } from './AppShell'
 import { getFeatureById } from './features/featureRegistry'
 import { navigationRegistry } from './navigation/registry'
@@ -25,7 +26,7 @@ function ConnectionStatusSlot() {
   )
 }
 
-export default function App() {
+function AppWorkspace() {
   const [activeDestinationId, setActiveDestinationId] = useState(
     navigationRegistry.defaultDestinationId,
   )
@@ -92,5 +93,13 @@ export default function App() {
       activeDestinationId={activeDestination.id}
       onNavigate={setActiveDestinationId}
     />
+  )
+}
+
+export default function App() {
+  return (
+    <OverlayPermissionStartup>
+      <AppWorkspace />
+    </OverlayPermissionStartup>
   )
 }
