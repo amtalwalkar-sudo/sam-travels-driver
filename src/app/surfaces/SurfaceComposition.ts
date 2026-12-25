@@ -34,9 +34,7 @@ export function validateSurfaceComposition(
 
   for (const placement of placements) {
     if (!knownSurfaces.has(placement.surfaceId)) {
-      throw new Error(
-        `Unknown surface in composition: ${placement.surfaceId}`,
-      )
+      throw new Error(`Unknown surface in composition: ${placement.surfaceId}`)
     }
     if (placedSurfaces.has(placement.surfaceId)) {
       throw new Error(

@@ -40,9 +40,7 @@ export function createSurfaceRegistry(
     }
     seen.add(surface.id)
   }
-  return Object.freeze(
-    surfaces.map((surface) => Object.freeze({ ...surface })),
-  )
+  return Object.freeze(surfaces.map((surface) => Object.freeze({ ...surface })))
 }
 
 /** Register a feature-owned surface by returning a new validated registry. */
