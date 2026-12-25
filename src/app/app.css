@@ -527,8 +527,7 @@ h2 {
   }
 }
 
-
-/* State-aware driver controls: clear state hierarchy and a full-width swipe track. */
+/* State-aware driver controls and full-width swipe track. */
 .driver-state-panel {
   gap: 12px;
   padding: clamp(18px, 5vw, 26px);
@@ -631,7 +630,6 @@ h2 {
     font-size: 0.55rem;
   }
 }
-
 
 /* Contextual fare/cancellation forms: focused pop-ups, not navigation pages. */
 .driver-form-backdrop {
