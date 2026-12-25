@@ -3,12 +3,12 @@ package com.samtravels.driver
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import com.getcapacitor.ActivityCallback
 import com.getcapacitor.ActivityResult
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
 
 /** User-controlled permission and lifecycle bridge for the native floating bar. */
