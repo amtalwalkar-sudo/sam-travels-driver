@@ -4,6 +4,7 @@ interface Props {
   busy: boolean
   onEnable: () => void
 }
+
 export function OverlayStatusPanel({
   running,
   permission,
@@ -11,14 +12,14 @@ export function OverlayStatusPanel({
   onEnable,
 }: Props) {
   return (
-    <div className="overlay-panel">
+    <div className="overlay-panel overlay-panel-compact">
       <strong>Floating driver bar</strong>
       <span>
         {running
-          ? 'The floating bar is active over other apps.'
+          ? 'Active'
           : permission
-            ? 'The floating bar is not running yet.'
-            : 'Allow this permission to keep the driver bar available over other apps.'}
+            ? 'Permission available · Not started'
+            : 'Optional · Permission needed'}
       </span>
       {!running && (
         <button
@@ -27,11 +28,7 @@ export function OverlayStatusPanel({
           onClick={onEnable}
           disabled={busy}
         >
-          {busy
-            ? 'Please wait…'
-            : permission
-              ? 'Start floating bar'
-              : 'Enable floating bar'}
+          {busy ? 'Please wait…' : permission ? 'Start' : 'Enable'}
         </button>
       )}
     </div>
