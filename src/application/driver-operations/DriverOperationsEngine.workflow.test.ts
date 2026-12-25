@@ -21,6 +21,8 @@ describe('complete driver workflow regression', () => {
       getLatestCompletedShift: vi.fn(async () => latestCompletedShift),
       getShiftById: vi.fn(async () => latestCompletedShift),
       getCancellationById: vi.fn(async () => null),
+      getLatestFuelEntry: vi.fn(async () => null),
+      saveFuelEntry: vi.fn(async () => receipt),
       saveCancellationTransition: vi.fn(async (shift) => {
         activeShift = shift
         return receipt
@@ -68,6 +70,19 @@ describe('complete driver workflow regression', () => {
     if (!tripStarted.ok) return
     expect(tripStarted.shift.driverState).toBe('passenger-onboard')
     expect(tripStarted.trip.pickupLegStartedAt).toBe('2026-12-25T08:10:01.000Z')
+
+    const fuel = await engine.recordFuel(
+      {
+        quantityKg: 3.5,
+        pricePerKg: 78,
+        odometerKm: 12020,
+        partialTankFill: true,
+      },
+      '2026-12-25T08:40:00.000Z',
+      '2026-12-25T08:40:01.000Z',
+    )
+    expect(fuel.ok).toBe(true)
+    expect(activeShift?.driverState).toBe('passenger-onboard')
 
     const tripEnded = await engine.endTrip('2026-12-25T09:00:00.000Z')
     expect(tripEnded.ok).toBe(true)
