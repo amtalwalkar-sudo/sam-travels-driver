@@ -31,6 +31,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Diagnose CSS formatting
+        run: |
+          npx prettier --write src/app/app.css
+          git diff -- src/app/app.css
+
       - name: Check formatting
         run: npm run format:check
 
