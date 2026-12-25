@@ -141,6 +141,27 @@ describe('DriverOperationsEngine', () => {
     expect(store.saveFuelEntry).not.toHaveBeenCalled()
   })
 
+
+  it('rejects a fuel event recorded before the active shift began', async () => {
+    const store = repository(makeShift())
+    const result = await new DriverOperationsEngine(store).recordFuel(
+      {
+        quantityKg: 2,
+        pricePerKg: 78,
+        odometerKm: 12010,
+        partialTankFill: false,
+      },
+      '2026-01-01T07:59:00.000Z',
+      '2026-01-01T08:01:00.000Z',
+    )
+
+    expect(result).toEqual({
+      ok: false,
+      reason: 'fuel-event-before-active-shift',
+    })
+    expect(store.saveFuelEntry).not.toHaveBeenCalled()
+  })
+
   it('starts a shift in Going to Pickup', async () => {
     const store = repository()
     const result = await new DriverOperationsEngine(store).startShift(
