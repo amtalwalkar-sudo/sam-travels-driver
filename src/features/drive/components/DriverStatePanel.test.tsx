@@ -24,11 +24,13 @@ describe('DriverStatePanel', () => {
         tripBusy={false}
         onStartTrip={() => undefined}
         onEndTrip={() => undefined}
+        onRequestCancellation={() => undefined}
       />,
     )
 
     expect(markup).toContain('Going to Pickup')
     expect(markup).toContain('00:12:34')
     expect(markup).toContain('Swipe right to Start Trip')
+    expect(markup).toContain('Cancel pickup')
   })
 })
