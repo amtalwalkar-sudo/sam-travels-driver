@@ -73,7 +73,6 @@ function repository(
 }
 
 describe('DriverOperationsEngine', () => {
-
   it('records a partial CNG fill without changing the active driver state', async () => {
     const shift = makeShift({
       driverState: 'passenger-onboard',
@@ -140,7 +139,6 @@ describe('DriverOperationsEngine', () => {
     })
     expect(store.saveFuelEntry).not.toHaveBeenCalled()
   })
-
 
   it('rejects a fuel event recorded before the active shift began', async () => {
     const store = repository(makeShift())
