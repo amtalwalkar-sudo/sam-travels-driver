@@ -1,5 +1,5 @@
+import type { ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { renderToStaticMarkup } from 'react-dom/server'
 import { AppNavigation } from './AppNavigation'
 import type { FeatureDefinition } from '../features/FeatureDefinition'
 
@@ -11,30 +11,39 @@ const features: readonly FeatureDefinition[] = [
 
 describe('AppNavigation', () => {
   it('renders only registered features and marks the active destination', () => {
-    const markup = renderToStaticMarkup(
-      <AppNavigation
-        features={features}
-        activeFeatureId="timeline"
-        onNavigate={() => undefined}
-      />,
-    )
+    const tree = AppNavigation({
+      features,
+      activeFeatureId: 'timeline',
+      onNavigate: () => undefined,
+    })
+    const markup = tree.props.children as ReactElement<{
+      'aria-current'?: string
+      children: string
+    }>[]
 
-    expect(markup).toContain('Drive')
-    expect(markup).toContain('Timeline')
-    expect(markup).toContain('aria-current="page"')
-    expect(markup).not.toContain('Fuel')
+    expect(markup).toHaveLength(2)
+    expect(markup[1]!.props['aria-current']).toBe('page')
+    expect(markup[0]!.props['aria-current']).toBeUndefined()
+    expect(markup.map((item) => item.props.children)).toEqual([
+      'Drive',
+      'Timeline',
+    ])
   })
 
-  it('renders navigation destinations as actionable buttons', () => {
-    const markup = renderToStaticMarkup(
-      <AppNavigation
-        features={features}
-        activeFeatureId="drive"
-        onNavigate={vi.fn()}
-      />,
-    )
+  it('invokes the selected destination callback when a navigation button is activated', () => {
+    const onNavigate = vi.fn()
+    const tree = AppNavigation({
+      features,
+      activeFeatureId: 'drive',
+      onNavigate,
+    })
+    const buttons = tree.props.children as ReactElement<{
+      onClick: () => void
+    }>[]
 
-    expect(markup.match(/<button/g)).toHaveLength(2)
-    expect(markup).toContain('type="button"')
+    buttons[1]!.props.onClick()
+
+    expect(onNavigate).toHaveBeenCalledOnce()
+    expect(onNavigate).toHaveBeenCalledWith('timeline')
   })
 })

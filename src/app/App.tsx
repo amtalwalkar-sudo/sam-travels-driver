@@ -16,8 +16,14 @@ export default function App() {
       features={featureRegistry}
       activeFeatureId={activeFeature.id}
       onNavigate={setActiveFeatureId}
-    >
-      <FeatureScreen />
-    </AppShell>
+      regions={[
+        {
+          id: 'primary',
+          content: <FeatureScreen />,
+          columns: { mobile: 12, tablet: 12, desktop: 12 },
+          className: 'layout-region--primary',
+        },
+      ]}
+    />
   )
 }

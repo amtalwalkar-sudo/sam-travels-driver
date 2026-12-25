@@ -1,18 +1,19 @@
-import type { ReactNode } from 'react'
 import { AppHeader } from './components/AppHeader'
 import { AppNavigation } from './components/AppNavigation'
 import type { FeatureDefinition } from './features/FeatureDefinition'
 import { ResponsiveLayout } from './layout/ResponsiveLayout'
-import { LayoutRegion } from './layout/LayoutRegion'
+import type { ResponsiveRegion } from './layout/ResponsiveLayout'
 import './shell.css'
+
 interface Props {
-  children: ReactNode
+  regions: readonly ResponsiveRegion[]
   features: readonly FeatureDefinition[]
   activeFeatureId: string
   onNavigate: (id: string) => void
 }
+
 export function AppShell({
-  children,
+  regions,
   features,
   activeFeatureId,
   onNavigate,
@@ -21,11 +22,7 @@ export function AppShell({
     <div className="app-shell">
       <AppHeader />
       <main className="app-content">
-        <ResponsiveLayout>
-          <LayoutRegion regionId="primary" className="layout-region--primary">
-            {children}
-          </LayoutRegion>
-        </ResponsiveLayout>
+        <ResponsiveLayout regions={regions} />
       </main>
       <AppNavigation
         features={features}
