@@ -42,25 +42,25 @@ export function useCancellationActions(options: Options) {
   const [cancellationType, setCancellationType] = useState<CancellationType | ''>('')
   const [cancellationFee, setCancellationFee] = useState('')
   const [cancellationBusy, setCancellationBusy] = useState(false)
-  const [draftReady, setDraftReady] = useState(false)
+  const [loadedDraftKey, setLoadedDraftKey] = useState<string | null | undefined>(undefined)
 
   useEffect(() => {
     const draft = readDraft(key)
     setCancellationType(draft.cancellationType)
     setCancellationFee(draft.feeAmount)
     setShowCancellationForm(Boolean(draft.cancellationType || draft.feeAmount))
-    setDraftReady(true)
+    setLoadedDraftKey(key)
   }, [key])
 
   useEffect(() => {
-    if (!draftReady || !key || typeof localStorage === 'undefined') return
+    if (loadedDraftKey !== key || !key || typeof localStorage === 'undefined') return
     try {
       if (!cancellationType && !cancellationFee) localStorage.removeItem(key)
       else localStorage.setItem(key, JSON.stringify({ cancellationType, feeAmount: cancellationFee }))
     } catch {
       options.setMessage('Cancellation draft could not be saved by this browser. Keep the form open until it is submitted.')
     }
-  }, [cancellationType, cancellationFee, draftReady, key])
+  }, [cancellationType, cancellationFee, loadedDraftKey, key])
 
   useEffect(() => {
     if (!options.activeShift || options.activeShift.driverState !== 'going-to-pickup') return
@@ -121,7 +121,6 @@ export function useCancellationActions(options: Options) {
       setShowCancellationForm(false)
       setCancellationType('')
       setCancellationFee('')
-      setDraftReady(false)
       options.setMessage('Cancellation saved on this device. Ready for the next pickup.')
     } catch {
       options.setMessage('Cancellation could not be saved. Your current pickup state is unchanged.')
