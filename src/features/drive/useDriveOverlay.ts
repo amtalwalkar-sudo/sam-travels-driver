@@ -77,7 +77,10 @@ export function useDriveOverlay({
     document.addEventListener('visibilitychange', synchronizeWhenForegrounded)
     return () => {
       window.removeEventListener('focus', synchronizeWhenForegrounded)
-      document.removeEventListener('visibilitychange', synchronizeWhenForegrounded)
+      document.removeEventListener(
+        'visibilitychange',
+        synchronizeWhenForegrounded,
+      )
     }
   }, [synchronize])
 
