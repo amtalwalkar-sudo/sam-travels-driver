@@ -381,7 +381,7 @@ internal class DriverStateDatabase(context: Context) :
             require(current[0] == "active" && current[1] == "at-pickup" && current[2] == null) {
                 "Cancellation is not valid from the current driver state."
             }
-            require(pickupStartedAt == Instant.parse(current[4] ?: "") && eventAt >= Instant.parse(current[3] ?: "")) {
+            require(pickupStartedAt == Instant.parse(current[4] ?: "") && Instant.parse(cancellation.getString("pickupArrivedAt")) == Instant.parse(current[3] ?: "") && eventAt >= Instant.parse(current[3] ?: "")) {
                 "Cancellation does not belong to the current pickup leg or pickup wait."
             }
             require(!db.rawQuery("SELECT id FROM cancellations WHERE id = ? LIMIT 1", arrayOf(cancellationId)).use { it.moveToFirst() }) {
@@ -543,6 +543,7 @@ internal class DriverStateDatabase(context: Context) :
         val stateEnteredAt = Instant.parse(shift.getString("stateEnteredAt"))
         val pickupLegStartedAt = Instant.parse(trip.getString("pickupLegStartedAt"))
         val shiftPickupLegStartedAt = Instant.parse(shift.optString("pickupLegStartedAt", shift.getString("stateEnteredAt")))
+        val pickupArrivedAt = trip.optString("pickupArrivedAt").takeIf { it.isNotBlank() && it != "null" }?.let { Instant.parse(it) }
         val passengerStartedAt = Instant.parse(trip.getString("passengerStartedAt"))
         val endedAt = trip.optString("endedAt").takeIf { it.isNotBlank() && it != "null" }
         require(shift.getString("status") == "active") { "Trip transitions require an active shift." }
@@ -555,6 +556,7 @@ internal class DriverStateDatabase(context: Context) :
             "Passenger boarding cannot precede the pickup leg."
         }
         if (tripStatus == "in-progress") {
+            require(pickupArrivedAt != null && pickupArrivedAt >= pickupLegStartedAt && pickupArrivedAt <= passengerStartedAt) { "Pickup arrival time is invalid." }
             require(pickupLegStartedAt == shiftPickupLegStartedAt) { "Trip pickup leg does not match the active shift." }
             require(driverState == "passenger-onboard" && endedAt == null) {
                 "Trip start state is invalid."
