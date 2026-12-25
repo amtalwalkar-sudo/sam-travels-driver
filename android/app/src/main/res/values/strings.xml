@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Sam Travels Driver</string>
+    <string name="title_activity_main">Sam Travels Driver</string>
+    <string name="package_name">com.samtravels.driver</string>
+    <string name="custom_url_scheme">com.samtravels.driver</string>
+</resources>
