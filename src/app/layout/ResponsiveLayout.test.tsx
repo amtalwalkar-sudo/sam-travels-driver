@@ -19,7 +19,7 @@ describe('ResponsiveLayout composition', () => {
   it('adds, removes, and reorders independent regions using configuration order', () => {
     const original = [region('drive', 'Drive'), region('summary', 'Summary')]
     const expanded = [...original, region('alerts', 'Alerts')]
-    const reordered = [expanded[2], expanded[0]]
+    const reordered = [expanded[2]!, expanded[0]!]
     const originalMarkup = renderToStaticMarkup(
       <ResponsiveLayout regions={original} />,
     )
