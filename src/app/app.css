@@ -758,3 +758,16 @@ h2 {
   font-size: 1.15rem;
   font-weight: 800;
 }
+
+
+#fare-amount {
+  min-height: 64px;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.form-context {
+  margin: 0;
+  color: #60778a;
+  font-size: 0.82rem;
+}
