@@ -62,8 +62,12 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/sam-travels-release.jks"
-          test -s "$RUNNER_TEMP/sam-travels-release.jks"
+          BASE64_CHAR_COUNT=$(printf '%s' "$KEYSTORE_BASE64" | wc -c | tr -d ' ')
+          echo "Received Base64 character count: $BASE64_CHAR_COUNT"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/sam-travels-release.jks"
+          DECODED_BYTE_COUNT=$(wc -c < "$RUNNER_TEMP/sam-travels-release.jks" | tr -d ' ')
+          echo "Decoded keystore byte count: $DECODED_BYTE_COUNT"
+          test "$DECODED_BYTE_COUNT" -gt 0
 
       - name: Verify keystore password and signing alias
         env:
