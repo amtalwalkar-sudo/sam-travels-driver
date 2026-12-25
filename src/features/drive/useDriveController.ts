@@ -4,6 +4,7 @@ import { useDriveOverlay } from './useDriveOverlay'
 import { useShiftActions } from './useShiftActions'
 import { useTripActions } from './useTripActions'
 import { useFareActions } from './useFareActions'
+import { useCancellationActions } from './useCancellationActions'
 
 export function useDriveController() {
   const workspace = useDriveWorkspace()
@@ -29,6 +30,7 @@ export function useDriveController() {
     setPendingFareTrip: workspace.setPendingFareTrip,
     setMessage: workspace.setMessage,
   })
+  const cancellations = useCancellationActions({ setActiveShift: workspace.setActiveShift, setMessage: workspace.setMessage })
   const fares = useFareActions({
     setActiveShift: workspace.setActiveShift,
     setPendingFareTrip: workspace.setPendingFareTrip,
@@ -48,6 +50,7 @@ export function useDriveController() {
     ...shifts,
     ...trips,
     ...fares,
+    ...cancellations,
     needsPreviousConfirmation,
     stateTimer,
     handleStartShift: (event: Parameters<typeof shifts.startShift>[0]) =>
@@ -57,6 +60,7 @@ export function useDriveController() {
     handleStartTrip: trips.startTrip,
     handleEndTrip: trips.endTrip,
     handleSubmitFare: fares.submitFare,
+    handleSubmitCancellation: cancellations.submitCancellation,
     handleOverlayControl: () => overlay.enableOverlay(workspace.activeShift),
   }
 }
