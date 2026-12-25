@@ -13,6 +13,10 @@ interface Props {
 }
 
 export function FareEntryForm(props: Props) {
+  const total = [props.fareAmount, props.tollAmount, props.parkingAmount].reduce(
+    (sum, value) => sum + (value.trim() ? Number(value) || 0 : 0),
+    0,
+  )
   return (
     <ContextualFormSurface title="Fare entry">
       <form
@@ -54,6 +58,7 @@ export function FareEntryForm(props: Props) {
           onChange={(event) => props.setParkingAmount(event.target.value)}
           placeholder="0"
         />
+        <output className="fare-total" aria-live="polite">Total: ₹{total.toFixed(2)}</output>
         <span className="form-hint">
           Fare is required. Enter 0 if no fare was collected. Toll and parking
           can be left blank.
