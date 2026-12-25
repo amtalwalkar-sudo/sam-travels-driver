@@ -9,9 +9,6 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
-import com.getcapacitor.PluginCall
-import com.getcapacitor.PluginResult
-import android.app.Activity
 
 /** User-controlled permission and lifecycle bridge for the native floating bar. */
 @CapacitorPlugin(name = "OverlayControl")
