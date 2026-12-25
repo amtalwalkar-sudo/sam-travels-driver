@@ -80,8 +80,9 @@ describe('DriverOperationsEngine persistence failure paths', () => {
     await expect(
       new DriverOperationsEngine(store).recordFuel(
         {
-          quantityKg: 4,
+          amountPaid: 312,
           pricePerKg: 78,
+          location: null,
           odometerKm: 12000,
           partialTankFill: false,
         },

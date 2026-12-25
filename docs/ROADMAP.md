@@ -60,10 +60,11 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 
 ## Phase 4 — Fuel, timeline, corrections, and export
 
-- [x] Fuel domain record and validation, including CNG quantity, unit price, total, odometer, event/record timestamps, and Partial Tank Fill flag.
-- [x] Atomic offline fuel persistence adapters for IndexedDB and Android SQLite with additive schema migrations and idempotent operation receipts.
+- [x] Fuel domain record and validation, including manually entered odometer, price/kg and refill amount, calculated quantity, event/record timestamps, Partial Tank Fill flag, and optional GPS snapshot.
+- [x] Atomic offline fuel persistence adapters for IndexedDB and Android SQLite with additive schema migrations (Android v7 adds optional GPS snapshot columns) and idempotent operation receipts.
 - [x] Global Fuel shortcut in the PWA header and native overlay, handing off to the same PWA form without changing active driver state.
 - [x] Full-to-full CNG mileage interval foundation that accumulates partial refills and does not treat them as boundaries.
+- [x] CNG refill amount is entered directly; quantity is calculated to 0.001 kg. Best-effort point-in-time GPS is captured without delaying the save.
 - [ ] Verify fuel entry and state preservation on physical Android devices, including keyboard/IME and overlay restoration.
 
 - [ ] Build a chronological operational timeline with event time distinct from record creation/commit time.
@@ -112,7 +113,8 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 
 ## Phase 9 — Future expansion (deliberately deferred)
 
-- [ ] Optional GPS snapshots and queued reverse geocoding; no continuous tracking in the first release.
+- [x] Best-effort point-in-time GPS snapshot attached to CNG fuel records when available; location failure never blocks saving.
+- [ ] Optional GPS snapshots at other meaningful workflow transitions and queued reverse geocoding; no continuous tracking.
 - [ ] Multi-driver, multi-vehicle, and fleet workflows.
 - [ ] Optional cloud sync and additional external integrations.
 - [ ] Advanced reporting and analytics.

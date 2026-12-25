@@ -10,7 +10,7 @@ import type {
   FuelValidationError,
 } from '../../domain/fuel/FuelEntry'
 import {
-  calculateFuelTotal,
+  calculateFuelQuantity,
   validateFuelSubmission,
 } from '../../domain/fuel/FuelEntry'
 import type { Shift, ShiftValidationError } from '../../domain/shift/Shift'
@@ -160,16 +160,17 @@ export class DriverOperationsEngine {
       id: createEntityId(),
       shiftId: activeShift?.id ?? null,
       fuelType: 'cng',
-      quantityKg: submission.quantityKg,
-      pricePerKg: submission.pricePerKg,
-      totalAmount: calculateFuelTotal(
-        submission.quantityKg,
+      quantityKg: calculateFuelQuantity(
+        submission.amountPaid,
         submission.pricePerKg,
       ),
+      pricePerKg: submission.pricePerKg,
+      totalAmount: submission.amountPaid,
       odometerKm: submission.odometerKm,
       partialTankFill: submission.partialTankFill,
       eventAt,
       recordedAt,
+      location: submission.location,
     }
     await this.repository.saveFuelEntry(entry, createOperationId())
     return { ok: true, entry, outcome: 'recorded' }

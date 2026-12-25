@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { calculateFuelTotal } from '../../domain/fuel/FuelEntry'
+import { calculateFuelQuantity } from '../../domain/fuel/FuelEntry'
+import type { FuelLocationSnapshot } from '../../domain/fuel/FuelEntry'
 import { driverOperations } from '../../app/driverOperations'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
 
@@ -9,17 +10,36 @@ function toLocalDateTimeValue(value: Date): string {
   return local.toISOString().slice(0, 16)
 }
 
-function formatAmount(value: number): string {
-  return value.toLocaleString('en-IN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+function captureLocation(): Promise<FuelLocationSnapshot | null> {
+  if (!('geolocation' in navigator)) return Promise.resolve(null)
+  return new Promise((resolve) => {
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (position) =>
+          resolve({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            accuracyMeters: Number.isFinite(position.coords.accuracy)
+              ? position.coords.accuracy
+              : null,
+            capturedAt: new Date(position.timestamp).toISOString(),
+          }),
+        () => resolve(null),
+        { enableHighAccuracy: true, maximumAge: 30_000, timeout: 4_000 },
+      )
+    } catch {
+      resolve(null)
+    }
   })
 }
 
 export function FuelShortcut() {
   const [open, setOpen] = useState(false)
-  const [quantityKg, setQuantityKg] = useState('')
+  const [amountPaid, setAmountPaid] = useState('')
   const [pricePerKg, setPricePerKg] = useState('')
+  const [locationSnapshot, setLocationSnapshot] =
+    useState<FuelLocationSnapshot | null>(null)
+  const locationCaptureSequence = useRef(0)
   const [odometerKm, setOdometerKm] = useState('')
   const [partialTankFill, setPartialTankFill] = useState(false)
   const [latestOdometerKm, setLatestOdometerKm] = useState<number | null>(null)
@@ -35,19 +55,28 @@ export function FuelShortcut() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
 
-  const quantity = Number(quantityKg)
+  const amount = Number(amountPaid)
   const unitPrice = Number(pricePerKg)
-  const total =
-    quantityKg.trim() &&
+  const quantity =
+    amountPaid.trim() &&
     pricePerKg.trim() &&
-    Number.isFinite(quantity) &&
-    Number.isFinite(unitPrice)
-      ? calculateFuelTotal(quantity, unitPrice)
-      : 0
+    Number.isFinite(amount) &&
+    Number.isFinite(unitPrice) &&
+    amount > 0 &&
+    unitPrice > 0
+      ? calculateFuelQuantity(amount, unitPrice)
+      : null
 
   const openFuelForm = useCallback(async () => {
     setMessage('')
     setEventAtLocal(toLocalDateTimeValue(new Date()))
+    setLocationSnapshot(null)
+    const captureSequence = ++locationCaptureSequence.current
+    void captureLocation().then((snapshot) => {
+      if (captureSequence === locationCaptureSequence.current) {
+        setLocationSnapshot(snapshot)
+      }
+    })
     setOpen(true)
     void nativeOverlay.minimize()
     try {
@@ -79,8 +108,10 @@ export function FuelShortcut() {
   }, [openFuelForm])
 
   function clearFuelDraft() {
-    setQuantityKg('')
+    locationCaptureSequence.current += 1
+    setAmountPaid('')
     setPricePerKg('')
+    setLocationSnapshot(null)
     setOdometerKm('')
     setPartialTankFill(false)
     setEventAtLocal(toLocalDateTimeValue(new Date()))
@@ -108,17 +139,18 @@ export function FuelShortcut() {
       }
       const result = await driverOperations.recordFuel(
         {
-          quantityKg: Number(quantityKg),
+          amountPaid: Number(amountPaid),
           pricePerKg: Number(pricePerKg),
           odometerKm: Number(odometerKm),
           partialTankFill,
+          location: locationSnapshot,
         },
         eventTime.toISOString(),
         now,
       )
       if (!result.ok) {
         const messages: Record<typeof result.reason, string> = {
-          'invalid-fuel-quantity': 'Enter a CNG quantity greater than zero.',
+          'invalid-fuel-amount': 'Enter a refill amount greater than zero.',
           'invalid-fuel-price': 'Enter a price per kg greater than zero.',
           'invalid-fuel-odometer': 'Enter a valid odometer reading.',
           'fuel-odometer-before-previous-entry':
@@ -129,6 +161,8 @@ export function FuelShortcut() {
             'The recording time cannot precede the fuel event.',
           'fuel-event-before-active-shift':
             'Fuel event time cannot be before the current shift started.',
+          'invalid-fuel-location':
+            'The GPS snapshot is invalid. Try saving again.',
         }
         setMessage(messages[result.reason])
         return
@@ -199,18 +233,17 @@ export function FuelShortcut() {
             )}
 
             <form className="fuel-entry-form" onSubmit={submitFuel}>
-              <label htmlFor="fuel-quantity">CNG quantity (kg)</label>
+              <label htmlFor="fuel-odometer">Current odometer (km)</label>
               <input
-                id="fuel-quantity"
+                id="fuel-odometer"
                 type="number"
-                inputMode="decimal"
-                min="0.001"
-                step="0.001"
+                inputMode="numeric"
+                min="0"
+                step="1"
                 required
-                value={quantityKg}
-                onChange={(event) => setQuantityKg(event.target.value)}
-                placeholder="e.g. 8.500"
-                autoFocus
+                value={odometerKm}
+                onChange={(event) => setOdometerKm(event.target.value)}
+                placeholder="Enter actual dashboard reading"
               />
 
               <label htmlFor="fuel-price">Price per kg (₹)</label>
@@ -226,21 +259,27 @@ export function FuelShortcut() {
                 placeholder="e.g. 78.50"
               />
 
-              <p className="fuel-total" aria-live="polite">
-                Total fuel cost <strong>₹{formatAmount(total)}</strong>
-              </p>
-
-              <label htmlFor="fuel-odometer">Current odometer (km)</label>
+              <label htmlFor="fuel-amount">Refill amount (₹)</label>
               <input
-                id="fuel-odometer"
+                id="fuel-amount"
                 type="number"
-                inputMode="numeric"
-                min="0"
-                step="1"
+                inputMode="decimal"
+                min="0.01"
+                step="0.01"
                 required
-                value={odometerKm}
-                onChange={(event) => setOdometerKm(event.target.value)}
-                placeholder="Enter actual dashboard reading"
+                value={amountPaid}
+                onChange={(event) => setAmountPaid(event.target.value)}
+                placeholder="Enter amount paid"
+              />
+
+              <label htmlFor="fuel-quantity">Calculated quantity (kg)</label>
+              <input
+                id="fuel-quantity"
+                type="text"
+                inputMode="none"
+                readOnly
+                value={quantity === null ? '' : quantity.toFixed(3)}
+                placeholder="Calculated automatically"
               />
 
               <label htmlFor="fuel-event-at">Refuelled at</label>
@@ -282,7 +321,7 @@ export function FuelShortcut() {
                   type="submit"
                   disabled={
                     busy ||
-                    !quantityKg.trim() ||
+                    !amountPaid.trim() ||
                     !pricePerKg.trim() ||
                     !odometerKm.trim()
                   }

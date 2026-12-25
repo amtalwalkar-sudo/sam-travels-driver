@@ -91,7 +91,14 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
     return new Promise((resolve, reject) => {
       request.onsuccess = () => {
         const cursor = request.result
-        resolve(cursor ? (cursor.value as FuelEntry) : null)
+        resolve(
+          cursor
+            ? {
+                ...(cursor.value as FuelEntry),
+                location: (cursor.value as FuelEntry).location ?? null,
+              }
+            : null,
+        )
       }
       request.onerror = () => {
         reject(
@@ -152,13 +159,6 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
             entry.pricePerKg <= 0 ||
             !Number.isFinite(entry.totalAmount) ||
             entry.totalAmount < 0 ||
-            Math.abs(
-              entry.totalAmount -
-                Math.round(
-                  (entry.quantityKg * entry.pricePerKg + Number.EPSILON) * 100,
-                ) /
-                  100,
-            ) >= 0.01 ||
             entry.fuelType !== 'cng' ||
             typeof entry.partialTankFill !== 'boolean' ||
             !Number.isFinite(Date.parse(entry.eventAt)) ||
