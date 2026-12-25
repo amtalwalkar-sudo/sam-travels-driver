@@ -281,3 +281,57 @@ Design for a driver who has just ended a ride and may be entering values with on
 - Successful fare/cancellation commits return to Going to Pickup with a new timer; failed commits preserve the form and its draft.
 - Screen changes, forms, and timers restore correctly after process death/relaunch and remain consistent between PWA and overlay.
 - Automated tests cover each screen/state, valid/invalid transitions, keyboard/viewport layout, draft recovery, duplicate submission, and persistence failure. Physical Android acceptance verifies the actual IME and overlay behavior before merge.
+
+
+---
+
+## 12. Odometer verification and 4:00 AM operational-day boundary
+
+### 12.1 Starting odometer — first shift
+
+- On the first-ever shift, no previous closing reading exists. The driver must enter the current odometer manually.
+- Validate that the reading is numeric, finite, and non-negative.
+- The driver must deliberately confirm the entered reading before Start Shift becomes available.
+
+### 12.2 Starting odometer — every subsequent shift
+
+- Prefill the previous completed shift's closing odometer as the suggested starting reading.
+- Keep that previous closing reading visibly labelled as the reference value while the driver verifies the current vehicle odometer.
+- Prefill is never equivalent to confirmation. Start Shift remains disabled until the driver performs an explicit verification action.
+- Provide a clear confirmation control (for example, an unchecked "I have checked the odometer" checkbox) alongside the visible reference reading.
+- If the actual odometer differs, the driver edits the value. The edited value must also be explicitly confirmed before Start Shift.
+- Do not use a forced last-two-digit overwrite as the only confirmation mechanism; it is error-prone with a numeric keyboard and can encourage muscle-memory entry.
+- Validate the confirmed reading against the previous closing odometer. It must not be lower. A higher reading is allowed and the difference is retained as actual usage; do not silently change it.
+- If the driver changes the odometer after checking the confirmation control, clear the confirmation and require the driver to check it again.
+- Persist and display the actual confirmed starting reading. Do not enter an active shift or start the overlay until the local shift commit succeeds.
+
+### 12.3 Ending a shift — closing odometer
+
+- End Shift is initiated from the PWA while the driver is in a state where shift end is allowed.
+- The end-shift screen must display the shift's starting odometer prominently as a sanity-check reference.
+- The driver enters the current closing odometer. The reference starting reading remains visible while entering it.
+- Validate that the closing reading is numeric, finite, non-negative, and not lower than the shift's starting odometer. Also apply the prior-odometer continuity checks where relevant; never silently rewrite a reading.
+- The driver submits End Shift. Only after the closing odometer and shift-end event are durably committed locally is the shift closed and the overlay stopped.
+- On validation or persistence failure, keep the shift active, preserve the entered closing value, and explain the problem. Never show the shift as ended before the local commit succeeds.
+
+### 12.4 Operational day boundary — 4:00 AM
+
+- The operational/business day boundary is **04:00 local time**.
+- Events before 04:00 belong to the operational day that began at 04:00 on the previous calendar date; events at or after 04:00 belong to the operational day beginning on the current calendar date.
+- Define this as a shared, centralized business-date calculation, not separate date logic scattered across screens or reports.
+- Store actual event timestamps independently and preserve UTC instants plus the applicable local timezone context. Derive the operational business date from the event timestamp and the configured local 04:00 boundary.
+- Crossing 04:00 does not automatically end, split, or restart an active shift. Shift lifecycle remains controlled by the driver's explicit Start Shift and End Shift actions.
+- Use the 04:00 operational-day boundary as a stable foundation for future financial grouping and calculations. Do not introduce financial calculations or reports into the current driver-workflow scope solely because this boundary is being established.
+- Add tests around 03:59:59, 04:00:00, midnight, date changes, and timezone/daylight-saving behavior where applicable. The boundary is local-time based and must not be implemented as a fixed UTC offset.
+
+### 12.5 Acceptance checks
+
+- First-ever shift requires manual starting odometer entry and deliberate confirmation.
+- Later shifts prefill the previous closing odometer, visibly show the reference, and require explicit confirmation.
+- Editing a prefilled reading clears any prior confirmation; a changed value must be rechecked.
+- A reading lower than the previous closing value cannot start a shift.
+- End Shift displays the starting odometer while the driver enters the closing reading.
+- Closing odometer validation and local persistence must succeed before the shift is considered closed or the overlay is stopped.
+- Persistence failure leaves the shift active and preserves the entered closing reading.
+- Operational-day calculation assigns 03:59:59 to the prior operational date and 04:00:00 to the new operational date.
+- Crossing 04:00 does not automatically end or split an active shift.
