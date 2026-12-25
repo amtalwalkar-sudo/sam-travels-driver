@@ -8,6 +8,7 @@ interface Props {
   pendingFareEndedAt?: string | null
   onStartTrip: () => void
   onEndTrip: () => void
+  onRequestCancellation: () => void
 }
 export function DriverStatePanel({
   shift,
@@ -16,6 +17,7 @@ export function DriverStatePanel({
   pendingFareEndedAt,
   onStartTrip,
   onEndTrip,
+  onRequestCancellation,
 }: Props) {
   const stateLabel: Record<Shift['driverState'], string> = {
     'going-to-pickup': 'Going to Pickup',
@@ -25,10 +27,10 @@ export function DriverStatePanel({
   let action: ReactNode = null
   if (shift.driverState === 'going-to-pickup')
     action = (
-      <SwipeAction
-        label={tripBusy ? 'Please wait…' : 'Swipe right to Start Trip'}
-        onAction={onStartTrip}
-      />
+      <>
+        <SwipeAction label={tripBusy ? 'Please wait…' : 'Swipe right to Start Trip'} onAction={onStartTrip} />
+        <button type="button" className="secondary-button" disabled={tripBusy} onClick={onRequestCancellation}>Cancel pickup</button>
+      </>
     )
   if (shift.driverState === 'passenger-onboard')
     action = (
