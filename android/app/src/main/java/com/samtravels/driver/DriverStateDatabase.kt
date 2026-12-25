@@ -7,7 +7,6 @@ import android.database.sqlite.SQLiteOpenHelper
 import java.security.MessageDigest
 import java.time.Instant
 import org.json.JSONObject
-import kotlin.math.floor
 
 /**
  * The single Android source of truth for driver workflow state.
@@ -229,7 +228,7 @@ internal class DriverStateDatabase(context: Context) :
         require(fuelType == "cng") { "Unsupported fuel type." }
         require(quantityKg.isFinite() && quantityKg > 0) { "Invalid CNG quantity." }
         require(pricePerKg.isFinite() && pricePerKg > 0) { "Invalid CNG unit price." }
-        require(totalAmount.isFinite() && totalAmount >= 0) { "Invalid fuel total." }
+        require(totalAmount.isFinite() && totalAmount > 0) { "Invalid fuel total." }
         require(odometerKm.isFinite() && odometerKm >= 0) { "Invalid fuel odometer." }
         require(recordedAt >= eventAt) { "Fuel recording time precedes the event." }
         require((latitude == null) == (longitude == null)) { "Fuel GPS coordinates are incomplete." }
