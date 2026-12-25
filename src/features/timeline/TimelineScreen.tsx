@@ -83,7 +83,9 @@ export default function TimelineScreen() {
         </p>
       )}
       {!loading && !error && entries.length === 0 && (
-        <p className="timeline-empty">No operational history has been recorded yet.</p>
+        <p className="timeline-empty">
+          No operational history has been recorded yet.
+        </p>
       )}
 
       {!loading && !error && entries.length > 0 && (
