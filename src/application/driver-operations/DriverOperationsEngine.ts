@@ -297,6 +297,7 @@ export class DriverOperationsEngine {
       shiftId: activeShift.id,
       pickupLegStartedAt:
         activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
+      pickupArrivedAt: activeShift.stateEnteredAt,
       passengerStartedAt,
       endedAt: null,
       status: 'in-progress',
@@ -376,6 +377,7 @@ export class DriverOperationsEngine {
       shiftId: activeShift.id,
       pickupLegStartedAt:
         activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
+      pickupArrivedAt: activeShift.stateEnteredAt,
       cancellationType: submission.cancellationType,
       feeAmount: submission.feeAmount,
       eventAt,
