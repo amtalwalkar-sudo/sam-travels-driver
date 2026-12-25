@@ -73,6 +73,7 @@ export default function DriveScreen() {
                 parkingAmount={drive.parkingAmount}
                 setParkingAmount={drive.setParkingAmount}
                 busy={drive.fareBusy}
+                tripEndedAt={drive.pendingFareTrip?.endedAt}
                 onSubmit={drive.handleSubmitFare}
               />
             )}
@@ -87,6 +88,7 @@ export default function DriveScreen() {
                   busy={drive.cancellationBusy}
                   onSubmit={drive.handleSubmitCancellation}
                   onCancel={drive.closeCancellationForm}
+                  arrivedAt={activeShift.stateEnteredAt}
                 />
               )}
 
