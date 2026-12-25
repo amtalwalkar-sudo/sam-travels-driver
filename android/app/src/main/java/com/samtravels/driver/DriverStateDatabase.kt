@@ -34,6 +34,7 @@ internal class DriverStateDatabase(context: Context) :
         createTripsTable(db)
         createCancellationsTable(db)
         createFuelEntriesTable(db)
+        createCorrectionsTable(db)
         createOperationsTable(db)
     }
 
@@ -102,6 +103,7 @@ internal class DriverStateDatabase(context: Context) :
         if (oldVersion >= 4 && oldVersion < 8) {
             db.execSQL("ALTER TABLE cancellations ADD COLUMN pickup_arrived_at TEXT")
         }
+        if (oldVersion < 9) createCorrectionsTable(db)
         if (newVersion > DATABASE_VERSION) {
             throw IllegalStateException("Database version $newVersion is newer than this app supports.")
         }
@@ -163,6 +165,24 @@ internal class DriverStateDatabase(context: Context) :
             "CREATE INDEX fuel_entries_event_at ON fuel_entries(event_at DESC, recorded_at DESC)"
         )
         db.execSQL("CREATE INDEX fuel_entries_shift_id ON fuel_entries(shift_id)")
+    }
+
+    private fun createCorrectionsTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE corrections (
+                id TEXT PRIMARY KEY NOT NULL,
+                target_type TEXT NOT NULL CHECK(target_type IN ('trip', 'cancellation', 'fuel')),
+                target_id TEXT NOT NULL,
+                field TEXT NOT NULL,
+                previous_value REAL NOT NULL,
+                corrected_value REAL NOT NULL,
+                reason TEXT NOT NULL CHECK(length(trim(reason)) > 0),
+                recorded_at TEXT NOT NULL
+            )""".trimIndent()
+        )
+        db.execSQL(
+            "CREATE INDEX corrections_target ON corrections(target_type, target_id, field, recorded_at, id)"
+        )
     }
 
     private fun createOperationsTable(db: SQLiteDatabase) {
@@ -243,11 +263,180 @@ internal class DriverStateDatabase(context: Context) :
         }
     }
 
+    fun getAllCorrections(): List<JSONObject> = readableDatabase.rawQuery(
+        "SELECT * FROM corrections ORDER BY recorded_at ASC, id ASC",
+        null,
+    ).use { cursor ->
+        mutableListOf<JSONObject>().apply {
+            while (cursor.moveToNext()) {
+                add(
+                    JSONObject()
+                        .put("id", cursor.getString(cursor.getColumnIndexOrThrow("id")))
+                        .put("targetType", cursor.getString(cursor.getColumnIndexOrThrow("target_type")))
+                        .put("targetId", cursor.getString(cursor.getColumnIndexOrThrow("target_id")))
+                        .put("field", cursor.getString(cursor.getColumnIndexOrThrow("field")))
+                        .put("previousValue", cursor.getDouble(cursor.getColumnIndexOrThrow("previous_value")))
+                        .put("correctedValue", cursor.getDouble(cursor.getColumnIndexOrThrow("corrected_value")))
+                        .put("reason", cursor.getString(cursor.getColumnIndexOrThrow("reason")))
+                        .put("recordedAt", cursor.getString(cursor.getColumnIndexOrThrow("recorded_at")))
+                )
+            }
+        }
+    }
+
     fun getLatestFuelEntry(): JSONObject? = readableDatabase.rawQuery(
         "SELECT * FROM fuel_entries ORDER BY event_at DESC, recorded_at DESC LIMIT 1",
         null,
     ).use { cursor ->
         if (cursor.moveToFirst()) cursor.toFuelJson() else null
+    }
+
+    @Synchronized
+    fun saveCorrection(correction: JSONObject, operationId: String): JSONObject {
+        require(operationId.isNotBlank()) { "Operation ID cannot be empty." }
+        val id = correction.getString("id")
+        val targetType = correction.getString("targetType")
+        val targetId = correction.getString("targetId")
+        val field = correction.getString("field")
+        val previousValue = correction.getDouble("previousValue")
+        val correctedValue = correction.getDouble("correctedValue")
+        val reason = correction.getString("reason")
+        val recordedAt = Instant.parse(correction.getString("recordedAt"))
+
+        require(id.isNotBlank() && targetId.isNotBlank()) { "Correction and target IDs are required." }
+        require(reason.isNotBlank()) { "A correction reason is required." }
+        require(previousValue.isFinite() && correctedValue.isFinite() && correctedValue >= 0) {
+            "Correction values must be finite and non-negative."
+        }
+
+        val table: String
+        val column: String
+        when (targetType) {
+            "trip" -> {
+                table = "trips"
+                column = when (field) {
+                    "fareAmount" -> "fare_amount"
+                    "tollAmount" -> "toll_amount"
+                    "parkingAmount" -> "parking_amount"
+                    else -> throw IllegalArgumentException("Unsupported trip correction field.")
+                }
+            }
+            "cancellation" -> {
+                require(field == "feeAmount") { "Unsupported cancellation correction field." }
+                table = "cancellations"
+                column = "fee_amount"
+            }
+            "fuel" -> {
+                table = "fuel_entries"
+                column = when (field) {
+                    "pricePerKg" -> "price_per_kg"
+                    "totalAmount" -> "total_amount"
+                    "odometerKm" -> "odometer_km"
+                    else -> throw IllegalArgumentException("Unsupported fuel correction field.")
+                }
+                if (field != "odometerKm") {
+                    require(correctedValue > 0) { "Fuel price and amount must be greater than zero." }
+                }
+            }
+            else -> throw IllegalArgumentException("Unsupported correction target type.")
+        }
+
+        val digest = sha256(correction.toString())
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            priorReceipt(db, operationId, digest)?.let {
+                db.setTransactionSuccessful()
+                return it
+            }
+
+            val rawValue = db.rawQuery(
+                "SELECT $column FROM $table WHERE id = ? LIMIT 1",
+                arrayOf(targetId),
+            ).use { cursor ->
+                if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getDouble(0) else null
+            } ?: throw IllegalArgumentException("Correction target was not found or has no value for this field.")
+
+            val latest = db.rawQuery(
+                "SELECT corrected_value, recorded_at FROM corrections WHERE target_type = ? AND target_id = ? AND field = ? ORDER BY recorded_at DESC, id DESC LIMIT 1",
+                arrayOf(targetType, targetId, field),
+            ).use { cursor ->
+                if (cursor.moveToFirst()) Pair(cursor.getDouble(0), Instant.parse(cursor.getString(1))) else null
+            }
+            val currentValue = latest?.first ?: rawValue
+            require(currentValue == previousValue) { "correction-stale-value" }
+            require(latest == null || recordedAt > latest.second) {
+                "Correction timestamp must be later than the previous correction."
+            }
+
+            if (targetType == "fuel" && field != "odometerKm") {
+                fun effectiveFuelValue(fuelField: String, fuelColumn: String): Double {
+                    if (field == fuelField) return correctedValue
+                    val raw = db.rawQuery(
+                        "SELECT $fuelColumn FROM fuel_entries WHERE id = ? LIMIT 1",
+                        arrayOf(targetId),
+                    ).use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getDouble(0) else 0.0
+                    }
+                    return db.rawQuery(
+                        "SELECT corrected_value FROM corrections WHERE target_type = 'fuel' AND target_id = ? AND field = ? ORDER BY recorded_at DESC, id DESC LIMIT 1",
+                        arrayOf(targetId, fuelField),
+                    ).use { cursor ->
+                        if (cursor.moveToFirst()) cursor.getDouble(0) else raw
+                    }
+                }
+                val effectivePrice = effectiveFuelValue("pricePerKg", "price_per_kg")
+                val effectiveAmount = effectiveFuelValue("totalAmount", "total_amount")
+                require(
+                    effectivePrice.isFinite() && effectivePrice > 0 &&
+                        effectiveAmount.isFinite() && effectiveAmount > 0 &&
+                        (effectiveAmount / effectivePrice).isFinite()
+                ) { "Corrected fuel price and amount are invalid." }
+            }
+
+            if (targetType == "fuel" && field == "odometerKm") {
+                var previousOdometer = 0.0
+                db.rawQuery(
+                    "SELECT f.id, f.odometer_km, (SELECT c.corrected_value FROM corrections c WHERE c.target_type = 'fuel' AND c.target_id = f.id AND c.field = 'odometerKm' ORDER BY c.recorded_at DESC, c.id DESC LIMIT 1) FROM fuel_entries f ORDER BY f.event_at ASC, f.recorded_at ASC, f.id ASC",
+                    null,
+                ).use { cursor ->
+                    while (cursor.moveToNext()) {
+                        val fuelId = cursor.getString(0)
+                        val rawOdometer = cursor.getDouble(1)
+                        val existingCorrection = if (cursor.isNull(2)) null else cursor.getDouble(2)
+                        val effectiveOdometer = if (fuelId == targetId) {
+                            correctedValue
+                        } else {
+                            existingCorrection ?: rawOdometer
+                        }
+                        require(effectiveOdometer >= previousOdometer) {
+                            "invalid-correction-value"
+                        }
+                        previousOdometer = effectiveOdometer
+                    }
+                }
+            }
+
+            val values = ContentValues().apply {
+                put("id", id)
+                put("target_type", targetType)
+                put("target_id", targetId)
+                put("field", field)
+                put("previous_value", previousValue)
+                put("corrected_value", correctedValue)
+                put("reason", reason.trim())
+                put("recorded_at", recordedAt.toString())
+            }
+            check(db.insertOrThrow("corrections", null, values) != -1L) {
+                "Correction could not be saved."
+            }
+            val committedAt = Instant.now().toString()
+            insertOperation(db, operationId, digest, committedAt)
+            db.setTransactionSuccessful()
+            return receipt(operationId, committedAt, "committed")
+        } finally {
+            db.endTransaction()
+        }
     }
 
     @Synchronized
@@ -807,7 +996,7 @@ internal class DriverStateDatabase(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "sam-travels-driver.db"
-        private const val DATABASE_VERSION = 8
+        private const val DATABASE_VERSION = 9
         private val DRIVER_STATES = setOf("going-to-pickup", "at-pickup", "passenger-onboard", "fare-pending")
     }
 }
