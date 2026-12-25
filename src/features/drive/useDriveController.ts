@@ -47,6 +47,7 @@ export function useDriveController() {
     if (!workspace.activeShift) return
     let mounted = true
     const consumeOverlayAction = async () => {
+      if (document.visibilityState !== 'visible') return
       try {
         const result = await nativeOverlay.consumePendingAction()
         if (!mounted) return
