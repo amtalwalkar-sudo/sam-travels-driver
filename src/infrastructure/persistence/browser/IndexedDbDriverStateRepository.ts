@@ -6,6 +6,7 @@ import type { EntityId } from '../../../domain/shared/EntityId'
 import type { Shift } from '../../../domain/shift/Shift'
 import type { Trip } from '../../../domain/trip/Trip'
 import type { Cancellation } from '../../../domain/trip/Cancellation'
+import type { FuelEntry } from '../../../domain/fuel/FuelEntry'
 
 interface StoredOperation {
   operationId: string
@@ -14,7 +15,7 @@ interface StoredOperation {
 }
 
 const DATABASE_NAME = 'sam-travels-driver'
-const DATABASE_VERSION = 4
+const DATABASE_VERSION = 5
 
 /**
  * Browser-local source of truth. No network access is used by this repository.
@@ -77,6 +78,127 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       .get(id)
     return requestResult<Cancellation | undefined>(request).then(
       (value) => value ?? null,
+    )
+  }
+
+  async getLatestFuelEntry(): Promise<FuelEntry | null> {
+    const database = await this.openDatabase()
+    const request = database
+      .transaction('fuelEntries', 'readonly')
+      .objectStore('fuelEntries')
+      .index('eventAt')
+      .openCursor(null, 'prev')
+    return new Promise((resolve, reject) => {
+      request.onsuccess = () => {
+        const cursor = request.result
+        resolve(cursor ? (cursor.value as FuelEntry) : null)
+      }
+      request.onerror = () => {
+        reject(request.error ?? new Error('Could not read the latest fuel entry.'))
+      }
+    })
+  }
+
+  async saveFuelEntry(
+    entry: FuelEntry,
+    operationId: OperationId,
+  ): Promise<WriteReceipt> {
+    const database = await this.openDatabase()
+    const transaction = database.transaction(
+      ['fuelEntries', 'operations', 'shifts'],
+      'readwrite',
+    )
+    const fuelEntries = transaction.objectStore('fuelEntries')
+    const operations = transaction.objectStore('operations')
+    const shifts = transaction.objectStore('shifts')
+    const payload = JSON.stringify(entry)
+    const committedAt = new Date().toISOString()
+    let receipt: WriteReceipt | null = null
+    let failure: Error | null = null
+
+    const operationRequest = operations.get(operationId)
+    operationRequest.onsuccess = () => {
+      const prior = operationRequest.result as StoredOperation | undefined
+      if (prior) {
+        if (prior.payload !== payload) {
+          failure = new Error(
+            'Operation ID was already used for a different command.',
+          )
+          transaction.abort()
+          return
+        }
+        receipt = {
+          operationId,
+          committedAt: prior.committedAt,
+          outcome: 'already-committed',
+        }
+        return
+      }
+
+      const latestRequest = fuelEntries.index('eventAt').getAll()
+      latestRequest.onsuccess = () => {
+        const latest = (latestRequest.result as FuelEntry[]).sort(
+          (left, right) => Date.parse(right.eventAt) - Date.parse(left.eventAt),
+        )[0]
+        const save = (minimumOdometerKm: number) => {
+          if (
+            !Number.isFinite(entry.odometerKm) ||
+            entry.odometerKm < minimumOdometerKm ||
+            !Number.isFinite(entry.quantityKg) ||
+            entry.quantityKg <= 0 ||
+            !Number.isFinite(entry.pricePerKg) ||
+            entry.pricePerKg <= 0 ||
+            !Number.isFinite(entry.totalAmount) ||
+            entry.totalAmount < 0 ||
+            entry.fuelType !== 'cng' ||
+            typeof entry.partialTankFill !== 'boolean' ||
+            !Number.isFinite(Date.parse(entry.eventAt)) ||
+            !Number.isFinite(Date.parse(entry.recordedAt)) ||
+            Date.parse(entry.recordedAt) < Date.parse(entry.eventAt)
+          ) {
+            failure = new Error('Fuel entry is invalid or its odometer is older than the previous reading.')
+            transaction.abort()
+            return
+          }
+          const existingRequest = fuelEntries.get(entry.id)
+          existingRequest.onsuccess = () => {
+            if (existingRequest.result) {
+              failure = new Error('Fuel entry ID already exists.')
+              transaction.abort()
+              return
+            }
+            fuelEntries.add(entry)
+            operations.add({
+              operationId,
+              payload,
+              committedAt,
+            } satisfies StoredOperation)
+            receipt = { operationId, committedAt, outcome: 'committed' }
+          }
+        }
+
+        const minimumFromFuel = latest?.odometerKm ?? 0
+        if (entry.shiftId === null) {
+          save(minimumFromFuel)
+          return
+        }
+        const shiftRequest = shifts.get(entry.shiftId)
+        shiftRequest.onsuccess = () => {
+          const shift = shiftRequest.result as Shift | undefined
+          if (!shift || shift.status !== 'active') {
+            failure = new Error('The associated active shift could not be found.')
+            transaction.abort()
+            return
+          }
+          save(Math.max(minimumFromFuel, shift.startOdometerKm))
+        }
+      }
+    }
+
+    return transactionReceipt(
+      transaction,
+      () => receipt,
+      () => failure,
     )
   }
 
@@ -449,6 +571,13 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
         }
         if (!database.objectStoreNames.contains('cancellations')) {
           database.createObjectStore('cancellations', { keyPath: 'id' })
+        }
+        if (!database.objectStoreNames.contains('fuelEntries')) {
+          const fuelEntries = database.createObjectStore('fuelEntries', {
+            keyPath: 'id',
+          })
+          fuelEntries.createIndex('eventAt', 'eventAt', { unique: false })
+          fuelEntries.createIndex('shiftId', 'shiftId', { unique: false })
         }
       }
       request.onsuccess = () => resolve(request.result)
