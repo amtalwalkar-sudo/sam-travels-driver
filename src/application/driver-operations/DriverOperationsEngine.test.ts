@@ -115,6 +115,45 @@ describe('DriverOperationsEngine', () => {
     expect(store.saveShift).not.toHaveBeenCalled()
   })
 
+  it('rejects a start odometer below the previous shift close', async () => {
+    const previous = makeShift({
+      id: 'previous' as never,
+      status: 'completed',
+      endedAt: '2026-01-01T18:00:00.000Z',
+      endOdometerKm: 12000,
+    })
+    const store = repository(null, previous)
+    const result = await new DriverOperationsEngine(store).startShift(
+      '2026-01-02T08:00:00.000Z',
+      11999,
+    )
+    expect(result).toEqual({
+      ok: false,
+      reason: 'start-odometer-before-previous-close',
+    })
+    expect(store.saveShift).not.toHaveBeenCalled()
+  })
+
+  it('does not start a trip before arrival at pickup', async () => {
+    const store = repository(makeShift())
+    const result = await new DriverOperationsEngine(store).startTrip(
+      '2026-01-01T08:20:00.000Z',
+    )
+    expect(result).toEqual({ ok: false, reason: 'not-at-pickup' })
+    expect(store.saveTripTransition).not.toHaveBeenCalled()
+  })
+
+  it('does not record cancellation before arrival at pickup', async () => {
+    const store = repository(makeShift())
+    const result = await new DriverOperationsEngine(store).submitCancellation(
+      { cancellationType: 'driver', feeAmount: 0 },
+      '2026-01-01T08:15:00.000Z',
+      '2026-01-01T08:15:00.000Z',
+    )
+    expect(result).toEqual({ ok: false, reason: 'not-at-pickup' })
+    expect(store.saveCancellationTransition).not.toHaveBeenCalled()
+  })
+
   it('returns the most recent completed shift for odometer prefill', async () => {
     const completed = makeShift({
       id: 'previous' as never,
@@ -377,6 +416,7 @@ describe('DriverOperationsEngine', () => {
       makeShift({
         driverState: 'at-pickup',
         stateEnteredAt: '2026-01-01T08:10:00.000Z',
+        pickupLegStartedAt: '2026-01-01T08:00:00.000Z',
       }),
     )
     const result = await new DriverOperationsEngine(store).submitCancellation(
