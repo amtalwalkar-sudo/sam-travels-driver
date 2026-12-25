@@ -16,7 +16,7 @@ export interface Shift {
   readonly status: ShiftStatus
   readonly driverState: DriverStateName
   readonly stateEnteredAt: string
-  readonly pickupLegStartedAt: string
+  readonly pickupLegStartedAt?: string
   readonly activeTripId: EntityId | null
 }
 
