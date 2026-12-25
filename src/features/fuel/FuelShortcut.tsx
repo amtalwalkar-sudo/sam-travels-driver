@@ -57,9 +57,15 @@ export function FuelShortcut() {
 
   const amount = Number(amountPaid)
   const unitPrice = Number(pricePerKg)
-  const quantity = amountPaid.trim() && pricePerKg.trim() && Number.isFinite(amount) && Number.isFinite(unitPrice) && amount > 0 && unitPrice > 0
-    ? calculateFuelQuantity(amount, unitPrice)
-    : null
+  const quantity =
+    amountPaid.trim() &&
+    pricePerKg.trim() &&
+    Number.isFinite(amount) &&
+    Number.isFinite(unitPrice) &&
+    amount > 0 &&
+    unitPrice > 0
+      ? calculateFuelQuantity(amount, unitPrice)
+      : null
 
   const openFuelForm = useCallback(async () => {
     setMessage('')
