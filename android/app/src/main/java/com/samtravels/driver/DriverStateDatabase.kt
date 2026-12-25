@@ -344,10 +344,11 @@ internal class DriverStateDatabase(context: Context) :
             "Unsupported trip transition."
         }
         require(activeTripId == tripId) { "Shift does not reference this trip." }
-        require(pickupLegStartedAt == shiftPickupLegStartedAt && pickupLegStartedAt <= passengerStartedAt) {
+        require(pickupLegStartedAt <= passengerStartedAt) {
             "Passenger boarding cannot precede the pickup leg."
         }
         if (tripStatus == "in-progress") {
+            require(pickupLegStartedAt == shiftPickupLegStartedAt) { "Trip pickup leg does not match the active shift." }
             require(driverState == "passenger-onboard" && endedAt == null) {
                 "Trip start state is invalid."
             }
