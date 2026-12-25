@@ -66,7 +66,6 @@ describe('fuel entry domain rules', () => {
     ).toBe('fuel-odometer-before-previous-entry')
   })
 
-
   it('accumulates partial refills without treating them as full-tank boundaries', () => {
     const entries = [
       {
@@ -132,7 +131,11 @@ describe('fuel entry domain rules', () => {
 
   it('requires valid timestamps and recording after the event', () => {
     expect(
-      validateFuelSubmission(validSubmission, 'bad', '2026-12-26T10:00:01.000Z'),
+      validateFuelSubmission(
+        validSubmission,
+        'bad',
+        '2026-12-26T10:00:01.000Z',
+      ),
     ).toBe('invalid-fuel-event-time')
     expect(
       validateFuelSubmission(
