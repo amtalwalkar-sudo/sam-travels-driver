@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { calculateFuelQuantity } from '../../domain/fuel/FuelEntry'
 import type { FuelLocationSnapshot } from '../../domain/fuel/FuelEntry'
@@ -46,6 +46,7 @@ export function FuelShortcut() {
   const [pricePerKg, setPricePerKg] = useState('')
   const [locationSnapshot, setLocationSnapshot] =
     useState<FuelLocationSnapshot | null>(null)
+  const locationCaptureSequence = useRef(0)
   const [odometerKm, setOdometerKm] = useState('')
   const [partialTankFill, setPartialTankFill] = useState(false)
   const [latestOdometerKm, setLatestOdometerKm] = useState<number | null>(null)
@@ -71,7 +72,12 @@ export function FuelShortcut() {
     setMessage('')
     setEventAtLocal(toLocalDateTimeValue(new Date()))
     setLocationSnapshot(null)
-    void captureLocation().then(setLocationSnapshot)
+    const captureSequence = ++locationCaptureSequence.current
+    void captureLocation().then((snapshot) => {
+      if (captureSequence === locationCaptureSequence.current) {
+        setLocationSnapshot(snapshot)
+      }
+    })
     setOpen(true)
     void nativeOverlay.minimize()
     try {
@@ -103,6 +109,7 @@ export function FuelShortcut() {
   }, [openFuelForm])
 
   function clearFuelDraft() {
+    locationCaptureSequence.current += 1
     setAmountPaid('')
     setPricePerKg('')
     setLocationSnapshot(null)
