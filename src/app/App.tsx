@@ -1,10 +1,23 @@
+import { useState } from 'react'
 import { AppShell } from './AppShell'
-import DriveScreen from '../features/drive/DriveScreen'
+import {
+  featureRegistry,
+  getDefaultFeatureId,
+  getFeatureById,
+} from './features/featureRegistry'
 
 export default function App() {
+  const [activeFeatureId, setActiveFeatureId] = useState(getDefaultFeatureId)
+  const activeFeature = getFeatureById(activeFeatureId)
+  const FeatureScreen = activeFeature.component
+
   return (
-    <AppShell>
-      <DriveScreen />
+    <AppShell
+      features={featureRegistry}
+      activeFeatureId={activeFeature.id}
+      onNavigate={setActiveFeatureId}
+    >
+      <FeatureScreen />
     </AppShell>
   )
 }
