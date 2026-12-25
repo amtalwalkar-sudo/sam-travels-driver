@@ -2,8 +2,6 @@ apply plugin: 'com.android.application'
 apply plugin: 'kotlin-android'
 
 // Resolve optional release version overrides before entering the Android DSL.
-def configuredVersionCode = (System.getenv('ANDROID_VERSION_CODE') ?: '1').toString().toInteger()
-def configuredVersionName = (System.getenv('ANDROID_VERSION_NAME') ?: '1.0.0').toString()
 
 android {
     namespace "com.samtravels.driver"
@@ -20,8 +18,8 @@ android {
         applicationId "com.samtravels.driver"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode configuredVersionCode
-        versionName configuredVersionName
+        versionCode 1
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
