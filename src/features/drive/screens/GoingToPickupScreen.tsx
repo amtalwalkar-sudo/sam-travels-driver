@@ -24,7 +24,7 @@ export function GoingToPickupScreen({ timer, busy, onArriveAtPickup }: Props) {
         {timer}
       </span>
       <SwipeAction
-        label={busy ? 'Confirming arrival…' : 'Swipe when you arrive'}
+        label={busy ? 'Saving arrival…' : 'Arrived at Pickup'}
         disabled={busy}
         onAction={onArriveAtPickup}
       />
