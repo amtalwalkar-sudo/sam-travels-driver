@@ -1,0 +1,37 @@
+name: Format feature slice
+
+on:
+  push:
+    branches: ['feature/**']
+    paths:
+      - 'docs/DRIVER_WORKFLOW.md'
+      - 'src/domain/shift/Shift.test.ts'
+      - 'src/features/drive/components/FareEntryForm.tsx'
+      - '.github/workflows/format-feature-once.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Format the three remaining files
+        run: npx prettier --write docs/DRIVER_WORKFLOW.md src/domain/shift/Shift.test.ts src/features/drive/components/FareEntryForm.tsx
+      - name: Commit formatting changes
+        run: |
+          if git diff --quiet; then
+            echo "No formatting changes required."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/DRIVER_WORKFLOW.md src/domain/shift/Shift.test.ts src/features/drive/components/FareEntryForm.tsx
+          git commit -m "Format driver workflow implementation files"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
