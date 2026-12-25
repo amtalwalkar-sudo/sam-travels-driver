@@ -25,8 +25,10 @@ describe('complete driver workflow regression', () => {
       getAllTrips: vi.fn(async () => (savedTrip ? [savedTrip] : [])),
       getAllCancellations: vi.fn(async () => []),
       getAllFuelEntries: vi.fn(async () => []),
+    getAllCorrections: vi.fn(async () => []),
       getLatestFuelEntry: vi.fn(async () => null),
       saveFuelEntry: vi.fn(async () => receipt),
+    saveCorrection: vi.fn(async () => receipt),
       saveCancellationTransition: vi.fn(async (shift) => {
         activeShift = shift
         return receipt
