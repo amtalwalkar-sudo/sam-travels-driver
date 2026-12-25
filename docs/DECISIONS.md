@@ -28,7 +28,29 @@ This file records decisions that affect product behavior or architecture. New de
 - All operational writes pass through the engine and its application/repository boundaries. Both interfaces observe the same authoritative persisted state.
 - The engine is offline-first. Network availability must never be required to execute or commit a core driver operation.
 - Keep the engine a focused part of the modular monolith; do not turn it into a separate service or introduce speculative infrastructure.
-- The future Financial Intelligence Engine remains separate. It consumes operational records through stable contracts and must never be required for driver operations to function.
+
+### Central Backup and Recovery Engine
+
+- Establish a central **Backup and Recovery Engine** as a foundational component, independent from the Driver Operations Engine and the future Financial Intelligence Engine.
+- It owns backup scheduling, encrypted backup creation, Dropbox transfer, verification, retention of multiple verified generations, recovery authentication, restore validation, staged database replacement, and backup health/history/diagnostics.
+- Daily automatic backup is enabled by default. Appropriate important-change backups and a manual Backup Now action are also supported.
+- If the device is offline, preserve a durable pending backup task and upload when connectivity returns. Use bounded retries and avoid duplicate work.
+- Backup covers the complete application dataset, including driver and vehicle profiles, operational records, drafts, settings, and the metadata required to validate and restore the database.
+- Backup and restore failures must never block offline driver operations.
+- Never mark an upload successful before verification. Never replace the last verified backup with an incomplete or failed generation.
+- Restore must validate integrity, decryption, and schema compatibility before replacing local data. Stage and health-check the restored database; preserve the current usable database if any step fails.
+- Reinstallation should automatically offer the latest verified backup recovery path, authenticate with the six-digit recovery PIN, and restore the previous working environment without asking the driver to recreate recoverable information.
+- If no verified backup is available, proceed with fresh setup and clearly explain that records created since the last successful backup may be unavailable.
+- Dropbox is a backup/recovery destination, not a live cloud database. The local device database remains the source of truth.
+
+### Installation, recovery, and readiness
+
+- Startup identifies whether the app is opening for the first time, normally, after an app update, after reinstallation, or after backup restoration.
+- Startup checks declared input-data prerequisites and Android permissions/capabilities rather than scattering hardcoded checks across screens.
+- Essential missing information is guided through setup. Non-essential permissions and optional services remain non-blocking.
+- The readiness manager is an orchestration component, not another central business engine.
+- No vehicle or driver profile fields are mandatory yet. Future requirements must be addable through the readiness checks without redesigning startup.
+- Restore locally persisted active shifts, trips, state timers, and drafts. Never infer completion from app closure or process death.
 
 ### Architecture
 
@@ -38,7 +60,8 @@ This file records decisions that affect product behavior or architecture. New de
 - Domain does not depend on React, Capacitor, or Android.
 - Use stable identifiers, additive migrations, transactional/idempotent writes, and traceable corrections.
 - Use a small technical operation journal, not full event sourcing.
-- Secondary work such as GPS enrichment and backup must not invalidate committed business operations.
+- Secondary work such as GPS enrichment, geocoding, and backup must not invalidate committed business operations.
+- Keep the future Financial Intelligence Engine separate. It consumes operational records through stable contracts and must never be required for driver operations to function.
 
 ### Reliability and privacy
 
@@ -48,25 +71,12 @@ This file records decisions that affect product behavior or architecture. New de
 - A submission is shown as successful only after durable local commit confirmation.
 - Drafts are persisted incrementally.
 - Distinguish event time from record creation time; store UTC internally and preserve local timezone context.
-- App/process death or phone restart must not automatically end a shift or trip.
 - Storage failure must be explicit; never claim a write succeeded unless it committed.
 - Preserve the current usable database if migration or restore validation fails.
 - GPS snapshots are optional and non-blocking initially; location failure must not invalidate a business operation.
-- Dropbox is a backup/recovery destination, not a live database.
 - Backup recovery uses a six-digit PIN; there is no separate manually remembered recovery key and no app PIN.
 - Local app data may be lost on uninstall; recovery depends on the last verified backup.
-
-### Future financial design
-
-- Future financial reporting has three separate views: operating profitability, cash flow, and complete ownership economics including loan obligations and depreciation.
-- These are not part of initial implementation.
-- No gross-revenue Tax Reserve sub-account is included unless explicitly requested later.
-
-### Deferred capabilities
-
-- Multi-vehicle, multi-driver, fleet management, continuous GPS, cloud sync, advanced reports, predictive analytics, machine learning, recommendations, and financial intelligence are deferred.
-- Do not add speculative technologies or duplicate backup systems.
-
+- Distributable Android builds must use a stable, protected signing key and increasing version codes. Do not place a private signing key in the public repository.
 
 ### Confirmed driver workflow (2026-12-25)
 
@@ -79,15 +89,27 @@ This file records decisions that affect product behavior or architecture. New de
 - Cancellation is available from Going to Pickup after reaching pickup and before the passenger ride starts. The driver selects Driver Cancellation or Passenger Cancellation and enters a required cancellation fee; zero is allowed. Successful cancellation returns to Going to Pickup with a fresh timer.
 - End Trip records the ride end and opens a fare form. Fare is mandatory; toll and parking are optional. Successful local submission returns to Going to Pickup with a fresh timer.
 - Shift end is PWA-only and is allowed only in Going to Pickup after required work is resolved. It is prohibited during a passenger ride.
-- Each of the three operational states has its own HH:MM:SS timer. Timers derive from persisted state-entry timestamps and continue through minimize/reopen/process recreation. Shift start/end timestamps are recorded, but no shift timer is displayed.
+- Each operational state timer derives from persisted state-entry timestamps and continues through minimize/reopen/process recreation. Shift start/end timestamps are recorded, but no shift timer is displayed.
 - The overlay supports an Uber-style swipe bar in both PWA and Android. It can be dragged to dock left/right; dragging beyond the top screen edge minimizes it into an edge bubble. The bubble displays the current state timer and tapping it restores the overlay.
 - Capture a non-blocking GPS snapshot at meaningful state transitions, including shift/initial leg start, pickup/start, trip end, and cancellation. Save coordinates and metadata locally immediately.
 - Reverse geocode saved coordinates to locality and state when connectivity is available. Offline work is held in a durable, connectivity-aware queue with bounded retries/backoff; no continuous GPS polling, repeated wakeups, or battery-draining polling. Geocoding failure never blocks or rolls back an operational event.
 - The detailed workflow, transitions, timer semantics, GPS policy, offline/recovery rules, and acceptance checks are maintained in [DRIVER_WORKFLOW.md](./DRIVER_WORKFLOW.md).
 
+### Future financial design
+
+- Future financial reporting has three separate views: operating profitability, cash flow, and complete ownership economics including loan obligations and depreciation.
+- These are not part of initial implementation.
+- No gross-revenue Tax Reserve sub-account is included unless explicitly requested later.
+
+### Deferred capabilities
+
+- Multi-vehicle, multi-driver, fleet management, continuous GPS, live cloud sync, advanced reports, predictive analytics, machine learning, recommendations, and financial intelligence are deferred.
+- Do not add speculative technologies or duplicate backup systems.
+
 ## Decisions to revisit only when the relevant stage begins
 
+- Exact data fields required for the first driver and vehicle profiles.
 - Android foreground-service behavior and overlay permission onboarding.
 - Per-event GPS snapshot policy and user-facing permission copy.
-- Backup schedule and retention defaults.
+- Backup retention count and exact important-change trigger policy.
 - Final visual design and interaction thresholds for the swipe bar.
