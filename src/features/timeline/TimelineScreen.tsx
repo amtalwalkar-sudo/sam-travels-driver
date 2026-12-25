@@ -8,6 +8,7 @@ import type {
   OperationalCorrection,
 } from '../../domain/corrections/Correction'
 import type { TimelineSource } from '../../domain/timeline/Timeline'
+import type { EntityId } from '../../domain/shared/EntityId'
 import CorrectionEntryForm from './CorrectionEntryForm'
 import type { CorrectionFieldOption } from './CorrectionEntryForm'
 import type { TimelineEntry } from '../../domain/timeline/Timeline'
@@ -40,7 +41,7 @@ function downloadCsv(entries: readonly TimelineEntry[]) {
 
 interface SelectedCorrectionTarget {
   targetType: CorrectionTargetType
-  targetId: string
+  targetId: EntityId
   fields: CorrectionFieldOption[]
 }
 
@@ -121,7 +122,7 @@ export default function TimelineScreen() {
           currentValue: trip.parkingAmount ?? 0,
         },
       ]
-      return { targetType: 'trip', targetId, fields }
+      return { targetType: 'trip', targetId: trip.id, fields }
     }
     if (entry.type === 'cancellation') {
       const targetId = entry.id.slice('cancellation:'.length)
@@ -131,7 +132,7 @@ export default function TimelineScreen() {
       if (!cancellation) return null
       return {
         targetType: 'cancellation',
-        targetId,
+        targetId: cancellation.id,
         fields: [
           {
             field: 'feeAmount',
@@ -149,7 +150,7 @@ export default function TimelineScreen() {
       if (!fuel) return null
       return {
         targetType: 'fuel',
-        targetId,
+        targetId: fuel.id,
         fields: [
           {
             field: 'totalAmount',
@@ -183,7 +184,8 @@ export default function TimelineScreen() {
     setCorrectionError('')
     const result = await driverOperations.recordCorrection(
       {
-        ...selectedTarget,
+        targetType: selectedTarget.targetType,
+        targetId: selectedTarget.targetId,
         field: input.field,
         previousValue: input.previousValue,
         correctedValue: input.correctedValue,
