@@ -67,6 +67,8 @@ export function useDriveController() {
           if (workspace.activeShift?.driverState === 'at-pickup') {
             cancellations.openCancellationForm()
           }
+        } else if (result.action === 'open-fuel-entry') {
+          window.dispatchEvent(new Event('sam-travels:open-fuel-entry'))
         }
       } catch {
         // Overlay handoff is optional outside the native Android app.
