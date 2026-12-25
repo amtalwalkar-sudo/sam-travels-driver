@@ -1,20 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import {
-  calculateFuelTotal,
+  calculateFuelQuantity,
   calculateFullToFullMileageIntervals,
   validateFuelSubmission,
 } from './FuelEntry'
 
 const validSubmission = {
-  quantityKg: 8.5,
+  amountPaid: 665.13,
+  location: null,
   pricePerKg: 78.25,
   odometerKm: 12500,
   partialTankFill: false,
 }
 
 describe('fuel entry domain rules', () => {
-  it('calculates a two-decimal total from quantity and unit price', () => {
-    expect(calculateFuelTotal(8.5, 78.25)).toBe(665.13)
+  it('calculates CNG quantity from the amount paid and price per kg', () => {
+    expect(calculateFuelQuantity(665.13, 78.25)).toBe(8.5)
   })
 
   it('accepts a valid full CNG refill', () => {
@@ -38,14 +39,14 @@ describe('fuel entry domain rules', () => {
     ).toBeNull()
   })
 
-  it('rejects non-positive quantity and price', () => {
+  it('rejects non-positive amount and price', () => {
     expect(
       validateFuelSubmission(
-        { ...validSubmission, quantityKg: 0 },
+        { ...validSubmission, amountPaid: 0 },
         '2026-12-26T10:00:00.000Z',
         '2026-12-26T10:00:01.000Z',
       ),
-    ).toBe('invalid-fuel-quantity')
+    ).toBe('invalid-fuel-amount')
     expect(
       validateFuelSubmission(
         { ...validSubmission, pricePerKg: -1 },
@@ -79,6 +80,7 @@ describe('fuel entry domain rules', () => {
         partialTankFill: false,
         eventAt: '2026-12-26T08:00:00.000Z',
         recordedAt: '2026-12-26T08:00:01.000Z',
+        location: null,
       },
       {
         id: 'partial-1' as never,
@@ -91,6 +93,7 @@ describe('fuel entry domain rules', () => {
         partialTankFill: true,
         eventAt: '2026-12-26T09:00:00.000Z',
         recordedAt: '2026-12-26T09:00:01.000Z',
+        location: null,
       },
       {
         id: 'partial-2' as never,
@@ -103,6 +106,7 @@ describe('fuel entry domain rules', () => {
         partialTankFill: true,
         eventAt: '2026-12-26T10:00:00.000Z',
         recordedAt: '2026-12-26T10:00:01.000Z',
+        location: null,
       },
       {
         id: 'full-2' as never,
@@ -115,6 +119,7 @@ describe('fuel entry domain rules', () => {
         partialTankFill: false,
         eventAt: '2026-12-26T11:00:00.000Z',
         recordedAt: '2026-12-26T11:00:01.000Z',
+        location: null,
       },
     ]
 
