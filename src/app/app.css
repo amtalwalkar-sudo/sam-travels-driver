@@ -712,3 +712,50 @@ h2 {
     min-height: 44px;
   }
 }
+
+
+.cancellation-type-options {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cancellation-type-options legend {
+  margin-bottom: 8px;
+  color: #29455d;
+  font-size: 0.9rem;
+}
+
+.end-shift-form .choice-button,
+.end-shift-form .zero-fee-button {
+  min-height: 52px;
+  border: 1px solid #bdccd8;
+  border-radius: 12px;
+  background: #fff;
+  color: #29455d;
+  font-weight: 750;
+}
+
+.end-shift-form .choice-button.selected {
+  border-color: #176da8;
+  background: #eaf4fb;
+  color: #124f7d;
+  outline: 2px solid rgb(23 109 168 / 18%);
+}
+
+.end-shift-form .zero-fee-button {
+  border-color: #8bbca5;
+  background: #edf8f2;
+  color: #1b6246;
+}
+
+.fare-total {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #eaf4fb;
+  color: #124f7d;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
