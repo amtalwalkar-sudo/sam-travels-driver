@@ -76,7 +76,7 @@ describe('operational corrections', () => {
     ])
 
     expect(trip.fareAmount).toBe(250)
-    expect(result.trips[0].fareAmount).toBe(300)
+    expect(result.trips[0]!.fareAmount).toBe(300)
   })
 
   it('rejects stale correction values', () => {
@@ -102,8 +102,8 @@ describe('operational corrections', () => {
       ],
     )
 
-    expect(result.fuelEntries[0].totalAmount).toBe(440)
-    expect(result.fuelEntries[0].quantityKg).toBe(5.5)
+    expect(result.fuelEntries[0]!.totalAmount).toBe(440)
+    expect(result.fuelEntries[0]!.quantityKg).toBe(5.5)
     expect(fuel.totalAmount).toBe(400)
   })
 })
