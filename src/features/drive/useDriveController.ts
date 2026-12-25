@@ -112,6 +112,5 @@ export function useDriveController() {
     handleEndTrip: trips.endTrip,
     handleSubmitFare: fares.submitFare,
     handleSubmitCancellation: cancellations.submitCancellation,
-    handleOverlayControl: () => overlay.enableOverlay(workspace.activeShift),
   }
 }
