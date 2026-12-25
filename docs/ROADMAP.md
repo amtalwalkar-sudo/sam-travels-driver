@@ -16,9 +16,12 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 - [x] Full-to-full CNG mileage interval foundation accumulates partial refills without treating them as boundaries.
 - [x] PR #36 corrects CNG entry to odometer + price/kg + refill amount, calculates quantity automatically, and captures an optional point-in-time GPS snapshot; PWA and Android CI passed.
 - [x] Timeline read model projects existing shifts, pickup arrivals, trips, fares, cancellations, and fuel records from local source-of-truth storage; CSV export keeps event time separate from recorded time where available.
+- [x] PR #38 adds append-only corrections with atomic IndexedDB v5→v6 and SQLite v8→v9 persistence, Driver Operations Engine validation, correction entry UI, corrected Timeline projections, and CSV audit events.
+- [x] PWA CI passed on PR #38 head `a05ea3c6f0044086a2a74835d6cd83e34c855b1e` (run 51866803910); Android debug APK passed on the same functional code at ancestor `c3e8687101d8bdf1a6f70196e95feed16272c7d2` (run 51866518507).
 - [x] PWA CI passed on PR #35 head `c0d0f376e64582782f41d0c906d29481c8315482` (run 51852867630: formatting, typecheck, lint, unit tests, and PWA build).
 - [x] Android debug APK build passed on the same head (run 51852873508).
 - [ ] Complete physical Android acceptance, including safe in-place upgrade from the existing app data and Fuel shortcut/form restoration in every driver state.
+- [ ] Reconcile stacked branch ancestry before integration; PR #35 is currently two commits behind the updated #34 base.
 - [ ] Integrate the stacked PRs and rerun all required gates on the final merge candidate. Do not merge before physical acceptance.
 
 ## Phase 1 — Product and architecture foundation
@@ -68,6 +71,7 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 - [x] Full-to-full CNG mileage interval foundation that accumulates partial refills and does not treat them as boundaries.
 - [x] CNG refill amount is entered directly; quantity is calculated to 0.001 kg. Best-effort point-in-time GPS is captured without delaying the save.
 - [ ] Verify fuel entry and state preservation on physical Android devices, including keyboard/IME and overlay restoration.
+- [ ] Physically verify the SQLite v8→v9 correction migration, offline correction writes, retry behavior, and corrected Timeline/CSV without uninstalling or clearing existing data.
 
 - [x] Build a chronological operational timeline from local records, preserving separate event and record timestamps where the source record contains both; do not infer missing record times or pickup arrival timestamps.
 - [x] Export a human-readable CSV of the timeline, available offline.
