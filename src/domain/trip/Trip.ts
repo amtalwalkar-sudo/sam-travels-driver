@@ -20,6 +20,11 @@ export type TripValidationError =
   | 'trip-not-in-progress'
   | 'end-before-start'
 
+export type TripEndValidationError = Extract<
+  TripValidationError,
+  'trip-not-in-progress' | 'invalid-event-time' | 'end-before-start'
+>
+
 export function validateTripStart(
   shift: Shift,
   passengerStartedAt: string,
@@ -40,7 +45,7 @@ export function validateTripStart(
 export function validateTripEnd(
   trip: Trip,
   endedAt: string,
-): TripValidationError | null {
+): TripEndValidationError | null {
   if (trip.status !== 'in-progress') return 'trip-not-in-progress'
   if (!Number.isFinite(Date.parse(endedAt))) return 'invalid-event-time'
   if (Date.parse(endedAt) < Date.parse(trip.passengerStartedAt)) {
