@@ -170,7 +170,7 @@ class DriverOverlayService : Service() {
         }
 
         // Keep the button's click target available; only the label handles drag/tap.
-        attachDragAndTap(label, params)
+        attachDragAndTap(label, container, params)
         windowManager.addView(container, params)
         overlayView = container
         stateLabel = label
@@ -180,8 +180,10 @@ class DriverOverlayService : Service() {
 
     private fun attachDragAndTap(
         view: View,
+        windowView: View,
         params: WindowManager.LayoutParams,
     ) {
+        view.setOnClickListener { openDriverWorkspace() }
         var startX = 0
         var startY = 0
         var touchX = 0f
@@ -206,11 +208,11 @@ class DriverOverlayService : Service() {
                     }
                     params.x = startX + dx
                     params.y = startY + dy
-                    runCatching { windowManager.updateViewLayout(view, params) }
+                    runCatching { windowManager.updateViewLayout(windowView, params) }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!moved) openDriverWorkspace()
+                    if (!moved) view.performClick()
                     true
                 }
                 else -> true
@@ -271,10 +273,14 @@ class DriverOverlayService : Service() {
     }.getOrDefault(false)
 
     private fun openDriverWorkspace(action: String? = null) {
-        val intent = packageManager.getLaunchIntentForPackage(packageName)
-            ?: return
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        if (action != null) intent.putExtra(EXTRA_OVERLAY_ACTION, action)
+        val intent = Intent(this, MainActivity::class.java).apply {
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            )
+            if (action != null) putExtra(EXTRA_OVERLAY_ACTION, action)
+        }
         startActivity(intent)
     }
 
