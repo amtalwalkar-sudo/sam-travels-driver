@@ -12,6 +12,12 @@ describe('feature registry', () => {
     expect(registry.map((feature) => feature.id)).toEqual(['drive', 'timeline'])
   })
 
+  it('rejects an empty registry', () => {
+    expect(() => createFeatureRegistry([])).toThrow(
+      'At least one feature must be registered.',
+    )
+  })
+
   it('rejects duplicate feature identifiers', () => {
     expect(() =>
       createFeatureRegistry([
