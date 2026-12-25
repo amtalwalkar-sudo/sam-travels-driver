@@ -220,6 +220,19 @@ export function FuelShortcut() {
             )}
 
             <form className="fuel-entry-form" onSubmit={submitFuel}>
+              <label htmlFor="fuel-odometer">Current odometer (km)</label>
+              <input
+                id="fuel-odometer"
+                type="number"
+                inputMode="numeric"
+                min="0"
+                step="1"
+                required
+                value={odometerKm}
+                onChange={(event) => setOdometerKm(event.target.value)}
+                placeholder="Enter actual dashboard reading"
+              />
+
               <label htmlFor="fuel-price">Price per kg (₹)</label>
               <input
                 id="fuel-price"
@@ -246,21 +259,14 @@ export function FuelShortcut() {
                 placeholder="Enter amount paid"
               />
 
-              <p className="fuel-total" aria-live="polite">
-                Calculated quantity <strong>{quantity === null ? '—' : `${quantity.toFixed(3)} kg`}</strong>
-              </p>
-
-              <label htmlFor="fuel-odometer">Current odometer (km)</label>
+              <label htmlFor="fuel-quantity">Calculated quantity (kg)</label>
               <input
-                id="fuel-odometer"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="1"
-                required
-                value={odometerKm}
-                onChange={(event) => setOdometerKm(event.target.value)}
-                placeholder="Enter actual dashboard reading"
+                id="fuel-quantity"
+                type="text"
+                inputMode="none"
+                readOnly
+                value={quantity === null ? '' : quantity.toFixed(3)}
+                placeholder="Calculated automatically"
               />
 
               <label htmlFor="fuel-event-at">Refuelled at</label>
