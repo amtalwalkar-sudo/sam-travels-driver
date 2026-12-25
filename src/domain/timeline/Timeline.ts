@@ -7,6 +7,7 @@ export type TimelineEventType =
   | 'shift-started'
   | 'shift-ended'
   | 'pickup-leg-started'
+  | 'pickup-arrived'
   | 'trip-started'
   | 'trip-ended'
   | 'fare-submitted'
@@ -71,6 +72,18 @@ export function buildTimeline(source: TimelineSource): TimelineEntry[] {
       detail: 'Started travelling to the pickup',
       amount: null,
     })
+    if (trip.pickupArrivedAt) {
+      entries.push({
+        id: `pickup-arrived:${trip.id}`,
+        type: 'pickup-arrived',
+        eventAt: trip.pickupArrivedAt,
+        recordedAt: null,
+        shiftId: trip.shiftId,
+        title: 'Arrived at pickup',
+        detail: 'Pickup waiting period started',
+        amount: null,
+      })
+    }
     entries.push({
       id: `trip-started:${trip.id}`,
       type: 'trip-started',
@@ -122,6 +135,18 @@ export function buildTimeline(source: TimelineSource): TimelineEntry[] {
       detail: 'Started travelling to the pickup',
       amount: null,
     })
+    if (cancellation.pickupArrivedAt) {
+      entries.push({
+        id: `pickup-arrived:cancellation:${cancellation.id}`,
+        type: 'pickup-arrived',
+        eventAt: cancellation.pickupArrivedAt,
+        recordedAt: null,
+        shiftId: cancellation.shiftId,
+        title: 'Arrived at pickup',
+        detail: 'Pickup waiting period started',
+        amount: null,
+      })
+    }
     entries.push({
       id: `cancellation:${cancellation.id}`,
       type: 'cancellation',
