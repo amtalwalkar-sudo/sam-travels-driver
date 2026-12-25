@@ -1,0 +1,186 @@
+import type { Cancellation } from '../trip/Cancellation'
+import type { Shift } from '../shift/Shift'
+import type { FuelEntry } from '../fuel/FuelEntry'
+import type { Trip } from '../trip/Trip'
+
+export type TimelineEventType =
+  | 'shift-started'
+  | 'shift-ended'
+  | 'pickup-arrived'
+  | 'trip-started'
+  | 'trip-ended'
+  | 'fare-submitted'
+  | 'cancellation'
+  | 'fuel'
+
+export interface TimelineEntry {
+  readonly id: string
+  readonly type: TimelineEventType
+  readonly eventAt: string
+  /** Null where the original record did not retain a separate commit timestamp. */
+  readonly recordedAt: string | null
+  readonly shiftId: string | null
+  readonly title: string
+  readonly detail: string
+  readonly amount: number | null
+}
+
+export interface TimelineSource {
+  readonly shifts: readonly Shift[]
+  readonly trips: readonly Trip[]
+  readonly cancellations: readonly Cancellation[]
+  readonly fuelEntries: readonly FuelEntry[]
+}
+
+export function buildTimeline(source: TimelineSource): TimelineEntry[] {
+  const entries: TimelineEntry[] = []
+
+  for (const shift of source.shifts) {
+    entries.push({
+      id: `shift-started:${shift.id}`,
+      type: 'shift-started',
+      eventAt: shift.startedAt,
+      recordedAt: null,
+      shiftId: shift.id,
+      title: 'Shift started',
+      detail: `Starting odometer: ${shift.startOdometerKm.toLocaleString()} km`,
+      amount: null,
+    })
+    if (shift.endedAt) {
+      entries.push({
+        id: `shift-ended:${shift.id}`,
+        type: 'shift-ended',
+        eventAt: shift.endedAt,
+        recordedAt: null,
+        shiftId: shift.id,
+        title: 'Shift ended',
+        detail: `Closing odometer: ${shift.endOdometerKm?.toLocaleString() ?? '—'} km`,
+        amount: null,
+      })
+    }
+  }
+
+  for (const trip of source.trips) {
+    entries.push({
+      id: `pickup-arrived:${trip.id}`,
+      type: 'pickup-arrived',
+      eventAt: trip.pickupLegStartedAt,
+      recordedAt: null,
+      shiftId: trip.shiftId,
+      title: 'Arrived at pickup',
+      detail: 'Pickup waiting period started',
+      amount: null,
+    })
+    entries.push({
+      id: `trip-started:${trip.id}`,
+      type: 'trip-started',
+      eventAt: trip.passengerStartedAt,
+      recordedAt: null,
+      shiftId: trip.shiftId,
+      title: 'Passenger trip started',
+      detail: 'Passenger onboard',
+      amount: null,
+    })
+    if (trip.endedAt) {
+      entries.push({
+        id: `trip-ended:${trip.id}`,
+        type: 'trip-ended',
+        eventAt: trip.endedAt,
+        recordedAt: null,
+        shiftId: trip.shiftId,
+        title: 'Passenger trip ended',
+        detail: 'Fare entry became pending',
+        amount: null,
+      })
+    }
+    if (trip.fareSubmittedAt) {
+      entries.push({
+        id: `fare-submitted:${trip.id}`,
+        type: 'fare-submitted',
+        eventAt: trip.fareSubmittedAt,
+        recordedAt: null,
+        shiftId: trip.shiftId,
+        title: 'Fare recorded',
+        detail: [
+          `Fare ₹${(trip.fareAmount ?? 0).toFixed(2)}`,
+          `Toll ₹${(trip.tollAmount ?? 0).toFixed(2)}`,
+          `Parking ₹${(trip.parkingAmount ?? 0).toFixed(2)}`,
+        ].join(' · '),
+        amount: trip.fareAmount ?? 0,
+      })
+    }
+  }
+
+  for (const cancellation of source.cancellations) {
+    entries.push({
+      id: `pickup-arrived:cancellation:${cancellation.id}`,
+      type: 'pickup-arrived',
+      eventAt: cancellation.pickupLegStartedAt,
+      recordedAt: null,
+      shiftId: cancellation.shiftId,
+      title: 'Arrived at pickup',
+      detail: 'Pickup waiting period started',
+      amount: null,
+    })
+    entries.push({
+      id: `cancellation:${cancellation.id}`,
+      type: 'cancellation',
+      eventAt: cancellation.eventAt,
+      recordedAt: cancellation.recordedAt,
+      shiftId: cancellation.shiftId,
+      title: `${cancellation.cancellationType === 'driver' ? 'Driver' : 'Passenger'} cancellation`,
+      detail: `Cancellation fee ₹${cancellation.feeAmount.toFixed(2)}`,
+      amount: cancellation.feeAmount,
+    })
+  }
+
+  for (const fuel of source.fuelEntries) {
+    entries.push({
+      id: `fuel:${fuel.id}`,
+      type: 'fuel',
+      eventAt: fuel.eventAt,
+      recordedAt: fuel.recordedAt,
+      shiftId: fuel.shiftId,
+      title: 'CNG refill',
+      detail: [
+        `${fuel.quantityKg.toFixed(3)} kg`,
+        `₹${fuel.pricePerKg.toFixed(2)}/kg`,
+        fuel.partialTankFill ? 'Partial tank fill' : 'Full tank fill',
+        `Odometer ${fuel.odometerKm.toLocaleString()} km`,
+      ].join(' · '),
+      amount: fuel.totalAmount,
+    })
+  }
+
+  return entries.sort((left, right) => {
+    const eventOrder = Date.parse(right.eventAt) - Date.parse(left.eventAt)
+    return eventOrder || left.id.localeCompare(right.id)
+  })
+}
+
+function csvCell(value: string): string {
+  const safe = /^[=+@-]/.test(value) ? `'${value}` : value
+  return `"${safe.replaceAll('"', '""')}"`
+}
+
+export function timelineToCsv(entries: readonly TimelineEntry[]): string {
+  const header = [
+    'Event date/time',
+    'Record saved at',
+    'Event',
+    'Details',
+    'Amount (INR)',
+    'Shift ID',
+    'Record ID',
+  ]
+  const rows = entries.map((entry) => [
+    entry.eventAt,
+    entry.recordedAt ?? '',
+    entry.title,
+    entry.detail,
+    entry.amount === null ? '' : entry.amount.toFixed(2),
+    entry.shiftId ?? '',
+    entry.id,
+  ])
+  return [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')
+}
