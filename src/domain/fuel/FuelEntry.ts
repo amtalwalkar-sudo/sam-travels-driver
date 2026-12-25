@@ -28,6 +28,7 @@ export type FuelValidationError =
   | 'invalid-fuel-event-time'
   | 'invalid-fuel-recorded-time'
   | 'fuel-recorded-before-event'
+  | 'fuel-event-before-active-shift'
 
 export function calculateFuelTotal(
   quantityKg: number,
