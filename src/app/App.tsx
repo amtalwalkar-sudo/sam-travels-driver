@@ -3,6 +3,9 @@ import { AppShell } from './AppShell'
 import { getFeatureById } from './features/featureRegistry'
 import { navigationRegistry } from './navigation/registry'
 import { resolveActiveDestination } from './navigation/NavigationRegistry'
+import { composeSurfaces } from './surfaces/SurfaceComposition'
+import type { SurfaceCompositionConfig } from './surfaces/SurfaceComposition'
+import { createSurfaceRegistry } from './surfaces/SurfaceDefinition'
 
 function BrandSlot() {
   return (
@@ -32,6 +35,31 @@ export default function App() {
   )
   const activeFeature = getFeatureById(activeDestination.featureId)
   const FeatureScreen = activeFeature.component
+  const surfaceId = `${activeFeature.id}-main`
+  const surfaceRegistry = createSurfaceRegistry([
+    {
+      id: surfaceId,
+      featureId: activeFeature.id,
+      component: FeatureScreen,
+    },
+  ])
+  const surfaceComposition: SurfaceCompositionConfig = {
+    regions: [
+      {
+        id: 'primary',
+        order: 0,
+        columns: { mobile: 12, tablet: 12, desktop: 12 },
+      },
+    ],
+    placements: [
+      {
+        surfaceId,
+        regionId: 'primary',
+        order: 0,
+        columns: { mobile: 12, tablet: 12, desktop: 12 },
+      },
+    ],
+  }
   const composition = {
     header: {
       leading: [
@@ -54,14 +82,7 @@ export default function App() {
     },
     globalControls: [],
     requiredGlobalControlIds: [],
-    contentRegions: [
-      {
-        id: 'primary',
-        content: <FeatureScreen />,
-        columns: { mobile: 12, tablet: 12, desktop: 12 },
-        className: 'layout-region--primary',
-      },
-    ],
+    contentRegions: composeSurfaces(surfaceRegistry, surfaceComposition),
   }
 
   return (

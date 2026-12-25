@@ -101,3 +101,29 @@
     gap: 1.5rem;
   }
 }
+
+.surface-group {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+  min-width: 0;
+  width: 100%;
+}
+
+.surface-item {
+  min-width: 0;
+  grid-column: span var(--surface-mobile, 12);
+}
+
+@media (min-width: 760px) {
+  .surface-item {
+    grid-column: span var(--surface-tablet, 12);
+  }
+}
+
+@media (min-width: 1040px) {
+  .surface-item {
+    grid-column: span var(--surface-desktop, 12);
+  }
+}

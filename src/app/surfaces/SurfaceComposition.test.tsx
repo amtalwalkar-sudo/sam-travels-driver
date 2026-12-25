@@ -6,8 +6,8 @@ import {
   reorderSurfaces,
   validateSurfaceComposition,
 } from './SurfaceComposition'
+import type { SurfaceCompositionConfig } from './SurfaceComposition'
 import { createSurfaceRegistry } from './SurfaceDefinition'
-import type { SurfacePlacement } from './SurfaceComposition'
 import { ResponsiveLayout } from '../layout/ResponsiveLayout'
 
 function DriveSurface() {
@@ -23,77 +23,135 @@ const registry = createSurfaceRegistry([
   { id: 'timeline-summary', featureId: 'timeline', component: TimelineSurface },
 ])
 
-const placements: SurfacePlacement[] = [
-  { surfaceId: 'drive-status', regionId: 'primary', order: 0 },
-  { surfaceId: 'timeline-summary', regionId: 'supporting', order: 1 },
-]
+const composition: SurfaceCompositionConfig = {
+  regions: [
+    {
+      id: 'primary',
+      order: 0,
+      columns: { mobile: 12, tablet: 12, desktop: 8 },
+    },
+    {
+      id: 'supporting',
+      order: 1,
+      columns: { mobile: 12, tablet: 6, desktop: 4 },
+    },
+  ],
+  placements: [
+    {
+      surfaceId: 'drive-status',
+      regionId: 'primary',
+      order: 0,
+      columns: { mobile: 12, tablet: 12, desktop: 12 },
+    },
+    {
+      surfaceId: 'timeline-summary',
+      regionId: 'primary',
+      order: 1,
+      columns: { mobile: 12, tablet: 12, desktop: 12 },
+    },
+  ],
+}
+
+function renderComposition(config: SurfaceCompositionConfig) {
+  return renderToStaticMarkup(
+    <ResponsiveLayout regions={composeSurfaces(registry, config)} />,
+  )
+}
 
 describe('independent surface composition', () => {
-  it('renders registered surfaces in configured order', () => {
-    const markup = renderToStaticMarkup(
-      <ResponsiveLayout regions={composeSurfaces(registry, placements)} />,
-    )
+  it('renders independently owned surfaces inside their configured region', () => {
+    const markup = renderComposition(composition)
+
     expect(markup.indexOf('Drive surface')).toBeLessThan(
       markup.indexOf('Timeline surface'),
     )
-    expect(markup).toContain('data-region="drive-status"')
-    expect(markup).toContain('data-region="timeline-summary"')
+    expect(markup).toContain('data-region="primary"')
+    expect(markup).toContain('data-surface-region="primary"')
   })
 
   it('reorders surfaces without changing their definitions or owners', () => {
-    const reordered = reorderSurfaces(placements, [
+    const reordered = reorderSurfaces(composition, 'primary', [
       'timeline-summary',
       'drive-status',
     ])
-    const regions = composeSurfaces(registry, reordered)
+    const markup = renderComposition(reordered)
 
-    expect(regions.map((region) => region.id)).toEqual([
-      'timeline-summary',
-      'drive-status',
-    ])
+    expect(markup.indexOf('Timeline surface')).toBeLessThan(
+      markup.indexOf('Drive surface'),
+    )
     expect(registry.map((surface) => surface.featureId)).toEqual([
       'drive',
       'timeline',
     ])
   })
 
-  it('moves one surface between named regions independently of its component', () => {
+  it('moves a surface into a different actual responsive region', () => {
     const moved = moveSurfaceToRegion(
       registry,
-      placements,
+      composition,
       'timeline-summary',
-      'primary',
+      'supporting',
     )
-    const regions = composeSurfaces(registry, moved)
+    const markup = renderComposition(moved)
 
-    expect(regions[1]?.className).toContain('surface-region--primary')
-    expect(registry[1]?.component).toBe(TimelineSurface)
+    const supportingRegion = markup.indexOf('data-surface-region="supporting"')
+    expect(supportingRegion).toBeGreaterThan(-1)
+    expect(markup.indexOf('Timeline surface')).toBeGreaterThan(supportingRegion)
+    expect(markup.indexOf('Drive surface')).toBeLessThan(supportingRegion)
   })
 
-  it('rejects unknown, duplicate, and ambiguously ordered placements', () => {
+  it('rejects unknown surfaces, regions, duplicate placements, and order values', () => {
     expect(() =>
-      validateSurfaceComposition(registry, [
-        ...placements,
-        { surfaceId: 'missing', regionId: 'primary', order: 2 },
-      ]),
+      validateSurfaceComposition(registry, {
+        ...composition,
+        placements: [
+          ...composition.placements,
+          {
+            surfaceId: 'missing',
+            regionId: 'primary',
+            order: 2,
+          },
+        ],
+      }),
     ).toThrow('Unknown surface in composition: missing')
     expect(() =>
-      validateSurfaceComposition(registry, [
-        ...placements,
-        { surfaceId: 'drive-status', regionId: 'primary', order: 2 },
-      ]),
+      validateSurfaceComposition(registry, {
+        ...composition,
+        placements: [
+          ...composition.placements,
+          {
+            surfaceId: 'drive-status',
+            regionId: 'primary',
+            order: 2,
+          },
+        ],
+      }),
     ).toThrow('Surface appears more than once in composition: drive-status')
     expect(() =>
-      validateSurfaceComposition(registry, [
-        placements[0]!,
-        { ...placements[1]!, order: 0 },
-      ]),
-    ).toThrow('Duplicate surface order: 0')
+      validateSurfaceComposition(registry, {
+        ...composition,
+        placements: [
+          composition.placements[0]!,
+          { ...composition.placements[1]!, order: 0 },
+        ],
+      }),
+    ).toThrow('Duplicate surface order in primary: 0')
+    expect(() =>
+      validateSurfaceComposition(registry, {
+        ...composition,
+        placements: [{ ...composition.placements[0]!, regionId: 'unknown' }],
+      }),
+    ).toThrow('Unknown surface region in composition: unknown')
   })
 
-  it('requires reorder requests to contain each placed surface exactly once', () => {
-    expect(() => reorderSurfaces(placements, ['drive-status'])).toThrow(
-      'Reordering must contain every placed surface exactly once.',
+  it('rejects incomplete reorder requests and invalid moves', () => {
+    expect(() =>
+      reorderSurfaces(composition, 'primary', ['drive-status']),
+    ).toThrow(
+      'Reordering must contain every surface in the region exactly once.',
     )
+    expect(() =>
+      moveSurfaceToRegion(registry, composition, 'timeline-summary', 'unknown'),
+    ).toThrow('Unknown target surface region: unknown')
   })
 })
