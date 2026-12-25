@@ -4,6 +4,7 @@ interface Props {
   setOdometer: (value: string) => void
   previousShiftExists: boolean
   hasPreviousOdometer: boolean
+  previousOdometerKm?: number | null
   needsPreviousConfirmation: boolean
   odometerConfirmed: boolean
   setOdometerConfirmed: (value: boolean) => void
@@ -27,8 +28,8 @@ export function ShiftSetupForm(props: Props) {
       />
       {props.previousShiftExists && props.hasPreviousOdometer && (
         <span className="form-hint">
-          Prefilled from your previous shift's closing reading. Confirm it or
-          edit it.
+          Previous shift closing reading: {props.previousOdometerKm?.toLocaleString()} km.
+          Check the reference, enter the actual reading if different, and confirm.
         </span>
       )}
       {props.needsPreviousConfirmation && (
