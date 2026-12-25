@@ -10,6 +10,16 @@ export interface Trip {
   readonly passengerStartedAt: string
   readonly endedAt: string | null
   readonly status: TripStatus
+  readonly fareAmount: number | null
+  readonly tollAmount: number | null
+  readonly parkingAmount: number | null
+  readonly fareSubmittedAt: string | null
+}
+
+export interface FareSubmission {
+  readonly fareAmount: number
+  readonly tollAmount: number
+  readonly parkingAmount: number
 }
 
 export type TripValidationError =
@@ -50,6 +60,36 @@ export function validateTripEnd(
   if (!Number.isFinite(Date.parse(endedAt))) return 'invalid-event-time'
   if (Date.parse(endedAt) < Date.parse(trip.passengerStartedAt)) {
     return 'end-before-start'
+  }
+  return null
+}
+
+export type FareValidationError =
+  | 'trip-not-awaiting-fare'
+  | 'invalid-fare-amount'
+  | 'invalid-toll-amount'
+  | 'invalid-parking-amount'
+  | 'invalid-fare-time'
+  | 'fare-time-before-trip-end'
+
+export function validateFareSubmission(
+  trip: Trip,
+  fare: FareSubmission,
+  submittedAt: string,
+): FareValidationError | null {
+  if (trip.status !== 'awaiting-fare') return 'trip-not-awaiting-fare'
+  if (!Number.isFinite(fare.fareAmount) || fare.fareAmount < 0) {
+    return 'invalid-fare-amount'
+  }
+  if (!Number.isFinite(fare.tollAmount) || fare.tollAmount < 0) {
+    return 'invalid-toll-amount'
+  }
+  if (!Number.isFinite(fare.parkingAmount) || fare.parkingAmount < 0) {
+    return 'invalid-parking-amount'
+  }
+  if (!Number.isFinite(Date.parse(submittedAt))) return 'invalid-fare-time'
+  if (trip.endedAt && Date.parse(submittedAt) < Date.parse(trip.endedAt)) {
+    return 'fare-time-before-trip-end'
   }
   return null
 }
