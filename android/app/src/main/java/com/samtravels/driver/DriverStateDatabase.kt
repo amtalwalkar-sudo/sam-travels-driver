@@ -202,7 +202,7 @@ internal class DriverStateDatabase(context: Context) :
         val tripShiftId = trip.getString("shiftId")
         val tripStatus = trip.getString("status")
         val driverState = shift.getString("driverState")
-        val activeTripId = shift.optString("activeTripId")
+        val activeTripId = shift.optString("activeTripId").takeIf { it.isNotBlank() && it != "null" }
         val stateEnteredAt = Instant.parse(shift.getString("stateEnteredAt"))
         val pickupLegStartedAt = Instant.parse(trip.getString("pickupLegStartedAt"))
         val passengerStartedAt = Instant.parse(trip.getString("passengerStartedAt"))
