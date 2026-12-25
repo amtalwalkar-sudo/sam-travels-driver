@@ -45,6 +45,12 @@ function repository(
     getLatestCompletedShift: vi.fn(async () => latestCompletedShift),
     getShiftById: vi.fn(async () => null),
     getCancellationById: vi.fn(async () => null),
+    getLatestFuelEntry: vi.fn(async () => null),
+    saveFuelEntry: vi.fn(async () => ({
+      operationId: 'operation-test' as never,
+      committedAt: '2026-01-01T00:00:00.000Z',
+      outcome: 'committed' as const,
+    })),
     saveCancellationTransition: vi.fn(async () => ({
       operationId: 'operation-test' as never,
       committedAt: '2026-01-01T00:00:00.000Z',
@@ -67,6 +73,74 @@ function repository(
 }
 
 describe('DriverOperationsEngine', () => {
+
+  it('records a partial CNG fill without changing the active driver state', async () => {
+    const shift = makeShift({
+      driverState: 'passenger-onboard',
+      activeTripId: 'trip-1' as never,
+    })
+    const store = repository(shift)
+    const result = await new DriverOperationsEngine(store).recordFuel(
+      {
+        quantityKg: 4.25,
+        pricePerKg: 78.5,
+        odometerKm: 12025,
+        partialTankFill: true,
+      },
+      '2026-01-01T09:00:00.000Z',
+      '2026-01-01T09:00:02.000Z',
+    )
+
+    expect(result).toMatchObject({
+      ok: true,
+      outcome: 'recorded',
+      entry: {
+        shiftId: shift.id,
+        fuelType: 'cng',
+        quantityKg: 4.25,
+        pricePerKg: 78.5,
+        totalAmount: 333.63,
+        odometerKm: 12025,
+        partialTankFill: true,
+      },
+    })
+    expect(store.saveFuelEntry).toHaveBeenCalledOnce()
+    expect(store.saveShift).not.toHaveBeenCalled()
+    expect(store.saveTripTransition).not.toHaveBeenCalled()
+  })
+
+  it('rejects fuel odometer readings below the latest saved fuel entry', async () => {
+    const store = repository(makeShift())
+    vi.mocked(store.getLatestFuelEntry).mockResolvedValue({
+      id: 'fuel-previous' as never,
+      shiftId: null,
+      fuelType: 'cng',
+      quantityKg: 5,
+      pricePerKg: 78,
+      totalAmount: 390,
+      odometerKm: 12050,
+      partialTankFill: false,
+      eventAt: '2026-01-01T08:00:00.000Z',
+      recordedAt: '2026-01-01T08:00:01.000Z',
+    })
+    const result = await new DriverOperationsEngine(store).recordFuel(
+      {
+        quantityKg: 3,
+        pricePerKg: 78,
+        odometerKm: 12049,
+        partialTankFill: false,
+      },
+      '2026-01-01T09:00:00.000Z',
+      '2026-01-01T09:00:01.000Z',
+    )
+
+    expect(result).toEqual({
+      ok: false,
+      reason: 'fuel-odometer-before-previous-entry',
+    })
+    expect(store.saveFuelEntry).not.toHaveBeenCalled()
+  })
+
   it('starts a shift in Going to Pickup', async () => {
     const store = repository()
     const result = await new DriverOperationsEngine(store).startShift(
