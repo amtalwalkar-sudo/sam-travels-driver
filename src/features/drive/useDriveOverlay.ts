@@ -22,11 +22,7 @@ export function useDriveOverlay({
   const hasActiveShift = activeShift !== null
 
   const synchronize = useCallback(() => {
-    if (
-      loading ||
-      !workspaceRestored ||
-      !Capacitor.isNativePlatform()
-    ) {
+    if (loading || !workspaceRestored || !Capacitor.isNativePlatform()) {
       return
     }
 
@@ -35,7 +31,11 @@ export function useDriveOverlay({
       if (currentGeneration !== generation.current) return
       try {
         const status = await nativeOverlay.getStatus()
-        if (currentGeneration !== generation.current || !status.supported) return
+        if (
+          currentGeneration !== generation.current ||
+          !status.supported
+        )
+          return
 
         const action = getOverlayLifecycleAction({
           hasActiveShift,
