@@ -59,7 +59,10 @@ export function useCancellationActions(options: Options) {
   ])
 
   useEffect(() => {
-    if (!activeShift || activeShift.driverState !== 'going-to-pickup') {
+    if (
+      !activeShift ||
+      activeShift.driverState !== 'going-to-pickup'
+    ) {
       return
     }
     let mounted = true
