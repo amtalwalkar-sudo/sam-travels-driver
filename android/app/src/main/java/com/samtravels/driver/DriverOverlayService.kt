@@ -35,6 +35,7 @@ class DriverOverlayService : Service() {
     override fun onCreate() {
         super.onCreate()
         database = DriverStateDatabase(applicationContext)
+        DriverOverlayServiceState.isRunning = true
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
     }
 
@@ -54,6 +55,7 @@ class DriverOverlayService : Service() {
         }
         overlayView = null
         database.close()
+        DriverOverlayServiceState.isRunning = false
         super.onDestroy()
     }
 
