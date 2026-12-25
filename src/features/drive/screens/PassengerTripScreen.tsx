@@ -17,9 +17,7 @@ export function PassengerTripScreen({ timer, busy, onEndTrip }: Props) {
     >
       <p className="eyebrow">CURRENT DRIVER STATE</p>
       <h3 className="driver-state-title">Passenger Trip</h3>
-      <p className="driver-state-guidance">
-        Passenger trip is in progress.
-      </p>
+      <p className="driver-state-guidance">Passenger trip is in progress.</p>
       <span className="state-timer" aria-label="Passenger trip timer">
         {timer}
       </span>
