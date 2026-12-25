@@ -81,12 +81,12 @@ describe('operational corrections', () => {
   it(
     'rejects stale previous values instead of overwriting a newer correction',
     () => {
-    expect(() =>
-      applyCorrections(
-        { shifts: [], trips: [trip], cancellations: [], fuelEntries: [] },
-        [correction({ previousValue: 200 })],
-      ),
-    ).toThrow('correction-stale-value')
+      expect(() =>
+        applyCorrections(
+          { shifts: [], trips: [trip], cancellations: [], fuelEntries: [] },
+          [correction({ previousValue: 200 })],
+        ),
+      ).toThrow('correction-stale-value')
     },
   )
 
