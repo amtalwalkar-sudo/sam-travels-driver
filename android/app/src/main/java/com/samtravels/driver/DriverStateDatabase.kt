@@ -117,7 +117,7 @@ internal class DriverStateDatabase(context: Context) :
         val status = shift.getString("status")
         val driverState = shift.optString("driverState", "going-to-pickup")
         val stateEnteredAt = shift.optString("stateEnteredAt", startedAt)
-        val activeTripId = shift.optString("activeTripId").takeIf { it.isNotBlank() && it != "null" }
+        val activeTripId = shift.optString("activeTripId").takeIf { it.isNotBlank() && it != "null" }.takeIf { it.isNotBlank() && it != "null" }
         require(id.isNotBlank()) { "Shift ID cannot be empty." }
         require(startOdometer.isFinite() && startOdometer >= 0) { "Invalid start odometer." }
         require(status == "active" || status == "completed") { "Invalid shift status." }
@@ -224,13 +224,24 @@ internal class DriverStateDatabase(context: Context) :
                 "Passenger state timestamp does not match the trip start."
             }
         } else {
-            require(driverState == "fare-pending" && endedAt != null) {
-                "Trip end state is invalid."
-            }
+            require(endedAt != null) { "Trip end time is required." }
             val tripEndedAt = Instant.parse(endedAt)
             require(tripEndedAt >= passengerStartedAt) { "Trip end precedes passenger boarding." }
-            require(stateEnteredAt == tripEndedAt) {
-                "Fare-pending state timestamp does not match the trip end."
+            if (tripStatus == "awaiting-fare") {
+                require(driverState == "fare-pending" && activeTripId == tripId) {
+                    "Trip end state is invalid."
+                }
+                require(stateEnteredAt == tripEndedAt) {
+                    "Fare-pending state timestamp does not match the trip end."
+                }
+            } else {
+                val fareSubmittedAt = Instant.parse(trip.getString("fareSubmittedAt"))
+                require(driverState == "going-to-pickup" && activeTripId == null) {
+                    "Fare submission must return the driver to Going to Pickup."
+                }
+                require(fareSubmittedAt >= tripEndedAt && stateEnteredAt == fareSubmittedAt) {
+                    "Pickup timer must start when fare is committed."
+                }
             }
         }
 
@@ -289,7 +300,7 @@ internal class DriverStateDatabase(context: Context) :
                         existingState.third == tripId &&
                         existingTripStatus == "awaiting-fare" &&
                         driverState == "going-to-pickup" &&
-                        (activeTripId.isBlank() || activeTripId == "null"),
+                        activeTripId == null,
                 ) { "A fare cannot be submitted from the current state." }
                 require(fareAmount != null && fareAmount.isFinite() && fareAmount >= 0) {
                     "A valid fare amount is required."
