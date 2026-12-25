@@ -91,3 +91,21 @@ Android process lifetime is not guaranteed. The application must restore active 
 ## Scope discipline
 
 Do not introduce microservices, a message broker, full event sourcing, a separate live cloud database, continuous GPS tracking, financial intelligence, or fleet features in the initial driver release. Preserve extension points only where they protect a real boundary.
+
+
+## Modular, composable, and rearrangeable UI
+
+The UI is composed from independently responsible feature components inside a shared application shell. The shell owns cross-cutting presentation concerns such as global header actions, navigation hosting, theme, safe-area handling, and layout coordination; it does not own feature business rules.
+
+- Screens are compositions of feature components, not monolithic implementations.
+- Each component has a clear responsibility and communicates through explicit props, typed contracts, or application-facing use cases. Components must not reach into another feature's internal state, storage, or implementation.
+- Feature modules should be independently developable, testable, extendable, and replaceable where practical.
+- Use a responsive layout system so adding, removing, reordering, or resizing a component causes the remaining content to reflow naturally across supported screen sizes.
+- Provide developer-controlled composition/configuration from the beginning. Do not reserve visible empty placeholders for speculative future features.
+- Keep future user-driven drag-and-drop customization as a possible later capability, not a requirement to implement prematurely. If introduced, it may allow authorized users to reorder, resize, show, or hide eligible widgets.
+- Preserve a protected hierarchy: current driver state and the primary operational action must remain prominent and must not be accidentally hidden or displaced by optional widgets or customization.
+- Navigation destinations are registered/configured independently of their feature implementations. Initial destinations may include Drive, Timeline, Performance, and Admin; Fuel remains available through a persistent global header shortcut. Future destinations must be addable, removable, reorderable, and permission-aware without rewriting the application shell.
+- If destinations exceed comfortable bottom-navigation capacity, use a deliberate overflow/More pattern rather than overcrowding the navigation.
+- The PWA and Android overlay share the same design language and operational state, while each surface may compose an appropriate layout for its available space.
+
+This is practical modularity, not a mandate for a plugin framework or speculative infrastructure. Preserve the modular-monolith architecture and existing dependency direction. The Driver Operations Engine remains authoritative; presentation composition never becomes a second source of business rules or state.
