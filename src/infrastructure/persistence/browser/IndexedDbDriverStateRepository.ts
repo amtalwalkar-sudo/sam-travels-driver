@@ -317,6 +317,7 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
           shift.pickupLegStartedAt !== cancellation.recordedAt ||
           cancellation.shiftId !== shift.id ||
           cancellation.pickupLegStartedAt !== current.pickupLegStartedAt ||
+          cancellation.pickupArrivedAt !== current.stateEnteredAt ||
           shift.stateEnteredAt !== cancellation.recordedAt ||
           !Number.isFinite(Date.parse(cancellation.eventAt)) ||
           Date.parse(cancellation.eventAt) <
@@ -532,6 +533,8 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
               currentShift.driverState !== 'at-pickup' ||
               currentShift.activeTripId !== null ||
               currentShift.pickupLegStartedAt !== trip.pickupLegStartedAt ||
+              trip.pickupArrivedAt !== currentShift.stateEnteredAt ||
+              Date.parse(trip.pickupArrivedAt ?? '') > Date.parse(trip.passengerStartedAt) ||
               shift.driverState !== 'passenger-onboard' ||
               shift.activeTripId !== trip.id ||
               storedTrip
