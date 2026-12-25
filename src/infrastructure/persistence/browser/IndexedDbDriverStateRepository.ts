@@ -270,8 +270,7 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
           validateAndSave()
         }
         correctionRequest.onsuccess = () => {
-          correctionValues =
-            correctionRequest.result as OperationalCorrection[]
+          correctionValues = correctionRequest.result as OperationalCorrection[]
           validateAndSave()
         }
         for (const request of [
