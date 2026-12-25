@@ -663,5 +663,4 @@ describe('DriverOperationsEngine', () => {
     })
     expect(store.saveCorrection).not.toHaveBeenCalled()
   })
-
 })
