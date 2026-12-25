@@ -534,7 +534,8 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
               currentShift.activeTripId !== null ||
               currentShift.pickupLegStartedAt !== trip.pickupLegStartedAt ||
               trip.pickupArrivedAt !== currentShift.stateEnteredAt ||
-              Date.parse(trip.pickupArrivedAt ?? '') > Date.parse(trip.passengerStartedAt) ||
+              Date.parse(trip.pickupArrivedAt ?? '') >
+                Date.parse(trip.passengerStartedAt) ||
               shift.driverState !== 'passenger-onboard' ||
               shift.activeTripId !== trip.id ||
               storedTrip
