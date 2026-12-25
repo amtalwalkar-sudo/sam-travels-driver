@@ -24,7 +24,7 @@ export function AppHeader({
       <div className="header-slot-region header-slot-region--trailing">
         {trailingSlots}
         {globalControls.length > 0 && (
-          <div className="global-controls" aria-label="Global controls">
+          <div className="global-controls" role="group" aria-label="Global controls">
             {globalControls}
           </div>
         )}

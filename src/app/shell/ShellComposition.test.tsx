@@ -67,23 +67,31 @@ describe('configurable App Shell composition', () => {
     ).toThrow('Required global control is missing: fuel')
   })
 
-  it('rejects duplicate slot identities across header and global controls', () => {
-    expect(() =>
-      createShellComposition({
-        header: {
-          leading: [
-            { id: 'brand', ownerId: 'app-shell', component: FirstSlot, order: 0 },
+  it(
+    'rejects duplicate slot identities across header and global controls',
+    () => {
+      expect(() =>
+        createShellComposition({
+          header: {
+            leading: [
+              {
+                id: 'brand',
+                ownerId: 'app-shell',
+                component: FirstSlot,
+                order: 0,
+              },
+            ],
+            center: [],
+            trailing: [],
+          },
+          globalControls: [
+            { id: 'brand', ownerId: 'fuel', component: FuelControl, order: 0 },
           ],
-          center: [],
-          trailing: [],
-        },
-        globalControls: [
-          { id: 'brand', ownerId: 'fuel', component: FuelControl, order: 0 },
-        ],
-        contentRegions,
-      }),
-    ).toThrow('Duplicate shell slot id: brand')
-  })
+          contentRegions,
+        }),
+      ).toThrow('Duplicate shell slot id: brand')
+    },
+  )
 
   it('keeps responsive content regions independently composable', () => {
     const shell = createShellComposition({

@@ -5,7 +5,6 @@ import {
   getDefaultFeatureId,
   getFeatureById,
 } from './features/featureRegistry'
-import { createShellComposition } from './shell/ShellComposition'
 
 function BrandSlot() {
   return (
@@ -29,7 +28,7 @@ export default function App() {
   const [activeFeatureId, setActiveFeatureId] = useState(getDefaultFeatureId)
   const activeFeature = getFeatureById(activeFeatureId)
   const FeatureScreen = activeFeature.component
-  const composition = createShellComposition({
+  const composition = {
     header: {
       leading: [
         {
@@ -59,7 +58,7 @@ export default function App() {
         className: 'layout-region--primary',
       },
     ],
-  })
+  }
 
   return (
     <AppShell
