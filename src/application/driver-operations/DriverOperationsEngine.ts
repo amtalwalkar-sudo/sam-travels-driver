@@ -201,7 +201,7 @@ export class DriverOperationsEngine {
     const trip: Trip = {
       id: createEntityId(),
       shiftId: activeShift.id,
-      pickupLegStartedAt: activeShift.pickupLegStartedAt,
+      pickupLegStartedAt: activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
       passengerStartedAt,
       endedAt: null,
       status: 'in-progress',
