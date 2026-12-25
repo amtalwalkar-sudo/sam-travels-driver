@@ -192,6 +192,8 @@ export class DriverOperationsEngine {
       const reason = error instanceof Error ? error.message : ''
       const knownErrors: CorrectionValidationError[] = [
         'correction-reason-required',
+        'correction-reason-too-long',
+        'correction-recorded-before-target',
         'invalid-correction-time',
         'invalid-correction-value',
         'correction-field-not-supported',
