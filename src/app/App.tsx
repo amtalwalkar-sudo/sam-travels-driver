@@ -1,11 +1,7 @@
 import { useState } from 'react'
 import { AppShell } from './AppShell'
-import {
-  getFeatureById,
-} from './features/featureRegistry'
-import {
-  navigationRegistry,
-} from './navigation/navigationRegistry'
+import { getFeatureById } from './features/featureRegistry'
+import { navigationRegistry } from './navigation/navigationRegistry'
 import { resolveActiveDestination } from './navigation/NavigationRegistry'
 
 function BrandSlot() {

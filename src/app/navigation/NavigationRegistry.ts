@@ -27,7 +27,7 @@ export function getOrderedNavigationDestinations(
   )
 }
 
-/** Create an immutable navigation registry validated against registered features. */
+/** Create an immutable registry validated against registered features. */
 export function createNavigationRegistry(
   destinations: readonly NavigationDestinationDefinition[],
   availableFeatureIds: readonly string[],
@@ -46,7 +46,7 @@ export function createNavigationRegistry(
     validateIdentifier(destination.featureId, 'Navigation feature id')
     if (!availableFeatures.has(destination.featureId)) {
       throw new Error(
-        `Navigation destination references an unknown feature: ${destination.featureId}`,
+        `Unknown navigation feature: ${destination.featureId}`,
       )
     }
     if (!destination.label.trim()) {
@@ -71,13 +71,14 @@ export function createNavigationRegistry(
     seenOrders.add(destination.order)
   }
 
-  const selectedDefault =
-    defaultDestinationId ??
-    getOrderedNavigationDestinations({ destinations, defaultDestinationId: '' })[0]
-      ?.id
+  const firstDestination = getOrderedNavigationDestinations({
+    destinations,
+    defaultDestinationId: '',
+  })[0]
+  const selectedDefault = defaultDestinationId ?? firstDestination?.id
   if (!selectedDefault || !seenIds.has(selectedDefault)) {
     throw new Error(
-      `Default navigation destination is not registered: ${selectedDefault ?? ''}`,
+      `Unregistered default destination: ${selectedDefault ?? ''}`,
     )
   }
 
@@ -102,7 +103,7 @@ export function registerNavigationDestination(
   )
 }
 
-/** Remove one destination and deterministically replace the default if needed. */
+/** Remove one destination and replace the default when necessary. */
 export function unregisterNavigationDestination(
   registry: NavigationRegistry,
   destinationId: string,
@@ -129,7 +130,7 @@ export function unregisterNavigationDestination(
   )
 }
 
-/** Reorder all registered destinations without changing feature ownership. */
+/** Reorder destinations without changing their feature ownership. */
 export function reorderNavigationDestinations(
   registry: NavigationRegistry,
   orderedDestinationIds: readonly string[],
@@ -162,7 +163,7 @@ export function reorderNavigationDestinations(
   )
 }
 
-/** Resolve stale or removed active IDs to the registry's deterministic default. */
+/** Resolve stale active IDs to the registry's default destination. */
 export function resolveActiveDestination(
   registry: NavigationRegistry,
   activeDestinationId: string,

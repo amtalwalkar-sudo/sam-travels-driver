@@ -15,12 +15,17 @@ const initialDestinations = [
 ]
 
 describe('navigation registry', () => {
-  it('validates stable destination IDs, feature ownership, and ordering', () => {
+  it('validates destination IDs, feature ownership, and order', () => {
     expect(() =>
       createNavigationRegistry(
         [
           ...initialDestinations,
-          { id: 'drive', featureId: 'performance', label: 'Performance', order: 2 },
+          {
+            id: 'drive',
+            featureId: 'performance',
+            label: 'Performance',
+            order: 2,
+          },
         ],
         availableFeatures,
       ),
@@ -37,9 +42,7 @@ describe('navigation registry', () => {
         ],
         availableFeatures,
       ),
-    ).toThrow(
-      'Navigation destination references an unknown feature: missing-feature',
-    )
+    ).toThrow('Unknown navigation feature: missing-feature')
   })
 
   it('registers destinations independently without mutating the source', () => {
@@ -70,7 +73,7 @@ describe('navigation registry', () => {
     expect(Object.isFrozen(extended.destinations)).toBe(true)
   })
 
-  it('chooses the first remaining destination when the default is removed', () => {
+  it('falls back to first remaining when the default is removed', () => {
     const registry = createNavigationRegistry(
       initialDestinations,
       availableFeatures,
@@ -114,7 +117,7 @@ describe('navigation registry', () => {
     ).toBe('drive')
   })
 
-  it('falls back to the configured default for an unknown active destination', () => {
+  it('uses the default for an unknown active destination', () => {
     const registry = createNavigationRegistry(
       initialDestinations,
       availableFeatures,
