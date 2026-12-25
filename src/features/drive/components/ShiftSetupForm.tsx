@@ -28,8 +28,9 @@ export function ShiftSetupForm(props: Props) {
       />
       {props.previousShiftExists && props.hasPreviousOdometer && (
         <span className="form-hint">
-          Previous shift closing reading: {props.previousOdometerKm?.toLocaleString()} km.
-          Check the reference, enter the actual reading if different, and confirm.
+          Previous shift closing reading:{' '}
+          {props.previousOdometerKm?.toLocaleString()} km. Check the reference,
+          enter the actual reading if different, and confirm.
         </span>
       )}
       {props.needsPreviousConfirmation && (
