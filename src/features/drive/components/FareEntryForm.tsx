@@ -13,7 +13,11 @@ interface Props {
 }
 
 export function FareEntryForm(props: Props) {
-  const total = [props.fareAmount, props.tollAmount, props.parkingAmount].reduce(
+  const total = [
+    props.fareAmount,
+    props.tollAmount,
+    props.parkingAmount,
+  ].reduce(
     (sum, value) => sum + (value.trim() ? Number(value) || 0 : 0),
     0,
   )
