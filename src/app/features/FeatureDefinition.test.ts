@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createFeatureRegistry } from './FeatureDefinition'
+
 const screen = () => null
+
 describe('feature registry', () => {
   it('registers independent feature destinations', () => {
     const registry = createFeatureRegistry([
@@ -9,6 +11,7 @@ describe('feature registry', () => {
     ])
     expect(registry.map((feature) => feature.id)).toEqual(['drive', 'timeline'])
   })
+
   it('rejects duplicate feature identifiers', () => {
     expect(() =>
       createFeatureRegistry([
@@ -17,6 +20,7 @@ describe('feature registry', () => {
       ]),
     ).toThrow('Duplicate feature id: drive')
   })
+
   it('rejects blank feature identifiers', () => {
     expect(() =>
       createFeatureRegistry([{ id: ' ', label: 'Invalid', component: screen }]),
