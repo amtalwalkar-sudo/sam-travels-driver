@@ -45,17 +45,13 @@ export function createNavigationRegistry(
     validateIdentifier(destination.id, 'Navigation destination id')
     validateIdentifier(destination.featureId, 'Navigation feature id')
     if (!availableFeatures.has(destination.featureId)) {
-      throw new Error(
-        `Unknown navigation feature: ${destination.featureId}`,
-      )
+      throw new Error(`Unknown navigation feature: ${destination.featureId}`)
     }
     if (!destination.label.trim()) {
       throw new Error('Navigation destination label cannot be empty.')
     }
     if (seenIds.has(destination.id)) {
-      throw new Error(
-        `Duplicate navigation destination id: ${destination.id}`,
-      )
+      throw new Error(`Duplicate navigation destination id: ${destination.id}`)
     }
     if (!Number.isInteger(destination.order) || destination.order < 0) {
       throw new Error(
