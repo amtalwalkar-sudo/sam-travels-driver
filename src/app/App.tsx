@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { OverlayPermissionStartup } from './OverlayPermissionStartup'
+import { FuelShortcut } from '../features/fuel/FuelShortcut'
 import { AppShell } from './AppShell'
 import { getFeatureById } from './features/featureRegistry'
 import { navigationRegistry } from './navigation/registry'
@@ -81,8 +82,15 @@ function AppWorkspace() {
         },
       ],
     },
-    globalControls: [],
-    requiredGlobalControlIds: [],
+    globalControls: [
+      {
+        id: 'fuel',
+        ownerId: 'fuel',
+        component: FuelShortcut,
+        order: 0,
+      },
+    ],
+    requiredGlobalControlIds: ['fuel'],
     contentRegions: composeSurfaces(surfaceRegistry, surfaceComposition),
   }
 
