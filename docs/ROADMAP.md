@@ -71,7 +71,10 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 
 - [x] Build a chronological operational timeline from local records, preserving separate event and record timestamps where the source record contains both; do not infer missing record times or pickup arrival timestamps.
 - [x] Export a human-readable CSV of the timeline, available offline.
-- [x] Establish the append-only correction domain model, supported-field allowlist, deterministic corrected projections, stale-value rejection, fuel quantity recalculation, and correction audit timeline events (PR #38 domain foundation only).\n- [ ] Persist corrections atomically and idempotently in IndexedDB and Android SQLite; expose validated correction commands and a usable correction form; apply persisted projections consistently to history and future reports.
+- [x] Implement append-only correction records with a supported-field allowlist, original/effective value checks, mandatory reason and timestamp, and deterministic corrected projections.
+- [x] Persist corrections atomically and idempotently in IndexedDB v5→v6 and Android SQLite v8→v9; reject stale, no-op, invalid, backdated, and odometer-order-breaking corrections.
+- [x] Route correction commands through the Driver Operations Engine; Timeline and CSV show effective corrected values plus separate audit events; the Timeline provides a correction form for trip fares/tolls/parking, cancellation fees, and fuel amount/price/odometer.
+- [ ] Physically verify correction writes, offline behavior, and v8→v9 Android migration without uninstalling or clearing existing data.
 - [ ] Support explicit missed/delayed entry workflows and correction history.
 - [ ] Verify offline operation, drafts, duplicate prevention, and data integrity.
 
