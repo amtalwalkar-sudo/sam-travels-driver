@@ -62,31 +62,31 @@ describe('buildTimeline', () => {
   it(
     'projects records in event-time order without inventing saved times',
     () => {
-    const entries = buildTimeline({
-      shifts: [shift],
-      trips: [trip],
-      cancellations: [cancellation],
-      fuelEntries: [fuel],
-    })
+      const entries = buildTimeline({
+        shifts: [shift],
+        trips: [trip],
+        cancellations: [cancellation],
+        fuelEntries: [fuel],
+      })
 
-    expect(entries.map((entry) => entry.type)).toEqual([
-      'shift-ended',
-      'fuel',
-      'cancellation',
-      'pickup-arrived',
-      'pickup-leg-started',
-      'fare-submitted',
-      'trip-ended',
-      'trip-started',
-      'pickup-arrived',
-      'pickup-leg-started',
-      'shift-started',
-    ])
-    expect(entries.find((entry) => entry.type === 'fuel')).toMatchObject({
-      eventAt: fuel.eventAt,
-      recordedAt: fuel.recordedAt,
-      detail: expect.stringContaining('Partial tank fill'),
-    })
+      expect(entries.map((entry) => entry.type)).toEqual([
+        'shift-ended',
+        'fuel',
+        'cancellation',
+        'pickup-arrived',
+        'pickup-leg-started',
+        'fare-submitted',
+        'trip-ended',
+        'trip-started',
+        'pickup-arrived',
+        'pickup-leg-started',
+        'shift-started',
+      ])
+      expect(entries.find((entry) => entry.type === 'fuel')).toMatchObject({
+        eventAt: fuel.eventAt,
+        recordedAt: fuel.recordedAt,
+        detail: expect.stringContaining('Partial tank fill'),
+      })
       expect(
         entries.find((entry) => entry.type === 'shift-started')?.recordedAt,
       ).toBeNull()
