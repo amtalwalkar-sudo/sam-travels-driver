@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { Shift } from '../shift/Shift'
-import type { Trip } from '../trip/Trip'
-import type { Cancellation } from '../trip/Cancellation'
 import type { FuelEntry } from '../fuel/FuelEntry'
+import type { Shift } from '../shift/Shift'
+import type { Cancellation } from '../trip/Cancellation'
+import type { Trip } from '../trip/Trip'
 import { buildTimeline, timelineToCsv } from './Timeline'
 
 const shift: Shift = {
@@ -84,8 +84,9 @@ describe('buildTimeline', () => {
       recordedAt: fuel.recordedAt,
       detail: expect.stringContaining('Partial tank fill'),
     })
-    expect(entries.find((entry) => entry.type === 'shift-started')?.recordedAt)
-      .toBeNull()
+    expect(
+      entries.find((entry) => entry.type === 'shift-started')?.recordedAt,
+    ).toBeNull()
   })
 
   it('exports readable CSV with separate event and record timestamps', () => {
@@ -97,7 +98,9 @@ describe('buildTimeline', () => {
     })
     const csv = timelineToCsv(entries)
     expect(csv).toContain('"Event date/time","Record saved at"')
-    expect(csv).toContain('"2026-12-26T08:00:00.000Z","2026-12-26T08:00:04.000Z"')
+    expect(csv).toContain(
+      '"2026-12-26T08:00:00.000Z","2026-12-26T08:00:04.000Z"',
+    )
     expect(csv).toContain('"CNG refill"')
     expect(csv).toContain('"Partial tank fill"')
   })
