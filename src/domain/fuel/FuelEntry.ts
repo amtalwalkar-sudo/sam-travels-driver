@@ -44,7 +44,7 @@ export function calculateFuelQuantity(
   amountPaid: number,
   pricePerKg: number,
 ): number {
-  return amountPaid / pricePerKg
+  return Math.round((amountPaid / pricePerKg + Number.EPSILON) * 1000) / 1000
 }
 
 export function validateFuelSubmission(
