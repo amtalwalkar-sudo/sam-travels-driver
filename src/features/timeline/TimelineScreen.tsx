@@ -47,8 +47,10 @@ interface SelectedCorrectionTarget {
 
 const correctionErrorMessages: Record<string, string> = {
   'correction-reason-required': 'Enter a reason for this correction.',
-  'correction-reason-too-long': 'Keep the correction reason under 500 characters.',
-  'correction-recorded-before-target': 'A correction cannot be dated before the original record was saved.',
+  'correction-reason-too-long':
+    'Keep the correction reason under 500 characters.',
+  'correction-recorded-before-target':
+    'A correction cannot be dated before the original record was saved.',
   'invalid-correction-time': 'The correction timestamp is invalid.',
   'invalid-correction-value': 'The corrected value is not valid.',
   'correction-field-not-supported': 'That field cannot be corrected.',
