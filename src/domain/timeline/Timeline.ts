@@ -2,7 +2,10 @@ import type { Cancellation } from '../trip/Cancellation'
 import type { Shift } from '../shift/Shift'
 import type { FuelEntry } from '../fuel/FuelEntry'
 import type { Trip } from '../trip/Trip'
-import { applyCorrections, correctionAuditEntries } from '../corrections/Correction'
+import {
+  applyCorrections,
+  correctionAuditEntries,
+} from '../corrections/Correction'
 import type { OperationalCorrection } from '../corrections/Correction'
 
 export type TimelineEventType =
@@ -162,7 +165,9 @@ export function buildTimeline(
       eventAt: cancellation.eventAt,
       recordedAt: cancellation.recordedAt,
       shiftId: cancellation.shiftId,
-      title: `${cancellation.cancellationType === 'driver' ? 'Driver' : 'Passenger'} cancellation`,
+      title: `${
+        cancellation.cancellationType === 'driver' ? 'Driver' : 'Passenger'
+      } cancellation`,
       detail: `Cancellation fee ₹${cancellation.feeAmount.toFixed(2)}`,
       amount: cancellation.feeAmount,
     })
