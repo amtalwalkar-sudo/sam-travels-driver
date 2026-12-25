@@ -59,9 +59,9 @@ describe('operational corrections', () => {
     expect(validateCorrection(correction({ correctedValue: 250 }))).toBe(
       'invalid-correction-value',
     )
-    expect(
-      validateCorrection(correction({ reason: 'x'.repeat(501) })),
-    ).toBe('correction-reason-too-long')
+    expect(validateCorrection(correction({ reason: 'x'.repeat(501) }))).toBe(
+      'correction-reason-too-long',
+    )
   })
 
   it('rejects corrections dated before the original record', () => {
