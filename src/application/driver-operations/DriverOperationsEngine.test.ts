@@ -7,7 +7,7 @@ function repository(activeShift: Shift | null = null): DriverStateRepository {
   return {
     getActiveShift: vi.fn(async () => activeShift),
     getShiftById: vi.fn(async () => null),
-    saveShift: vi.fn(async (shift) => ({
+    saveShift: vi.fn(async () => ({
       operationId: 'operation-test' as never,
       committedAt: '2026-01-01T00:00:00.000Z',
       outcome: 'committed' as const,
