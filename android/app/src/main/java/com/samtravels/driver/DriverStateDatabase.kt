@@ -91,7 +91,7 @@ internal class DriverStateDatabase(context: Context) :
             db.execSQL("CREATE UNIQUE INDEX one_active_shift ON shifts(status) WHERE status = 'active'")
         }
         if (oldVersion < 6) createFuelEntriesTable(db)
-        if (oldVersion < 7) {
+        if (oldVersion >= 6 && oldVersion < 7) {
             db.execSQL("ALTER TABLE fuel_entries ADD COLUMN location_latitude REAL")
             db.execSQL("ALTER TABLE fuel_entries ADD COLUMN location_longitude REAL")
             db.execSQL("ALTER TABLE fuel_entries ADD COLUMN location_accuracy_m REAL")
