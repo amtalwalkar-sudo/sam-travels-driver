@@ -77,25 +77,36 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       .objectStore('cancellations')
       .get(id)
     return requestResult<Cancellation | undefined>(request).then((value) =>
-      value ? { ...value, pickupArrivedAt: value.pickupArrivedAt ?? null } : null,
+      value
+        ? { ...value, pickupArrivedAt: value.pickupArrivedAt ?? null }
+        : null,
     )
   }
 
   async getAllShifts(): Promise<Shift[]> {
     const database = await this.openDatabase()
-    const request = database.transaction('shifts', 'readonly').objectStore('shifts').getAll()
+    const request = database
+      .transaction('shifts', 'readonly')
+      .objectStore('shifts')
+      .getAll()
     return (await requestResult<Shift[]>(request)).map(normalizeShift)
   }
 
   async getAllTrips(): Promise<Trip[]> {
     const database = await this.openDatabase()
-    const request = database.transaction('trips', 'readonly').objectStore('trips').getAll()
+    const request = database
+      .transaction('trips', 'readonly')
+      .objectStore('trips')
+      .getAll()
     return (await requestResult<Trip[]>(request)).map(normalizeTrip)
   }
 
   async getAllCancellations(): Promise<Cancellation[]> {
     const database = await this.openDatabase()
-    const request = database.transaction('cancellations', 'readonly').objectStore('cancellations').getAll()
+    const request = database
+      .transaction('cancellations', 'readonly')
+      .objectStore('cancellations')
+      .getAll()
     return (await requestResult<Cancellation[]>(request)).map((value) => ({
       ...value,
       pickupArrivedAt: value.pickupArrivedAt ?? null,
@@ -104,7 +115,10 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
 
   async getAllFuelEntries(): Promise<FuelEntry[]> {
     const database = await this.openDatabase()
-    const request = database.transaction('fuelEntries', 'readonly').objectStore('fuelEntries').getAll()
+    const request = database
+      .transaction('fuelEntries', 'readonly')
+      .objectStore('fuelEntries')
+      .getAll()
     const entries = await requestResult<FuelEntry[]>(request)
     return entries.map((entry) => ({
       ...entry,
