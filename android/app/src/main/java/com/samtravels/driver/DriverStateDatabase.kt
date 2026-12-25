@@ -304,16 +304,23 @@ internal class DriverStateDatabase(context: Context) :
         val recordedAt = Instant.parse(correction.getString("recordedAt"))
 
         require(id.isNotBlank() && targetId.isNotBlank()) { "Correction and target IDs are required." }
-        require(reason.isNotBlank()) { "A correction reason is required." }
-        require(previousValue.isFinite() && correctedValue.isFinite() && correctedValue >= 0) {
+        require(reason.isNotBlank()) { "correction-reason-required" }
+        require(reason.length <= 500) { "correction-reason-too-long" }
+        require(
+            previousValue.isFinite() && previousValue >= 0 &&
+                correctedValue.isFinite() && correctedValue >= 0 &&
+                correctedValue != previousValue
+        ) {
             "Correction values must be finite and non-negative."
         }
 
         val table: String
         val column: String
+        val recordedAtColumn: String
         when (targetType) {
             "trip" -> {
                 table = "trips"
+                recordedAtColumn = "fare_submitted_at"
                 column = when (field) {
                     "fareAmount" -> "fare_amount"
                     "tollAmount" -> "toll_amount"
@@ -324,10 +331,12 @@ internal class DriverStateDatabase(context: Context) :
             "cancellation" -> {
                 require(field == "feeAmount") { "Unsupported cancellation correction field." }
                 table = "cancellations"
+                recordedAtColumn = "recorded_at"
                 column = "fee_amount"
             }
             "fuel" -> {
                 table = "fuel_entries"
+                recordedAtColumn = "recorded_at"
                 column = when (field) {
                     "pricePerKg" -> "price_per_kg"
                     "totalAmount" -> "total_amount"
@@ -350,12 +359,18 @@ internal class DriverStateDatabase(context: Context) :
                 return it
             }
 
-            val rawValue = db.rawQuery(
-                "SELECT $column FROM $table WHERE id = ? LIMIT 1",
+            val targetValues = db.rawQuery(
+                "SELECT $column, $recordedAtColumn FROM $table WHERE id = ? LIMIT 1",
                 arrayOf(targetId),
             ).use { cursor ->
-                if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getDouble(0) else null
-            } ?: throw IllegalArgumentException("Correction target was not found or has no value for this field.")
+                if (cursor.moveToFirst() && !cursor.isNull(0) && !cursor.isNull(1)) {
+                    Pair(cursor.getDouble(0), Instant.parse(cursor.getString(1)))
+                } else null
+            } ?: throw IllegalArgumentException("correction-target-not-found")
+            val rawValue = targetValues.first
+            require(recordedAt >= targetValues.second) {
+                "correction-recorded-before-target"
+            }
 
             val latest = db.rawQuery(
                 "SELECT corrected_value, recorded_at FROM corrections WHERE target_type = ? AND target_id = ? AND field = ? ORDER BY recorded_at DESC, id DESC LIMIT 1",
