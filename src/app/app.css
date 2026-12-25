@@ -319,3 +319,24 @@ h2 {
 .overlay-control-button:disabled {
   opacity: 0.55;
 }
+
+
+/* Responsive shell: feature content remains independent of global chrome. */
+@media (min-width: 760px) {
+  .app-shell {
+    width: min(100%, 960px);
+    padding-right: 32px;
+    padding-left: 32px;
+  }
+
+  .app-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1040px) {
+  .app-shell {
+    width: min(100%, 1120px);
+  }
+}
