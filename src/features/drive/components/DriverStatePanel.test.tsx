@@ -35,7 +35,7 @@ describe('DriverStatePanel', () => {
     expect(markup).toContain('Going to Pickup')
     expect(markup).toContain('on your way to the next pickup')
     expect(markup).toContain('00:12:34')
-    expect(markup).toContain('Swipe when you arrive')
+    expect(markup).toContain('Arrived at Pickup')
     expect(markup).not.toContain('Cancel pickup')
     expect(markup).toContain('data-driver-state="going-to-pickup"')
   })
