@@ -2,12 +2,14 @@
 
 ## Direction
 
-Sam Travels Driver is a small modular monolith. It has one business workflow and one authoritative set of rules, exposed through two presentation surfaces:
+Sam Travels Driver is a small modular monolith. It has one central **Driver Operations Engine** and one authoritative set of operational rules, exposed through two presentation surfaces:
 
 - Responsive Progressive Web App.
 - Native Android floating overlay hosted by the Capacitor application.
 
-The two surfaces must never own separate trip, fare, fuel, or shift records.
+The Driver Operations Engine is the single authority for operational state transitions, business rules, validation, operational calculations, transaction handling, idempotency, and recovery. The PWA and overlay are interfaces to that engine, not independent operational systems.
+
+The future Financial Intelligence Engine is separate. It consumes operational records through stable contracts and is never a dependency of core driver workflows.
 
 ## Dependency direction
 
@@ -15,10 +17,8 @@ The two surfaces must never own separate trip, fare, fuel, or shift records.
 PWA / Android Overlay
         |
         v
-Application Use Cases
-        |
-        v
-Domain Model and Rules
+Driver Operations Engine
+(Application Use Cases + Domain Rules)
         |
         v
 Repository Contracts
@@ -32,7 +32,20 @@ Infrastructure Adapters
         +-- Export and backup
 ```
 
-Dependencies point inward. Domain code does not import React, Capacitor, browser storage, or Android APIs. UI components do not call storage directly and do not calculate business results.
+Dependencies point inward. Domain code does not import React, Capacitor, browser storage, or Android APIs. UI components do not call storage directly and do not calculate business results. Operational writes pass through the engine's application use cases and repository boundaries.
+
+## Driver Operations Engine responsibilities
+
+The engine owns the operational rules and workflows for:
+
+- Shift lifecycle and odometer validation.
+- Trip lifecycle, trip events, completion, cancellation, and interrupted states.
+- Fare submission and duplicate prevention.
+- Fuel entries and odometer-linked operational records.
+- Timeline/history projections and operational summaries.
+- Safe corrections, durable commits, and recovery of unfinished work.
+
+These capabilities are introduced incrementally as their product workflows are implemented. The engine is a focused architectural boundary inside the modular monolith, not a separate service or a reason to build speculative infrastructure.
 
 ## Offline-first persistence
 
@@ -62,6 +75,10 @@ See [Offline and Persistence](./OFFLINE_AND_PERSISTENCE.md) for the full rules a
 The driver timeline is business history: shifts, trips, fares, cancellations, fuel, and corrections.
 
 A small technical operation journal is separate. It records processing and recovery facts needed to diagnose interrupted writes. This is not full event sourcing.
+
+## Relationship to financial intelligence
+
+The Driver Operations Engine records what happened operationally. A future Financial Intelligence Engine interprets those records for financial reporting, including operating profitability, cash flow, and ownership economics. Financial calculations do not belong in driver screens or operational workflow rules, and the operational engine must remain usable if the financial engine is absent or unavailable.
 
 ## Background work
 

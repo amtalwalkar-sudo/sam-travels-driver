@@ -20,6 +20,16 @@ This file records decisions that affect product behavior or architecture. New de
 - Capacitor hosts the primary web application; Kotlin/native Android code handles platform-specific overlay and lifecycle integration.
 - Android may stop app processes. Durable state and restoration are required; uninterrupted process lifetime is not promised.
 
+### Central Driver Operations Engine
+
+- Establish a central **Driver Operations Engine** as the single authority for all operational workflows and transactions.
+- It owns operational state transitions, business rules, validation, operational calculations, transaction coordination, idempotency, and recovery for shifts, trips, trip events, fares, cancellations, fuel, odometer records, timeline/history, and corrections.
+- The PWA and native Android overlay are presentation surfaces. They must invoke the same application use cases and must not implement competing business rules, calculations, validation, or direct business-record writes.
+- All operational writes pass through the engine and its application/repository boundaries. Both interfaces observe the same authoritative persisted state.
+- The engine is offline-first. Network availability must never be required to execute or commit a core driver operation.
+- Keep the engine a focused part of the modular monolith; do not turn it into a separate service or introduce speculative infrastructure.
+- The future Financial Intelligence Engine remains separate. It consumes operational records through stable contracts and must never be required for driver operations to function.
+
 ### Architecture
 
 - Use a modular monolith, not microservices.
