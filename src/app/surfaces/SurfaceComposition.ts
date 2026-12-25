@@ -66,7 +66,9 @@ export function composeSurfaces(
     .map((placement) => {
       const surface = definitions.get(placement.surfaceId)
       if (!surface) {
-        throw new Error(`Unknown surface in composition: ${placement.surfaceId}`)
+        throw new Error(
+          `Unknown surface in composition: ${placement.surfaceId}`,
+        )
       }
       return {
         id: surface.id,
@@ -97,7 +99,9 @@ export function reorderSurfaces(
     throw new Error('Reordering must contain every placed surface exactly once.')
   }
 
-  const byId = new Map(placements.map((placement) => [placement.surfaceId, placement]))
+  const byId = new Map(
+    placements.map((placement) => [placement.surfaceId, placement]),
+  )
   return orderedSurfaceIds.map((surfaceId, order) => ({
     ...byId.get(surfaceId)!,
     order,

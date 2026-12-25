@@ -24,16 +24,23 @@ describe('surface registry', () => {
       'drive-status',
       'timeline-summary',
     ])
+    expect(Object.isFrozen(extended)).toBe(true)
+    expect(Object.isFrozen(extended[0])).toBe(true)
   })
 
   it('removes only the selected surface', () => {
     const registry = createSurfaceRegistry([
       { id: 'drive-status', featureId: 'drive', component: DriveSurface },
-      { id: 'timeline-summary', featureId: 'timeline', component: TimelineSurface },
+      {
+        id: 'timeline-summary',
+        featureId: 'timeline',
+        component: TimelineSurface,
+      },
     ])
 
-    expect(unregisterSurface(registry, 'drive-status').map((surface) => surface.id))
-      .toEqual(['timeline-summary'])
+    expect(
+      unregisterSurface(registry, 'drive-status').map((surface) => surface.id),
+    ).toEqual(['timeline-summary'])
   })
 
   it('rejects duplicate identities and invalid ownership identifiers', () => {
