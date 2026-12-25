@@ -90,7 +90,17 @@ export function applyCorrections(
       left.id.localeCompare(right.id),
   )
 
+  const lastRecordedAtByField = new Map<string, string>()
   for (const correction of ordered) {
+    const correctionKey = `${correction.targetType}:${correction.targetId}:${correction.field}`
+    const previousCorrectionAt = lastRecordedAtByField.get(correctionKey)
+    if (
+      previousCorrectionAt &&
+      Date.parse(correction.recordedAt) <= Date.parse(previousCorrectionAt)
+    ) {
+      throw new Error('invalid-correction-time')
+    }
+    lastRecordedAtByField.set(correctionKey, correction.recordedAt)
     const invalid = validateCorrection(correction)
     if (invalid) throw new Error(invalid)
 
