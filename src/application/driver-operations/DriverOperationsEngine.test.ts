@@ -81,8 +81,9 @@ describe('DriverOperationsEngine', () => {
     const store = repository(shift)
     const result = await new DriverOperationsEngine(store).recordFuel(
       {
-        quantityKg: 4.25,
+        amountPaid: 333.63,
         pricePerKg: 78.5,
+        location: null,
         odometerKm: 12025,
         partialTankFill: true,
       },
@@ -121,11 +122,13 @@ describe('DriverOperationsEngine', () => {
       partialTankFill: false,
       eventAt: '2026-01-01T08:00:00.000Z',
       recordedAt: '2026-01-01T08:00:01.000Z',
+      location: null,
     })
     const result = await new DriverOperationsEngine(store).recordFuel(
       {
-        quantityKg: 3,
+        amountPaid: 234,
         pricePerKg: 78,
+        location: null,
         odometerKm: 12049,
         partialTankFill: false,
       },
@@ -144,8 +147,9 @@ describe('DriverOperationsEngine', () => {
     const store = repository(makeShift())
     const result = await new DriverOperationsEngine(store).recordFuel(
       {
-        quantityKg: 2,
+        amountPaid: 156,
         pricePerKg: 78,
+        location: null,
         odometerKm: 12010,
         partialTankFill: false,
       },
