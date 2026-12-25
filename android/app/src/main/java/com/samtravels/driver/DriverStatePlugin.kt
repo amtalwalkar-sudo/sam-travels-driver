@@ -114,6 +114,15 @@ class DriverStatePlugin : Plugin() {
     }
 
     @PluginMethod
+    fun getAllCorrections(call: PluginCall) {
+        runSafely(call) {
+            val values = JSArray()
+            database.getAllCorrections().forEach { values.put(JSObject(it.toString())) }
+            call.resolve(JSObject().put("corrections", values))
+        }
+    }
+
+    @PluginMethod
     fun getLatestFuelEntry(call: PluginCall) {
         runSafely(call) {
             val entry = database.getLatestFuelEntry()
@@ -121,6 +130,23 @@ class DriverStatePlugin : Plugin() {
             if (entry == null) result.put("entry", JSObject.NULL)
             else result.put("entry", JSObject(entry.toString()))
             call.resolve(result)
+        }
+    }
+
+    @PluginMethod
+    fun saveCorrection(call: PluginCall) {
+        runSafely(call) {
+            val correction = call.getObject("correction")
+                ?: throw IllegalArgumentException("Correction payload is required.")
+            val operationId = call.getString("operationId")
+                ?.takeIf { it.isNotBlank() }
+                ?: throw IllegalArgumentException("Operation ID is required.")
+            val receipt = database.saveCorrection(
+                JSONObject(correction.toString()),
+                operationId,
+            )
+            call.resolve(JSObject().put("receipt", JSObject(receipt.toString())))
+            notifyListeners("driverStateChanged", JSObject().put("entity", "correction"))
         }
     }
 
