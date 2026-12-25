@@ -1,0 +1,51 @@
+name: Generate Android native project
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/ANDROID_BOOTSTRAP.md
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-project-generation
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    name: Generate Capacitor Android project
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build the web application
+        run: npm run build
+
+      - name: Generate the native Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Commit generated Android project to a review branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b platform/android-native-shell
+          git add android
+          git commit -m "Generate Capacitor Android native project"
+          git push origin platform/android-native-shell
