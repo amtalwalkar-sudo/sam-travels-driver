@@ -231,8 +231,8 @@ This section supersedes the earlier three-state presentation wording wherever it
 1. **Going to Pickup screen** — shown immediately after a successful shift start and after every successful fare/cancellation submission. It is the idle/travelling state. Show the prominent state title "GOING TO PICKUP", the elapsed pickup-leg timer, and a large swipe control labelled "ARRIVED AT PICKUP" with a short instruction to swipe only after reaching the pickup. This swipe records arrival; it must not start a passenger trip.
 2. **At Pickup screen** — shown after the arrival swipe. Show "AT PICKUP", the time spent at pickup, one dominant "START TRIP" swipe control, and a clearly visible secondary "CANCEL PICKUP" action. Cancellation is available only on this screen, before a passenger trip starts.
 3. **Passenger Trip screen** — shown after the Start Trip swipe. Show "TRIP IN PROGRESS", the passenger-trip timer, and one dominant "END TRIP" swipe control. Do not show cancellation here.
-4. **Fare Entry screen** — shown immediately after End Trip commits. This is a dedicated full-screen task surface, not a form appended below the trip screen.
-5. **Cancellation Entry screen** — opened from At Pickup. This is a dedicated full-screen task surface with the same ergonomic and keyboard-safe behavior as Fare Entry.
+4. **Fare Entry form surface** — appears as a focused pop-up immediately after End Trip commits. It is visually separate from the Passenger Trip screen, but does not need to behave like a normal navigation destination. It may expand to full-screen when space or keyboard visibility requires it.
+5. **Cancellation Entry form surface** — appears as a focused pop-up from At Pickup. It is visually separate from the At Pickup screen, but does not need to behave like a normal navigation destination. It may expand to full-screen when space or keyboard visibility requires it.
 
 A successful fare or cancellation commit returns to the Going to Pickup screen with a fresh pickup-leg timer. A failed commit stays on its form, preserves all entered values, and clearly explains that the operation was not confirmed. The UI must not optimistically navigate away before the durable local commit succeeds.
 
@@ -242,7 +242,7 @@ The native overlay mirrors the active operational screen/state and offers only t
 
 Design for a driver who has just ended a ride and may be entering values with one thumb:
 
-- Use a dedicated, uncluttered screen with a compact header ("TRIP ENDED" / "ADD FARE"), a clear trip-end time, and no unrelated shift summary, navigation clutter, or decorative cards.
+- Use a focused, uncluttered pop-up form surface with a compact header ("TRIP ENDED" / "ADD FARE"), a clear trip-end time, and no unrelated shift summary, navigation clutter, or decorative cards. The form may expand to full-screen when needed, especially inside the Android overlay.
 - Put the required **Fare (₹)** field first, visually largest, and focus it as the primary task when safe to do so. Use a decimal numeric keyboard and a large touch target.
 - Show **Toll (₹)** and **Parking (₹)** as compact, clearly labelled optional amount rows beneath Fare. Empty/zero optional values must not require extra navigation or a separate page. Do not hide them behind accordions.
 - Use decimal input semantics, sensible non-negative validation, and a visible ₹ prefix/suffix. Do not use spinner controls that make precise amount entry difficult.
@@ -254,7 +254,7 @@ Design for a driver who has just ended a ride and may be entering values with on
 
 ### 11.3 Cancellation Entry — two quick decisions
 
-- Use a dedicated screen with a compact "CANCEL PICKUP" heading and pickup context.
+- Use a focused pop-up form surface with a compact "CANCEL PICKUP" heading and pickup context. The form may expand to full-screen when needed, especially inside the Android overlay.
 - Present **Driver cancellation** and **Passenger cancellation** as two large, thumb-friendly selectable options (not a tiny dropdown).
 - Present **Cancellation fee (₹)** immediately below. Zero is valid. Include a one-tap "No fee — ₹0" choice; when a fee was received, the driver can enter the amount in the adjacent/next visible decimal numeric field. Do not force typing a zero just to record no fee.
 - Keep the primary "Save cancellation" action visible above the keyboard, using the same keyboard-aware layout rules as Fare Entry.
@@ -335,3 +335,16 @@ Design for a driver who has just ended a ride and may be entering values with on
 - Persistence failure leaves the shift active and preserves the entered closing reading.
 - Operational-day calculation assigns 03:59:59 to the prior operational date and 04:00:00 to the new operational date.
 - Crossing 04:00 does not automatically end or split an active shift.
+
+
+## 13. Fare and cancellation presentation clarification (2026-12-26)
+
+Fare Entry and Cancellation Entry are separate **form surfaces**, not ordinary navigation screens. The driver experience has three primary operational screens (Going to Pickup, At Pickup, Passenger Trip) plus two contextual pop-up forms.
+
+- Fare Entry appears immediately after a successful End Trip transition.
+- Cancellation Entry opens from the At Pickup screen.
+- The forms may be modal, bottom-sheet, or equivalent focused overlays in the PWA, provided the complete agreed field hierarchy and keyboard-safe submission behavior are preserved.
+- In the Android floating overlay, either form may expand to consume the full screen when required. Form mode must be opaque enough for clear reading and entry; the normal operational overlay remains translucent.
+- The forms use the same shared application operations, validation, drafts, and local persistence in both PWA and Android overlay. They are not independent workflows and must not create duplicate records.
+- A successful commit closes the form and returns to Going to Pickup. A failed commit leaves the form open with all entered values intact.
+- This clarification supersedes any earlier wording that could be interpreted as requiring Fare Entry or Cancellation Entry to be ordinary navigation destinations.
