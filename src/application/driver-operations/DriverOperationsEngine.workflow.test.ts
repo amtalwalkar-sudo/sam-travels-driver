@@ -10,7 +10,6 @@ describe('complete driver workflow regression', () => {
     let latestCompletedShift: Shift | null = null
     let savedTrip: Trip | null = null
     const savedCancellations: unknown[] = []
-    const savedCancellations: unknown[] = []
 
     const receipt = {
       operationId: 'operation-workflow-test' as never,
@@ -21,8 +20,6 @@ describe('complete driver workflow regression', () => {
       getActiveShift: vi.fn(async () => activeShift),
       getLatestCompletedShift: vi.fn(async () => latestCompletedShift),
       getShiftById: vi.fn(async () => latestCompletedShift),
-      getCancellationById: vi.fn(async () => null),
-      saveCancellationTransition: vi.fn(async (shift) => { activeShift = shift; return receipt }),
       getCancellationById: vi.fn(async () => null),
       saveCancellationTransition: vi.fn(async (shift) => { activeShift = shift; return receipt }),
       getTripById: vi.fn(async (id) =>
@@ -49,11 +46,6 @@ describe('complete driver workflow regression', () => {
     expect(started.ok).toBe(true)
     if (!started.ok) return
 
-    const cancellation = await engine.submitCancellation({ cancellationType: 'driver', feeAmount: 0 }, '2026-12-25T08:10:00.000Z', '2026-12-25T08:10:01.000Z')
-    expect(cancellation.ok).toBe(true)
-    if (!cancellation.ok) return
-    savedCancellations.push(cancellation.cancellation)
-    expect(cancellation.shift.stateEnteredAt).toBe('2026-12-25T08:10:01.000Z')
     const cancellation = await engine.submitCancellation({ cancellationType: 'driver', feeAmount: 0 }, '2026-12-25T08:10:00.000Z', '2026-12-25T08:10:01.000Z')
     expect(cancellation.ok).toBe(true)
     if (!cancellation.ok) return
@@ -90,8 +82,6 @@ describe('complete driver workflow regression', () => {
     expect(savedTrip).toEqual(fareSubmitted.trip)
     expect(repository.saveShift).toHaveBeenCalledTimes(2)
     expect(repository.saveTripTransition).toHaveBeenCalledTimes(3)
-    expect(repository.saveCancellationTransition).toHaveBeenCalledOnce()
-    expect(savedCancellations).toHaveLength(1)
     expect(repository.saveCancellationTransition).toHaveBeenCalledOnce()
     expect(savedCancellations).toHaveLength(1)
   })
