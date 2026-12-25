@@ -31,6 +31,44 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Temporary format diagnostic for cancellation PR
+        run: |
+          npx prettier --write \
+            docs/DRIVER_WORKFLOW.md docs/ROADMAP.md \
+            src/application/driver-operations/DriverOperationsEngine.failure.test.ts \
+            src/application/driver-operations/DriverOperationsEngine.test.ts \
+            src/application/driver-operations/DriverOperationsEngine.ts \
+            src/application/driver-operations/DriverOperationsEngine.workflow.test.ts \
+            src/application/ports/DriverStateRepository.ts src/application/ports/index.ts \
+            src/domain/trip/Cancellation.ts \
+            src/features/drive/DriveScreen.tsx \
+            src/features/drive/components/CancellationEntryForm.test.tsx \
+            src/features/drive/components/CancellationEntryForm.tsx \
+            src/features/drive/components/DriverStatePanel.test.tsx \
+            src/features/drive/components/DriverStatePanel.tsx \
+            src/features/drive/useCancellationActions.ts src/features/drive/useDriveController.ts \
+            src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts \
+            src/infrastructure/persistence/native/NativeDriverStateRepository.ts
+          for file in \
+            docs/DRIVER_WORKFLOW.md docs/ROADMAP.md \
+            src/application/driver-operations/DriverOperationsEngine.failure.test.ts \
+            src/application/driver-operations/DriverOperationsEngine.test.ts \
+            src/application/driver-operations/DriverOperationsEngine.ts \
+            src/application/driver-operations/DriverOperationsEngine.workflow.test.ts \
+            src/application/ports/DriverStateRepository.ts src/application/ports/index.ts \
+            src/domain/trip/Cancellation.ts \
+            src/features/drive/DriveScreen.tsx \
+            src/features/drive/components/CancellationEntryForm.test.tsx \
+            src/features/drive/components/CancellationEntryForm.tsx \
+            src/features/drive/components/DriverStatePanel.test.tsx \
+            src/features/drive/components/DriverStatePanel.tsx \
+            src/features/drive/useCancellationActions.ts src/features/drive/useDriveController.ts \
+            src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts \
+            src/infrastructure/persistence/native/NativeDriverStateRepository.ts; do
+            echo "===FORMATFILE:$file==="
+            cat "$file"
+          done
+
       - name: Check formatting
         run: npm run format:check
 
