@@ -21,7 +21,9 @@ function downloadCsv(entries: readonly TimelineEntry[]) {
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = `sam-travels-timeline-${new Date().toISOString().slice(0, 10)}.csv`
+  anchor.download = `sam-travels-timeline-${new Date()
+    .toISOString()
+    .slice(0, 10)}.csv`
   anchor.click()
   URL.revokeObjectURL(url)
 }
@@ -56,7 +58,8 @@ export default function TimelineScreen() {
           <p className="eyebrow">OPERATIONAL HISTORY</p>
           <h2 id="timeline-title">Timeline</h2>
           <p className="timeline-intro">
-            A chronological view of shifts, trips, fares, cancellations and CNG refills saved on this device.
+            A chronological view of shifts, trips, fares, cancellations and CNG
+            refills saved on this device.
           </p>
         </div>
         <button
@@ -69,8 +72,16 @@ export default function TimelineScreen() {
         </button>
       </header>
 
-      {loading && <p className="timeline-status" role="status">Loading local history…</p>}
-      {!loading && error && <p className="timeline-error" role="alert">{error}</p>}
+      {loading && (
+        <p className="timeline-status" role="status">
+          Loading local history…
+        </p>
+      )}
+      {!loading && error && (
+        <p className="timeline-error" role="alert">
+          {error}
+        </p>
+      )}
       {!loading && !error && entries.length === 0 && (
         <p className="timeline-empty">No operational history has been recorded yet.</p>
       )}
@@ -78,7 +89,10 @@ export default function TimelineScreen() {
       {!loading && !error && entries.length > 0 && (
         <ol className="timeline-list">
           {entries.map((entry) => (
-            <li className={`timeline-item timeline-item--${entry.type}`} key={entry.id}>
+            <li
+              className={`timeline-item timeline-item--${entry.type}`}
+              key={entry.id}
+            >
               <span className="timeline-marker" aria-hidden="true" />
               <article className="timeline-card">
                 <div className="timeline-card-heading">
@@ -88,7 +102,9 @@ export default function TimelineScreen() {
                   )}
                 </div>
                 <p className="timeline-detail">{entry.detail}</p>
-                <time dateTime={entry.eventAt}>{formatEventTime(entry.eventAt)}</time>
+                <time dateTime={entry.eventAt}>
+                  {formatEventTime(entry.eventAt)}
+                </time>
                 {entry.recordedAt && (
                   <p className="timeline-recorded">
                     Saved {formatEventTime(entry.recordedAt)}
@@ -100,7 +116,9 @@ export default function TimelineScreen() {
         </ol>
       )}
       <p className="timeline-footnote">
-        Event time and save time are shown separately where the original record stores both. Earlier shift and trip records do not contain a separate save timestamp, so none is inferred.
+        Event time and save time are shown separately where the original record
+        stores both. Earlier shift and trip records do not contain a separate
+        save timestamp, so none is inferred.
       </p>
     </section>
   )
