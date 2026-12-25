@@ -1,73 +1,97 @@
 # Delivery roadmap
 
-Each stage must be implemented as a small, testable vertical slice. Acceptance criteria are refined when that stage begins.
+Each stage is delivered as a small, testable vertical slice. Acceptance criteria are refined when implementation begins.
 
 ## 1. Repository foundation
 
-- [x] Establish TypeScript, React, Vite, and Capacitor configuration.
-- [x] Establish strict type checking, linting, unit tests, and CI workflow.
-- [x] Add initial application shell and shift-domain validation.
-- [ ] Verify CI on a GitHub-triggered run and commit the resolved lockfile.
+- [x] Establish TypeScript, React, Vite, Capacitor, and the initial application shell.
+- [x] Establish strict type checking, linting, unit tests, formatting checks, and GitHub Actions CI.
+- [x] Commit the dependency lockfile.
+- [x] Verify successful PWA CI and Android build runs on GitHub Actions.
+- [ ] Keep the latest main-branch CI green after every merge.
 
 ## 2. Shared PWA and Android foundation
 
-- [ ] Generate and configure the native Android project.
-- [ ] Establish the shared application/repository contracts.
-- [ ] Prove PWA and native overlay observe the same persisted workflow state.
-- [ ] Prove native bridge communication, process recreation, and restoration.
-- [ ] Build a GitHub-hosted debug APK for device testing.
+- [x] Generate and configure the native Android project.
+- [x] Establish shared application and repository contracts.
+- [x] Add browser IndexedDB and native Android SQLite repository adapters.
+- [x] Add the Capacitor bridge to the Android SQLite coordinator.
+- [x] Add the native floating-overlay service.
+- [x] Verify that the overlay reads the active-shift status from the same SQLite database used by the PWA.
+- [ ] Verify full shared workflow updates, timers, process recreation, and restoration on a physical Android device.
+- [ ] Establish stable Android signing and increasing release version codes for safe in-place updates.
 
 ## 3. Confirmed driver workflow
 
-- [x] Agree and document shift start/end, odometer confirmation, trip/cancellation transitions, state timers, Uber-style swipe bar, and GPS snapshot/geocoding behavior. See [Driver Workflow](./DRIVER_WORKFLOW.md).
+- [x] Agree and document shift start/end, odometer confirmation, trip/cancellation transitions, state timers, Uber-style swipe bar, and GPS snapshot/geocoding behavior.
+- [x] Freeze the confirmed product workflow in [Driver Workflow](./DRIVER_WORKFLOW.md).
 
-## 4. Shift lifecycle
+## 4. Installation, recovery, and readiness
 
-- [ ] Start shift with odometer and event timestamp.
-- [ ] Restore active shift after app/process/device interruption.
-- [ ] End shift with odometer, unresolved-work checks, and summary.
-- [ ] Preserve active shift overnight unless explicitly ended.
+- [x] Restore the locally persisted active shift when the app opens.
+- [ ] Distinguish first launch, normal launch, app update, reinstallation, and backup restoration.
+- [ ] Check declared input-data prerequisites and Android permissions/capabilities at startup.
+- [ ] Guide the driver through missing essential information while keeping non-essential permissions non-blocking.
+- [ ] Integrate verified backup recovery for fresh installations when the Backup and Recovery Engine is implemented.
 
-## 5. Trip lifecycle and overlay
+No vehicle or driver profile fields are mandatory yet. The readiness design must allow future requirements to be added without redesigning startup.
+
+## 5. Shift lifecycle
+
+- [x] Start a shift locally with a mandatory starting odometer and event timestamp.
+- [x] Prevent a second active shift.
+- [ ] Prefill the previous completed shift's closing odometer and require explicit confirmation or editing.
+- [ ] Restore the active shift and its state after app/process/device interruption.
+- [ ] End a shift from the PWA with a mandatory closing odometer and validation.
+- [ ] Prevent shift end during a passenger trip or unresolved required submission.
+- [ ] Close the overlay only after the local end-shift commit succeeds.
+- [ ] Preserve active shifts overnight unless the driver explicitly ends them.
+
+## 6. Trip lifecycle and overlay
 
 - [ ] Start, update, complete, cancel, and recover trips.
-- [ ] Implement compact draggable swipe bar and swipeable trip events.
+- [ ] Implement the compact draggable swipe bar and swipeable trip events in the PWA and native overlay.
+- [ ] Implement state timers derived from persisted state-entry timestamps.
 - [ ] Expand the overlay to the fare form and collapse after successful submission.
-- [ ] Ensure overlay and PWA share the same trip state and validation.
+- [ ] Ensure the overlay and PWA use the same commands, validation, and persisted trip state.
 
-## 6. Fare and cancellation
+## 7. Fare and cancellation
 
 - [ ] Support fare and cancellation submissions.
 - [ ] Validate inputs and prevent duplicate submissions.
-- [ ] Make commit/retry behavior safe when the network disappears or confirmation is interrupted.
-- [ ] Preserve drafts through navigation, keyboard, and process lifecycle events.
+- [ ] Make commit and retry behavior safe when confirmation is interrupted or connectivity disappears.
+- [ ] Preserve drafts through navigation, keyboard, app closure, and process recreation.
 
-## 7. Fuel and odometer
+## 8. Fuel and odometer
 
 - [ ] Record quantity, price, amount, odometer, and event time.
 - [ ] Support partial and full refills.
-- [ ] Support traceable corrections and missed/delayed entries.
+- [ ] Support traceable corrections and missed or delayed entries.
 
-## 8. Timeline and history
+## 9. Timeline, history, and export
 
 - [ ] Present one chronological operational timeline.
 - [ ] Separate event time from record creation time.
 - [ ] Provide history and human-readable export.
 
-## 9. Offline resilience and recovery
+## 10. Offline resilience and recovery
 
 - [ ] Verify offline shift, trip, fare, fuel, timeline, and draft workflows.
-- [ ] Verify transaction recovery, integrity checks, and storage failure handling.
-- [ ] Add versioned migrations with rollback/preservation behavior.
+- [ ] Verify transaction recovery, integrity checks, and storage-failure handling.
+- [ ] Add versioned migrations with rollback and preservation behavior.
+- [ ] Verify PWA and Android recovery after process recreation and device restart.
 
-## 10. Backup and release
+## 11. Backup and release
 
-- [ ] Implement encrypted Dropbox backup and PIN-based recovery.
-- [ ] Verify fresh-install restore and multiple verified generations.
-- [ ] Build and sign APK through GitHub Actions.
-- [ ] Verify upgrade installation preserves existing data.
+- [ ] Implement the central Backup and Recovery Engine.
+- [ ] Enable daily automatic encrypted Dropbox backups by default, with safe offline queuing and retry.
+- [ ] Add appropriate important-change backups, manual backup, and visible backup health.
+- [ ] Implement six-digit PIN-based recovery and multiple verified backup generations.
+- [ ] Verify fresh-install restore without risking the existing database.
+- [ ] Build distributable APKs with a stable protected signing key and increasing version codes.
+- [ ] Verify that an APK update installs over the previous signed version and preserves local data.
 - [ ] Publish one stable latest-APK download URL.
 
 ## Deferred
 
-Financial intelligence, multi-vehicle/fleet support, multi-driver support, continuous GPS tracking, cloud sync, predictive analytics, and recommendations remain future work.
+The Financial Intelligence Engine, multi-vehicle/fleet support, multi-driver support, continuous GPS tracking, live cloud sync, predictive analytics, and recommendations remain future work.
