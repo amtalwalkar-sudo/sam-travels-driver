@@ -10,7 +10,9 @@ const features: readonly FeatureDefinition[] = [
 ]
 
 describe('AppNavigation', () => {
-  it('renders only registered features and marks the active destination', () => {
+  it(
+    'renders only registered features and marks the active destination',
+    () => {
     const tree = AppNavigation({
       features,
       activeFeatureId: 'timeline',
@@ -24,11 +26,12 @@ describe('AppNavigation', () => {
     expect(markup).toHaveLength(2)
     expect(markup[1].props['aria-current']).toBe('page')
     expect(markup[0].props['aria-current']).toBeUndefined()
-    expect(markup.map((item) => item.props.children)).toEqual([
-      'Drive',
-      'Timeline',
-    ])
-  })
+      expect(markup.map((item) => item.props.children)).toEqual([
+        'Drive',
+        'Timeline',
+      ])
+    },
+  )
 
   it(
     'invokes the selected destination callback when a navigation button is activated',
