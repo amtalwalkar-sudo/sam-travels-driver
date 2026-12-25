@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -49,6 +49,13 @@ jobs:
             src/features/drive/useCancellationActions.ts src/features/drive/useDriveController.ts \
             src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts \
             src/infrastructure/persistence/native/NativeDriverStateRepository.ts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/DRIVER_WORKFLOW.md docs/ROADMAP.md src/application/driver-operations src/application/ports src/domain/trip/Cancellation.ts src/features/drive src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts src/infrastructure/persistence/native/NativeDriverStateRepository.ts
+          if ! git diff --cached --quiet; then
+            git commit -m "Apply canonical formatting to cancellation workflow"
+            git push origin HEAD:workflow/cancellation-recording
+          fi
           for file in \
             docs/DRIVER_WORKFLOW.md docs/ROADMAP.md \
             src/application/driver-operations/DriverOperationsEngine.failure.test.ts \
