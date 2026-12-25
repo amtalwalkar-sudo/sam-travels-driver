@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import type { CancellationType } from '../../domain/trip/Cancellation'
 import type { Shift } from '../../domain/shift/Shift'
 import { driverOperations } from '../../app/driverOperations'
+import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
 import {
   cancellationDraftKey,
   clearCancellationDraft,
@@ -89,6 +90,7 @@ export function useCancellationActions(options: Options) {
       setShowCancellationForm(false)
       setCancellationType('')
       setCancellationFee('')
+      await nativeOverlay.restoreSwipeBarAfterFormSubmit()
       setMessage(
         'Cancellation saved on this device. Ready for the next pickup.',
       )
