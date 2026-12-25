@@ -373,7 +373,12 @@ describe('DriverOperationsEngine', () => {
     expect(store.saveTripTransition).not.toHaveBeenCalled()
   })
   it('records cancellation separately and resets pickup timer, including zero fee', async () => {
-    const store = repository(makeShift({ driverState: 'at-pickup', stateEnteredAt: '2026-01-01T08:10:00.000Z' }))
+    const store = repository(
+      makeShift({
+        driverState: 'at-pickup',
+        stateEnteredAt: '2026-01-01T08:10:00.000Z',
+      }),
+    )
     const result = await new DriverOperationsEngine(store).submitCancellation(
       { cancellationType: 'passenger', feeAmount: 0 },
       '2026-01-01T08:15:00.000Z',
