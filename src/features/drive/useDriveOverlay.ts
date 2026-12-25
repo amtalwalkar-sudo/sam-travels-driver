@@ -31,10 +31,7 @@ export function useDriveOverlay({
       if (currentGeneration !== generation.current) return
       try {
         const status = await nativeOverlay.getStatus()
-        if (
-          currentGeneration !== generation.current ||
-          !status.supported
-        ) {
+        if (currentGeneration !== generation.current || !status.supported) {
           return
         }
 
