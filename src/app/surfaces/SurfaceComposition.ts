@@ -56,7 +56,7 @@ export function validateSurfaceComposition(
 }
 
 /**
- * Build layout regions from registry definitions and independent placement data.
+ * Build layout regions from registry definitions and placement data.
  */
 export function composeSurfaces(
   registry: SurfaceRegistry,
@@ -115,7 +115,7 @@ export function reorderSurfaces(
 }
 
 /**
- * Move one surface to another named region without changing its identity or owner.
+ * Move one surface without changing its identity or feature ownership.
  */
 export function moveSurfaceToRegion(
   registry: SurfaceRegistry,

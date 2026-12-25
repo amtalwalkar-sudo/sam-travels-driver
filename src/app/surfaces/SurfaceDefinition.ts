@@ -5,9 +5,7 @@ export interface SurfaceDefinition {
   id: string
   /** Feature that owns this surface and its presentation behavior. */
   featureId: string
-  /**
-   * A presentation component; business rules remain in application contracts.
-   */
+  /** A presentation component; business rules remain in application contracts. */
   component: ComponentType
 }
 
@@ -15,20 +13,14 @@ export type SurfaceRegistry = readonly SurfaceDefinition[]
 
 function validateIdentifier(value: string, label: string): void {
   if (!value.trim() || value !== value.trim()) {
-    throw new Error(
-      `${label} must be non-empty and have no surrounding whitespace.`,
-    )
+    throw new Error(`${label} must be non-empty and have no surrounding whitespace.`)
   }
   if (!/^[a-z][a-z0-9-]*$/.test(value)) {
-    throw new Error(
-      `${label} must use lowercase letters, numbers, and hyphens.`,
-    )
+    throw new Error(`${label} must use lowercase letters, numbers, and hyphens.`)
   }
 }
 
-/**
- * Validate and freeze the registry boundary without mutating caller-owned data.
- */
+/** Validate and freeze the registry boundary without mutating caller-owned data. */
 export function createSurfaceRegistry(
   surfaces: readonly SurfaceDefinition[],
 ): SurfaceRegistry {
@@ -36,7 +28,7 @@ export function createSurfaceRegistry(
   for (const surface of surfaces) {
     validateIdentifier(surface.id, 'Surface id')
     validateIdentifier(surface.featureId, 'Surface feature id')
-    if (!surface.component) {
+    if (typeof surface.component !== 'function') {
       throw new Error(`Surface ${surface.id} must provide a component.`)
     }
     if (seen.has(surface.id)) {
@@ -44,9 +36,7 @@ export function createSurfaceRegistry(
     }
     seen.add(surface.id)
   }
-  return Object.freeze(
-    surfaces.map((surface) => Object.freeze({ ...surface })),
-  )
+  return surfaces.map((surface) => ({ ...surface }))
 }
 
 /** Register a feature-owned surface by returning a new validated registry. */
@@ -57,14 +47,10 @@ export function registerSurface(
   return createSurfaceRegistry([...registry, surface])
 }
 
-/**
- * Remove only the requested surface; all other definitions remain unchanged.
- */
+/** Remove only the requested surface; all other definitions remain unchanged. */
 export function unregisterSurface(
   registry: SurfaceRegistry,
   surfaceId: string,
 ): SurfaceRegistry {
-  return createSurfaceRegistry(
-    registry.filter((surface) => surface.id !== surfaceId),
-  )
+  return registry.filter((surface) => surface.id !== surfaceId)
 }

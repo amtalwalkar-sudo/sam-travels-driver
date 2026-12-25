@@ -10,7 +10,7 @@ const TimelineSurface = () => null
 
 describe('surface registry', () => {
   it(
-    'registers surfaces owned by independent features without mutating the source',
+    'registers separate feature surfaces without mutating the source',
     () => {
       const original = createSurfaceRegistry([
         { id: 'drive-status', featureId: 'drive', component: DriveSurface },
