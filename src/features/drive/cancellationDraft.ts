@@ -16,7 +16,7 @@ export function cancellationDraftKey(shift: Shift | null): string | null {
   ) {
     return null
   }
-  return `sam-travels:cancellation-draft:${shift.id}:${shift.pickupLegStartedAt}`
+  return `sam-travels:cancellation-draft:${shift.id}:${shift.pickupLegStartedAt ?? shift.stateEnteredAt}`
 }
 
 export function readCancellationDraft(
