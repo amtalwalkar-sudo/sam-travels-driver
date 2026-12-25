@@ -16,19 +16,27 @@ export function useTripActions(options: Options) {
     options.setMessage('')
     setTripBusy(true)
     try {
-      const result = await driverOperations.arriveAtPickup(new Date().toISOString())
+      const result = await driverOperations.arriveAtPickup(
+        new Date().toISOString(),
+      )
       if (result.ok) {
         options.setActiveShift(result.shift)
         options.setMessage('Arrival at pickup saved.')
       } else if (result.reason === 'shift-not-active') {
         options.setMessage('There is no active shift.')
       } else if (result.reason === 'event-before-state') {
-        options.setMessage('Arrival time cannot precede the current pickup leg.')
+        options.setMessage(
+          'Arrival time cannot precede the current pickup leg.',
+        )
       } else {
-        options.setMessage('Arrival can only be confirmed while Going to Pickup.')
+        options.setMessage(
+          'Arrival can only be confirmed while Going to Pickup.',
+        )
       }
     } catch {
-      options.setMessage('Arrival could not be saved. Your current state is unchanged.')
+      options.setMessage(
+        'Arrival could not be saved. Your current state is unchanged.',
+      )
     } finally {
       setTripBusy(false)
     }
@@ -56,7 +64,9 @@ export function useTripActions(options: Options) {
         )
       else if (result.reason === 'invalid-event-time')
         options.setMessage('The trip start time is invalid.')
-      else options.setMessage('Confirm arrival at Pickup before starting the passenger trip.')
+      else options.setMessage(
+        'Confirm arrival at Pickup before starting the passenger trip.',
+      )
     } catch {
       options.setMessage(
         'The trip could not be saved. Your shift remains unchanged.',
