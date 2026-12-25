@@ -31,13 +31,6 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Temporary formatting diagnostic
-        run: |
-          npx prettier --write docs/UI_ARCHITECTURE_IMPLEMENTATION_CONTRACT.md src/app/surfaces/SurfaceComposition.ts src/app/surfaces/SurfaceComposition.test.tsx
-          cat docs/UI_ARCHITECTURE_IMPLEMENTATION_CONTRACT.md
-          cat src/app/surfaces/SurfaceComposition.ts
-          cat src/app/surfaces/SurfaceComposition.test.tsx
-
       - name: Check formatting
         run: npm run format:check
 

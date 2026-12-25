@@ -96,9 +96,7 @@ describe('independent surface composition', () => {
 
     const supportingRegion = markup.indexOf('data-surface-region="supporting"')
     expect(supportingRegion).toBeGreaterThan(-1)
-    expect(markup.indexOf('Timeline surface')).toBeGreaterThan(
-      supportingRegion,
-    )
+    expect(markup.indexOf('Timeline surface')).toBeGreaterThan(supportingRegion)
     expect(markup.indexOf('Drive surface')).toBeLessThan(supportingRegion)
   })
 
@@ -141,9 +139,7 @@ describe('independent surface composition', () => {
     expect(() =>
       validateSurfaceComposition(registry, {
         ...composition,
-        placements: [
-          { ...composition.placements[0]!, regionId: 'unknown' },
-        ],
+        placements: [{ ...composition.placements[0]!, regionId: 'unknown' }],
       }),
     ).toThrow('Unknown surface region in composition: unknown')
   })
@@ -155,12 +151,7 @@ describe('independent surface composition', () => {
       'Reordering must contain every surface in the region exactly once.',
     )
     expect(() =>
-      moveSurfaceToRegion(
-        registry,
-        composition,
-        'timeline-summary',
-        'unknown',
-      ),
+      moveSurfaceToRegion(registry, composition, 'timeline-summary', 'unknown'),
     ).toThrow('Unknown target surface region: unknown')
   })
 })

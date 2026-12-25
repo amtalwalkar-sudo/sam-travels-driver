@@ -64,9 +64,7 @@ export function validateSurfaceComposition(
 
   for (const placement of composition.placements) {
     if (!knownSurfaces.has(placement.surfaceId)) {
-      throw new Error(
-        `Unknown surface in composition: ${placement.surfaceId}`,
-      )
+      throw new Error(`Unknown surface in composition: ${placement.surfaceId}`)
     }
     if (!knownRegions.has(placement.regionId)) {
       throw new Error(
@@ -82,8 +80,7 @@ export function validateSurfaceComposition(
       throw new Error('Surface order must be a non-negative integer.')
     }
 
-    const orders =
-      placementOrders.get(placement.regionId) ?? new Set<number>()
+    const orders = placementOrders.get(placement.regionId) ?? new Set<number>()
     if (orders.has(placement.order)) {
       throw new Error(
         `Duplicate surface order in ${placement.regionId}: ${placement.order}`,

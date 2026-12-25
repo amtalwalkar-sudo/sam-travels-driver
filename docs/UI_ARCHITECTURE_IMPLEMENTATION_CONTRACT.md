@@ -8,11 +8,12 @@ This document is the standing implementation instruction for future Sam Travels 
 2. Keep surface identity stable and ownership explicit.
 3. Keep surface definitions separate from screen placement and order.
 4. Keep presentation composition separate from business behavior, persistence, validation, and operational state.
-5. Never let a surface read or modify another feature's internal implementation.
-6. Use stable application-facing contracts for shared operations and data.
-7. Keep the App Shell generic. Feature-specific business logic belongs to the feature and application layers.
-8. Keep shell regions, global controls, and navigation independently configurable when those contracts are introduced.
-9. Protect required global controls and essential driver workflow actions from accidental removal or hiding.
+5. Moving a surface must change its actual region membership, not just its presentation class.
+6. Never let a surface read or modify another feature's internal implementation.
+7. Use stable application-facing contracts for shared operations and data.
+8. Keep the App Shell generic. Feature-specific business logic belongs to the feature and application layers.
+9. Keep shell regions, global controls, and navigation independently configurable when those contracts are introduced.
+10. Protect required global controls and essential driver workflow actions from accidental removal or hiding.
 11. Prefer small, focused modules. Do not introduce a framework or abstraction without a demonstrated need.
 12. Do not add empty placeholders for speculative future modules.
 13. Do not implement an in-app drag-and-drop editor unless explicitly requested.
