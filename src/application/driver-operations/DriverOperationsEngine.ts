@@ -196,6 +196,7 @@ export class DriverOperationsEngine {
       ...activeShift,
       driverState: 'at-pickup',
       stateEnteredAt: arrivedAt,
+      pickupLegStartedAt: activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
     }
     await this.repository.saveShift(updatedShift, createOperationId())
     return { ok: true, shift: updatedShift, outcome: 'arrived' }
