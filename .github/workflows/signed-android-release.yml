@@ -70,7 +70,13 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          keytool -list -keystore "$RUNNER_TEMP/sam-travels-release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" -v >/dev/null
+          if keytool -list -keystore "$RUNNER_TEMP/sam-travels-release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > "$RUNNER_TEMP/keytool-validation.log" 2>&1; then
+            echo "Keystore password and signing alias verified."
+          else
+            echo "::error::Keystore validation failed. Safe keytool diagnostic follows:"
+            cat "$RUNNER_TEMP/keytool-validation.log"
+            exit 1
+          fi
 
       - name: Build signed release APK
         env:
