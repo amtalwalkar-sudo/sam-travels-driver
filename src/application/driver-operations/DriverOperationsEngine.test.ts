@@ -253,11 +253,13 @@ describe('DriverOperationsEngine', () => {
   })
 
   it('starts a passenger trip and persists the state transition', async () => {
-    const store = repository(makeShift({
-      driverState: 'at-pickup',
-      stateEnteredAt: '2026-01-01T08:10:00.000Z',
-      pickupLegStartedAt: '2026-01-01T08:00:00.000Z',
-    }))
+    const store = repository(
+      makeShift({
+        driverState: 'at-pickup',
+        stateEnteredAt: '2026-01-01T08:10:00.000Z',
+        pickupLegStartedAt: '2026-01-01T08:00:00.000Z',
+      }),
+    )
     const result = await new DriverOperationsEngine(store).startTrip(
       '2026-01-01T08:20:00.000Z',
     )
