@@ -355,8 +355,6 @@ export default function DriveScreen() {
 
   return (
     <section className="drive-screen">
-
-
       <section className="welcome-panel" aria-labelledby="welcome-title">
         <p className="eyebrow">DRIVER EDITION</p>
         <h2 id="welcome-title">{shiftTitle}</h2>
@@ -572,8 +570,6 @@ export default function DriveScreen() {
           </span>
         </div>
       </section>
-
-
     </section>
   )
 }
