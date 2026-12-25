@@ -768,3 +768,60 @@ h2 {
   color: #60778a;
   font-size: 0.82rem;
 }
+
+
+/* Keep the active state/action dominant; administration stays collapsed. */
+.shift-context {
+  margin: -8px 0 0;
+  color: #60778a;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.driver-utility-disclosure {
+  margin-top: 14px;
+  border-top: 1px solid #e0e8ef;
+  color: #60778a;
+}
+
+.driver-utility-disclosure > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 700;
+  list-style-position: inside;
+}
+
+.driver-utility-disclosure[open] > summary {
+  margin-bottom: 8px;
+  color: #29455d;
+}
+
+.driver-utility-disclosure .overlay-panel {
+  margin-top: 0;
+}
+
+.driver-utility-disclosure .end-shift-trigger {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #bdccd8;
+  border-radius: 10px;
+  background: transparent;
+  color: #60778a;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.driver-utility-disclosure .end-shift-form {
+  margin-top: 8px;
+}
+
+.utility-description {
+  margin: 0 0 10px;
+  color: #60778a;
+  font-size: 0.82rem;
+}
