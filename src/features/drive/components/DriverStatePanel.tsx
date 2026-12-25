@@ -22,7 +22,8 @@ const stateDetails: Record<
   },
   'at-pickup': {
     title: 'At Pickup',
-    guidance: 'Waiting at the pickup point. Start the trip when the passenger boards.',
+    guidance:
+      'Waiting at the pickup point. Start the trip when the passenger boards.',
     colour: 'amber',
   },
   'passenger-onboard': {
