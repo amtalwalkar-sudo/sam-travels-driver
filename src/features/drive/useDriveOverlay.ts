@@ -18,9 +18,10 @@ export function useDriveOverlay({
   setMessage,
 }: Options) {
   const generation = useRef(0)
+  const syncQueue = useRef<Promise<void>>(Promise.resolve())
   const hasActiveShift = activeShift !== null
 
-  const synchronize = useCallback(async () => {
+  const synchronize = useCallback(() => {
     if (
       loading ||
       !workspaceRestored ||
@@ -30,29 +31,34 @@ export function useDriveOverlay({
     }
 
     const currentGeneration = ++generation.current
-    try {
-      const status = await nativeOverlay.getStatus()
-      if (currentGeneration !== generation.current || !status.supported) return
+    const task = syncQueue.current.then(async () => {
+      if (currentGeneration !== generation.current) return
+      try {
+        const status = await nativeOverlay.getStatus()
+        if (currentGeneration !== generation.current || !status.supported) return
 
-      const action = getOverlayLifecycleAction({
-        hasActiveShift,
-        permissionGranted: status.permissionGranted,
-        running: status.running,
-        supported: status.supported,
-      })
+        const action = getOverlayLifecycleAction({
+          hasActiveShift,
+          permissionGranted: status.permissionGranted,
+          running: status.running,
+          supported: status.supported,
+        })
 
-      if (action === 'start') {
-        await nativeOverlay.start()
-      } else if (action === 'stop') {
-        await nativeOverlay.stop()
+        if (action === 'start') {
+          await nativeOverlay.start()
+        } else if (action === 'stop') {
+          await nativeOverlay.stop()
+        }
+      } catch {
+        if (currentGeneration === generation.current) {
+          setMessage(
+            'The floating driver bar could not be synchronized. Your shift data is safe.',
+          )
+        }
       }
-    } catch {
-      if (currentGeneration === generation.current) {
-        setMessage(
-          'The floating driver bar could not be synchronized. Your shift data is safe.',
-        )
-      }
-    }
+    })
+    syncQueue.current = task.catch(() => undefined)
+    return task
   }, [hasActiveShift, loading, workspaceRestored, setMessage])
 
   useEffect(() => {
