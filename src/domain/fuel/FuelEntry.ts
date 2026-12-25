@@ -68,14 +68,21 @@ export function validateFuelSubmission(
   ) {
     return 'fuel-odometer-before-previous-entry'
   }
-  if (submission.location && (
-    !Number.isFinite(submission.location.latitude) ||
-    !Number.isFinite(submission.location.longitude) ||
-    (submission.location.accuracyMeters !== null && (!Number.isFinite(submission.location.accuracyMeters) || submission.location.accuracyMeters < 0)) ||
-    submission.location.latitude < -90 || submission.location.latitude > 90 ||
-    submission.location.longitude < -180 || submission.location.longitude > 180 ||
-    !Number.isFinite(Date.parse(submission.location.capturedAt))
-  )) return 'invalid-fuel-location'
+  if (
+    submission.location &&
+    (!Number.isFinite(submission.location.latitude) ||
+      !Number.isFinite(submission.location.longitude) ||
+      (submission.location.accuracyMeters !== null &&
+        (!Number.isFinite(submission.location.accuracyMeters) ||
+          submission.location.accuracyMeters < 0)) ||
+      submission.location.latitude < -90 ||
+      submission.location.latitude > 90 ||
+      submission.location.longitude < -180 ||
+      submission.location.longitude > 180 ||
+      !Number.isFinite(Date.parse(submission.location.capturedAt)))
+  ) {
+    return 'invalid-fuel-location'
+  }
   const eventTime = Date.parse(eventAt)
   if (!Number.isFinite(eventTime)) return 'invalid-fuel-event-time'
   const recordedTime = Date.parse(recordedAt)
