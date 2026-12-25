@@ -20,6 +20,8 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import java.time.Duration
@@ -35,6 +37,8 @@ class DriverOverlayService : Service() {
     private lateinit var windowManager: WindowManager
     private lateinit var database: DriverStateDatabase
     private var overlayView: View? = null
+    private var stateLabel: TextView? = null
+    private var cancellationButton: Button? = null
     private lateinit var refreshThread: HandlerThread
     private lateinit var refreshHandler: Handler
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -129,6 +133,25 @@ class DriverOverlayService : Service() {
             contentDescription = "Sam Travels driver state and timer. Drag to move. Tap to open."
         }
 
+        val cancelButton = Button(this).apply {
+            text = "CANCEL PICKUP"
+            isAllCaps = true
+            setOnClickListener { openDriverWorkspace("cancel-pickup") }
+            visibility = if (canCancelPickup()) View.VISIBLE else View.GONE
+            contentDescription = "Open the cancellation form in Sam Travels"
+        }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(6), dp(4), dp(6), dp(4))
+            background = GradientDrawable().apply {
+                setColor(0xEE14212B.toInt())
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), 0xFF58C58A.toInt())
+            }
+            addView(label, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            addView(cancelButton, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        }
+
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -146,9 +169,11 @@ class DriverOverlayService : Service() {
             y = dp(180)
         }
 
-        attachDragAndTap(label, params)
-        windowManager.addView(label, params)
-        overlayView = label
+        attachDragAndTap(container, params)
+        windowManager.addView(container, params)
+        overlayView = container
+        stateLabel = label
+        cancellationButton = cancelButton
         startStateRefresh()
     }
 
@@ -228,10 +253,9 @@ class DriverOverlayService : Service() {
             override fun run() {
                 val updatedLabel = overlayLabel()
                 mainHandler.post {
-                    val label = overlayView as? TextView ?: return@post
-                    if (label.text.toString() != updatedLabel) {
-                        label.text = updatedLabel
-                    }
+                    val label = stateLabel ?: return@post
+                    if (label.text.toString() != updatedLabel) label.text = updatedLabel
+                    cancellationButton?.visibility = if (canCancelPickup()) View.VISIBLE else View.GONE
                 }
                 refreshHandler.postDelayed(this, STATE_REFRESH_INTERVAL_MS)
             }
@@ -240,10 +264,16 @@ class DriverOverlayService : Service() {
         refreshHandler.postDelayed(refresh, STATE_REFRESH_INTERVAL_MS)
     }
 
-    private fun openDriverWorkspace() {
+    private fun canCancelPickup(): Boolean = runCatching {
+        val shift = database.getActiveShift()
+        shift != null && shift.optString("driverState", "going-to-pickup") == "going-to-pickup"
+    }.getOrDefault(false)
+
+    private fun openDriverWorkspace(action: String? = null) {
         val intent = packageManager.getLaunchIntentForPackage(packageName)
             ?: return
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (action != null) intent.putExtra(EXTRA_OVERLAY_ACTION, action)
         startActivity(intent)
     }
 
@@ -253,6 +283,7 @@ class DriverOverlayService : Service() {
     companion object {
         const val ACTION_START = "com.samtravels.driver.overlay.START"
         const val ACTION_STOP = "com.samtravels.driver.overlay.STOP"
+        const val EXTRA_OVERLAY_ACTION = "samTravelsOverlayAction"
         private const val CHANNEL_ID = "driver-floating-bar"
         private const val NOTIFICATION_ID = 4102
         private const val STATE_REFRESH_INTERVAL_MS = 1_000L
