@@ -16,7 +16,7 @@ describe('AppNavigation', () => {
       activeFeatureId: 'timeline',
       onNavigate: () => undefined,
     })
-    const markup = tree.props.children as ReactElement[]
+    const markup = tree.props.children as ReactElement<{ 'aria-current'?: string; children: string }>[]
 
     expect(markup).toHaveLength(2)
     expect(markup[1].props['aria-current']).toBe('page')
@@ -34,7 +34,7 @@ describe('AppNavigation', () => {
       activeFeatureId: 'drive',
       onNavigate,
     })
-    const buttons = tree.props.children as ReactElement[]
+    const buttons = tree.props.children as ReactElement<{ onClick: () => void }>[]
 
     buttons[1].props.onClick()
 
