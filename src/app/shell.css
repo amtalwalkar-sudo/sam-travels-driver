@@ -1,4 +1,6 @@
-.app-content { min-width: 0; }
+.app-content {
+  min-width: 0;
+}
 .responsive-layout {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -20,12 +22,23 @@
   padding: 8px 12px;
   cursor: pointer;
 }
-.nav-item[aria-current='page'] { color: #fff; font-weight: 700; }
+.nav-item[aria-current='page'] {
+  color: #fff;
+  font-weight: 700;
+}
 @media (min-width: 760px) {
-  .layout-region { grid-column: span var(--region-tablet, 12); }
-  .responsive-layout { gap: 1rem; }
+  .layout-region {
+    grid-column: span var(--region-tablet, 12);
+  }
+  .responsive-layout {
+    gap: 1rem;
+  }
 }
 @media (min-width: 1040px) {
-  .layout-region { grid-column: span var(--region-desktop, 12); }
-  .responsive-layout { gap: 1.5rem; }
+  .layout-region {
+    grid-column: span var(--region-desktop, 12);
+  }
+  .responsive-layout {
+    gap: 1.5rem;
+  }
 }

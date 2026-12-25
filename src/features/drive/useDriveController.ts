@@ -10,7 +10,9 @@ export function formatDuration(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600)
   const minutes = Math.floor((totalSeconds % 3600) / 60)
   const seconds = totalSeconds % 60
-  return [hours, minutes, seconds].map((part) => String(part).padStart(2, '0')).join(':')
+  return [hours, minutes, seconds]
+    .map((part) => String(part).padStart(2, '0'))
+    .join(':')
 }
 
 export function useDriveController() {
@@ -57,12 +59,16 @@ export function useDriveController() {
             const previous = await driverOperations.getLatestCompletedShift()
             if (!mounted) return
             setPreviousShift(previous)
-            if (previous?.endOdometerKm !== null && previous?.endOdometerKm !== undefined) {
+            if (
+              previous?.endOdometerKm !== null &&
+              previous?.endOdometerKm !== undefined
+            ) {
               setOdometer(String(previous.endOdometerKm))
               setOdometerConfirmed(false)
             }
           } catch {
-            if (mounted) setMessage('The previous closing odometer could not be loaded.')
+            if (mounted)
+              setMessage('The previous closing odometer could not be loaded.')
           }
         }
         if (Capacitor.isNativePlatform()) {
@@ -80,13 +86,16 @@ export function useDriveController() {
           }
         }
       } catch {
-        if (mounted) setMessage('Local storage unavailable; existing data is unchanged.')
+        if (mounted)
+          setMessage('Local storage unavailable; existing data is unchanged.')
       } finally {
         if (mounted) setLoading(false)
       }
     }
     void restoreWorkspace()
-    return () => { mounted = false }
+    return () => {
+      mounted = false
+    }
   }, [])
 
   async function startOverlayForActiveShift() {
@@ -100,10 +109,14 @@ export function useDriveController() {
         setOverlayRunning(true)
         setMessage('Shift saved locally. The floating driver bar is active.')
       } else {
-        setMessage('Shift saved locally. Allow the floating bar permission to show it over other apps.')
+        setMessage(
+          'Shift saved locally. Allow the floating bar permission to show it over other apps.',
+        )
       }
     } catch {
-      setMessage('Shift saved locally, but the floating bar could not start. Your shift is safe.')
+      setMessage(
+        'Shift saved locally, but the floating bar could not start. Your shift is safe.',
+      )
     }
   }
 
@@ -122,7 +135,9 @@ export function useDriveController() {
         setOverlayRunning(true)
         setMessage('Floating driver bar is active.')
       } else if (!permissionGranted) {
-        setMessage('Floating bar permission was not granted. Your shift remains saved.')
+        setMessage(
+          'Floating bar permission was not granted. Your shift remains saved.',
+        )
       }
     } catch {
       setMessage('Android could not start the floating driver bar.')
@@ -136,19 +151,28 @@ export function useDriveController() {
     setMessage('')
     setSaving(true)
     try {
-      const result = await driverOperations.startShift(new Date().toISOString(), Number(odometer))
+      const result = await driverOperations.startShift(
+        new Date().toISOString(),
+        Number(odometer),
+      )
       if (result.ok) {
         setActiveShift(result.shift)
         setPreviousShift(null)
         setEndOdometer('')
         setMessage('Shift saved on this device.')
         await startOverlayForActiveShift()
-      } else if (result.reason === 'shift-already-active') setMessage('A shift is already active.')
-      else if (result.reason === 'invalid-start-odometer') setMessage('Enter a valid non-negative odometer reading.')
+      } else if (result.reason === 'shift-already-active')
+        setMessage('A shift is already active.')
+      else if (result.reason === 'invalid-start-odometer')
+        setMessage('Enter a valid non-negative odometer reading.')
       else setMessage('The start time is invalid.')
     } catch {
-      setMessage('The shift could not be saved. Your existing data has been preserved.')
-    } finally { setSaving(false) }
+      setMessage(
+        'The shift could not be saved. Your existing data has been preserved.',
+      )
+    } finally {
+      setSaving(false)
+    }
   }
 
   async function handleEndShift(event: FormEvent<HTMLFormElement>) {
@@ -156,13 +180,23 @@ export function useDriveController() {
     setMessage('')
     setEnding(true)
     try {
-      const result = await driverOperations.endShift(new Date().toISOString(), Number(endOdometer))
+      const result = await driverOperations.endShift(
+        new Date().toISOString(),
+        Number(endOdometer),
+      )
       if (!result.ok) {
-        if (result.reason === 'shift-not-active') setMessage('There is no active shift to end.')
-        else if (result.reason === 'end-odometer-before-start') setMessage('Closing odometer cannot be lower than the starting odometer.')
-        else if (result.reason === 'end-before-start') setMessage('The shift end time cannot be before its start time.')
-        else if (result.reason === 'trip-in-progress') setMessage('End the passenger trip before ending the shift.')
-        else if (result.reason === 'fare-pending') setMessage('Submit the pending fare before ending the shift.')
+        if (result.reason === 'shift-not-active')
+          setMessage('There is no active shift to end.')
+        else if (result.reason === 'end-odometer-before-start')
+          setMessage(
+            'Closing odometer cannot be lower than the starting odometer.',
+          )
+        else if (result.reason === 'end-before-start')
+          setMessage('The shift end time cannot be before its start time.')
+        else if (result.reason === 'trip-in-progress')
+          setMessage('End the passenger trip before ending the shift.')
+        else if (result.reason === 'fare-pending')
+          setMessage('Submit the pending fare before ending the shift.')
         else setMessage('Enter a valid closing odometer reading.')
         return
       }
@@ -177,12 +211,18 @@ export function useDriveController() {
           await nativeOverlay.stop()
           setOverlayRunning(false)
         } catch {
-          setMessage('Shift ended and saved. The floating bar may need to be closed manually.')
+          setMessage(
+            'Shift ended and saved. The floating bar may need to be closed manually.',
+          )
         }
       }
     } catch {
-      setMessage('The shift could not be ended. Your existing data has been preserved.')
-    } finally { setEnding(false) }
+      setMessage(
+        'The shift could not be ended. Your existing data has been preserved.',
+      )
+    } finally {
+      setEnding(false)
+    }
   }
 
   async function handleStartTrip() {
@@ -193,15 +233,24 @@ export function useDriveController() {
       if (result.ok) {
         setActiveShift(result.shift)
         setMessage('Passenger trip started.')
-      } else if (result.reason === 'shift-not-active') setMessage('Start a shift before starting a passenger trip.')
-      else if (result.reason === 'trip-already-active') setMessage('A passenger trip is already active.')
-      else if (result.reason === 'fare-pending') setMessage('Submit the previous fare before starting another trip.')
-      else if (result.reason === 'event-before-state') setMessage('The trip start time is earlier than the current pickup leg.')
-      else if (result.reason === 'invalid-event-time') setMessage('The trip start time is invalid.')
+      } else if (result.reason === 'shift-not-active')
+        setMessage('Start a shift before starting a passenger trip.')
+      else if (result.reason === 'trip-already-active')
+        setMessage('A passenger trip is already active.')
+      else if (result.reason === 'fare-pending')
+        setMessage('Submit the previous fare before starting another trip.')
+      else if (result.reason === 'event-before-state')
+        setMessage(
+          'The trip start time is earlier than the current pickup leg.',
+        )
+      else if (result.reason === 'invalid-event-time')
+        setMessage('The trip start time is invalid.')
       else setMessage('The driver is not in Going to Pickup.')
     } catch {
       setMessage('The trip could not be saved. Your shift remains unchanged.')
-    } finally { setTripBusy(false) }
+    } finally {
+      setTripBusy(false)
+    }
   }
 
   async function handleEndTrip() {
@@ -213,14 +262,22 @@ export function useDriveController() {
         setActiveShift(result.shift)
         setPendingFareTrip(result.trip)
         setMessage('Trip ended. Fare entry is now required.')
-      } else if (result.reason === 'shift-not-active') setMessage('There is no active shift.')
-      else if (result.reason === 'no-active-trip') setMessage('There is no passenger trip to end.')
-      else if (result.reason === 'trip-not-found') setMessage('The active trip record could not be found.')
-      else if (result.reason === 'end-before-start') setMessage('Trip end time cannot be before passenger boarding.')
+      } else if (result.reason === 'shift-not-active')
+        setMessage('There is no active shift.')
+      else if (result.reason === 'no-active-trip')
+        setMessage('There is no passenger trip to end.')
+      else if (result.reason === 'trip-not-found')
+        setMessage('The active trip record could not be found.')
+      else if (result.reason === 'end-before-start')
+        setMessage('Trip end time cannot be before passenger boarding.')
       else setMessage('The trip could not be ended with the supplied time.')
     } catch {
-      setMessage('The trip could not be saved. Your current state is unchanged.')
-    } finally { setTripBusy(false) }
+      setMessage(
+        'The trip could not be saved. Your current state is unchanged.',
+      )
+    } finally {
+      setTripBusy(false)
+    }
   }
 
   async function handleSubmitFare(event: FormEvent<HTMLFormElement>) {
@@ -228,17 +285,22 @@ export function useDriveController() {
     setMessage('')
     setFareBusy(true)
     try {
-      const result = await driverOperations.submitFare({
-        fareAmount: Number(fareAmount),
-        tollAmount: tollAmount.trim() ? Number(tollAmount) : 0,
-        parkingAmount: parkingAmount.trim() ? Number(parkingAmount) : 0,
-      }, new Date().toISOString())
+      const result = await driverOperations.submitFare(
+        {
+          fareAmount: Number(fareAmount),
+          tollAmount: tollAmount.trim() ? Number(tollAmount) : 0,
+          parkingAmount: parkingAmount.trim() ? Number(parkingAmount) : 0,
+        },
+        new Date().toISOString(),
+      )
       if (!result.ok) {
-        setMessage(result.reason === 'fare-not-pending'
-          ? 'There is no fare waiting to be submitted.'
-          : result.reason === 'trip-not-found'
-            ? 'The trip record could not be found. Your data is unchanged.'
-            : 'Please check the fare, toll and parking amounts.')
+        setMessage(
+          result.reason === 'fare-not-pending'
+            ? 'There is no fare waiting to be submitted.'
+            : result.reason === 'trip-not-found'
+              ? 'The trip record could not be found. Your data is unchanged.'
+              : 'Please check the fare, toll and parking amounts.',
+        )
         return
       }
       setActiveShift(result.shift)
@@ -248,24 +310,60 @@ export function useDriveController() {
       setParkingAmount('')
       setMessage('Fare saved on this device. Ready for the next pickup.')
     } catch {
-      setMessage('Fare could not be saved. The trip remains safely pending; retry when ready.')
-    } finally { setFareBusy(false) }
+      setMessage(
+        'Fare could not be saved. The trip remains safely pending; retry when ready.',
+      )
+    } finally {
+      setFareBusy(false)
+    }
   }
 
   const previousOdometer = previousShift?.endOdometerKm
-  const needsPreviousConfirmation = previousOdometer !== null &&
-    previousOdometer !== undefined && odometer === String(previousOdometer) && !odometerConfirmed
+  const needsPreviousConfirmation =
+    previousOdometer !== null &&
+    previousOdometer !== undefined &&
+    odometer === String(previousOdometer) &&
+    !odometerConfirmed
   const stateElapsedSeconds = activeShift
-    ? Math.max(0, Math.floor((clock - Date.parse(activeShift.stateEnteredAt)) / 1000))
+    ? Math.max(
+        0,
+        Math.floor((clock - Date.parse(activeShift.stateEnteredAt)) / 1000),
+      )
     : 0
 
   return {
-    activeShift, pendingFareTrip, fareAmount, setFareAmount, tollAmount, setTollAmount,
-    parkingAmount, setParkingAmount, fareBusy, previousShift, odometer, setOdometer,
-    odometerConfirmed, setOdometerConfirmed, endOdometer, setEndOdometer, loading,
-    saving, ending, tripBusy, message, overlaySupported, overlayPermission,
-    overlayRunning, overlayBusy, needsPreviousConfirmation, stateTimer: formatDuration(stateElapsedSeconds),
-    handleStartShift, handleEndShift, handleStartTrip, handleEndTrip, handleSubmitFare,
+    activeShift,
+    pendingFareTrip,
+    fareAmount,
+    setFareAmount,
+    tollAmount,
+    setTollAmount,
+    parkingAmount,
+    setParkingAmount,
+    fareBusy,
+    previousShift,
+    odometer,
+    setOdometer,
+    odometerConfirmed,
+    setOdometerConfirmed,
+    endOdometer,
+    setEndOdometer,
+    loading,
+    saving,
+    ending,
+    tripBusy,
+    message,
+    overlaySupported,
+    overlayPermission,
+    overlayRunning,
+    overlayBusy,
+    needsPreviousConfirmation,
+    stateTimer: formatDuration(stateElapsedSeconds),
+    handleStartShift,
+    handleEndShift,
+    handleStartTrip,
+    handleEndTrip,
+    handleSubmitFare,
     handleOverlayControl,
   }
 }

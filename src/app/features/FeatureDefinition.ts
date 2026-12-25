@@ -4,11 +4,14 @@ export interface FeatureDefinition {
   label: string
   component: ComponentType
 }
-export function createFeatureRegistry(features: readonly FeatureDefinition[]): readonly FeatureDefinition[] {
+export function createFeatureRegistry(
+  features: readonly FeatureDefinition[],
+): readonly FeatureDefinition[] {
   const seen = new Set<string>()
   for (const feature of features) {
     if (!feature.id.trim()) throw new Error('Feature id cannot be empty.')
-    if (seen.has(feature.id)) throw new Error(`Duplicate feature id: ${feature.id}`)
+    if (seen.has(feature.id))
+      throw new Error(`Duplicate feature id: ${feature.id}`)
     seen.add(feature.id)
   }
   return [...features]
