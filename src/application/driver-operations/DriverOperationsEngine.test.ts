@@ -450,7 +450,9 @@ describe('DriverOperationsEngine', () => {
       })
       expect(store.saveCancellationTransition).toHaveBeenCalledOnce()
       expect(store.saveTripTransition).not.toHaveBeenCalled()
-  })
+    },
+  )
+
   it('rejects cancellation during an active passenger trip', async () => {
     const store = repository(
       makeShift({
@@ -466,6 +468,7 @@ describe('DriverOperationsEngine', () => {
     expect(result).toEqual({ ok: false, reason: 'not-at-pickup' })
     expect(store.saveCancellationTransition).not.toHaveBeenCalled()
   })
+
   it(
     'rejects cancellation events before arrival and negative fees',
     async () => {
@@ -473,20 +476,19 @@ describe('DriverOperationsEngine', () => {
         makeShift({
           driverState: 'at-pickup',
           stateEnteredAt: '2026-01-01T08:10:00.000Z',
+          pickupLegStartedAt: '2026-01-01T08:00:00.000Z',
         }),
       )
       const early = await new DriverOperationsEngine(store).submitCancellation(
         { cancellationType: 'driver', feeAmount: 0 },
         '2026-01-01T08:09:00.000Z',
-        '2026-01-01T08:01:00.000Z',
+        '2026-01-01T08:09:01.000Z',
       )
       expect(early).toEqual({
         ok: false,
         reason: 'cancellation-before-pickup-leg',
       })
-      const negative = await new DriverOperationsEngine(
-        store,
-      ).submitCancellation(
+      const negative = await new DriverOperationsEngine(store).submitCancellation(
         { cancellationType: 'driver', feeAmount: -1 },
         '2026-01-01T08:15:00.000Z',
         '2026-01-01T08:15:00.000Z',
@@ -496,5 +498,6 @@ describe('DriverOperationsEngine', () => {
         reason: 'invalid-cancellation-fee',
       })
       expect(store.saveCancellationTransition).not.toHaveBeenCalled()
-  })
+    },
+  )
 })
