@@ -34,7 +34,10 @@ export default function App() {
             const previous = await driverOperations.getLatestCompletedShift()
             if (!mounted) return
             setPreviousShift(previous)
-            if (previous?.endOdometerKm !== null && previous?.endOdometerKm !== undefined) {
+            if (
+              previous?.endOdometerKm !== null &&
+              previous?.endOdometerKm !== undefined
+            ) {
               setOdometer(String(previous.endOdometerKm))
               setOdometerConfirmed(false)
             }
@@ -112,7 +115,9 @@ export default function App() {
         setOverlayRunning(true)
         setMessage('Floating driver bar is active.')
       } else if (!permissionGranted) {
-        setMessage('Floating bar permission was not granted. Your shift remains saved.')
+        setMessage(
+          'Floating bar permission was not granted. Your shift remains saved.',
+        )
       }
     } catch {
       setMessage('Android could not start the floating driver bar.')
@@ -165,7 +170,9 @@ export default function App() {
         if (result.reason === 'shift-not-active') {
           setMessage('There is no active shift to end.')
         } else if (result.reason === 'end-odometer-before-start') {
-          setMessage('Closing odometer cannot be lower than the starting odometer.')
+          setMessage(
+            'Closing odometer cannot be lower than the starting odometer.',
+          )
         } else if (result.reason === 'end-before-start') {
           setMessage('The shift end time cannot be before its start time.')
         } else {
@@ -186,7 +193,9 @@ export default function App() {
           await nativeOverlay.stop()
           setOverlayRunning(false)
         } catch {
-          setMessage('Shift ended and saved. The floating bar may need to be closed manually.')
+          setMessage(
+            'Shift ended and saved. The floating bar may need to be closed manually.',
+          )
         }
       }
     } catch {
@@ -234,7 +243,8 @@ export default function App() {
                 Started {new Date(activeShift.startedAt).toLocaleString()}
               </span>
               <span>
-                Starting odometer: {activeShift.startOdometerKm.toLocaleString()} km
+                Starting odometer:{' '}
+                {activeShift.startOdometerKm.toLocaleString()} km
               </span>
             </div>
             <form className="end-shift-form" onSubmit={handleEndShift}>
@@ -251,8 +261,9 @@ export default function App() {
                 placeholder="Enter current odometer"
               />
               <span className="form-hint">
-                Your starting reading is {activeShift.startOdometerKm.toLocaleString()} km.
-                The closing reading cannot be lower.
+                Your starting reading is{' '}
+                {activeShift.startOdometerKm.toLocaleString()} km. The closing
+                reading cannot be lower.
               </span>
               <button type="submit" disabled={ending || !endOdometer.trim()}>
                 {ending ? 'Saving shift end…' : 'End shift'}
@@ -275,17 +286,22 @@ export default function App() {
               onChange={(event) => setOdometer(event.target.value)}
               placeholder="Enter current odometer"
             />
-            {previousShift && previousOdometer !== null && previousOdometer !== undefined && (
-              <span className="form-hint">
-                Prefilled from your previous shift's closing reading. Confirm it or edit it.
-              </span>
-            )}
+            {previousShift &&
+              previousOdometer !== null &&
+              previousOdometer !== undefined && (
+                <span className="form-hint">
+                  Prefilled from your previous shift's closing reading. Confirm
+                  it or edit it.
+                </span>
+              )}
             {needsPreviousConfirmation && (
               <label className="confirm-reading">
                 <input
                   type="checkbox"
                   checked={odometerConfirmed}
-                  onChange={(event) => setOdometerConfirmed(event.target.checked)}
+                  onChange={(event) =>
+                    setOdometerConfirmed(event.target.checked)
+                  }
                 />
                 I confirm this previous closing odometer reading.
               </label>
@@ -334,8 +350,8 @@ export default function App() {
         <div className="setup-note">
           <strong>Saved locally on this device</strong>
           <span>
-            Starting and ending a shift works without internet. Your active shift
-            is restored when you reopen the app.
+            Starting and ending a shift works without internet. Your active
+            shift is restored when you reopen the app.
           </span>
         </div>
       </section>

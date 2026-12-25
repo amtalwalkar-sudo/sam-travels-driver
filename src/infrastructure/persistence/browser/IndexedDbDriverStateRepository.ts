@@ -23,7 +23,10 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
   async getActiveShift(): Promise<Shift | null> {
     const database = await this.openDatabase()
     const transaction = database.transaction('shifts', 'readonly')
-    const request = transaction.objectStore('shifts').index('status').get('active')
+    const request = transaction
+      .objectStore('shifts')
+      .index('status')
+      .get('active')
     return requestResult<Shift | undefined>(request).then(
       (shift) => shift ?? null,
     )
