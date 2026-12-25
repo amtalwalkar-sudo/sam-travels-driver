@@ -154,7 +154,9 @@ describe('DriverOperationsEngine', () => {
     expect(store.saveCancellationTransition).not.toHaveBeenCalled()
   })
 
-  it('returns the most recent completed shift for odometer prefill', async () => {
+  it(
+    'returns the most recent completed shift for odometer prefill',
+    async () => {
     const completed = makeShift({
       id: 'previous' as never,
       endedAt: '2026-01-01T18:00:00.000Z',
@@ -233,7 +235,9 @@ describe('DriverOperationsEngine', () => {
     expect(store.saveShift).not.toHaveBeenCalled()
   })
 
-  it('records arrival as a separate durable state before trip start', async () => {
+  it(
+    'records arrival as a separate durable state before trip start',
+    async () => {
     const shift = makeShift()
     const store = repository(shift)
     const result = await new DriverOperationsEngine(store).arriveAtPickup(
@@ -352,7 +356,9 @@ describe('DriverOperationsEngine', () => {
     expect(result).toEqual({ ok: false, reason: 'end-before-start' })
     expect(store.saveTripTransition).not.toHaveBeenCalled()
   })
-  it('submits fare atomically and starts a fresh Going to Pickup timer', async () => {
+  it(
+    'submits fare atomically and starts a fresh Going to Pickup timer',
+    async () => {
     const trip = makeTrip({
       endedAt: '2026-01-01T09:00:00.000Z',
       status: 'awaiting-fare',
@@ -411,7 +417,9 @@ describe('DriverOperationsEngine', () => {
     expect(result).toEqual({ ok: false, reason: 'invalid-fare-amount' })
     expect(store.saveTripTransition).not.toHaveBeenCalled()
   })
-  it('records cancellation separately and resets pickup timer, including zero fee', async () => {
+  it(
+    'records cancellation separately and resets pickup timer, including zero fee',
+    async () => {
     const store = repository(
       makeShift({
         driverState: 'at-pickup',
@@ -457,7 +465,9 @@ describe('DriverOperationsEngine', () => {
     expect(result).toEqual({ ok: false, reason: 'not-at-pickup' })
     expect(store.saveCancellationTransition).not.toHaveBeenCalled()
   })
-  it('rejects cancellation events before arrival and negative fees', async () => {
+  it(
+    'rejects cancellation events before arrival and negative fees',
+    async () => {
     const store = repository(
       makeShift({
         driverState: 'at-pickup',
