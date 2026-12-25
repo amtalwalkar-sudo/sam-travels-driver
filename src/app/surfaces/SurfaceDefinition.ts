@@ -5,7 +5,7 @@ export interface SurfaceDefinition {
   id: string
   /** Feature that owns this surface and its presentation behavior. */
   featureId: string
-  /** A presentation component; business rules remain in application contracts. */
+  /** Presentation component; business rules stay in application contracts. */
   component: ComponentType
 }
 
@@ -13,14 +13,18 @@ export type SurfaceRegistry = readonly SurfaceDefinition[]
 
 function validateIdentifier(value: string, label: string): void {
   if (!value.trim() || value !== value.trim()) {
-    throw new Error(`${label} must be non-empty and have no surrounding whitespace.`)
+    throw new Error(
+      `${label} must be non-empty and have no surrounding whitespace.`,
+    )
   }
   if (!/^[a-z][a-z0-9-]*$/.test(value)) {
-    throw new Error(`${label} must use lowercase letters, numbers, and hyphens.`)
+    throw new Error(
+      `${label} must use lowercase letters, numbers, and hyphens.`,
+    )
   }
 }
 
-/** Validate and freeze the registry boundary without mutating caller-owned data. */
+/** Create a validated immutable registry without mutating caller data. */
 export function createSurfaceRegistry(
   surfaces: readonly SurfaceDefinition[],
 ): SurfaceRegistry {
@@ -47,7 +51,7 @@ export function registerSurface(
   return createSurfaceRegistry([...registry, surface])
 }
 
-/** Remove only the requested surface; all other definitions remain unchanged. */
+/** Remove only the selected surface. */
 export function unregisterSurface(
   registry: SurfaceRegistry,
   surfaceId: string,
