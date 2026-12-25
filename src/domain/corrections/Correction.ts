@@ -1,9 +1,9 @@
+import type { EntityId } from '../shared/EntityId'
 import type { FuelEntry } from '../fuel/FuelEntry'
 import type { Shift } from '../shift/Shift'
+import type { TimelineSource } from '../timeline/Timeline'
 import type { Cancellation } from '../trip/Cancellation'
 import type { Trip } from '../trip/Trip'
-import type { EntityId } from '../shared/EntityId'
-import type { TimelineSource } from '../timeline/Timeline'
 
 export type CorrectionTargetType = 'trip' | 'cancellation' | 'fuel'
 export type CorrectionField =
@@ -47,9 +47,7 @@ export function validateCorrection(
   if (!Number.isFinite(Date.parse(correction.recordedAt))) {
     return 'invalid-correction-time'
   }
-  if (
-    !supportedFields[correction.targetType]?.includes(correction.field)
-  ) {
+  if (!supportedFields[correction.targetType]?.includes(correction.field)) {
     return 'correction-field-not-supported'
   }
   if (
@@ -63,10 +61,6 @@ export function validateCorrection(
     return 'invalid-correction-value'
   }
   return null
-}
-
-export interface CorrectedTimelineSource extends TimelineSource {
-  readonly corrections: readonly OperationalCorrection[]
 }
 
 /**
@@ -100,29 +94,56 @@ export function applyCorrections(
       if (typeof current !== 'number' || current !== correction.previousValue) {
         throw new Error('correction-stale-value')
       }
-      trips[index] = { ...target, [correction.field]: correction.correctedValue }
+      trips[index] = {
+        ...target,
+        [correction.field]: correction.correctedValue,
+      }
     } else if (correction.targetType === 'cancellation') {
-      const index = cancellations.findIndex((item) => item.id === correction.targetId)
+      const index = cancellations.findIndex(
+        (item) => item.id === correction.targetId,
+      )
       if (index < 0) throw new Error('correction-target-not-found')
       const target = cancellations[index]
       if (target.feeAmount !== correction.previousValue) {
         throw new Error('correction-stale-value')
       }
-      cancellations[index] = { ...target, feeAmount: correction.correctedValue }
+      cancellations[index] = {
+        ...target,
+        feeAmount: correction.correctedValue,
+      }
     } else {
-      const index = fuelEntries.findIndex((item) => item.id === correction.targetId)
+      const index = fuelEntries.findIndex(
+        (item) => item.id === correction.targetId,
+      )
       if (index < 0) throw new Error('correction-target-not-found')
       const target = fuelEntries[index]
       const current = target[correction.field as keyof FuelEntry]
       if (typeof current !== 'number' || current !== correction.previousValue) {
         throw new Error('correction-stale-value')
       }
-      const updated = { ...target, [correction.field]: correction.correctedValue }
-      if (correction.field === 'pricePerKg' || correction.field === 'totalAmount') {
+      const updated = {
+        ...target,
+        [correction.field]: correction.correctedValue,
+      }
+      if (
+        correction.field === 'pricePerKg' ||
+        correction.field === 'totalAmount'
+      ) {
         updated.quantityKg =
-          Math.round((updated.totalAmount / updated.pricePerKg + Number.EPSILON) * 1000) / 1000
+          Math.round(
+            (updated.totalAmount / updated.pricePerKg + Number.EPSILON) * 1000,
+          ) / 1000
       }
       fuelEntries[index] = updated
+    }
+  }
+
+  const orderedFuel = [...fuelEntries].sort(
+    (left, right) => Date.parse(left.eventAt) - Date.parse(right.eventAt),
+  )
+  for (let index = 1; index < orderedFuel.length; index += 1) {
+    if (orderedFuel[index].odometerKm < orderedFuel[index - 1].odometerKm) {
+      throw new Error('invalid-correction-value')
     }
   }
 
