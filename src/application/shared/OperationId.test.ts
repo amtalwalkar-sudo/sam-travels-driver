@@ -7,6 +7,8 @@ describe('operationIdFrom', () => {
   })
 
   it('rejects an empty operation identifier', () => {
-    expect(() => operationIdFrom('   ')).toThrow('Operation ID cannot be empty.')
+    expect(() => operationIdFrom('   ')).toThrow(
+      'Operation ID cannot be empty.',
+    )
   })
 })
