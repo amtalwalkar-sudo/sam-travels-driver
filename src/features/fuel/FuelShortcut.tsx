@@ -33,12 +33,6 @@ function captureLocation(): Promise<FuelLocationSnapshot | null> {
   })
 }
 
-function formatAmount(value: number): string {
-  return value.toLocaleString('en-IN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })
-}
 
 export function FuelShortcut() {
   const [open, setOpen] = useState(false)
