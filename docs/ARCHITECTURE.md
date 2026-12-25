@@ -26,23 +26,29 @@ Repository Contracts
         v
 Infrastructure Adapters
         |
-        +-- Browser persistence
-        +-- Android persistence
+        +-- Browser IndexedDB
+        +-- Android SQLite coordinator
         +-- Platform capabilities
         +-- Export and backup
 ```
 
 Dependencies point inward. Domain code does not import React, Capacitor, browser storage, or Android APIs. UI components do not call storage directly and do not calculate business results.
 
-## Platform persistence
+## Offline-first persistence
 
-The browser and Android platforms may require different storage adapters, but both implement the same repository contracts and preserve the same domain invariants. The native overlay communicates with the shared application layer through a narrow, versioned bridge. The bridge is not a second business-logic implementation.
+The device-local database is the primary source of truth. Core driver workflows must complete without internet access; network availability is never a precondition for a business operation.
 
-The exact Android persistence adapter will be selected and tested during the first native vertical slice. It must support transactional writes, migrations, recovery, and durable records.
+- Browser/PWA uses IndexedDB through the repository contracts.
+- Capacitor Android uses one native SQLite database and coordinator. The WebView accesses it through a narrow, versioned Capacitor bridge.
+- The Android floating overlay uses that same native coordinator and database. It must not open a second database or implement a competing record workflow.
+- Both platforms implement the same application-facing contracts and domain invariants.
+- Every business write is transactional and idempotent by a stable operation ID. A successful UI result requires a durable local write receipt.
+
+See [Offline and Persistence](./OFFLINE_AND_PERSISTENCE.md) for the full rules and verification requirements.
 
 ## Business record rules
 
-- Assign stable UUIDs to records.
+- Assign stable UUIDs to records and operation IDs to submitted commands.
 - Store event timestamps in UTC and retain the relevant local timezone context for display and interpretation.
 - Keep event time distinct from record creation time.
 - Use additive, versioned schema migrations.
@@ -63,7 +69,7 @@ GPS enrichment, geocoding, backup, and retryable secondary work must not invalid
 
 ## Android lifecycle
 
-Android process lifetime is not guaranteed. The application must restore active shift/trip state from durable storage after process death or restart. A foreground service and notification may be used where Android policy and the feature require them, but continuous execution is never assumed.
+Android process lifetime is not guaranteed. The application must restore active shift/trip state from durable storage after process death or restart. A foreground service and notification may be used where Android policy and the feature require them, but uninterrupted execution is never assumed.
 
 ## Scope discipline
 
