@@ -22,6 +22,8 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
+import java.time.Duration
+import java.time.Instant
 
 /**
  * Small, draggable, read-only overlay shell.
@@ -94,7 +96,7 @@ class DriverOverlayService : Service() {
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
             .setContentTitle("Sam Travels floating bar")
-            .setContentText("The driver shortcut is available over other apps.")
+            .setContentText("The current driver state and timer are available over other apps.")
             .setOngoing(true)
             .setContentIntent(pendingIntent)
             .build()
@@ -113,7 +115,8 @@ class DriverOverlayService : Service() {
     private fun showOverlay() {
         val label = TextView(this).apply {
             text = overlayLabel()
-            textSize = 13f
+            textSize = 12f
+            maxLines = 2
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(0xFFFFFFFF.toInt())
             gravity = Gravity.CENTER
@@ -123,7 +126,7 @@ class DriverOverlayService : Service() {
                 cornerRadius = dp(28).toFloat()
                 setStroke(dp(1), 0xFF58C58A.toInt())
             }
-            contentDescription = "Sam Travels driver floating bar. Drag to move. Tap to open."
+            contentDescription = "Sam Travels driver state and timer. Drag to move. Tap to open."
         }
 
         val params = WindowManager.LayoutParams(
@@ -195,14 +198,31 @@ class DriverOverlayService : Service() {
         } catch (_: Exception) {
             return "SAM TRAVELS  •  Status unavailable  •  Open"
         }
-        return if (shift == null) {
-            "SAM TRAVELS  •  No active shift  •  Open"
-        } else {
-            "SAM TRAVELS  •  SHIFT ACTIVE  •  Open"
+        if (shift == null) return "SAM TRAVELS  •  No active shift  •  Open"
+
+        val state = shift.optString("driverState", "going-to-pickup")
+        if (state == "fare-pending") {
+            return "SAM TRAVELS  •  FARE ENTRY REQUIRED  •  Open"
         }
+        val stateLabel = when (state) {
+            "passenger-onboard" -> "START TRIP"
+            else -> "GOING TO PICKUP"
+        }
+        val enteredAt = shift.optString("stateEnteredAt", shift.optString("startedAt"))
+        val elapsedSeconds = runCatching {
+            Duration.between(Instant.parse(enteredAt), Instant.now()).seconds.coerceAtLeast(0)
+        }.getOrDefault(0)
+        return "SAM TRAVELS  •  $stateLabel  •  ${formatDuration(elapsedSeconds)}  •  Open"
     }
 
-    /** Refreshes the read-only indicator from the shared SQLite source of truth. */
+    private fun formatDuration(totalSeconds: Long): String {
+        val hours = totalSeconds / 3600
+        val minutes = (totalSeconds % 3600) / 60
+        val seconds = totalSeconds % 60
+        return "%02d:%02d:%02d".format(hours, minutes, seconds)
+    }
+
+    /** Refreshes the read-only state and timer from the shared SQLite source of truth. */
     private fun startStateRefresh() {
         val refresh = object : Runnable {
             override fun run() {
@@ -235,7 +255,7 @@ class DriverOverlayService : Service() {
         const val ACTION_STOP = "com.samtravels.driver.overlay.STOP"
         private const val CHANNEL_ID = "driver-floating-bar"
         private const val NOTIFICATION_ID = 4102
-        private const val STATE_REFRESH_INTERVAL_MS = 2_000L
+        private const val STATE_REFRESH_INTERVAL_MS = 1_000L
     }
 }
 
