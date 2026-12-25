@@ -32,7 +32,9 @@ const fuel: FuelEntry = {
   location: null,
 }
 
-function correction(overrides: Partial<OperationalCorrection> = {}): OperationalCorrection {
+function correction(
+  overrides: Partial<OperationalCorrection> = {},
+): OperationalCorrection {
   return {
     id: 'correction-1' as never,
     targetType: 'trip' as const,
@@ -76,14 +78,17 @@ describe('operational corrections', () => {
     expect(result.trips[0].fareAmount).toBe(300)
   })
 
-  it('rejects stale previous values instead of overwriting a newer correction', () => {
+  it(
+    'rejects stale previous values instead of overwriting a newer correction',
+    () => {
     expect(() =>
       applyCorrections(
         { shifts: [], trips: [trip], cancellations: [], fuelEntries: [] },
         [correction({ previousValue: 200 })],
       ),
     ).toThrow('correction-stale-value')
-  })
+    },
+  )
 
   it('recalculates CNG quantity when price or paid amount is corrected', () => {
     const result = applyCorrections(
