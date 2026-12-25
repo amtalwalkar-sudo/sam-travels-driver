@@ -4,6 +4,7 @@ import type { Shift } from '../shift/Shift'
 import type { Cancellation } from '../trip/Cancellation'
 import type { Trip } from '../trip/Trip'
 import { buildTimeline, timelineToCsv } from './Timeline'
+import type { OperationalCorrection } from '../corrections/Correction'
 
 const shift: Shift = {
   id: 'shift-1' as Shift['id'],
@@ -87,6 +88,28 @@ describe('buildTimeline', () => {
     expect(
       entries.find((entry) => entry.type === 'shift-started')?.recordedAt,
     ).toBeNull()
+  })
+
+  it('shows corrected effective values and a separate correction audit event', () => {
+    const correction: OperationalCorrection = {
+      id: 'correction-1' as never,
+      targetType: 'trip',
+      targetId: trip.id,
+      field: 'fareAmount',
+      previousValue: 250,
+      correctedValue: 300,
+      reason: 'Receipt verified',
+      recordedAt: '2026-12-26T06:45:00.000Z',
+    }
+    const entries = buildTimeline({
+      shifts: [],
+      trips: [trip],
+      cancellations: [],
+      fuelEntries: [],
+    }, [correction])
+    expect(entries.find((entry) => entry.type === 'fare-submitted')?.detail).toContain('Fare ₹300.00')
+    expect(entries.find((entry) => entry.type === 'correction')?.detail).toContain('Receipt verified')
+    expect(trip.fareAmount).toBe(250)
   })
 
   it('exports readable CSV with separate event and record timestamps', () => {
