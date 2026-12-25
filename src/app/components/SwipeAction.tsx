@@ -77,7 +77,7 @@ export function SwipeAction({
       <span
         className="swipe-action-track"
         aria-hidden="true"
-        style={{ transform: `translateX(${progress * 100}%)` }}
+        style={{ transform: `translateX(${progress * travel.current}px)` }}
       >
         ⇢
       </span>
