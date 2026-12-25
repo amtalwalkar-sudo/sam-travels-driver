@@ -233,6 +233,7 @@ class DriverOverlayService : Service() {
         stateLabel = null
         cancellationButton = null
         showBubble()
+        startStateRefresh()
     }
 
     private fun showBubble() {
@@ -390,6 +391,7 @@ class DriverOverlayService : Service() {
     }
 
     private fun startStateRefresh() {
+        refreshRunnable?.let { refreshHandler.removeCallbacks(it) }
         val refresh = object : Runnable {
             override fun run() {
                 val updatedLabel = overlayLabel()
