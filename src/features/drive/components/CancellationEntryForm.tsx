@@ -1,4 +1,5 @@
 import type { FormEvent } from 'react'
+import { ContextualFormSurface } from './ContextualFormSurface'
 import type { CancellationType } from '../../../domain/trip/Cancellation'
 interface Props {
   cancellationType: CancellationType | ''
@@ -11,7 +12,8 @@ interface Props {
 }
 export function CancellationEntryForm(props: Props) {
   return (
-    <form className="end-shift-form" onSubmit={props.onSubmit}>
+    <ContextualFormSurface title="Cancel pickup">
+    <form className="end-shift-form driver-context-form" onSubmit={props.onSubmit}>
       <h3>Record cancellation</h3>
       <label htmlFor="cancellation-type">Who cancelled?</label>
       <select
@@ -59,5 +61,6 @@ export function CancellationEntryForm(props: Props) {
         Keep current pickup
       </button>
     </form>
+    </ContextualFormSurface>
   )
 }
