@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { driverOperations } from '../../app/driverOperations'
+import DriveScreen from '../drive/DriveScreen'
 import { buildTimeline, timelineToCsv } from '../../domain/timeline/Timeline'
 import type { TimelineEntry } from '../../domain/timeline/Timeline'
 import './timeline.css'
@@ -52,7 +53,11 @@ export default function TimelineScreen() {
   }, [])
 
   return (
-    <section className="timeline-screen" aria-labelledby="timeline-title">
+    <>
+      <div className="timeline-drive-keepalive" aria-hidden="true">
+        <DriveScreen />
+      </div>
+      <section className="timeline-screen" aria-labelledby="timeline-title">
       <header className="timeline-heading">
         <div>
           <p className="eyebrow">OPERATIONAL HISTORY</p>
@@ -122,6 +127,7 @@ export default function TimelineScreen() {
         stores both. Earlier shift and trip records do not contain a separate
         save timestamp, so none is inferred.
       </p>
-    </section>
+      </section>
+    </>
   )
 }
