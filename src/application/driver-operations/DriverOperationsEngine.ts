@@ -216,11 +216,16 @@ export class DriverOperationsEngine {
   ): Promise<SubmitFareResult> {
     const activeShift = await this.repository.getActiveShift()
     if (!activeShift) return { ok: false, reason: 'shift-not-active' }
-    if (activeShift.driverState !== 'fare-pending' || !activeShift.activeTripId) {
+    if (
+      activeShift.driverState !== 'fare-pending' ||
+      !activeShift.activeTripId
+    ) {
       return { ok: false, reason: 'fare-not-pending' }
     }
 
-    const pendingTrip = await this.repository.getTripById(activeShift.activeTripId)
+    const pendingTrip = await this.repository.getTripById(
+      activeShift.activeTripId,
+    )
     if (!pendingTrip) return { ok: false, reason: 'trip-not-found' }
     const validation = validateFareSubmission(pendingTrip, fare, submittedAt)
     if (validation) return { ok: false, reason: validation }
@@ -244,7 +249,11 @@ export class DriverOperationsEngine {
       completedTrip,
       createOperationId(),
     )
-    return { ok: true, shift: updatedShift, trip: completedTrip, outcome: 'submitted' }
+    return {
+      ok: true,
+      shift: updatedShift,
+      trip: completedTrip,
+      outcome: 'submitted',
+    }
   }
-
 }

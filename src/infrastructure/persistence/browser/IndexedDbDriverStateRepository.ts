@@ -250,7 +250,9 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
               !trip.endedAt ||
               Date.parse(trip.fareSubmittedAt) < Date.parse(trip.endedAt)
             ) {
-              failure = new Error('The fare cannot be submitted from the current state.')
+              failure = new Error(
+                'The fare cannot be submitted from the current state.',
+              )
               transaction.abort()
               return
             }

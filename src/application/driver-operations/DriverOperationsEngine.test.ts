@@ -342,5 +342,4 @@ describe('DriverOperationsEngine', () => {
     expect(result).toEqual({ ok: false, reason: 'invalid-fare-amount' })
     expect(store.saveTripTransition).not.toHaveBeenCalled()
   })
-
 })
