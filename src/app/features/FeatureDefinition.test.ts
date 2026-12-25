@@ -29,7 +29,9 @@ describe('feature registry', () => {
 
   it('rejects feature identifiers with surrounding whitespace', () => {
     expect(() =>
-      createFeatureRegistry([{ id: ' drive ', label: 'Drive', component: screen }]),
+      createFeatureRegistry([
+        { id: ' drive ', label: 'Drive', component: screen },
+      ]),
     ).toThrow('Feature id cannot contain surrounding whitespace.')
   })
 

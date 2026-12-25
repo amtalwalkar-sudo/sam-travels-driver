@@ -34,17 +34,22 @@ export function useDriveWorkspace() {
             const previous = await driverOperations.getLatestCompletedShift()
             if (!mounted) return
             setPreviousShift(previous)
-            if (previous?.endOdometerKm !== null && previous?.endOdometerKm !== undefined) {
+            if (
+              previous?.endOdometerKm !== null &&
+              previous?.endOdometerKm !== undefined
+            ) {
               setOdometer(String(previous.endOdometerKm))
               setOdometerConfirmed(false)
             }
           } catch {
-            if (mounted) setMessage('The previous closing odometer could not be loaded.')
+            if (mounted)
+              setMessage('The previous closing odometer could not be loaded.')
           }
         }
         if (mounted) setWorkspaceRestored(true)
       } catch {
-        if (mounted) setMessage('Local storage unavailable; existing data is unchanged.')
+        if (mounted)
+          setMessage('Local storage unavailable; existing data is unchanged.')
       } finally {
         if (mounted) setLoading(false)
       }

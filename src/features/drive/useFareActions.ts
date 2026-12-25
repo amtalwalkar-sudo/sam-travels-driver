@@ -44,9 +44,13 @@ export function useFareActions(options: Options) {
       setFareAmount('')
       setTollAmount('')
       setParkingAmount('')
-      options.setMessage('Fare saved on this device. Ready for the next pickup.')
+      options.setMessage(
+        'Fare saved on this device. Ready for the next pickup.',
+      )
     } catch {
-      options.setMessage('Fare could not be saved. The trip remains safely pending; retry when ready.')
+      options.setMessage(
+        'Fare could not be saved. The trip remains safely pending; retry when ready.',
+      )
     } finally {
       setFareBusy(false)
     }

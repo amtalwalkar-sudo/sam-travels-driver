@@ -19,12 +19,18 @@ export function useShiftActions(options: Options) {
   const [saving, setSaving] = useState(false)
   const [ending, setEnding] = useState(false)
 
-  async function startShift(event: FormEvent<HTMLFormElement>, odometer: string) {
+  async function startShift(
+    event: FormEvent<HTMLFormElement>,
+    odometer: string,
+  ) {
     event.preventDefault()
     options.setMessage('')
     setSaving(true)
     try {
-      const result = await driverOperations.startShift(new Date().toISOString(), Number(odometer))
+      const result = await driverOperations.startShift(
+        new Date().toISOString(),
+        Number(odometer),
+      )
       if (result.ok) {
         options.setActiveShift(result.shift)
         options.setPreviousShift(null)
@@ -39,24 +45,41 @@ export function useShiftActions(options: Options) {
         options.setMessage('The start time is invalid.')
       }
     } catch {
-      options.setMessage('The shift could not be saved. Your existing data has been preserved.')
+      options.setMessage(
+        'The shift could not be saved. Your existing data has been preserved.',
+      )
     } finally {
       setSaving(false)
     }
   }
 
-  async function endShift(event: FormEvent<HTMLFormElement>, endOdometer: string) {
+  async function endShift(
+    event: FormEvent<HTMLFormElement>,
+    endOdometer: string,
+  ) {
     event.preventDefault()
     options.setMessage('')
     setEnding(true)
     try {
-      const result = await driverOperations.endShift(new Date().toISOString(), Number(endOdometer))
+      const result = await driverOperations.endShift(
+        new Date().toISOString(),
+        Number(endOdometer),
+      )
       if (!result.ok) {
-        if (result.reason === 'shift-not-active') options.setMessage('There is no active shift to end.')
-        else if (result.reason === 'end-odometer-before-start') options.setMessage('Closing odometer cannot be lower than the starting odometer.')
-        else if (result.reason === 'end-before-start') options.setMessage('The shift end time cannot be before its start time.')
-        else if (result.reason === 'trip-in-progress') options.setMessage('End the passenger trip before ending the shift.')
-        else if (result.reason === 'fare-pending') options.setMessage('Submit the pending fare before ending the shift.')
+        if (result.reason === 'shift-not-active')
+          options.setMessage('There is no active shift to end.')
+        else if (result.reason === 'end-odometer-before-start')
+          options.setMessage(
+            'Closing odometer cannot be lower than the starting odometer.',
+          )
+        else if (result.reason === 'end-before-start')
+          options.setMessage(
+            'The shift end time cannot be before its start time.',
+          )
+        else if (result.reason === 'trip-in-progress')
+          options.setMessage('End the passenger trip before ending the shift.')
+        else if (result.reason === 'fare-pending')
+          options.setMessage('Submit the pending fare before ending the shift.')
         else options.setMessage('Enter a valid closing odometer reading.')
         return
       }
@@ -68,7 +91,9 @@ export function useShiftActions(options: Options) {
       options.setMessage('Shift ended and saved on this device.')
       if (Capacitor.isNativePlatform()) await options.stopOverlayAfterShiftEnd()
     } catch {
-      options.setMessage('The shift could not be ended. Your existing data has been preserved.')
+      options.setMessage(
+        'The shift could not be ended. Your existing data has been preserved.',
+      )
     } finally {
       setEnding(false)
     }

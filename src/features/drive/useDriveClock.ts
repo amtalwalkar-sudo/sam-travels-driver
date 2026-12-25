@@ -18,6 +18,9 @@ export function useDriveClock(stateEnteredAt?: string): string {
   }, [])
 
   if (!stateEnteredAt) return formatDuration(0)
-  const elapsed = Math.max(0, Math.floor((clock - Date.parse(stateEnteredAt)) / 1000))
+  const elapsed = Math.max(
+    0,
+    Math.floor((clock - Date.parse(stateEnteredAt)) / 1000),
+  )
   return formatDuration(elapsed)
 }
