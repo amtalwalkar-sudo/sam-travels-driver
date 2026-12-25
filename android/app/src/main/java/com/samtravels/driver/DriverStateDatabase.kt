@@ -291,6 +291,7 @@ internal class DriverStateDatabase(context: Context) :
         if (cursor.moveToFirst()) cursor.toFuelJson() else null
     }
 
+    /** Persist immutable audit data; corrected values remain derived projections. */
     @Synchronized
     fun saveCorrection(correction: JSONObject, operationId: String): JSONObject {
         require(operationId.isNotBlank()) { "Operation ID cannot be empty." }
