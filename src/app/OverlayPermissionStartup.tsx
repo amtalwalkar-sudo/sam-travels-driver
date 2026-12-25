@@ -25,17 +25,20 @@ export function OverlayPermissionStartup({ children }: Props) {
     }
 
     let mounted = true
-    void nativeOverlay.getStatus().then((status) => {
-      if (!mounted) return
-      if (!status.supported || status.permissionGranted) {
-        setReady(true)
-      } else {
-        setShowPrompt(true)
-      }
-    }).catch(() => {
-      // Permission discovery must never prevent access to the offline app.
-      if (mounted) setReady(true)
-    })
+    void nativeOverlay
+      .getStatus()
+      .then((status) => {
+        if (!mounted) return
+        if (!status.supported || status.permissionGranted) {
+          setReady(true)
+        } else {
+          setShowPrompt(true)
+        }
+      })
+      .catch(() => {
+        // Permission discovery must never prevent access to the offline app.
+        if (mounted) setReady(true)
+      })
 
     return () => {
       mounted = false
