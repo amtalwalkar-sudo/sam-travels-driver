@@ -230,10 +230,6 @@ internal class DriverStateDatabase(context: Context) :
         require(quantityKg.isFinite() && quantityKg > 0) { "Invalid CNG quantity." }
         require(pricePerKg.isFinite() && pricePerKg > 0) { "Invalid CNG unit price." }
         require(totalAmount.isFinite() && totalAmount >= 0) { "Invalid fuel total." }
-        val expectedTotal = floor(quantityKg * pricePerKg * 100.0 + 0.5) / 100.0
-        require(kotlin.math.abs(totalAmount - expectedTotal) < 0.01) {
-            "Fuel total does not match quantity and unit price."
-        }
         require(odometerKm.isFinite() && odometerKm >= 0) { "Invalid fuel odometer." }
         require(recordedAt >= eventAt) { "Fuel recording time precedes the event." }
         require((latitude == null) == (longitude == null)) { "Fuel GPS coordinates are incomplete." }
