@@ -1,5 +1,12 @@
 import type { EntityId } from '../shared/EntityId'
 
+export interface FuelLocationSnapshot {
+  latitude: number
+  longitude: number
+  accuracyMeters: number | null
+  capturedAt: string
+}
+
 export interface FuelEntry {
   id: EntityId
   shiftId: EntityId | null
@@ -11,17 +18,19 @@ export interface FuelEntry {
   partialTankFill: boolean
   eventAt: string
   recordedAt: string
+  location: FuelLocationSnapshot | null
 }
 
 export interface FuelSubmission {
-  quantityKg: number
+  amountPaid: number
   pricePerKg: number
   odometerKm: number
   partialTankFill: boolean
+  location: FuelLocationSnapshot | null
 }
 
 export type FuelValidationError =
-  | 'invalid-fuel-quantity'
+  | 'invalid-fuel-amount'
   | 'invalid-fuel-price'
   | 'invalid-fuel-odometer'
   | 'fuel-odometer-before-previous-entry'
@@ -29,12 +38,13 @@ export type FuelValidationError =
   | 'invalid-fuel-recorded-time'
   | 'fuel-recorded-before-event'
   | 'fuel-event-before-active-shift'
+  | 'invalid-fuel-location'
 
-export function calculateFuelTotal(
-  quantityKg: number,
+export function calculateFuelQuantity(
+  amountPaid: number,
   pricePerKg: number,
 ): number {
-  return Math.round((quantityKg * pricePerKg + Number.EPSILON) * 100) / 100
+  return amountPaid / pricePerKg
 }
 
 export function validateFuelSubmission(
@@ -43,8 +53,8 @@ export function validateFuelSubmission(
   recordedAt: string,
   minimumOdometerKm?: number,
 ): FuelValidationError | null {
-  if (!Number.isFinite(submission.quantityKg) || submission.quantityKg <= 0) {
-    return 'invalid-fuel-quantity'
+  if (!Number.isFinite(submission.amountPaid) || submission.amountPaid <= 0) {
+    return 'invalid-fuel-amount'
   }
   if (!Number.isFinite(submission.pricePerKg) || submission.pricePerKg <= 0) {
     return 'invalid-fuel-price'
@@ -58,6 +68,13 @@ export function validateFuelSubmission(
   ) {
     return 'fuel-odometer-before-previous-entry'
   }
+  if (submission.location && (
+    !Number.isFinite(submission.location.latitude) ||
+    !Number.isFinite(submission.location.longitude) ||
+    submission.location.latitude < -90 || submission.location.latitude > 90 ||
+    submission.location.longitude < -180 || submission.location.longitude > 180 ||
+    !Number.isFinite(Date.parse(submission.location.capturedAt))
+  )) return 'invalid-fuel-location'
   const eventTime = Date.parse(eventAt)
   if (!Number.isFinite(eventTime)) return 'invalid-fuel-event-time'
   const recordedTime = Date.parse(recordedAt)
