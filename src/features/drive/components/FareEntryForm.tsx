@@ -9,6 +9,7 @@ interface Props {
   parkingAmount: string
   setParkingAmount: (value: string) => void
   busy: boolean
+  tripEndedAt?: string | null
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
 }
 
@@ -28,6 +29,14 @@ export function FareEntryForm(props: Props) {
         onSubmit={props.onSubmit}
       >
         <h3>Trip ended · Add fare</h3>
+        {props.tripEndedAt && (
+          <p className="form-context">
+            Trip ended at {new Date(props.tripEndedAt).toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </p>
+        )}
         <label htmlFor="fare-amount">Fare amount (₹)</label>
         <input
           id="fare-amount"
@@ -73,7 +82,7 @@ export function FareEntryForm(props: Props) {
           type="submit"
           disabled={props.busy || !props.fareAmount.trim()}
         >
-          {props.busy ? 'Saving fare…' : 'Save fare and continue'}
+          {props.busy ? 'Saving fare…' : 'Save Fare'}
         </button>
       </form>
     </ContextualFormSurface>
