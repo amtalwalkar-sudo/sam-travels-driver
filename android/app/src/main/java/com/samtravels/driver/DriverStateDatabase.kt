@@ -193,23 +193,35 @@ internal class DriverStateDatabase(context: Context) :
         val tripStatus = trip.getString("status")
         val driverState = shift.getString("driverState")
         val activeTripId = shift.optString("activeTripId")
+        val stateEnteredAt = Instant.parse(shift.getString("stateEnteredAt"))
+        val pickupLegStartedAt = Instant.parse(trip.getString("pickupLegStartedAt"))
+        val passengerStartedAt = Instant.parse(trip.getString("passengerStartedAt"))
         val endedAt = trip.optString("endedAt").takeIf { it.isNotBlank() && it != "null" }
+        require(shift.getString("status") == "active") { "Trip transitions require an active shift." }
         require(shiftId == tripShiftId) { "Trip and shift IDs do not match." }
         require(tripStatus == "in-progress" || tripStatus == "awaiting-fare") {
             "Unsupported trip transition."
         }
         require(activeTripId == tripId) { "Shift does not reference this trip." }
-        Instant.parse(trip.getString("pickupLegStartedAt"))
-        Instant.parse(trip.getString("passengerStartedAt"))
+        require(pickupLegStartedAt <= passengerStartedAt) {
+            "Passenger boarding cannot precede the pickup leg."
+        }
         if (tripStatus == "in-progress") {
             require(driverState == "passenger-onboard" && endedAt == null) {
                 "Trip start state is invalid."
+            }
+            require(stateEnteredAt == passengerStartedAt) {
+                "Passenger state timestamp does not match the trip start."
             }
         } else {
             require(driverState == "fare-pending" && endedAt != null) {
                 "Trip end state is invalid."
             }
-            Instant.parse(endedAt)
+            val tripEndedAt = Instant.parse(endedAt)
+            require(tripEndedAt >= passengerStartedAt) { "Trip end precedes passenger boarding." }
+            require(stateEnteredAt == tripEndedAt) {
+                "Fare-pending state timestamp does not match the trip end."
+            }
         }
 
         val canonical = JSONObject()
@@ -235,7 +247,9 @@ internal class DriverStateDatabase(context: Context) :
                     null
                 }
             }
-            require(currentState?.first == "active") { "The active shift could not be found." }
+            val existingState = currentState
+                ?: throw IllegalArgumentException("The active shift could not be found.")
+            require(existingState.first == "active") { "The active shift could not be found." }
 
             val existingTripStatus = db.rawQuery(
                 "SELECT status FROM trips WHERE id = ? LIMIT 1",
@@ -245,14 +259,14 @@ internal class DriverStateDatabase(context: Context) :
             }
             if (tripStatus == "in-progress") {
                 require(
-                    currentState?.second == "going-to-pickup" &&
-                        currentState.third == null &&
+                    existingState.second == "going-to-pickup" &&
+                        existingState.third == null &&
                         existingTripStatus == null,
                 ) { "A trip cannot start from the current state." }
             } else {
                 require(
-                    currentState?.second == "passenger-onboard" &&
-                        currentState.third == tripId &&
+                    existingState.second == "passenger-onboard" &&
+                        existingState.third == tripId &&
                         existingTripStatus == "in-progress",
                 ) { "A trip cannot end from the current state." }
             }
