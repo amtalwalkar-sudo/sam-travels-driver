@@ -14,6 +14,8 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 - [x] PWA Fuel shortcut and native overlay FUEL action open the same shared CNG entry form without changing the current shift, trip, driver state, or timer.
 - [x] Fuel records persist locally in IndexedDB and Android SQLite with additive schema migrations, idempotent writes, event/record timestamps, odometer validation, and the Partial Tank Fill flag.
 - [x] Full-to-full CNG mileage interval foundation accumulates partial refills without treating them as boundaries.
+- [x] PR #36 corrects CNG entry to odometer + price/kg + refill amount, calculates quantity automatically, and captures an optional point-in-time GPS snapshot; PWA and Android CI passed.
+- [x] Timeline read model projects existing shifts, pickup arrivals, trips, fares, cancellations, and fuel records from local source-of-truth storage; CSV export keeps event time separate from recorded time where available.
 - [x] PWA CI passed on PR #35 head `c0d0f376e64582782f41d0c906d29481c8315482` (run 51852867630: formatting, typecheck, lint, unit tests, and PWA build).
 - [x] Android debug APK build passed on the same head (run 51852873508).
 - [ ] Complete physical Android acceptance, including safe in-place upgrade from the existing app data and Fuel shortcut/form restoration in every driver state.
@@ -67,8 +69,10 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 - [x] CNG refill amount is entered directly; quantity is calculated to 0.001 kg. Best-effort point-in-time GPS is captured without delaying the save.
 - [ ] Verify fuel entry and state preservation on physical Android devices, including keyboard/IME and overlay restoration.
 
-- [ ] Build a chronological operational timeline with event time distinct from record creation/commit time.
-- [ ] Support traceable corrections, missed/delayed entries, history, and human-readable export.
+- [x] Build a chronological operational timeline from local records, preserving separate event and record timestamps where the source record contains both; do not infer missing record times or pickup arrival timestamps.
+- [x] Export a human-readable CSV of the timeline, available offline.
+- [ ] Add append-only, traceable corrections for supported operational fields; preserve original values and correction reason/time, and use corrected projections consistently in history and future reports.
+- [ ] Support explicit missed/delayed entry workflows and correction history.
 - [ ] Verify offline operation, drafts, duplicate prevention, and data integrity.
 
 ## Phase 5 — Installation readiness, resilience, and diagnostics

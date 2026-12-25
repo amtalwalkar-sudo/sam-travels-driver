@@ -5,6 +5,8 @@ export interface Cancellation {
   readonly id: EntityId
   readonly shiftId: EntityId
   readonly pickupLegStartedAt: string
+  /** Actual arrival time, retained for the cancellation history. */
+  readonly pickupArrivedAt?: string | null
   readonly cancellationType: CancellationType
   readonly feeAmount: number
   readonly eventAt: string

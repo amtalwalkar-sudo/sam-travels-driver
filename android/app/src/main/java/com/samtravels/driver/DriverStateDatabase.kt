@@ -96,6 +96,12 @@ internal class DriverStateDatabase(context: Context) :
             db.execSQL("ALTER TABLE fuel_entries ADD COLUMN location_accuracy_m REAL")
             db.execSQL("ALTER TABLE fuel_entries ADD COLUMN location_captured_at TEXT")
         }
+        if (oldVersion >= 2 && oldVersion < 8) {
+            db.execSQL("ALTER TABLE trips ADD COLUMN pickup_arrived_at TEXT")
+        }
+        if (oldVersion >= 4 && oldVersion < 8) {
+            db.execSQL("ALTER TABLE cancellations ADD COLUMN pickup_arrived_at TEXT")
+        }
         if (newVersion > DATABASE_VERSION) {
             throw IllegalStateException("Database version $newVersion is newer than this app supports.")
         }
@@ -107,6 +113,7 @@ internal class DriverStateDatabase(context: Context) :
                 id TEXT PRIMARY KEY NOT NULL,
                 shift_id TEXT NOT NULL,
                 pickup_leg_started_at TEXT NOT NULL,
+                pickup_arrived_at TEXT,
                 passenger_started_at TEXT NOT NULL,
                 ended_at TEXT,
                 status TEXT NOT NULL CHECK(status IN ('in-progress', 'awaiting-fare', 'completed')),
@@ -124,6 +131,7 @@ internal class DriverStateDatabase(context: Context) :
                 id TEXT PRIMARY KEY NOT NULL,
                 shift_id TEXT NOT NULL,
                 pickup_leg_started_at TEXT NOT NULL,
+                pickup_arrived_at TEXT,
                 cancellation_type TEXT NOT NULL CHECK(cancellation_type IN ('driver', 'passenger')),
                 fee_amount REAL NOT NULL CHECK(fee_amount >= 0),
                 event_at TEXT NOT NULL,
@@ -198,6 +206,42 @@ internal class DriverStateDatabase(context: Context) :
     fun getCancellationById(id: String): JSONObject? = readableDatabase.rawQuery(
         "SELECT * FROM cancellations WHERE id = ? LIMIT 1", arrayOf(id),
     ).use { cursor -> if (cursor.moveToFirst()) cursor.toCancellationJson() else null }
+
+    fun getAllShifts(): List<JSONObject> = readableDatabase.rawQuery(
+        "SELECT * FROM shifts ORDER BY started_at DESC",
+        null,
+    ).use { cursor ->
+        mutableListOf<JSONObject>().apply {
+            while (cursor.moveToNext()) add(cursor.toShiftJson())
+        }
+    }
+
+    fun getAllTrips(): List<JSONObject> = readableDatabase.rawQuery(
+        "SELECT * FROM trips ORDER BY passenger_started_at DESC",
+        null,
+    ).use { cursor ->
+        mutableListOf<JSONObject>().apply {
+            while (cursor.moveToNext()) add(cursor.toTripJson())
+        }
+    }
+
+    fun getAllCancellations(): List<JSONObject> = readableDatabase.rawQuery(
+        "SELECT * FROM cancellations ORDER BY event_at DESC, recorded_at DESC",
+        null,
+    ).use { cursor ->
+        mutableListOf<JSONObject>().apply {
+            while (cursor.moveToNext()) add(cursor.toCancellationJson())
+        }
+    }
+
+    fun getAllFuelEntries(): List<JSONObject> = readableDatabase.rawQuery(
+        "SELECT * FROM fuel_entries ORDER BY event_at DESC, recorded_at DESC",
+        null,
+    ).use { cursor ->
+        mutableListOf<JSONObject>().apply {
+            while (cursor.moveToNext()) add(cursor.toFuelJson())
+        }
+    }
 
     fun getLatestFuelEntry(): JSONObject? = readableDatabase.rawQuery(
         "SELECT * FROM fuel_entries ORDER BY event_at DESC, recorded_at DESC LIMIT 1",
@@ -337,7 +381,7 @@ internal class DriverStateDatabase(context: Context) :
             require(current[0] == "active" && current[1] == "at-pickup" && current[2] == null) {
                 "Cancellation is not valid from the current driver state."
             }
-            require(pickupStartedAt == Instant.parse(current[4] ?: "") && eventAt >= Instant.parse(current[3] ?: "")) {
+            require(pickupStartedAt == Instant.parse(current[4] ?: "") && Instant.parse(cancellation.getString("pickupArrivedAt")) == Instant.parse(current[3] ?: "") && eventAt >= Instant.parse(current[3] ?: "")) {
                 "Cancellation does not belong to the current pickup leg or pickup wait."
             }
             require(!db.rawQuery("SELECT id FROM cancellations WHERE id = ? LIMIT 1", arrayOf(cancellationId)).use { it.moveToFirst() }) {
@@ -349,6 +393,8 @@ internal class DriverStateDatabase(context: Context) :
             val values = ContentValues().apply {
                 put("id", cancellationId); put("shift_id", shiftId)
                 put("pickup_leg_started_at", pickupStartedAt.toString())
+                val pickupArrivedAt = cancellation.optString("pickupArrivedAt").takeIf { it.isNotBlank() && it != "null" }
+                if (pickupArrivedAt == null) putNull("pickup_arrived_at") else put("pickup_arrived_at", pickupArrivedAt)
                 put("cancellation_type", cancellationType); put("fee_amount", feeAmount)
                 put("event_at", eventAt.toString()); put("recorded_at", recordedAt.toString())
             }
@@ -497,6 +543,7 @@ internal class DriverStateDatabase(context: Context) :
         val stateEnteredAt = Instant.parse(shift.getString("stateEnteredAt"))
         val pickupLegStartedAt = Instant.parse(trip.getString("pickupLegStartedAt"))
         val shiftPickupLegStartedAt = Instant.parse(shift.optString("pickupLegStartedAt", shift.getString("stateEnteredAt")))
+        val pickupArrivedAt = trip.optString("pickupArrivedAt").takeIf { it.isNotBlank() && it != "null" }?.let { Instant.parse(it) }
         val passengerStartedAt = Instant.parse(trip.getString("passengerStartedAt"))
         val endedAt = trip.optString("endedAt").takeIf { it.isNotBlank() && it != "null" }
         require(shift.getString("status") == "active") { "Trip transitions require an active shift." }
@@ -509,6 +556,7 @@ internal class DriverStateDatabase(context: Context) :
             "Passenger boarding cannot precede the pickup leg."
         }
         if (tripStatus == "in-progress") {
+            require(pickupArrivedAt != null && pickupArrivedAt >= pickupLegStartedAt && pickupArrivedAt <= passengerStartedAt) { "Pickup arrival time is invalid." }
             require(pickupLegStartedAt == shiftPickupLegStartedAt) { "Trip pickup leg does not match the active shift." }
             require(driverState == "passenger-onboard" && endedAt == null) {
                 "Trip start state is invalid."
@@ -722,6 +770,7 @@ internal class DriverStateDatabase(context: Context) :
         .put("id", getString(getColumnIndexOrThrow("id")))
         .put("shiftId", getString(getColumnIndexOrThrow("shift_id")))
         .put("pickupLegStartedAt", getString(getColumnIndexOrThrow("pickup_leg_started_at")))
+        .put("pickupArrivedAt", getString(getColumnIndexOrThrow("pickup_arrived_at")) ?: JSONObject.NULL)
         .put("cancellationType", getString(getColumnIndexOrThrow("cancellation_type")))
         .put("feeAmount", getDouble(getColumnIndexOrThrow("fee_amount")))
         .put("eventAt", getString(getColumnIndexOrThrow("event_at")))
@@ -743,6 +792,7 @@ internal class DriverStateDatabase(context: Context) :
         .put("id", getString(getColumnIndexOrThrow("id")))
         .put("shiftId", getString(getColumnIndexOrThrow("shift_id")))
         .put("pickupLegStartedAt", getString(getColumnIndexOrThrow("pickup_leg_started_at")))
+        .put("pickupArrivedAt", getString(getColumnIndexOrThrow("pickup_arrived_at")) ?: JSONObject.NULL)
         .put("passengerStartedAt", getString(getColumnIndexOrThrow("passenger_started_at")))
         .put("endedAt", getString(getColumnIndexOrThrow("ended_at")) ?: JSONObject.NULL)
         .put("status", getString(getColumnIndexOrThrow("status")))
@@ -757,7 +807,7 @@ internal class DriverStateDatabase(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "sam-travels-driver.db"
-        private const val DATABASE_VERSION = 7
+        private const val DATABASE_VERSION = 8
         private val DRIVER_STATES = setOf("going-to-pickup", "at-pickup", "passenger-onboard", "fare-pending")
     }
 }

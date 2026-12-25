@@ -76,9 +76,54 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       .transaction('cancellations', 'readonly')
       .objectStore('cancellations')
       .get(id)
-    return requestResult<Cancellation | undefined>(request).then(
-      (value) => value ?? null,
+    return requestResult<Cancellation | undefined>(request).then((value) =>
+      value
+        ? { ...value, pickupArrivedAt: value.pickupArrivedAt ?? null }
+        : null,
     )
+  }
+
+  async getAllShifts(): Promise<Shift[]> {
+    const database = await this.openDatabase()
+    const request = database
+      .transaction('shifts', 'readonly')
+      .objectStore('shifts')
+      .getAll()
+    return (await requestResult<Shift[]>(request)).map(normalizeShift)
+  }
+
+  async getAllTrips(): Promise<Trip[]> {
+    const database = await this.openDatabase()
+    const request = database
+      .transaction('trips', 'readonly')
+      .objectStore('trips')
+      .getAll()
+    return (await requestResult<Trip[]>(request)).map(normalizeTrip)
+  }
+
+  async getAllCancellations(): Promise<Cancellation[]> {
+    const database = await this.openDatabase()
+    const request = database
+      .transaction('cancellations', 'readonly')
+      .objectStore('cancellations')
+      .getAll()
+    return (await requestResult<Cancellation[]>(request)).map((value) => ({
+      ...value,
+      pickupArrivedAt: value.pickupArrivedAt ?? null,
+    }))
+  }
+
+  async getAllFuelEntries(): Promise<FuelEntry[]> {
+    const database = await this.openDatabase()
+    const request = database
+      .transaction('fuelEntries', 'readonly')
+      .objectStore('fuelEntries')
+      .getAll()
+    const entries = await requestResult<FuelEntry[]>(request)
+    return entries.map((entry) => ({
+      ...entry,
+      location: entry.location ?? null,
+    }))
   }
 
   async getLatestFuelEntry(): Promise<FuelEntry | null> {
@@ -272,6 +317,7 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
           shift.pickupLegStartedAt !== cancellation.recordedAt ||
           cancellation.shiftId !== shift.id ||
           cancellation.pickupLegStartedAt !== current.pickupLegStartedAt ||
+          cancellation.pickupArrivedAt !== current.stateEnteredAt ||
           shift.stateEnteredAt !== cancellation.recordedAt ||
           !Number.isFinite(Date.parse(cancellation.eventAt)) ||
           Date.parse(cancellation.eventAt) <
@@ -487,6 +533,9 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
               currentShift.driverState !== 'at-pickup' ||
               currentShift.activeTripId !== null ||
               currentShift.pickupLegStartedAt !== trip.pickupLegStartedAt ||
+              trip.pickupArrivedAt !== currentShift.stateEnteredAt ||
+              Date.parse(trip.pickupArrivedAt ?? '') >
+                Date.parse(trip.passengerStartedAt) ||
               shift.driverState !== 'passenger-onboard' ||
               shift.activeTripId !== trip.id ||
               storedTrip
@@ -680,5 +729,6 @@ function normalizeTrip(trip: Trip): Trip {
     tollAmount: stored.tollAmount ?? null,
     parkingAmount: stored.parkingAmount ?? null,
     fareSubmittedAt: stored.fareSubmittedAt ?? null,
+    pickupArrivedAt: stored.pickupArrivedAt ?? null,
   }
 }

@@ -1,5 +1,6 @@
 package com.samtravels.driver
 
+import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -75,6 +76,42 @@ class DriverStatePlugin : Plugin() {
         }
     }
 
+
+    @PluginMethod
+    fun getAllShifts(call: PluginCall) {
+        runSafely(call) {
+            val values = JSArray()
+            database.getAllShifts().forEach { values.put(JSObject(it.toString())) }
+            call.resolve(JSObject().put("shifts", values))
+        }
+    }
+
+    @PluginMethod
+    fun getAllTrips(call: PluginCall) {
+        runSafely(call) {
+            val values = JSArray()
+            database.getAllTrips().forEach { values.put(JSObject(it.toString())) }
+            call.resolve(JSObject().put("trips", values))
+        }
+    }
+
+    @PluginMethod
+    fun getAllCancellations(call: PluginCall) {
+        runSafely(call) {
+            val values = JSArray()
+            database.getAllCancellations().forEach { values.put(JSObject(it.toString())) }
+            call.resolve(JSObject().put("cancellations", values))
+        }
+    }
+
+    @PluginMethod
+    fun getAllFuelEntries(call: PluginCall) {
+        runSafely(call) {
+            val values = JSArray()
+            database.getAllFuelEntries().forEach { values.put(JSObject(it.toString())) }
+            call.resolve(JSObject().put("entries", values))
+        }
+    }
 
     @PluginMethod
     fun getLatestFuelEntry(call: PluginCall) {
