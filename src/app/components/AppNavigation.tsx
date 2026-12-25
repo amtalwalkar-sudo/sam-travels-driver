@@ -1,25 +1,38 @@
-import type { FeatureDefinition } from '../features/FeatureDefinition'
+import {
+  getOrderedNavigationDestinations,
+  resolveActiveDestination,
+} from '../navigation/NavigationRegistry'
+import type { NavigationRegistry } from '../navigation/NavigationRegistry'
+
 interface Props {
-  features: readonly FeatureDefinition[]
-  activeFeatureId: string
+  registry: NavigationRegistry
+  activeDestinationId: string
   onNavigate: (id: string) => void
 }
+
 export function AppNavigation({
-  features,
-  activeFeatureId,
+  registry,
+  activeDestinationId,
   onNavigate,
 }: Props) {
+  const activeDestination = resolveActiveDestination(
+    registry,
+    activeDestinationId,
+  )
+
   return (
     <nav className="bottom-nav" aria-label="Main navigation">
-      {features.map((feature) => (
+      {getOrderedNavigationDestinations(registry).map((destination) => (
         <button
-          key={feature.id}
+          key={destination.id}
           type="button"
           className="nav-item"
-          aria-current={feature.id === activeFeatureId ? 'page' : undefined}
-          onClick={() => onNavigate(feature.id)}
+          aria-current={
+            destination.id === activeDestination.id ? 'page' : undefined
+          }
+          onClick={() => onNavigate(destination.id)}
         >
-          {feature.label}
+          {destination.label}
         </button>
       ))}
     </nav>
