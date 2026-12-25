@@ -49,6 +49,12 @@ function repository(
     getAllTrips: vi.fn(async () => []),
     getAllCancellations: vi.fn(async () => []),
     getAllFuelEntries: vi.fn(async () => []),
+    getAllCorrections: vi.fn(async () => []),
+    saveCorrection: vi.fn(async () => ({
+      operationId: 'operation-test' as never,
+      committedAt: '2026-01-01T00:00:00.000Z',
+      outcome: 'committed' as const,
+    })),
     getLatestFuelEntry: vi.fn(async () => null),
     saveFuelEntry: vi.fn(async () => ({
       operationId: 'operation-test' as never,
