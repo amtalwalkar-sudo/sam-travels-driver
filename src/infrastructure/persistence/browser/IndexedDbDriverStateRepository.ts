@@ -27,11 +27,17 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
 
   async getShiftById(id: EntityId): Promise<Shift | null> {
     const database = await this.openDatabase()
-    const request = database.transaction('shifts', 'readonly').objectStore('shifts').get(id)
+    const request = database
+      .transaction('shifts', 'readonly')
+      .objectStore('shifts')
+      .get(id)
     return requestResult<Shift | undefined>(request).then((shift) => shift ?? null)
   }
 
-  async saveShift(shift: Shift, operationId: OperationId): Promise<WriteReceipt> {
+  async saveShift(
+    shift: Shift,
+    operationId: OperationId,
+  ): Promise<WriteReceipt> {
     const database = await this.openDatabase()
     const transaction = database.transaction(['shifts', 'operations'], 'readwrite')
     const shifts = transaction.objectStore('shifts')
@@ -46,11 +52,17 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       const prior = operationRequest.result as StoredOperation | undefined
       if (prior) {
         if (prior.payload !== payload) {
-          failure = new Error('Operation ID was already used for a different command.')
+          failure = new Error(
+            'Operation ID was already used for a different command.',
+          )
           transaction.abort()
           return
         }
-        receipt = { operationId, committedAt: prior.committedAt, outcome: 'already-committed' }
+        receipt = {
+          operationId,
+          committedAt: prior.committedAt,
+          outcome: 'already-committed',
+        }
         return
       }
 
@@ -73,8 +85,16 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
         if (receipt) resolve(receipt)
         else reject(new Error('The local transaction completed without a receipt.'))
       }
-      transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('Local transaction failed.'))
-      transaction.onerror = () => reject(transaction.error ?? new Error('Local transaction failed.'))
+      transaction.onabort = () => {
+        reject(
+          failure ??
+            transaction.error ??
+            new Error('Local transaction failed.'),
+        )
+      }
+      transaction.onerror = () => {
+        reject(transaction.error ?? new Error('Local transaction failed.'))
+      }
     })
   }
 
@@ -101,8 +121,12 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
         }
       }
       request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error ?? new Error('Could not open local database.'))
-      request.onblocked = () => reject(new Error('Database upgrade is blocked by another open app window.'))
+      request.onerror = () => {
+        reject(request.error ?? new Error('Could not open local database.'))
+      }
+      request.onblocked = () => {
+        reject(new Error('Database upgrade is blocked by another open app window.'))
+      }
     })
     return this.databasePromise
   }
@@ -111,6 +135,8 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error ?? new Error('Local database request failed.'))
+    request.onerror = () => {
+      reject(request.error ?? new Error('Local database request failed.'))
+    }
   })
 }
