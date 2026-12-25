@@ -9,6 +9,10 @@ export interface FeatureDefinition {
 export function createFeatureRegistry(
   features: readonly FeatureDefinition[],
 ): readonly FeatureDefinition[] {
+  if (features.length === 0) {
+    throw new Error('At least one feature must be registered.')
+  }
+
   const seen = new Set<string>()
   for (const feature of features) {
     if (!feature.id.trim()) {
