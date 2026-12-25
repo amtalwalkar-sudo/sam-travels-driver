@@ -73,8 +73,9 @@ describe('complete driver workflow regression', () => {
 
     const fuel = await engine.recordFuel(
       {
-        quantityKg: 3.5,
+        amountPaid: 273,
         pricePerKg: 78,
+        location: null,
         odometerKm: 12020,
         partialTankFill: true,
       },
