@@ -71,6 +71,7 @@ export function validateFuelSubmission(
   if (submission.location && (
     !Number.isFinite(submission.location.latitude) ||
     !Number.isFinite(submission.location.longitude) ||
+    (submission.location.accuracyMeters !== null && (!Number.isFinite(submission.location.accuracyMeters) || submission.location.accuracyMeters < 0)) ||
     submission.location.latitude < -90 || submission.location.latitude > 90 ||
     submission.location.longitude < -180 || submission.location.longitude > 180 ||
     !Number.isFinite(Date.parse(submission.location.capturedAt))
