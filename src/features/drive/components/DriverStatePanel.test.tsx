@@ -57,7 +57,7 @@ describe('DriverStatePanel', () => {
   it('shows fare entry as the blocking next action', () => {
     const markup = renderState('fare-pending')
     expect(markup).toContain('Fare Entry')
-    expect(markup).not.toContain('state-timer')
+    expect(markup).toContain('state-timer')
     expect(markup).not.toContain('Swipe to Start Trip')
   })
 })
