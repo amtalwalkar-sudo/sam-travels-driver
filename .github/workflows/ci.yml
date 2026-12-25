@@ -31,9 +31,6 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Show formatter output for changed UI files
-        run: npx prettier src/app/App.tsx src/app/app.css
-
       - name: Check formatting
         run: npm run format:check
 
