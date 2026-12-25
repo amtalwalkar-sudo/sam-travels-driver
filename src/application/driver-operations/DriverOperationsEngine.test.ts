@@ -80,6 +80,7 @@ describe('DriverOperationsEngine', () => {
       expect.objectContaining({
         driverState: 'going-to-pickup',
         stateEnteredAt: '2026-01-01T08:00:00.000Z',
+        pickupLegStartedAt: '2026-01-01T08:00:00.000Z',
         activeTripId: null,
       }),
       expect.any(String),
@@ -194,7 +195,7 @@ describe('DriverOperationsEngine', () => {
   })
 
   it('starts a passenger trip and persists the state transition', async () => {
-    const store = repository(makeShift())
+    const store = repository(makeShift({ driverState: 'at-pickup', stateEnteredAt: '2026-01-01T08:10:00.000Z' }))
     const result = await new DriverOperationsEngine(store).startTrip(
       '2026-01-01T08:20:00.000Z',
     )
@@ -349,7 +350,7 @@ describe('DriverOperationsEngine', () => {
     expect(store.saveTripTransition).not.toHaveBeenCalled()
   })
   it('records cancellation separately and resets pickup timer, including zero fee', async () => {
-    const store = repository(makeShift())
+    const store = repository(makeShift({ driverState: 'at-pickup', stateEnteredAt: '2026-01-01T08:10:00.000Z' }))
     const result = await new DriverOperationsEngine(store).submitCancellation(
       { cancellationType: 'passenger', feeAmount: 0 },
       '2026-01-01T08:15:00.000Z',
@@ -385,14 +386,14 @@ describe('DriverOperationsEngine', () => {
       '2026-01-01T08:30:00.000Z',
       '2026-01-01T08:30:00.000Z',
     )
-    expect(result).toEqual({ ok: false, reason: 'not-going-to-pickup' })
+    expect(result).toEqual({ ok: false, reason: 'not-at-pickup' })
     expect(store.saveCancellationTransition).not.toHaveBeenCalled()
   })
-  it('rejects cancellation events before the pickup leg and negative fees', async () => {
-    const store = repository(makeShift())
+  it('rejects cancellation events before arrival and negative fees', async () => {
+    const store = repository(makeShift({ driverState: 'at-pickup', stateEnteredAt: '2026-01-01T08:10:00.000Z' }))
     const early = await new DriverOperationsEngine(store).submitCancellation(
       { cancellationType: 'driver', feeAmount: 0 },
-      '2026-01-01T07:59:00.000Z',
+      '2026-01-01T08:09:00.000Z',
       '2026-01-01T08:01:00.000Z',
     )
     expect(early).toEqual({
