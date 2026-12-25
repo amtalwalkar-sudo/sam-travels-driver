@@ -44,6 +44,8 @@ function repository(
     getActiveShift: vi.fn(async () => activeShift),
     getLatestCompletedShift: vi.fn(async () => latestCompletedShift),
     getShiftById: vi.fn(async () => null),
+    getCancellationById: vi.fn(async () => null),
+    saveCancellationTransition: vi.fn(async () => ({ operationId: 'operation-test' as never, committedAt: '2026-01-01T00:00:00.000Z', outcome: 'committed' as const })),
     getTripById: vi.fn(async (id) =>
       activeTrip?.id === id ? activeTrip : null,
     ),
@@ -341,5 +343,29 @@ describe('DriverOperationsEngine', () => {
 
     expect(result).toEqual({ ok: false, reason: 'invalid-fare-amount' })
     expect(store.saveTripTransition).not.toHaveBeenCalled()
+  })
+  it('records cancellation separately and resets pickup timer, including zero fee', async () => {
+    const store = repository(makeShift())
+    const result = await new DriverOperationsEngine(store).submitCancellation({ cancellationType: 'passenger', feeAmount: 0 }, '2026-01-01T08:15:00.000Z', '2026-01-01T08:15:02.000Z')
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.cancellation).toMatchObject({ shiftId: 'shift-1', pickupLegStartedAt: '2026-01-01T08:00:00.000Z', cancellationType: 'passenger', feeAmount: 0, eventAt: '2026-01-01T08:15:00.000Z', recordedAt: '2026-01-01T08:15:02.000Z' })
+    expect(result.shift).toMatchObject({ driverState: 'going-to-pickup', stateEnteredAt: '2026-01-01T08:15:02.000Z', activeTripId: null })
+    expect(store.saveCancellationTransition).toHaveBeenCalledOnce()
+    expect(store.saveTripTransition).not.toHaveBeenCalled()
+  })
+  it('rejects cancellation during an active passenger trip', async () => {
+    const store = repository(makeShift({ driverState: 'passenger-onboard', activeTripId: 'trip-1' as never }))
+    const result = await new DriverOperationsEngine(store).submitCancellation({ cancellationType: 'driver', feeAmount: 10 }, '2026-01-01T08:30:00.000Z', '2026-01-01T08:30:00.000Z')
+    expect(result).toEqual({ ok: false, reason: 'not-going-to-pickup' })
+    expect(store.saveCancellationTransition).not.toHaveBeenCalled()
+  })
+  it('rejects cancellation events before the pickup leg and negative fees', async () => {
+    const store = repository(makeShift())
+    const early = await new DriverOperationsEngine(store).submitCancellation({ cancellationType: 'driver', feeAmount: 0 }, '2026-01-01T07:59:00.000Z', '2026-01-01T08:01:00.000Z')
+    expect(early).toEqual({ ok: false, reason: 'cancellation-before-pickup-leg' })
+    const negative = await new DriverOperationsEngine(store).submitCancellation({ cancellationType: 'driver', feeAmount: -1 }, '2026-01-01T08:15:00.000Z', '2026-01-01T08:15:00.000Z')
+    expect(negative).toEqual({ ok: false, reason: 'invalid-cancellation-fee' })
+    expect(store.saveCancellationTransition).not.toHaveBeenCalled()
   })
 })
