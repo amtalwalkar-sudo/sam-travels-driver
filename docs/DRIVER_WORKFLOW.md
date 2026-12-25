@@ -17,9 +17,17 @@ This document is the product reference for shift, trip, overlay, timer, and even
 - Show only information and actions relevant to the current state.
 - All core actions work offline. A GPS or geocoding failure must never block a shift, trip, cancellation, or fare operation.
 
-## 2. Shift start in the PWA
+## 2. App startup and shift start in the PWA
 
-1. The driver opens the PWA.
+On supported Android devices, collect the system **Display over other apps** permission during app startup, before entering the operational workspace:
+
+- Explain that the floating bar is shown only during an active shift, can be minimized to a timer bubble, and closes after a successfully saved shift end.
+- Provide a direct action to open Android's overlay-permission settings. Android owns the actual permission screen; the app must not imitate or bypass it.
+- If permission is declined or unavailable, allow the driver to continue using the app. Shift start, trips, fares, cancellations, and shift end must remain usable without the overlay.
+- If the driver skips permission, offer the setup again on a later app startup. Do not leave a permission/setup panel or floating-bar controls in the active driver workspace.
+- Once permission is granted, remember the OS permission state and do not ask again unless Android permission is revoked.
+
+1. The driver opens the app. Android overlay permission setup is handled at startup as described above; it does not consume space in the operational workspace.
 2. Before starting a shift, the driver must enter the starting odometer.
 3. On the second and later shifts, prefill the value from the previous shift's closing odometer. The prefilled value is a suggestion, not an automatic confirmation.
 4. The driver must explicitly confirm the prefilled value or edit it before starting.
@@ -211,6 +219,9 @@ The PWA and overlay may have different presentation code, but must not duplicate
 ## 10. Acceptance checks before calling the workflow complete
 
 - Starting odometer is mandatory; previous closing odometer is prefilled on later shifts and requires explicit confirmation.
+- On Android startup, request the overlay permission outside the driver workspace; declining it must not block offline operations.
+- When permission is granted, a successful Start Shift commit starts the overlay automatically; a successful End Shift commit closes it.
+- No floating-bar permission or manual start/stop panel appears in the active shift viewport.
 - Starting a shift from PWA opens the overlay only after local commit.
 - PWA and overlay show the same state and HH:MM:SS timer without manual refresh.
 - Going to Pickup timer starts at the start of the leg and restarts after completed/cancelled work.
