@@ -59,6 +59,10 @@ class DriverOverlayService : Service() {
             return START_NOT_STICKY
         }
         startAsForeground()
+        if (intent?.action == ACTION_MINIMIZE) {
+            if (overlayView != null) minimizeOverlay()
+            return START_STICKY
+        }
         if (intent?.action == ACTION_EXPAND) {
             if (bubbleView != null) expandOverlay()
             else if (overlayView == null) showOverlay()
@@ -140,6 +144,36 @@ class DriverOverlayService : Service() {
             contentDescription = "Open cancellation entry from At Pickup"
         }
 
+        val fuel = Button(this).apply {
+            text = "FUEL"
+            isAllCaps = true
+            minWidth = dp(76)
+            minHeight = dp(44)
+            setOnClickListener { openDriverWorkspace("open-fuel-entry") }
+            contentDescription = "Open fuel entry without changing the current driver state"
+        }
+
+        val actionRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            setPadding(dp(8), 0, dp(8), dp(6))
+            addView(
+                cancel,
+                LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1f,
+                ),
+            )
+            addView(
+                fuel,
+                LinearLayout.LayoutParams(
+                    dp(84),
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+        }
+
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, 0, 0, 0)
@@ -155,7 +189,7 @@ class DriverOverlayService : Service() {
                 ),
             )
             addView(
-                cancel,
+                actionRow,
                 LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -430,7 +464,8 @@ class DriverOverlayService : Service() {
         if (
             action == "cancel-pickup" ||
             action == "end-trip" ||
-            action == "open-fare-entry"
+            action == "open-fare-entry" ||
+            action == "open-fuel-entry"
         ) {
             if (overlayView != null) minimizeOverlay()
         }
@@ -466,6 +501,7 @@ class DriverOverlayService : Service() {
         const val ACTION_START = "com.samtravels.driver.overlay.START"
         const val ACTION_STOP = "com.samtravels.driver.overlay.STOP"
         const val ACTION_EXPAND = "com.samtravels.driver.overlay.EXPAND"
+        const val ACTION_MINIMIZE = "com.samtravels.driver.overlay.MINIMIZE"
         const val EXTRA_OVERLAY_ACTION = "samTravelsOverlayAction"
         private const val CHANNEL_ID = "driver-floating-bar"
         private const val NOTIFICATION_ID = 4102
