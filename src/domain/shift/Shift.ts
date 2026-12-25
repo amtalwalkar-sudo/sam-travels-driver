@@ -29,6 +29,7 @@ export type ShiftValidationError =
   | 'end-before-start'
   | 'end-odometer-before-start'
   | 'trip-in-progress'
+  | 'pickup-in-progress'
   | 'fare-pending'
 
 export function validateShiftStart(
@@ -57,7 +58,7 @@ export function validateShiftEnd(
 ): ShiftValidationError | null {
   if (shift.status !== 'active') return 'invalid-end-time'
   if (shift.driverState === 'passenger-onboard') return 'trip-in-progress'
-  if (shift.driverState === 'at-pickup') return 'trip-in-progress'
+  if (shift.driverState === 'at-pickup') return 'pickup-in-progress'
   if (shift.driverState === 'fare-pending') return 'fare-pending'
   if (shift.activeTripId) return 'trip-in-progress'
   if (!Number.isFinite(Date.parse(endedAt))) return 'invalid-end-time'
