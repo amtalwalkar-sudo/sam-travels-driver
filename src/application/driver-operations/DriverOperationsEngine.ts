@@ -234,7 +234,8 @@ export class DriverOperationsEngine {
       ...activeShift,
       driverState: 'passenger-onboard',
       stateEnteredAt: passengerStartedAt,
-      pickupLegStartedAt: activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
+      pickupLegStartedAt:
+        activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
       activeTripId: trip.id,
     }
     await this.repository.saveTripTransition(
