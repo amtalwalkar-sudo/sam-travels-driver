@@ -23,10 +23,12 @@ export function FuelShortcut() {
   const [odometerKm, setOdometerKm] = useState('')
   const [partialTankFill, setPartialTankFill] = useState(false)
   const [latestOdometerKm, setLatestOdometerKm] = useState<number | null>(null)
-  const [activeShiftStartedAt, setActiveShiftStartedAt] = useState<string | null>(
-    null,
-  )
-  const [activeShiftStartOdometerKm, setActiveShiftStartOdometerKm] = useState<number | null>(null)
+  const [activeShiftStartedAt, setActiveShiftStartedAt] = useState<
+    string | null
+  >(null)
+  const [activeShiftStartOdometerKm, setActiveShiftStartOdometerKm] = useState<
+    number | null
+  >(null)
   const [eventAtLocal, setEventAtLocal] = useState(() =>
     toLocalDateTimeValue(new Date()),
   )
@@ -36,8 +38,10 @@ export function FuelShortcut() {
   const quantity = Number(quantityKg)
   const unitPrice = Number(pricePerKg)
   const total =
-    quantityKg.trim() && pricePerKg.trim() &&
-    Number.isFinite(quantity) && Number.isFinite(unitPrice)
+    quantityKg.trim() &&
+    pricePerKg.trim() &&
+    Number.isFinite(quantity) &&
+    Number.isFinite(unitPrice)
       ? calculateFuelTotal(quantity, unitPrice)
       : 0
 
@@ -111,8 +115,10 @@ export function FuelShortcut() {
             'The odometer cannot be lower than the previous recorded reading.',
           'invalid-fuel-event-time': 'The fuel event time is invalid.',
           'invalid-fuel-recorded-time': 'The recording time is invalid.',
-          'fuel-recorded-before-event': 'The recording time cannot precede the fuel event.',
-          'fuel-event-before-active-shift': 'Fuel event time cannot be before the current shift started.',
+          'fuel-recorded-before-event':
+            'The recording time cannot precede the fuel event.',
+          'fuel-event-before-active-shift':
+            'Fuel event time cannot be before the current shift started.',
         }
         setMessage(messages[result.reason])
         return
@@ -169,12 +175,14 @@ export function FuelShortcut() {
 
             {latestOdometerKm !== null && (
               <p className="fuel-reference">
-                Previous fuel odometer: {latestOdometerKm.toLocaleString('en-IN')} km
+                Previous fuel odometer:{' '}
+                {latestOdometerKm.toLocaleString('en-IN')} km
               </p>
             )}
             {activeShiftStartedAt && (
               <p className="fuel-reference">
-                Current shift started {new Date(activeShiftStartedAt).toLocaleTimeString([], {
+                Current shift started{' '}
+                {new Date(activeShiftStartedAt).toLocaleTimeString([], {
                   hour: 'numeric',
                   minute: '2-digit',
                 })}
@@ -237,7 +245,10 @@ export function FuelShortcut() {
                 onChange={(event) => setEventAtLocal(event.target.value)}
               />
 
-              <label className="fuel-partial-toggle" htmlFor="fuel-partial-fill">
+              <label
+                className="fuel-partial-toggle"
+                htmlFor="fuel-partial-fill"
+              >
                 <input
                   id="fuel-partial-fill"
                   type="checkbox"
@@ -246,7 +257,9 @@ export function FuelShortcut() {
                 />
                 <span>
                   <strong>Partial tank fill</strong>
-                  <small>Do not treat this refill as a full-tank mileage boundary.</small>
+                  <small>
+                    Do not treat this refill as a full-tank mileage boundary.
+                  </small>
                 </span>
               </label>
 
