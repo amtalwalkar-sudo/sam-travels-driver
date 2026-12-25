@@ -24,8 +24,9 @@ internal class DriverStateDatabase(context: Context) :
                 ended_at TEXT,
                 end_odometer_km REAL CHECK(end_odometer_km IS NULL OR end_odometer_km >= 0),
                 status TEXT NOT NULL CHECK(status IN ('active', 'completed')),
-                driver_state TEXT NOT NULL CHECK(driver_state IN ('going-to-pickup', 'passenger-onboard', 'fare-pending')),
+                driver_state TEXT NOT NULL CHECK(driver_state IN ('going-to-pickup', 'at-pickup', 'passenger-onboard', 'fare-pending')),
                 state_entered_at TEXT NOT NULL,
+                pickup_leg_started_at TEXT NOT NULL,
                 active_trip_id TEXT
             )""".trimIndent()
         )
@@ -50,6 +51,34 @@ internal class DriverStateDatabase(context: Context) :
             db.execSQL("ALTER TABLE trips ADD COLUMN fare_submitted_at TEXT")
         }
         if (oldVersion < 4) createCancellationsTable(db)
+        if (oldVersion < 5) {
+            db.execSQL("ALTER TABLE shifts RENAME TO shifts_v4")
+            db.execSQL(
+                """CREATE TABLE shifts (
+                    id TEXT PRIMARY KEY NOT NULL,
+                    started_at TEXT NOT NULL,
+                    start_odometer_km REAL NOT NULL CHECK(start_odometer_km >= 0),
+                    ended_at TEXT,
+                    end_odometer_km REAL CHECK(end_odometer_km IS NULL OR end_odometer_km >= 0),
+                    status TEXT NOT NULL CHECK(status IN ('active', 'completed')),
+                    driver_state TEXT NOT NULL CHECK(driver_state IN ('going-to-pickup', 'at-pickup', 'passenger-onboard', 'fare-pending')),
+                    state_entered_at TEXT NOT NULL,
+                    pickup_leg_started_at TEXT NOT NULL,
+                    active_trip_id TEXT
+                )""".trimIndent()
+            )
+            db.execSQL(
+                """INSERT INTO shifts (
+                    id, started_at, start_odometer_km, ended_at, end_odometer_km,
+                    status, driver_state, state_entered_at, pickup_leg_started_at, active_trip_id
+                )
+                SELECT id, started_at, start_odometer_km, ended_at, end_odometer_km,
+                    status, driver_state, state_entered_at, state_entered_at, active_trip_id
+                FROM shifts_v4""".trimIndent()
+            )
+            db.execSQL("DROP TABLE shifts_v4")
+            db.execSQL("CREATE UNIQUE INDEX one_active_shift ON shifts(status) WHERE status = 'active'")
+        }
         if (newVersion > DATABASE_VERSION) {
             throw IllegalStateException("Database version $newVersion is newer than this app supports.")
         }
@@ -146,8 +175,8 @@ internal class DriverStateDatabase(context: Context) :
         }
         require(cancellationType in setOf("driver", "passenger")) { "Invalid cancellation type." }
         require(feeAmount.isFinite() && feeAmount >= 0) { "Invalid cancellation fee." }
-        require(eventAt >= pickupStartedAt && recordedAt >= eventAt) { "Cancellation timestamps are invalid." }
-        require(Instant.parse(shift.getString("stateEnteredAt")) == recordedAt) {
+        require(eventAt >= Instant.parse(current[3]) && recordedAt >= eventAt) { "Cancellation timestamps are invalid." }
+        require(Instant.parse(shift.getString("stateEnteredAt")) == recordedAt && Instant.parse(shift.getString("pickupLegStartedAt")) == recordedAt) {
             "Next pickup timer must start when cancellation is recorded."
         }
         val payload = JSONObject().put("shift", shift).put("cancellation", cancellation).toString()
@@ -157,12 +186,12 @@ internal class DriverStateDatabase(context: Context) :
         try {
             priorReceipt(db, operationId, digest)?.let { db.setTransactionSuccessful(); return it }
             val current = db.rawQuery(
-                "SELECT status, driver_state, active_trip_id, state_entered_at FROM shifts WHERE id = ? LIMIT 1",
+                "SELECT status, driver_state, active_trip_id, state_entered_at, pickup_leg_started_at FROM shifts WHERE id = ? LIMIT 1",
                 arrayOf(shiftId),
             ).use { c ->
                 if (c.moveToFirst()) listOf(c.getString(0), c.getString(1), c.getString(2), c.getString(3)) else null
             } ?: throw IllegalArgumentException("The active shift could not be found.")
-            require(current[0] == "active" && current[1] == "going-to-pickup" && current[2] == null) {
+            require(current[0] == "active" && current[1] == "at-pickup" && current[2] == null) {
                 "Cancellation is not valid from the current driver state."
             }
             require(pickupStartedAt == Instant.parse(current[3])) {
@@ -197,6 +226,7 @@ internal class DriverStateDatabase(context: Context) :
         val status = shift.getString("status")
         val driverState = shift.optString("driverState", "going-to-pickup")
         val stateEnteredAt = shift.optString("stateEnteredAt", startedAt)
+        val pickupLegStartedAt = shift.optString("pickupLegStartedAt", stateEnteredAt)
         val activeTripId = shift.optString("activeTripId").takeIf { it.isNotBlank() && it != "null" }
         require(id.isNotBlank()) { "Shift ID cannot be empty." }
         require(startOdometer.isFinite() && startOdometer >= 0) { "Invalid start odometer." }
@@ -204,12 +234,13 @@ internal class DriverStateDatabase(context: Context) :
         require(driverState in DRIVER_STATES) { "Invalid driver state." }
         Instant.parse(startedAt)
         Instant.parse(stateEnteredAt)
+        Instant.parse(pickupLegStartedAt)
         require(Instant.parse(stateEnteredAt) >= Instant.parse(startedAt)) {
             "Driver state cannot begin before the shift."
         }
         require(
-            (driverState == "going-to-pickup" && activeTripId == null) ||
-                (driverState != "going-to-pickup" && activeTripId != null),
+            (driverState in setOf("going-to-pickup", "at-pickup") && activeTripId == null) ||
+                (driverState in setOf("passenger-onboard", "fare-pending") && activeTripId != null),
         ) { "Driver state and active trip reference do not match." }
 
         val endedAt = shift.optString("endedAt").takeIf { it.isNotBlank() && it != "null" }
@@ -236,6 +267,7 @@ internal class DriverStateDatabase(context: Context) :
             .put("status", status)
             .put("driverState", driverState)
             .put("stateEnteredAt", stateEnteredAt)
+            .put("pickupLegStartedAt", pickupLegStartedAt)
             .put("activeTripId", activeTripId ?: JSONObject.NULL)
             .toString()
         val digest = sha256(canonical)
@@ -253,7 +285,24 @@ internal class DriverStateDatabase(context: Context) :
             ).use { cursor ->
                 if (cursor.moveToFirst()) cursor.getString(0) else null
             }
-            if (status == "active") {
+            if (status == "active" && existingStatus != null) {
+                require(driverState == "at-pickup") { "Only arrival-at-pickup may update an active shift." }
+                val current = db.rawQuery(
+                    "SELECT started_at, start_odometer_km, driver_state, state_entered_at, pickup_leg_started_at, active_trip_id FROM shifts WHERE id = ? LIMIT 1",
+                    arrayOf(id),
+                ).use { cursor ->
+                    if (!cursor.moveToFirst()) null else listOf(
+                        cursor.getString(0), cursor.getDouble(1).toString(), cursor.getString(2),
+                        cursor.getString(3), cursor.getString(4), cursor.getString(5),
+                    )
+                } ?: throw IllegalArgumentException("The active shift could not be found.")
+                require(
+                    current[2] == "going-to-pickup" && current[5] == "null" &&
+                        current[0] == startedAt && current[1].toDouble() == startOdometer &&
+                        current[4] == pickupLegStartedAt &&
+                        Instant.parse(stateEnteredAt) >= Instant.parse(current[3])
+                ) { "Arrival-at-pickup transition is invalid." }
+            } else if (status == "active") {
                 require(existingStatus == null) { "A shift with this ID already exists." }
             } else {
                 require(existingStatus == "active") { "Only the active shift can be completed." }
@@ -360,7 +409,7 @@ internal class DriverStateDatabase(context: Context) :
             }
             if (tripStatus == "in-progress") {
                 require(
-                    existingState.second == "going-to-pickup" &&
+                    existingState.second == "at-pickup" &&
                         existingState.third == null &&
                         existingTripStatus == null,
                 ) { "A trip cannot start from the current state." }
@@ -462,6 +511,7 @@ internal class DriverStateDatabase(context: Context) :
             put("status", shift.getString("status"))
             put("driver_state", shift.getString("driverState"))
             put("state_entered_at", shift.getString("stateEnteredAt"))
+            put("pickup_leg_started_at", shift.optString("pickupLegStartedAt", shift.getString("stateEnteredAt")))
             val activeTripId = shift.optString("activeTripId").takeIf { it.isNotBlank() && it != "null" }
             if (activeTripId == null) putNull("active_trip_id") else put("active_trip_id", activeTripId)
         }
@@ -504,6 +554,7 @@ internal class DriverStateDatabase(context: Context) :
         .put("status", getString(getColumnIndexOrThrow("status")))
         .put("driverState", getString(getColumnIndexOrThrow("driver_state")))
         .put("stateEnteredAt", getString(getColumnIndexOrThrow("state_entered_at")))
+        .put("pickupLegStartedAt", getString(getColumnIndexOrThrow("pickup_leg_started_at")))
         .put("activeTripId", getString(getColumnIndexOrThrow("active_trip_id")) ?: JSONObject.NULL)
 
     private fun android.database.Cursor.toTripJson(): JSONObject = JSONObject()
@@ -524,7 +575,7 @@ internal class DriverStateDatabase(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "sam-travels-driver.db"
-        private const val DATABASE_VERSION = 4
-        private val DRIVER_STATES = setOf("going-to-pickup", "passenger-onboard", "fare-pending")
+        private const val DATABASE_VERSION = 5
+        private val DRIVER_STATES = setOf("going-to-pickup", "at-pickup", "passenger-onboard", "fare-pending")
     }
 }
