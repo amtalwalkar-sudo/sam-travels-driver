@@ -176,7 +176,8 @@ export function correctionAuditEntries(
     title: 'Record corrected',
     detail: [
       `${correction.targetType} ${correction.targetId}: ${correction.field}`,
-      `changed from ${correction.previousValue} to ${correction.correctedValue}.`,
+      `changed from ${correction.previousValue} to`,
+      `${correction.correctedValue}.`,
       `Reason: ${correction.reason}`,
     ].join(' '),
     amount: null,
