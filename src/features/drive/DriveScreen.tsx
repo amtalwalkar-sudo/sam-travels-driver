@@ -55,21 +55,11 @@ export default function DriveScreen() {
 
         {!drive.loading && activeShift && (
           <>
-            <section
-              className="shift-summary"
-              aria-label="Active shift details"
-            >
-              <div>
-                <span className="summary-label">STARTED</span>
-                <strong>{formatShiftStart(activeShift.startedAt)}</strong>
-              </div>
-              <div>
-                <span className="summary-label">START ODOMETER</span>
-                <strong>
-                  {activeShift.startOdometerKm.toLocaleString()} km
-                </strong>
-              </div>
-            </section>
+            <p className="shift-context" aria-label="Active shift reference">
+              Started {formatShiftStart(activeShift.startedAt)}
+              <span aria-hidden="true"> · </span>
+              Start odometer {activeShift.startOdometerKm.toLocaleString()} km
+            </p>
 
             <DriverStatePanel
               shift={activeShift}
@@ -109,8 +99,25 @@ export default function DriveScreen() {
                 />
               )}
 
+            <details className="driver-utility-disclosure">
+              <summary>Floating bar settings</summary>
+              {drive.overlaySupported ? (
+                <OverlayStatusPanel
+                  running={drive.overlayRunning}
+                  permission={drive.overlayPermission}
+                  busy={drive.overlayBusy}
+                  onEnable={() => void drive.handleOverlayControl()}
+                />
+              ) : (
+                <p className="utility-description">
+                  The floating bar is available on supported Android devices.
+                </p>
+              )}
+            </details>
+
             {activeShift.driverState === 'going-to-pickup' && (
-              <section className="end-shift-entry">
+              <details className="driver-utility-disclosure shift-options">
+                <summary>Shift options</summary>
                 {!showEndShiftForm ? (
                   <button
                     className="end-shift-trigger"
@@ -129,7 +136,7 @@ export default function DriveScreen() {
                     onCancel={() => setShowEndShiftForm(false)}
                   />
                 )}
-              </section>
+              </details>
             )}
           </>
         )}
@@ -151,25 +158,11 @@ export default function DriveScreen() {
           />
         )}
 
-        {drive.overlaySupported && activeShift && (
-          <OverlayStatusPanel
-            running={drive.overlayRunning}
-            permission={drive.overlayPermission}
-            busy={drive.overlayBusy}
-            onEnable={() => void drive.handleOverlayControl()}
-          />
-        )}
-
         {drive.message && (
           <p className="operation-message" role="status" aria-live="polite">
             {drive.message}
           </p>
         )}
-
-        <div className="local-status">
-          <strong>Saved on this device</strong>
-          <span>Core driver actions remain available offline.</span>
-        </div>
       </section>
     </section>
   )
