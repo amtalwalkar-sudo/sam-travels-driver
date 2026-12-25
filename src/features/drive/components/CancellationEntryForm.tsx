@@ -19,23 +19,37 @@ export function CancellationEntryForm(props: Props) {
         className="end-shift-form driver-context-form"
         onSubmit={props.onSubmit}
       >
-        <h3>Record cancellation</h3>
-        <label htmlFor="cancellation-type">Who cancelled?</label>
-        <select
-          id="cancellation-type"
-          required
-          value={props.cancellationType}
-          onChange={(event) =>
-            props.setCancellationType(
-              event.target.value as CancellationType | '',
-            )
-          }
-        >
-          <option value="">Select cancellation type</option>
-          <option value="driver">Driver cancellation</option>
-          <option value="passenger">Passenger cancellation</option>
-        </select>
+        <h3>Cancel pickup</h3>
+        <fieldset className="cancellation-type-options">
+          <legend>Who cancelled?</legend>
+          <button
+            type="button"
+            aria-pressed={props.cancellationType === 'driver'}
+            className={props.cancellationType === 'driver' ? 'choice-button selected' : 'choice-button'}
+            disabled={props.busy}
+            onClick={() => props.setCancellationType('driver')}
+          >
+            Driver cancellation
+          </button>
+          <button
+            type="button"
+            aria-pressed={props.cancellationType === 'passenger'}
+            className={props.cancellationType === 'passenger' ? 'choice-button selected' : 'choice-button'}
+            disabled={props.busy}
+            onClick={() => props.setCancellationType('passenger')}
+          >
+            Passenger cancellation
+          </button>
+        </fieldset>
         <label htmlFor="cancellation-fee">Cancellation fee (₹)</label>
+        <button
+          type="button"
+          className="zero-fee-button"
+          disabled={props.busy}
+          onClick={() => props.setFeeAmount('0')}
+        >
+          No fee — ₹0
+        </button>
         <input
           id="cancellation-fee"
           type="number"
@@ -45,11 +59,10 @@ export function CancellationEntryForm(props: Props) {
           required
           value={props.feeAmount}
           onChange={(event) => props.setFeeAmount(event.target.value)}
-          placeholder="Enter 0 if no fee was received"
+          placeholder="Enter fee received"
         />
         <span className="form-hint">
-          A cancellation is recorded separately; it is not a completed
-          passenger trip.
+          This is recorded as a cancellation, not a completed passenger trip.
         </span>
         <button
           type="submit"
