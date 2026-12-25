@@ -28,6 +28,8 @@ export interface OperationalCorrection {
 
 export type CorrectionValidationError =
   | 'correction-reason-required'
+  | 'correction-reason-too-long'
+  | 'correction-recorded-before-target'
   | 'invalid-correction-time'
   | 'invalid-correction-value'
   | 'correction-field-not-supported'
@@ -47,6 +49,7 @@ export function validateCorrection(
   correction: OperationalCorrection,
 ): CorrectionValidationError | null {
   if (!correction.reason.trim()) return 'correction-reason-required'
+  if (correction.reason.length > 500) return 'correction-reason-too-long'
   if (!Number.isFinite(Date.parse(correction.recordedAt))) {
     return 'invalid-correction-time'
   }
@@ -55,8 +58,10 @@ export function validateCorrection(
   }
   if (
     !Number.isFinite(correction.previousValue) ||
+    correction.previousValue < 0 ||
     !Number.isFinite(correction.correctedValue) ||
     correction.correctedValue < 0 ||
+    correction.correctedValue === correction.previousValue ||
     (correction.targetType === 'fuel' &&
       correction.field !== 'odometerKm' &&
       correction.correctedValue <= 0)
@@ -93,6 +98,12 @@ export function applyCorrections(
       const index = trips.findIndex((item) => item.id === correction.targetId)
       if (index < 0) throw new Error('correction-target-not-found')
       const target = trips[index]!
+      if (
+        !target.fareSubmittedAt ||
+        Date.parse(correction.recordedAt) < Date.parse(target.fareSubmittedAt)
+      ) {
+        throw new Error('correction-recorded-before-target')
+      }
       const current = target[correction.field as keyof Trip]
       if (typeof current !== 'number' || current !== correction.previousValue) {
         throw new Error('correction-stale-value')
@@ -107,6 +118,9 @@ export function applyCorrections(
       )
       if (index < 0) throw new Error('correction-target-not-found')
       const target = cancellations[index]!
+      if (Date.parse(correction.recordedAt) < Date.parse(target.recordedAt)) {
+        throw new Error('correction-recorded-before-target')
+      }
       if (target.feeAmount !== correction.previousValue) {
         throw new Error('correction-stale-value')
       }
@@ -120,6 +134,9 @@ export function applyCorrections(
       )
       if (index < 0) throw new Error('correction-target-not-found')
       const target = fuelEntries[index]!
+      if (Date.parse(correction.recordedAt) < Date.parse(target.recordedAt)) {
+        throw new Error('correction-recorded-before-target')
+      }
       const current = target[correction.field as keyof FuelEntry]
       if (typeof current !== 'number' || current !== correction.previousValue) {
         throw new Error('correction-stale-value')
