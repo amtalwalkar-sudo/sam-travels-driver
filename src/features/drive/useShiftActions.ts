@@ -36,7 +36,13 @@ export function useShiftActions(options: Options) {
         options.setPreviousShift(null)
         options.setEndOdometer('')
         options.setMessage('Shift saved on this device.')
-        await options.startOverlayForActiveShift()
+        try {
+          await options.startOverlayForActiveShift()
+        } catch {
+          options.setMessage(
+            'Shift saved on this device, but the floating overlay could not start.',
+          )
+        }
       } else if (result.reason === 'shift-already-active') {
         options.setMessage('A shift is already active.')
       } else if (result.reason === 'invalid-start-odometer') {
@@ -97,7 +103,15 @@ export function useShiftActions(options: Options) {
       options.setOdometerConfirmed(false)
       options.setEndOdometer('')
       options.setMessage('Shift ended and saved on this device.')
-      if (Capacitor.isNativePlatform()) await options.stopOverlayAfterShiftEnd()
+      if (Capacitor.isNativePlatform()) {
+        try {
+          await options.stopOverlayAfterShiftEnd()
+        } catch {
+          options.setMessage(
+            'Shift ended and saved, but the floating overlay could not close automatically.',
+          )
+        }
+      }
     } catch {
       options.setMessage(
         'The shift could not be ended. Your existing data has been preserved.',
