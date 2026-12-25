@@ -77,6 +77,14 @@ internal class DriverStateDatabase(context: Context) :
                     status, driver_state, state_entered_at, state_entered_at, active_trip_id
                 FROM shifts_v4""".trimIndent()
             )
+            db.execSQL(
+                """UPDATE shifts
+                SET pickup_leg_started_at = (
+                    SELECT pickup_leg_started_at FROM trips WHERE trips.id = shifts.active_trip_id
+                )
+                WHERE active_trip_id IS NOT NULL
+                    AND EXISTS (SELECT 1 FROM trips WHERE trips.id = shifts.active_trip_id)""".trimIndent()
+            )
             db.execSQL("DROP TABLE shifts_v4")
             db.execSQL("CREATE UNIQUE INDEX one_active_shift ON shifts(status) WHERE status = 'active'")
         }
