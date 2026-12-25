@@ -1,17 +1,18 @@
 # Native Android floating bar
 
-## First implementation boundary
+## Current implementation boundary
 
-The first overlay increment is a **draggable, read-only shortcut shell**. It is deliberately not yet the swipeable trip-event/fare interface.
+The native overlay is a state-aware companion, not a second workflow engine.
 
-- The user explicitly grants Android's display-over-other-apps permission.
-- The user starts and stops the floating bar from the Sam Travels app.
+- Android's display-over-other-apps permission is requested during app startup. Granting it is optional for core shift and trip operations.
+- A successfully committed shift start activates the foreground overlay service automatically; a successfully committed shift end closes it.
 - Android runs the bar as a foreground service with a visible notification.
-- The bar reads the active-shift indicator from the same `DriverStateDatabase` used by the Capacitor repository bridge and refreshes that read-only indicator every two seconds while visible. A database read failure is shown as unavailable rather than incorrectly claiming there is no active shift.
-- Tapping the bar opens the main driver workspace.
-- The bar does not create, edit, or complete operational records.
+- The bar reads the active shift and current driver state from the same `DriverStateDatabase` used by the Capacitor repository bridge and refreshes the state/timer while visible.
+- The full-width bar presents the current state's valid dominant action. Cancel Pickup is shown only at At Pickup.
+- A compact FUEL action is always available and hands off to the shared PWA Fuel form. Fare, cancellation, and fuel forms are not implemented as duplicate native business forms.
+- The bar does not create, edit, or complete operational records directly. All commands and writes use the shared TypeScript Driver Operations Engine and repository contracts.
 
-All operational commands continue through the TypeScript Driver Operations Engine. The native service is not allowed to duplicate shift, trip, fare, or fuel business rules. This first increment proves the native overlay host, permission path, service lifecycle, draggable WindowManager surface, and shared local read path before interactive trip controls are added.
+The service owns only native presentation, gesture handling, and lifecycle. Business rules, validation, and operational persistence remain in the shared application/domain layers.
 
 ## Android lifecycle and permission notes
 
