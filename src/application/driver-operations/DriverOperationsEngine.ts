@@ -36,7 +36,7 @@ export type EndShiftResult =
 
 export type ArriveAtPickupResult =
   | { ok: true; shift: Shift; outcome: 'arrived' }
-  | { ok: false; reason: 'shift-not-active' | 'not-at-pickup' | 'invalid-event-time' | 'event-before-state' }
+  | { ok: false; reason: 'shift-not-active' | 'not-going-to-pickup' | 'invalid-event-time' | 'event-before-state' }
 
 export type StartTripResult =
   | { ok: true; shift: Shift; trip: Trip; outcome: 'started' }
@@ -67,7 +67,7 @@ export type SubmitCancellationResult =
       ok: false
       reason:
         | 'shift-not-active'
-        | 'not-going-to-pickup'
+        | 'not-at-pickup'
         | 'invalid-cancellation-type'
         | 'invalid-cancellation-fee'
         | 'invalid-cancellation-time'
