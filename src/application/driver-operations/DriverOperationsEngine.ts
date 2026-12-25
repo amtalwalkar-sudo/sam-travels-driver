@@ -122,6 +122,9 @@ export class DriverOperationsEngine {
     startedAt: string,
     startOdometerKm: number,
   ): Promise<StartShiftResult> {
+    const activeShift = await this.repository.getActiveShift()
+    if (activeShift) return { ok: false, reason: 'shift-already-active' }
+
     const previousShift = await this.repository.getLatestCompletedShift()
     const validation = validateShiftStart(
       startedAt,
@@ -137,9 +140,6 @@ export class DriverOperationsEngine {
     if (validation === 'start-odometer-before-previous-close') {
       return { ok: false, reason: validation }
     }
-
-    const activeShift = await this.repository.getActiveShift()
-    if (activeShift) return { ok: false, reason: 'shift-already-active' }
 
     const shift: Shift = {
       id: createEntityId(),
