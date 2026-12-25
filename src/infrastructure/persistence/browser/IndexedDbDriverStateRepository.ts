@@ -1,5 +1,9 @@
-import type { DriverStateRepository } from '../../../application/ports/DriverStateRepository'
-import type { PersistenceFailure } from '../../../application/ports/PersistenceFailure'
+import type {
+  DriverStateRepository,
+} from '../../../application/ports/DriverStateRepository'
+import type {
+  PersistenceFailure,
+} from '../../../application/ports/PersistenceFailure'
 import type { WriteReceipt } from '../../../application/ports/WriteReceipt'
 import type { OperationId } from '../../../application/shared/OperationId'
 import type { EntityId } from '../../../domain/shared/EntityId'
@@ -14,15 +18,22 @@ interface StoredOperation {
 const DATABASE_NAME = 'sam-travels-driver'
 const DATABASE_VERSION = 1
 
-/** Browser-local source of truth. No network access is used by this repository. */
+/**
+ * Browser-local source of truth. No network access is used by this repository.
+ */
 export class IndexedDbDriverStateRepository implements DriverStateRepository {
   private databasePromise: Promise<IDBDatabase> | null = null
 
   async getActiveShift(): Promise<Shift | null> {
     const database = await this.openDatabase()
     const transaction = database.transaction('shifts', 'readonly')
-    const request = transaction.objectStore('shifts').index('status').get('active')
-    return requestResult<Shift | undefined>(request).then((shift) => shift ?? null)
+    const request = transaction
+      .objectStore('shifts')
+      .index('status')
+      .get('active')
+    return requestResult<Shift | undefined>(request).then(
+      (shift) => shift ?? null,
+    )
   }
 
   async getShiftById(id: EntityId): Promise<Shift | null> {
@@ -31,7 +42,9 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       .transaction('shifts', 'readonly')
       .objectStore('shifts')
       .get(id)
-    return requestResult<Shift | undefined>(request).then((shift) => shift ?? null)
+    return requestResult<Shift | undefined>(request).then(
+      (shift) => shift ?? null,
+    )
   }
 
   async saveShift(
@@ -39,7 +52,10 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
     operationId: OperationId,
   ): Promise<WriteReceipt> {
     const database = await this.openDatabase()
-    const transaction = database.transaction(['shifts', 'operations'], 'readwrite')
+    const transaction = database.transaction(
+      ['shifts', 'operations'],
+      'readwrite',
+    )
     const shifts = transaction.objectStore('shifts')
     const operations = transaction.objectStore('operations')
     const payload = JSON.stringify(shift)
@@ -75,15 +91,24 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
           return
         }
         shifts.put(shift)
-        operations.add({ operationId, payload, committedAt } satisfies StoredOperation)
+        operations.add({
+          operationId,
+          payload,
+          committedAt,
+        } satisfies StoredOperation)
         receipt = { operationId, committedAt, outcome: 'committed' }
       }
     }
 
     return new Promise<WriteReceipt>((resolve, reject) => {
       transaction.oncomplete = () => {
-        if (receipt) resolve(receipt)
-        else reject(new Error('The local transaction completed without a receipt.'))
+        if (receipt) {
+          resolve(receipt)
+        } else {
+          reject(
+            new Error('The local transaction completed without a receipt.'),
+          )
+        }
       }
       transaction.onabort = () => {
         reject(
@@ -125,7 +150,11 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
         reject(request.error ?? new Error('Could not open local database.'))
       }
       request.onblocked = () => {
-        reject(new Error('Database upgrade is blocked by another open app window.'))
+        reject(
+          new Error(
+            'Database upgrade is blocked by another open app window.',
+          ),
+        )
       }
     })
     return this.databasePromise
