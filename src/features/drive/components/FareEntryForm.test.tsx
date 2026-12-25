@@ -20,7 +20,9 @@ describe('FareEntryForm', () => {
     expect(markup).toContain('id="fare-amount"')
     expect(markup).toContain('min="0"')
     expect(markup).toContain('required=""')
-    expect(markup).toContain('Fare is required. Enter 0 if no fare was collected.')
+    expect(markup).toContain(
+      'Fare is required. Enter 0 if no fare was collected.',
+    )
     expect(markup).toContain('id="toll-amount"')
     expect(markup).toContain('id="parking-amount"')
   })
