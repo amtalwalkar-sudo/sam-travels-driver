@@ -2,7 +2,7 @@ name: Android Build
 
 on:
   push:
-    branches: [main, 'platform/android-native-shell']
+    branches: [main, 'platform/android-native-shell', 'feature/**']
     paths:
       - 'android/**'
       - '.github/workflows/android-ci.yml'
@@ -10,7 +10,7 @@ on:
       - 'package-lock.json'
       - 'capacitor.config.ts'
   pull_request:
-    branches: [main]
+    branches: [main, 'workflow/**', 'feature/**']
     paths:
       - 'android/**'
       - '.github/workflows/android-ci.yml'
