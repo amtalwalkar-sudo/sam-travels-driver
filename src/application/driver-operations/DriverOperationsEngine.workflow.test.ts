@@ -93,7 +93,7 @@ describe('complete driver workflow regression', () => {
     expect(activeShift).toBeNull()
     expect(latestCompletedShift).toEqual(ended.shift)
     expect(savedTrip).toEqual(fareSubmitted.trip)
-    expect(repository.saveShift).toHaveBeenCalledTimes(3)
+    expect(repository.saveShift).toHaveBeenCalledTimes(4)
     expect(repository.saveTripTransition).toHaveBeenCalledTimes(3)
     expect(repository.saveCancellationTransition).toHaveBeenCalledOnce()
     expect(savedCancellations).toHaveLength(1)
