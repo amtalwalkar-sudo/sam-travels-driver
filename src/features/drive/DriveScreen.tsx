@@ -91,7 +91,7 @@ export default function DriveScreen() {
         <div className="setup-note">
           <strong>Saved locally on this device</strong>
           <span>
-            Starting and ending shifts, and recording trip transitions, works
+            Starting and ending shifts, recording trip transitions and cancellations works
             without internet. Your active state is restored when you reopen the
             app.
           </span>
