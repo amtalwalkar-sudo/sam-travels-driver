@@ -96,8 +96,10 @@ internal class DriverStateDatabase(context: Context) :
             db.execSQL("ALTER TABLE fuel_entries ADD COLUMN location_accuracy_m REAL")
             db.execSQL("ALTER TABLE fuel_entries ADD COLUMN location_captured_at TEXT")
         }
-        if (oldVersion < 8) {
+        if (oldVersion >= 2 && oldVersion < 8) {
             db.execSQL("ALTER TABLE trips ADD COLUMN pickup_arrived_at TEXT")
+        }
+        if (oldVersion >= 4 && oldVersion < 8) {
             db.execSQL("ALTER TABLE cancellations ADD COLUMN pickup_arrived_at TEXT")
         }
         if (newVersion > DATABASE_VERSION) {
