@@ -65,6 +65,13 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/sam-travels-release.jks"
           test -s "$RUNNER_TEMP/sam-travels-release.jks"
 
+      - name: Verify keystore password and signing alias
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          keytool -list -keystore "$RUNNER_TEMP/sam-travels-release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" -v >/dev/null
+
       - name: Build signed release APK
         env:
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/sam-travels-release.jks
@@ -74,7 +81,7 @@ jobs:
           ANDROID_VERSION_CODE: ${{ github.run_number }}
           ANDROID_VERSION_NAME: 1.0.${{ github.run_number }}
         working-directory: android
-        run: ./gradlew --no-daemon assembleRelease
+        run: ./gradlew --no-daemon -PandroidVersionCode="$ANDROID_VERSION_CODE" -PandroidVersionName="$ANDROID_VERSION_NAME" assembleRelease
 
       - name: Upload signed release APK
         uses: actions/upload-artifact@v4
