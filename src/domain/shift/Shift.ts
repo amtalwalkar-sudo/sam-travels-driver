@@ -20,6 +20,11 @@ export interface Shift {
   readonly activeTripId: EntityId | null
 }
 
+export type ShiftStartValidationError =
+  | 'invalid-start-time'
+  | 'invalid-start-odometer'
+  | 'start-odometer-before-previous-close'
+
 export type ShiftValidationError =
   | 'invalid-start-time'
   | 'invalid-start-odometer'
@@ -36,7 +41,7 @@ export function validateShiftStart(
   startedAt: string,
   startOdometerKm: number,
   previousClosingOdometerKm?: number | null,
-): ShiftValidationError | null {
+): ShiftStartValidationError | null {
   if (!Number.isFinite(Date.parse(startedAt))) return 'invalid-start-time'
   if (!Number.isFinite(startOdometerKm) || startOdometerKm < 0) {
     return 'invalid-start-odometer'
