@@ -89,6 +89,8 @@ On successful local submission:
 
 The cancellation record retains event time separately from record time. Zero cancellation fees are valid. Cancellation submission atomically stores the cancellation and the next-pickup state.
 
+The cancellation record retains event time separately from record time. Zero cancellation fees are valid. Cancellation submission atomically stores the cancellation and the next-pickup state.
+
 A cancellation is not a completed passenger trip and must not be represented as one.
 
 ## 4. Shift end in the PWA
