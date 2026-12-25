@@ -26,5 +26,7 @@ The service uses Android's `specialUse` foreground-service category with a decla
 - Display the bar above another app; drag it; tap to reopen Sam Travels.
 - Verify the label updates within approximately two seconds after a shift is committed through the Driver Operations Engine, without restarting the overlay.
 - Stop/restart the service and verify it re-reads persisted state.
+- Return to the app after Android revokes or restores overlay permission; verify the foreground reconciliation stops or restarts the companion without changing shift data.
+- End a shift while a service start is still pending; verify serialized reconciliation leaves the overlay stopped.
 - Verify behavior after process termination and device reboot.
 - Implement the swipeable trip-event/fare interface only after the shared command bridge is designed and tested.
