@@ -351,7 +351,7 @@ export default function App() {
   async function handleSubmitFare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setMessage('')
-    setFareBusy(true)
+    setFareBusy( true )
     try {
       const result = await driverOperations.submitFare(
         {
