@@ -106,9 +106,8 @@ export class NativeDriverStateRepository implements DriverStateRepository {
     correction: OperationalCorrection,
     operationId: OperationId,
   ): Promise<WriteReceipt> {
-    return (
-      await driverState.saveCorrection({ correction, operationId })
-    ).receipt
+    return (await driverState.saveCorrection({ correction, operationId }))
+      .receipt
   }
 
   async saveFuelEntry(
