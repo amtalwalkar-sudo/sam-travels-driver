@@ -417,6 +417,7 @@ describe('DriverOperationsEngine', () => {
     expect(result).toEqual({ ok: false, reason: 'invalid-fare-amount' })
     expect(store.saveTripTransition).not.toHaveBeenCalled()
   })
+
   it(
     'records cancellation and resets pickup timer, including zero fee',
     async () => {
