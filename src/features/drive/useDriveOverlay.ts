@@ -34,8 +34,9 @@ export function useDriveOverlay({
         if (
           currentGeneration !== generation.current ||
           !status.supported
-        )
+        ) {
           return
+        }
 
         const action = getOverlayLifecycleAction({
           hasActiveShift,
