@@ -2,6 +2,8 @@ import type { DriverStateRepository } from '../ports/DriverStateRepository'
 import type { Shift, ShiftValidationError } from '../../domain/shift/Shift'
 import { validateShiftEnd, validateShiftStart } from '../../domain/shift/Shift'
 import { createEntityId } from '../../domain/shared/EntityId'
+import type { Trip, TripValidationError } from '../../domain/trip/Trip'
+import { validateTripEnd, validateTripStart } from '../../domain/trip/Trip'
 import { createOperationId } from '../shared/OperationId'
 
 export type StartShiftResult =
@@ -16,7 +18,27 @@ export type StartShiftResult =
 
 export type EndShiftResult =
   | { ok: true; shift: Shift; outcome: 'ended' }
-  | { ok: false; reason: 'shift-not-active' | ShiftValidationError }
+  | { ok: false; reason: ShiftValidationError | 'shift-not-active' }
+
+export type StartTripResult =
+  | { ok: true; shift: Shift; trip: Trip; outcome: 'started' }
+  | {
+      ok: false
+      reason: TripValidationError | 'trip-already-active' | 'fare-pending'
+    }
+
+export type EndTripResult =
+  | { ok: true; shift: Shift; trip: Trip; outcome: 'ended' }
+  | {
+      ok: false
+      reason:
+        | 'shift-not-active'
+        | 'no-active-trip'
+        | 'trip-not-found'
+        | 'invalid-event-time'
+        | 'end-before-start'
+        | 'trip-not-in-progress'
+    }
 
 /**
  * Central authority for driver operational workflows.
@@ -31,6 +53,12 @@ export class DriverOperationsEngine {
 
   getLatestCompletedShift(): Promise<Shift | null> {
     return this.repository.getLatestCompletedShift()
+  }
+
+  async getActiveTrip(): Promise<Trip | null> {
+    const shift = await this.repository.getActiveShift()
+    if (!shift?.activeTripId) return null
+    return this.repository.getTripById(shift.activeTripId)
   }
 
   async startShift(
@@ -55,6 +83,9 @@ export class DriverOperationsEngine {
       endedAt: null,
       endOdometerKm: null,
       status: 'active',
+      driverState: 'going-to-pickup',
+      stateEnteredAt: startedAt,
+      activeTripId: null,
     }
     await this.repository.saveShift(shift, createOperationId())
     return { ok: true, shift, outcome: 'started' }
@@ -78,5 +109,77 @@ export class DriverOperationsEngine {
     }
     await this.repository.saveShift(completedShift, createOperationId())
     return { ok: true, shift: completedShift, outcome: 'ended' }
+  }
+
+  async startTrip(passengerStartedAt: string): Promise<StartTripResult> {
+    const activeShift = await this.repository.getActiveShift()
+    if (!activeShift) return { ok: false, reason: 'shift-not-active' }
+    if (activeShift.driverState === 'passenger-onboard') {
+      return { ok: false, reason: 'trip-already-active' }
+    }
+    if (activeShift.driverState === 'fare-pending') {
+      return { ok: false, reason: 'fare-pending' }
+    }
+
+    const validation = validateTripStart(activeShift, passengerStartedAt)
+    if (validation) return { ok: false, reason: validation }
+
+    const trip: Trip = {
+      id: createEntityId(),
+      shiftId: activeShift.id,
+      pickupLegStartedAt: activeShift.stateEnteredAt,
+      passengerStartedAt,
+      endedAt: null,
+      status: 'in-progress',
+    }
+    const updatedShift: Shift = {
+      ...activeShift,
+      driverState: 'passenger-onboard',
+      stateEnteredAt: passengerStartedAt,
+      activeTripId: trip.id,
+    }
+    await this.repository.saveTripTransition(
+      updatedShift,
+      trip,
+      createOperationId(),
+    )
+    return { ok: true, shift: updatedShift, trip, outcome: 'started' }
+  }
+
+  async endTrip(endedAt: string): Promise<EndTripResult> {
+    const activeShift = await this.repository.getActiveShift()
+    if (!activeShift) return { ok: false, reason: 'shift-not-active' }
+    if (
+      activeShift.driverState !== 'passenger-onboard' ||
+      !activeShift.activeTripId
+    ) {
+      return { ok: false, reason: 'no-active-trip' }
+    }
+
+    const activeTrip = await this.repository.getTripById(
+      activeShift.activeTripId,
+    )
+    if (!activeTrip) return { ok: false, reason: 'trip-not-found' }
+
+    const validation = validateTripEnd(activeTrip, endedAt)
+    if (validation) return { ok: false, reason: validation }
+
+    const endedTrip: Trip = {
+      ...activeTrip,
+      endedAt,
+      status: 'awaiting-fare',
+    }
+    const updatedShift: Shift = {
+      ...activeShift,
+      driverState: 'fare-pending',
+      stateEnteredAt: endedAt,
+      activeTripId: activeTrip.id,
+    }
+    await this.repository.saveTripTransition(
+      updatedShift,
+      endedTrip,
+      createOperationId(),
+    )
+    return { ok: true, shift: updatedShift, trip: endedTrip, outcome: 'ended' }
   }
 }

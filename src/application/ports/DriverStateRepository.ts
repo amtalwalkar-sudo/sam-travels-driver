@@ -1,4 +1,5 @@
 import type { Shift } from '../../domain/shift/Shift'
+import type { Trip } from '../../domain/trip/Trip'
 import type { EntityId } from '../../domain/shared/EntityId'
 import type { OperationId } from '../shared/OperationId'
 import type { WriteReceipt } from './WriteReceipt'
@@ -11,5 +12,11 @@ export interface DriverStateRepository {
   getActiveShift(): Promise<Shift | null>
   getLatestCompletedShift(): Promise<Shift | null>
   getShiftById(id: EntityId): Promise<Shift | null>
+  getTripById(id: EntityId): Promise<Trip | null>
   saveShift(shift: Shift, operationId: OperationId): Promise<WriteReceipt>
+  saveTripTransition(
+    shift: Shift,
+    trip: Trip,
+    operationId: OperationId,
+  ): Promise<WriteReceipt>
 }

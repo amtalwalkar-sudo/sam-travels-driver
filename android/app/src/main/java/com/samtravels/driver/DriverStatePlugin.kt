@@ -52,6 +52,19 @@ class DriverStatePlugin : Plugin() {
     }
 
     @PluginMethod
+    fun getTripById(call: PluginCall) {
+        runSafely(call) {
+            val id = call.getString("id")?.takeIf { it.isNotBlank() }
+                ?: throw IllegalArgumentException("Trip ID is required.")
+            val result = JSObject()
+            val trip = database.getTripById(id)
+            if (trip == null) result.put("trip", JSObject.NULL)
+            else result.put("trip", JSObject(trip.toString()))
+            call.resolve(result)
+        }
+    }
+
+    @PluginMethod
     fun saveShift(call: PluginCall) {
         runSafely(call) {
             val shift = call.getObject("shift")
@@ -62,6 +75,26 @@ class DriverStatePlugin : Plugin() {
             val receipt = database.saveShift(JSONObject(shift.toString()), operationId)
             call.resolve(JSObject().put("receipt", JSObject(receipt.toString())))
             notifyListeners("driverStateChanged", JSObject().put("entity", "shift"))
+        }
+    }
+
+    @PluginMethod
+    fun saveTripTransition(call: PluginCall) {
+        runSafely(call) {
+            val shift = call.getObject("shift")
+                ?: throw IllegalArgumentException("Shift payload is required.")
+            val trip = call.getObject("trip")
+                ?: throw IllegalArgumentException("Trip payload is required.")
+            val operationId = call.getString("operationId")
+                ?.takeIf { it.isNotBlank() }
+                ?: throw IllegalArgumentException("Operation ID is required.")
+            val receipt = database.saveTripTransition(
+                JSONObject(shift.toString()),
+                JSONObject(trip.toString()),
+                operationId,
+            )
+            call.resolve(JSObject().put("receipt", JSObject(receipt.toString())))
+            notifyListeners("driverStateChanged", JSObject().put("entity", "trip"))
         }
     }
 

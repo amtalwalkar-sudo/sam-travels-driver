@@ -43,46 +43,36 @@ No vehicle or driver profile fields are mandatory yet. The readiness design must
 - [x] Prefill the previous completed shift's closing odometer and require explicit confirmation or editing.
 - [x] Restore the active shift when the app reopens and re-establish the overlay when permission is available.
 - [x] End a shift from the PWA with a mandatory closing odometer and validation.
-- [ ] Prevent shift end during a passenger trip or unresolved required submission; this guard is completed with the trip and submission workflows.
+- [x] Prevent shift end during a passenger trip or while fare entry is pending.
 - [x] Close the overlay only after the local end-shift commit succeeds.
 - [x] Preserve active shifts overnight unless the driver explicitly ends them.
 - [ ] Verify process-death, device-restart, and end-to-end Android restoration on a physical device.
 
-## 6. Trip lifecycle and overlay
+## 6. Trip state and timers
 
-- [ ] Start, update, complete, cancel, and recover trips.
-- [ ] Implement the compact draggable swipe bar and swipeable trip events in the PWA and native overlay.
-- [ ] Implement state timers derived from persisted state-entry timestamps.
-- [ ] Expand the overlay to the fare form and collapse after successful submission.
-- [ ] Ensure the overlay and PWA use the same commands, validation, and persisted trip state.
+- [x] Persist Going to Pickup → Start Trip → End Trip transitions through the Driver Operations Engine.
+- [x] Store state-entry timestamps and derive HH:MM:SS timers rather than persisting a ticking counter.
+- [x] Show the shared driver state and timer in the PWA and native overlay.
+- [x] Add PWA swipe actions for Start Trip and End Trip.
+- [ ] Complete the required fare form after End Trip and return to Going to Pickup after its local commit.
+- [ ] Add cancellation type and fee submission, then return to Going to Pickup with a fresh timer.
+- [ ] Implement native overlay swipe commands through the same authoritative workflow path.
+- [ ] Verify trip state, timer continuity, and overlay synchronization on a physical Android device.
 
-## 7. Fare and cancellation
+## 7. Fuel, odometer, timeline, history, and export
 
-- [ ] Support fare and cancellation submissions.
-- [ ] Validate inputs and prevent duplicate submissions.
-- [ ] Make commit and retry behavior safe when confirmation is interrupted or connectivity disappears.
-- [ ] Preserve drafts through navigation, keyboard, app closure, and process recreation.
+- [ ] Record fuel quantity, price, amount, odometer, and event time; support partial and full refills.
+- [ ] Present one chronological operational timeline and separate event time from record creation time.
+- [ ] Support traceable corrections, missed/delayed entries, history, and human-readable export.
 
-## 8. Fuel and odometer
-
-- [ ] Record quantity, price, amount, odometer, and event time.
-- [ ] Support partial and full refills.
-- [ ] Support traceable corrections and missed or delayed entries.
-
-## 9. Timeline, history, and export
-
-- [ ] Present one chronological operational timeline.
-- [ ] Separate event time from record creation time.
-- [ ] Provide history and human-readable export.
-
-## 10. Offline resilience and recovery
+## 8. Offline resilience and recovery
 
 - [ ] Verify offline shift, trip, fare, fuel, timeline, and draft workflows.
 - [ ] Verify transaction recovery, integrity checks, and storage-failure handling.
 - [ ] Add versioned migrations with rollback and preservation behavior.
 - [ ] Verify PWA and Android recovery after process recreation and device restart.
 
-## 11. Backup and release
+## 9. Backup and release
 
 - [ ] Implement the central Backup and Recovery Engine.
 - [ ] Enable daily automatic encrypted Dropbox backups by default, with safe offline queuing and retry.

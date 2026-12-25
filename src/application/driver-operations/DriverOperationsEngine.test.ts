@@ -1,17 +1,54 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { DriverStateRepository } from '../ports/DriverStateRepository'
 import type { Shift } from '../../domain/shift/Shift'
+import type { Trip } from '../../domain/trip/Trip'
 import { DriverOperationsEngine } from './DriverOperationsEngine'
+
+function makeShift(overrides: Partial<Shift> = {}): Shift {
+  return {
+    id: 'shift-1' as never,
+    startedAt: '2026-01-01T08:00:00.000Z',
+    startOdometerKm: 12000,
+    endedAt: null,
+    endOdometerKm: null,
+    status: 'active',
+    driverState: 'going-to-pickup',
+    stateEnteredAt: '2026-01-01T08:00:00.000Z',
+    activeTripId: null,
+    ...overrides,
+  }
+}
+
+function makeTrip(overrides: Partial<Trip> = {}): Trip {
+  return {
+    id: 'trip-1' as never,
+    shiftId: 'shift-1' as never,
+    pickupLegStartedAt: '2026-01-01T08:00:00.000Z',
+    passengerStartedAt: '2026-01-01T08:20:00.000Z',
+    endedAt: null,
+    status: 'in-progress',
+    ...overrides,
+  }
+}
 
 function repository(
   activeShift: Shift | null = null,
   latestCompletedShift: Shift | null = null,
+  activeTrip: Trip | null = null,
 ): DriverStateRepository {
   return {
     getActiveShift: vi.fn(async () => activeShift),
     getLatestCompletedShift: vi.fn(async () => latestCompletedShift),
     getShiftById: vi.fn(async () => null),
+    getTripById: vi.fn(async (id) =>
+      activeTrip?.id === id ? activeTrip : null,
+    ),
     saveShift: vi.fn(async () => ({
+      operationId: 'operation-test' as never,
+      committedAt: '2026-01-01T00:00:00.000Z',
+      outcome: 'committed' as const,
+    })),
+    saveTripTransition: vi.fn(async () => ({
       operationId: 'operation-test' as never,
       committedAt: '2026-01-01T00:00:00.000Z',
       outcome: 'committed' as const,
@@ -20,27 +57,27 @@ function repository(
 }
 
 describe('DriverOperationsEngine', () => {
-  it('validates and commits a shift through the repository', async () => {
+  it('starts a shift in Going to Pickup', async () => {
     const store = repository()
-    const engine = new DriverOperationsEngine(store)
-
-    const result = await engine.startShift('2026-01-01T08:00:00.000Z', 12000)
+    const result = await new DriverOperationsEngine(store).startShift(
+      '2026-01-01T08:00:00.000Z',
+      12000,
+    )
 
     expect(result.ok).toBe(true)
     expect(store.saveShift).toHaveBeenCalledOnce()
-    expect(store.getActiveShift).toHaveBeenCalledOnce()
+    expect(store.saveShift).toHaveBeenCalledWith(
+      expect.objectContaining({
+        driverState: 'going-to-pickup',
+        stateEnteredAt: '2026-01-01T08:00:00.000Z',
+        activeTripId: null,
+      }),
+      expect.any(String),
+    )
   })
 
   it('does not start a second active shift', async () => {
-    const active: Shift = {
-      id: 'existing' as never,
-      startedAt: '2026-01-01T08:00:00.000Z',
-      startOdometerKm: 12000,
-      endedAt: null,
-      endOdometerKm: null,
-      status: 'active',
-    }
-    const store = repository(active)
+    const store = repository(makeShift())
     const result = await new DriverOperationsEngine(store).startShift(
       '2026-01-01T09:00:00.000Z',
       12010,
@@ -53,7 +90,7 @@ describe('DriverOperationsEngine', () => {
     expect(store.saveShift).not.toHaveBeenCalled()
   })
 
-  it('rejects invalid odometer readings before storage', async () => {
+  it('rejects invalid start odometer readings before storage', async () => {
     const store = repository()
     const result = await new DriverOperationsEngine(store).startShift(
       '2026-01-01T08:00:00.000Z',
@@ -68,14 +105,12 @@ describe('DriverOperationsEngine', () => {
   })
 
   it('returns the most recent completed shift for odometer prefill', async () => {
-    const completed: Shift = {
+    const completed = makeShift({
       id: 'previous' as never,
-      startedAt: '2026-01-01T08:00:00.000Z',
-      startOdometerKm: 12000,
       endedAt: '2026-01-01T18:00:00.000Z',
       endOdometerKm: 12150,
       status: 'completed',
-    }
+    })
     const store = repository(null, completed)
 
     await expect(
@@ -84,15 +119,7 @@ describe('DriverOperationsEngine', () => {
   })
 
   it('ends an active shift with a valid closing odometer', async () => {
-    const active: Shift = {
-      id: 'active' as never,
-      startedAt: '2026-01-01T08:00:00.000Z',
-      startOdometerKm: 12000,
-      endedAt: null,
-      endOdometerKm: null,
-      status: 'active',
-    }
-    const store = repository(active)
+    const store = repository(makeShift())
     const result = await new DriverOperationsEngine(store).endShift(
       '2026-01-01T18:00:00.000Z',
       12150,
@@ -102,7 +129,7 @@ describe('DriverOperationsEngine', () => {
     expect(store.saveShift).toHaveBeenCalledOnce()
     expect(store.saveShift).toHaveBeenCalledWith(
       expect.objectContaining({
-        id: active.id,
+        id: 'shift-1',
         status: 'completed',
         endOdometerKm: 12150,
       }),
@@ -111,15 +138,7 @@ describe('DriverOperationsEngine', () => {
   })
 
   it('does not complete a shift with an invalid closing odometer', async () => {
-    const active: Shift = {
-      id: 'active' as never,
-      startedAt: '2026-01-01T08:00:00.000Z',
-      startOdometerKm: 12000,
-      endedAt: null,
-      endOdometerKm: null,
-      status: 'active',
-    }
-    const store = repository(active)
+    const store = repository(makeShift())
     const result = await new DriverOperationsEngine(store).endShift(
       '2026-01-01T18:00:00.000Z',
       11999,
@@ -132,17 +151,132 @@ describe('DriverOperationsEngine', () => {
     expect(store.saveShift).not.toHaveBeenCalled()
   })
 
-  it('does not complete a shift when no shift is active', async () => {
-    const store = repository()
+  it('does not complete a shift while a passenger trip is active', async () => {
+    const store = repository(
+      makeShift({
+        driverState: 'passenger-onboard',
+        activeTripId: 'trip-1' as never,
+      }),
+    )
     const result = await new DriverOperationsEngine(store).endShift(
       '2026-01-01T18:00:00.000Z',
       12150,
     )
 
-    expect(result).toEqual({
-      ok: false,
-      reason: 'shift-not-active',
-    })
+    expect(result).toEqual({ ok: false, reason: 'trip-in-progress' })
     expect(store.saveShift).not.toHaveBeenCalled()
+  })
+
+  it('does not complete a shift while fare entry is pending', async () => {
+    const store = repository(
+      makeShift({
+        driverState: 'fare-pending',
+        activeTripId: 'trip-1' as never,
+      }),
+    )
+    const result = await new DriverOperationsEngine(store).endShift(
+      '2026-01-01T18:00:00.000Z',
+      12150,
+    )
+
+    expect(result).toEqual({ ok: false, reason: 'fare-pending' })
+    expect(store.saveShift).not.toHaveBeenCalled()
+  })
+
+  it('starts a passenger trip and persists the state transition', async () => {
+    const store = repository(makeShift())
+    const result = await new DriverOperationsEngine(store).startTrip(
+      '2026-01-01T08:20:00.000Z',
+    )
+
+    expect(result.ok).toBe(true)
+    expect(store.saveTripTransition).toHaveBeenCalledOnce()
+    expect(store.saveTripTransition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        driverState: 'passenger-onboard',
+        stateEnteredAt: '2026-01-01T08:20:00.000Z',
+      }),
+      expect.objectContaining({
+        status: 'in-progress',
+        pickupLegStartedAt: '2026-01-01T08:00:00.000Z',
+        passengerStartedAt: '2026-01-01T08:20:00.000Z',
+      }),
+      expect.any(String),
+    )
+  })
+
+  it('does not start a trip while fare entry is pending', async () => {
+    const store = repository(
+      makeShift({
+        driverState: 'fare-pending',
+        activeTripId: 'trip-1' as never,
+      }),
+    )
+    const result = await new DriverOperationsEngine(store).startTrip(
+      '2026-01-01T08:30:00.000Z',
+    )
+
+    expect(result).toEqual({ ok: false, reason: 'fare-pending' })
+    expect(store.saveTripTransition).not.toHaveBeenCalled()
+  })
+
+  it('ends a passenger trip and moves the shift to fare pending', async () => {
+    const trip = makeTrip()
+    const store = repository(
+      makeShift({
+        driverState: 'passenger-onboard',
+        stateEnteredAt: trip.passengerStartedAt,
+        activeTripId: trip.id,
+      }),
+      null,
+      trip,
+    )
+    const result = await new DriverOperationsEngine(store).endTrip(
+      '2026-01-01T09:00:00.000Z',
+    )
+
+    expect(result.ok).toBe(true)
+    expect(store.saveTripTransition).toHaveBeenCalledOnce()
+    expect(store.saveTripTransition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        driverState: 'fare-pending',
+        stateEnteredAt: '2026-01-01T09:00:00.000Z',
+        activeTripId: trip.id,
+      }),
+      expect.objectContaining({
+        id: trip.id,
+        status: 'awaiting-fare',
+        endedAt: '2026-01-01T09:00:00.000Z',
+      }),
+      expect.any(String),
+    )
+  })
+
+  it('does not end a trip when no passenger trip is active', async () => {
+    const store = repository(makeShift())
+    const result = await new DriverOperationsEngine(store).endTrip(
+      '2026-01-01T09:00:00.000Z',
+    )
+
+    expect(result).toEqual({ ok: false, reason: 'no-active-trip' })
+    expect(store.saveTripTransition).not.toHaveBeenCalled()
+  })
+
+  it('does not end a trip before passenger boarding', async () => {
+    const trip = makeTrip()
+    const store = repository(
+      makeShift({
+        driverState: 'passenger-onboard',
+        activeTripId: trip.id,
+      }),
+      null,
+      trip,
+    )
+    const result = await new DriverOperationsEngine(store).endTrip(
+      '2026-01-01T08:19:00.000Z',
+    )
+
+    expect(result).toEqual({ ok: false, reason: 'end-before-start' })
+    expect(store.saveTripTransition).not.toHaveBeenCalled()
   })
 })

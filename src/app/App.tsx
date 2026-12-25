@@ -1,9 +1,69 @@
 import { Capacitor } from '@capacitor/core'
-import { useEffect, useState } from 'react'
-import type { FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent, PointerEvent as ReactPointerEvent } from 'react'
 import type { Shift } from '../domain/shift/Shift'
 import { nativeOverlay } from '../infrastructure/platform/OverlayControl'
 import { driverOperations } from './driverOperations'
+
+interface SwipeActionProps {
+  label: string
+  onAction: () => void
+}
+
+function SwipeAction({ label, onAction }: SwipeActionProps) {
+  const startX = useRef<number | null>(null)
+  const pointerGesture = useRef(false)
+
+  function handlePointerDown(event: ReactPointerEvent<HTMLButtonElement>) {
+    startX.current = event.clientX
+    pointerGesture.current = false
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  function handlePointerUp(event: ReactPointerEvent<HTMLButtonElement>) {
+    if (startX.current === null) return
+    const distance = event.clientX - startX.current
+    startX.current = null
+    pointerGesture.current = true
+    if (distance > 80 || Math.abs(distance) < 10) onAction()
+  }
+
+  function handleClick() {
+    if (pointerGesture.current) {
+      pointerGesture.current = false
+      return
+    }
+    onAction()
+  }
+
+  return (
+    <button
+      className="swipe-action"
+      type="button"
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerUp}
+      onPointerCancel={() => {
+        startX.current = null
+        pointerGesture.current = false
+      }}
+      onClick={handleClick}
+    >
+      <span className="swipe-action-handle" aria-hidden="true">
+        ⇢
+      </span>
+      <span>{label}</span>
+    </button>
+  )
+}
+
+function formatDuration(totalSeconds: number): string {
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const seconds = totalSeconds % 60
+  return [hours, minutes, seconds]
+    .map((part) => String(part).padStart(2, '0'))
+    .join(':')
+}
 
 export default function App() {
   const [activeShift, setActiveShift] = useState<Shift | null>(null)
@@ -14,11 +74,18 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [ending, setEnding] = useState(false)
+  const [tripBusy, setTripBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [clock, setClock] = useState(() => Date.now())
   const [overlaySupported, setOverlaySupported] = useState(false)
   const [overlayPermission, setOverlayPermission] = useState(false)
   const [overlayRunning, setOverlayRunning] = useState(false)
   const [overlayBusy, setOverlayBusy] = useState(false)
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setClock(Date.now()), 1000)
+    return () => window.clearInterval(interval)
+  }, [])
 
   useEffect(() => {
     let mounted = true
@@ -175,6 +242,10 @@ export default function App() {
           )
         } else if (result.reason === 'end-before-start') {
           setMessage('The shift end time cannot be before its start time.')
+        } else if (result.reason === 'trip-in-progress') {
+          setMessage('End the passenger trip before ending the shift.')
+        } else if (result.reason === 'fare-pending') {
+          setMessage('Submit the pending fare before ending the shift.')
         } else {
           setMessage('Enter a valid closing odometer reading.')
         }
@@ -207,6 +278,64 @@ export default function App() {
     }
   }
 
+  async function handleStartTrip() {
+    setMessage('')
+    setTripBusy(true)
+    try {
+      const result = await driverOperations.startTrip(new Date().toISOString())
+      if (result.ok) {
+        setActiveShift(result.shift)
+        setMessage('Passenger trip started.')
+      } else if (result.reason === 'shift-not-active') {
+        setMessage('Start a shift before starting a passenger trip.')
+      } else if (result.reason === 'trip-already-active') {
+        setMessage('A passenger trip is already active.')
+      } else if (result.reason === 'fare-pending') {
+        setMessage('Submit the previous fare before starting another trip.')
+      } else if (result.reason === 'event-before-state') {
+        setMessage(
+          'The trip start time is earlier than the current pickup leg.',
+        )
+      } else if (result.reason === 'invalid-event-time') {
+        setMessage('The trip start time is invalid.')
+      } else {
+        setMessage('The driver is not in Going to Pickup.')
+      }
+    } catch {
+      setMessage('The trip could not be saved. Your shift remains unchanged.')
+    } finally {
+      setTripBusy(false)
+    }
+  }
+
+  async function handleEndTrip() {
+    setMessage('')
+    setTripBusy(true)
+    try {
+      const result = await driverOperations.endTrip(new Date().toISOString())
+      if (result.ok) {
+        setActiveShift(result.shift)
+        setMessage('Trip ended. Fare entry is now required.')
+      } else if (result.reason === 'shift-not-active') {
+        setMessage('There is no active shift.')
+      } else if (result.reason === 'no-active-trip') {
+        setMessage('There is no passenger trip to end.')
+      } else if (result.reason === 'trip-not-found') {
+        setMessage('The active trip record could not be found.')
+      } else if (result.reason === 'end-before-start') {
+        setMessage('Trip end time cannot be before passenger boarding.')
+      } else {
+        setMessage('The trip could not be ended with the supplied time.')
+      }
+    } catch {
+      setMessage(
+        'The trip could not be saved. Your current state is unchanged.',
+      )
+    } finally {
+      setTripBusy(false)
+    }
+  }
+
   const shiftTitle = activeShift
     ? 'Your shift is active.'
     : 'Your shift starts here.'
@@ -216,6 +345,13 @@ export default function App() {
     previousOdometer !== undefined &&
     odometer === String(previousOdometer) &&
     !odometerConfirmed
+  const stateElapsedSeconds = activeShift
+    ? Math.max(
+        0,
+        Math.floor((clock - Date.parse(activeShift.stateEnteredAt)) / 1000),
+      )
+    : 0
+  const stateTimer = formatDuration(stateElapsedSeconds)
 
   return (
     <main className="app-shell">
@@ -247,28 +383,68 @@ export default function App() {
                 {activeShift.startOdometerKm.toLocaleString()} km
               </span>
             </div>
-            <form className="end-shift-form" onSubmit={handleEndShift}>
-              <label htmlFor="end-odometer">Closing odometer (km)</label>
-              <input
-                id="end-odometer"
-                type="number"
-                inputMode="decimal"
-                min={activeShift.startOdometerKm}
-                step="0.1"
-                required
-                value={endOdometer}
-                onChange={(event) => setEndOdometer(event.target.value)}
-                placeholder="Enter current odometer"
-              />
-              <span className="form-hint">
-                Your starting reading is{' '}
-                {activeShift.startOdometerKm.toLocaleString()} km. The closing
-                reading cannot be lower.
-              </span>
-              <button type="submit" disabled={ending || !endOdometer.trim()}>
-                {ending ? 'Saving shift end…' : 'End shift'}
-              </button>
-            </form>
+
+            <div className="driver-state-panel">
+              <p className="eyebrow">CURRENT DRIVER STATE</p>
+              <strong>
+                {activeShift.driverState === 'going-to-pickup'
+                  ? 'Going to Pickup'
+                  : activeShift.driverState === 'passenger-onboard'
+                    ? 'Start Trip'
+                    : 'Fare Entry Required'}
+              </strong>
+              {activeShift.driverState !== 'fare-pending' && (
+                <span className="state-timer" aria-live="off">
+                  {stateTimer}
+                </span>
+              )}
+
+              {activeShift.driverState === 'going-to-pickup' && (
+                <SwipeAction
+                  label={
+                    tripBusy ? 'Please wait…' : 'Swipe right to Start Trip'
+                  }
+                  onAction={() => void handleStartTrip()}
+                />
+              )}
+              {activeShift.driverState === 'passenger-onboard' && (
+                <SwipeAction
+                  label={tripBusy ? 'Please wait…' : 'Swipe right to End Trip'}
+                  onAction={() => void handleEndTrip()}
+                />
+              )}
+              {activeShift.driverState === 'fare-pending' && (
+                <span>
+                  The trip is saved. Fare entry must be completed before the
+                  next pickup or shift end.
+                </span>
+              )}
+            </div>
+
+            {activeShift.driverState === 'going-to-pickup' && (
+              <form className="end-shift-form" onSubmit={handleEndShift}>
+                <label htmlFor="end-odometer">Closing odometer (km)</label>
+                <input
+                  id="end-odometer"
+                  type="number"
+                  inputMode="decimal"
+                  min={activeShift.startOdometerKm}
+                  step="0.1"
+                  required
+                  value={endOdometer}
+                  onChange={(event) => setEndOdometer(event.target.value)}
+                  placeholder="Enter current odometer"
+                />
+                <span className="form-hint">
+                  Your starting reading is{' '}
+                  {activeShift.startOdometerKm.toLocaleString()} km. The closing
+                  reading cannot be lower.
+                </span>
+                <button type="submit" disabled={ending || !endOdometer.trim()}>
+                  {ending ? 'Saving shift end…' : 'End shift'}
+                </button>
+              </form>
+            )}
           </>
         )}
 
@@ -350,8 +526,9 @@ export default function App() {
         <div className="setup-note">
           <strong>Saved locally on this device</strong>
           <span>
-            Starting and ending a shift works without internet. Your active
-            shift is restored when you reopen the app.
+            Starting and ending shifts, and recording trip transitions, works
+            without internet. Your active state is restored when you reopen the
+            app.
           </span>
         </div>
       </section>

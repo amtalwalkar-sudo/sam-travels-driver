@@ -4,6 +4,7 @@ import type { WriteReceipt } from '../../../application/ports/WriteReceipt'
 import type { OperationId } from '../../../application/shared/OperationId'
 import type { EntityId } from '../../../domain/shared/EntityId'
 import type { Shift } from '../../../domain/shift/Shift'
+import type { Trip } from '../../../domain/trip/Trip'
 
 interface StoredOperation {
   operationId: string
@@ -12,7 +13,7 @@ interface StoredOperation {
 }
 
 const DATABASE_NAME = 'sam-travels-driver'
-const DATABASE_VERSION = 1
+const DATABASE_VERSION = 2
 
 /**
  * Browser-local source of truth. No network access is used by this repository.
@@ -22,14 +23,13 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
 
   async getActiveShift(): Promise<Shift | null> {
     const database = await this.openDatabase()
-    const transaction = database.transaction('shifts', 'readonly')
-    const request = transaction
+    const request = database
+      .transaction('shifts', 'readonly')
       .objectStore('shifts')
       .index('status')
       .get('active')
-    return requestResult<Shift | undefined>(request).then(
-      (shift) => shift ?? null,
-    )
+    const shift = await requestResult<Shift | undefined>(request)
+    return shift ? normalizeShift(shift) : null
   }
 
   async getLatestCompletedShift(): Promise<Shift | null> {
@@ -39,7 +39,7 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       .objectStore('shifts')
       .index('status')
       .getAll('completed')
-    const shifts = await requestResult<Shift[]>(request)
+    const shifts = (await requestResult<Shift[]>(request)).map(normalizeShift)
     shifts.sort(
       (left, right) =>
         Date.parse(right.endedAt ?? '') - Date.parse(left.endedAt ?? ''),
@@ -53,9 +53,17 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       .transaction('shifts', 'readonly')
       .objectStore('shifts')
       .get(id)
-    return requestResult<Shift | undefined>(request).then(
-      (shift) => shift ?? null,
-    )
+    const shift = await requestResult<Shift | undefined>(request)
+    return shift ? normalizeShift(shift) : null
+  }
+
+  async getTripById(id: EntityId): Promise<Trip | null> {
+    const database = await this.openDatabase()
+    const request = database
+      .transaction('trips', 'readonly')
+      .objectStore('trips')
+      .get(id)
+    return requestResult<Trip | undefined>(request).then((trip) => trip ?? null)
   }
 
   async saveShift(
@@ -132,27 +140,117 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       }
     }
 
-    return new Promise<WriteReceipt>((resolve, reject) => {
-      transaction.oncomplete = () => {
-        if (receipt) {
-          resolve(receipt)
-        } else {
-          reject(
-            new Error('The local transaction completed without a receipt.'),
+    return transactionReceipt(
+      transaction,
+      () => receipt,
+      () => failure,
+    )
+  }
+
+  async saveTripTransition(
+    shift: Shift,
+    trip: Trip,
+    operationId: OperationId,
+  ): Promise<WriteReceipt> {
+    const database = await this.openDatabase()
+    const transaction = database.transaction(
+      ['shifts', 'trips', 'operations'],
+      'readwrite',
+    )
+    const shifts = transaction.objectStore('shifts')
+    const trips = transaction.objectStore('trips')
+    const operations = transaction.objectStore('operations')
+    const payload = JSON.stringify({ shift, trip })
+    const committedAt = new Date().toISOString()
+    let receipt: WriteReceipt | null = null
+    let failure: Error | null = null
+
+    const operationRequest = operations.get(operationId)
+    operationRequest.onsuccess = () => {
+      const prior = operationRequest.result as StoredOperation | undefined
+      if (prior) {
+        if (prior.payload !== payload) {
+          failure = new Error(
+            'Operation ID was already used for a different command.',
           )
+          transaction.abort()
+          return
+        }
+        receipt = {
+          operationId,
+          committedAt: prior.committedAt,
+          outcome: 'already-committed',
+        }
+        return
+      }
+
+      const shiftRequest = shifts.get(shift.id)
+      shiftRequest.onsuccess = () => {
+        const storedShift = shiftRequest.result as Shift | undefined
+        if (!storedShift || storedShift.status !== 'active') {
+          failure = new Error('The active shift could not be found.')
+          transaction.abort()
+          return
+        }
+        const currentShift = normalizeShift(storedShift)
+        if (shift.status !== 'active' || trip.shiftId !== shift.id) {
+          failure = new Error('Trip transitions require the same active shift.')
+          transaction.abort()
+          return
+        }
+
+        const tripRequest = trips.get(trip.id)
+        tripRequest.onsuccess = () => {
+          const storedTrip = tripRequest.result as Trip | undefined
+          if (trip.status === 'in-progress') {
+            if (
+              currentShift.driverState !== 'going-to-pickup' ||
+              currentShift.activeTripId !== null ||
+              shift.driverState !== 'passenger-onboard' ||
+              shift.activeTripId !== trip.id ||
+              storedTrip
+            ) {
+              failure = new Error(
+                'The trip cannot start from the current state.',
+              )
+              transaction.abort()
+              return
+            }
+          } else if (trip.status === 'awaiting-fare') {
+            if (
+              currentShift.driverState !== 'passenger-onboard' ||
+              currentShift.activeTripId !== trip.id ||
+              shift.driverState !== 'fare-pending' ||
+              shift.activeTripId !== trip.id ||
+              storedTrip?.status !== 'in-progress'
+            ) {
+              failure = new Error('The trip cannot end from the current state.')
+              transaction.abort()
+              return
+            }
+          } else {
+            failure = new Error('Unsupported trip transition.')
+            transaction.abort()
+            return
+          }
+
+          shifts.put(shift)
+          trips.put(trip)
+          operations.add({
+            operationId,
+            payload,
+            committedAt,
+          } satisfies StoredOperation)
+          receipt = { operationId, committedAt, outcome: 'committed' }
         }
       }
-      transaction.onabort = () => {
-        reject(
-          failure ??
-            transaction.error ??
-            new Error('Local transaction failed.'),
-        )
-      }
-      transaction.onerror = () => {
-        reject(transaction.error ?? new Error('Local transaction failed.'))
-      }
-    })
+    }
+
+    return transactionReceipt(
+      transaction,
+      () => receipt,
+      () => failure,
+    )
   }
 
   private openDatabase(): Promise<IDBDatabase> {
@@ -177,6 +275,9 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
         if (!database.objectStoreNames.contains('operations')) {
           database.createObjectStore('operations', { keyPath: 'operationId' })
         }
+        if (!database.objectStoreNames.contains('trips')) {
+          database.createObjectStore('trips', { keyPath: 'id' })
+        }
       }
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => {
@@ -190,6 +291,47 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
     })
     return this.databasePromise
   }
+}
+
+function normalizeShift(shift: Shift): Shift {
+  const stored = shift as Shift & {
+    driverState?: Shift['driverState']
+    stateEnteredAt?: string
+    activeTripId?: Shift['activeTripId']
+  }
+  return {
+    ...stored,
+    driverState: stored.driverState ?? 'going-to-pickup',
+    stateEnteredAt: stored.stateEnteredAt ?? stored.startedAt,
+    activeTripId: stored.activeTripId ?? null,
+  }
+}
+
+function transactionReceipt(
+  transaction: IDBTransaction,
+  getReceipt: () => WriteReceipt | null,
+  getFailure: () => Error | null,
+): Promise<WriteReceipt> {
+  return new Promise<WriteReceipt>((resolve, reject) => {
+    transaction.oncomplete = () => {
+      const receipt = getReceipt()
+      if (receipt) {
+        resolve(receipt)
+      } else {
+        reject(new Error('The local transaction completed without a receipt.'))
+      }
+    }
+    transaction.onabort = () => {
+      reject(
+        getFailure() ??
+          transaction.error ??
+          new Error('Local transaction failed.'),
+      )
+    }
+    transaction.onerror = () => {
+      reject(transaction.error ?? new Error('Local transaction failed.'))
+    }
+  })
 }
 
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
