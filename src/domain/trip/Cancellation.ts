@@ -31,7 +31,7 @@ export function validateCancellation(
 ): CancellationValidationError | null {
   if (shift.status !== 'active') return 'shift-not-active'
   if (shift.driverState !== 'at-pickup' || shift.activeTripId !== null)
-    return 'not-going-to-pickup'
+    return 'not-at-pickup'
   if (
     submission.cancellationType !== 'driver' &&
     submission.cancellationType !== 'passenger'
