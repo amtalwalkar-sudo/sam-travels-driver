@@ -39,6 +39,7 @@ There are three driver-facing operational states. The state timer is displayed i
 Meaning: the driver is travelling from the garage at the beginning of the shift, or from the previous trip/cancellation location, towards the next passenger pickup.
 
 Available actions:
+
 - Swipe to Start Trip when the passenger has boarded and the actual passenger ride is beginning.
 - Cancel the ride when the driver reaches the pickup and the ride is not proceeding.
 
@@ -49,10 +50,12 @@ The timer begins when this state is entered. After a completed trip or submitted
 Meaning: the passenger has boarded and the actual ride has started. The state timer measures travel with the passenger.
 
 Entry:
+
 - The driver swipes from Going to Pickup to Start Trip.
 - The transition captures the pickup/start event time and requests a GPS snapshot.
 
 Available action:
+
 - Swipe End Trip when the passenger ride is complete.
 
 The state timer stops at the End Trip event. The End Trip action opens the fare form. The driver cannot end the shift while in this state.
@@ -62,6 +65,7 @@ The state timer stops at the End Trip event. The End Trip action opens the fare 
 End Trip is the driver's completion action from the passenger-onboard state. It records the ride end time and requests a GPS snapshot at the destination, then opens the fare form.
 
 Required fare form:
+
 - Fare amount: mandatory. A genuine zero value must be distinguishable from a missing value and should be accepted only if business validation allows it.
 - Toll: optional.
 - Parking: optional.
@@ -73,10 +77,12 @@ On successful local submission, the completed trip and its fare/toll/parking ent
 Cancellation is available while in Going to Pickup, after the driver reaches the pickup and before the passenger ride starts. It is not an action during an active passenger ride.
 
 Required cancellation form:
+
 - Cancellation type: driver cancellation or passenger cancellation; the driver selects one.
 - Cancellation fee: required field, with zero allowed to represent no fee received.
 
 On successful local submission:
+
 - The cancellation is recorded against the current pickup attempt.
 - The cancellation event time and location snapshot are retained.
 - The driver returns to Going to Pickup with a fresh timer for the next pickup journey.
@@ -111,11 +117,13 @@ A cancellation is not a completed passenger trip and must not be represented as 
 The overlay is a native Android floating surface, not a second workflow engine.
 
 Presentation modes:
+
 - Expanded swipe bar: current state, HH:MM:SS timer, and the relevant next action(s).
 - Compact bar: reduced information while retaining current state and timer.
 - Edge bubble: small minimized bubble docked to either the left or right screen edge, displaying the current state's HH:MM:SS timer.
 
 Gestures and behavior:
+
 - Uber-style swipe interactions are required in both PWA and overlay.
 - The driver can drag the overlay horizontally and dock it to the left or right edge.
 - Dragging it beyond the upper screen boundary minimizes it into the edge bubble.
@@ -131,6 +139,7 @@ The exact visual appearance, dimensions, animation, swipe distance, and haptic f
 ## 7. GPS snapshots and reverse geocoding
 
 Capture a GPS snapshot at each meaningful state transition:
+
 - Shift start / initial Going to Pickup departure.
 - Going to Pickup to Start Trip (pickup/start point).
 - End Trip (passenger destination).
@@ -138,6 +147,7 @@ Capture a GPS snapshot at each meaningful state transition:
 - Entry into the next Going to Pickup leg after a completed trip or cancellation, where a distinct transition snapshot is available.
 
 A snapshot should include:
+
 - Stable snapshot ID.
 - Latitude and longitude.
 - Capture timestamp.
@@ -150,6 +160,7 @@ A snapshot should include:
 Location is descriptive context, not a prerequisite for the operational event. If permission is denied, the fix is unavailable, or accuracy is poor, record the appropriate status and continue the business operation. Never invent coordinates or locality names.
 
 Reverse geocoding:
+
 - Coordinates are saved locally immediately, even while offline.
 - Locality and state names are descriptive metadata resolved later from the saved coordinates.
 - If internet is unavailable, create a small durable pending geocoding task. Process it when connectivity becomes available.
@@ -174,6 +185,7 @@ Reverse geocoding:
 ## 9. Modularity and change boundaries
 
 Keep these responsibilities independently changeable behind stable contracts:
+
 - Shift lifecycle and odometer rules.
 - Trip lifecycle and state-transition rules.
 - Fare and cancellation records/forms.

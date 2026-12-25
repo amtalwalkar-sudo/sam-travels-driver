@@ -67,7 +67,6 @@ This file records decisions that affect product behavior or architecture. New de
 - Multi-vehicle, multi-driver, fleet management, continuous GPS, cloud sync, advanced reports, predictive analytics, machine learning, recommendations, and financial intelligence are deferred.
 - Do not add speculative technologies or duplicate backup systems.
 
-
 ### Confirmed driver workflow (2026-12-25)
 
 - The PWA is the control centre for shift start/end. The native Android overlay appears only after a successful PWA shift start and closes after a successful PWA shift end.
