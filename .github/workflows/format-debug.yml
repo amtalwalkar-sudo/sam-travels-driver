@@ -1,0 +1,24 @@
+name: Temporary correction formatter diagnostic
+
+on:
+  push:
+    branches:
+      - feature/append-only-corrections
+
+permissions:
+  contents: read
+
+jobs:
+  format-diagnostic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Format and show exact correction diff
+        run: |
+          npx prettier src/domain/corrections/Correction.ts --write
+          git diff -- src/domain/corrections/Correction.ts
