@@ -59,6 +59,7 @@ export default function DriveScreen() {
               timer={drive.stateTimer}
               tripBusy={drive.tripBusy}
               pendingFareEndedAt={drive.pendingFareTrip?.endedAt}
+              onArriveAtPickup={() => void drive.handleArriveAtPickup()}
               onStartTrip={() => void drive.handleStartTrip()}
               onEndTrip={() => void drive.handleEndTrip()}
               onRequestCancellation={drive.openCancellationForm}
@@ -77,7 +78,7 @@ export default function DriveScreen() {
               />
             )}
 
-            {activeShift.driverState === 'going-to-pickup' &&
+            {activeShift.driverState === 'at-pickup' &&
               drive.showCancellationForm && (
                 <CancellationEntryForm
                   cancellationType={drive.cancellationType}
@@ -90,8 +91,7 @@ export default function DriveScreen() {
                 />
               )}
 
-            {activeShift.driverState === 'going-to-pickup' &&
-              !drive.showCancellationForm && (
+            {activeShift.driverState === 'going-to-pickup' && (
                 <EndShiftForm
                   startOdometerKm={activeShift.startOdometerKm}
                   value={drive.endOdometer}
