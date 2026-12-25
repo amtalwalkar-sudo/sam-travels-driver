@@ -68,11 +68,11 @@ describe('buildTimeline', () => {
       'shift-ended',
       'fuel',
       'cancellation',
-      'pickup-arrived',
+      'pickup-leg-started',
       'fare-submitted',
       'trip-ended',
       'trip-started',
-      'pickup-arrived',
+      'pickup-leg-started',
       'shift-started',
     ])
     expect(entries.find((entry) => entry.type === 'fuel')).toMatchObject({
