@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { calculateFuelTotal } from '../../domain/fuel/FuelEntry'
 import { driverOperations } from '../../app/driverOperations'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
@@ -31,7 +32,7 @@ export function FuelShortcut() {
       ? calculateFuelTotal(quantity, unitPrice)
       : 0
 
-  async function openFuelForm() {
+  const openFuelForm = useCallback(async () => {
     setMessage('')
     setOpen(true)
     void nativeOverlay.minimize()
@@ -49,7 +50,7 @@ export function FuelShortcut() {
       setLatestOdometerKm(null)
       setActiveShiftStartedAt(null)
     }
-  }
+  }, [])
 
   useEffect(() => {
     const openFromOverlay = () => {
@@ -59,7 +60,7 @@ export function FuelShortcut() {
     return () => {
       window.removeEventListener('sam-travels:open-fuel-entry', openFromOverlay)
     }
-  }, [])
+  }, [openFuelForm])
 
   async function closeFuelForm() {
     if (busy) return
@@ -67,7 +68,7 @@ export function FuelShortcut() {
     await nativeOverlay.restoreSwipeBarAfterFormSubmit()
   }
 
-  async function submitFuel(event: React.FormEvent<HTMLFormElement>) {
+  async function submitFuel(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
     setBusy(true)
