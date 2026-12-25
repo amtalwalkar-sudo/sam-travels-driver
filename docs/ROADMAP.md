@@ -69,7 +69,7 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 - [x] CNG refill amount is entered directly; quantity is calculated to 0.001 kg. Best-effort point-in-time GPS is captured without delaying the save.
 - [ ] Verify fuel entry and state preservation on physical Android devices, including keyboard/IME and overlay restoration.
 
-- [x] Build a chronological operational timeline from local records, preserving separate event and record timestamps where the source record contains both; do not infer missing record times.
+- [x] Build a chronological operational timeline from local records, preserving separate event and record timestamps where the source record contains both; do not infer missing record times or pickup arrival timestamps.
 - [x] Export a human-readable CSV of the timeline, available offline.
 - [ ] Add append-only, traceable corrections for supported operational fields; preserve original values and correction reason/time, and use corrected projections consistently in history and future reports.
 - [ ] Support explicit missed/delayed entry workflows and correction history.
