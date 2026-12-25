@@ -142,7 +142,10 @@ export function applyCorrections(
   }
 
   const orderedFuel = [...fuelEntries].sort(
-    (left, right) => Date.parse(left.eventAt) - Date.parse(right.eventAt),
+    (left, right) =>
+      Date.parse(left.eventAt) - Date.parse(right.eventAt) ||
+      Date.parse(left.recordedAt) - Date.parse(right.recordedAt) ||
+      left.id.localeCompare(right.id),
   )
   for (let index = 1; index < orderedFuel.length; index += 1) {
     if (orderedFuel[index]!.odometerKm < orderedFuel[index - 1]!.odometerKm) {
