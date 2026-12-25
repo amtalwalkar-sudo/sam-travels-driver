@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import java.security.MessageDigest
 import java.time.Instant
 import org.json.JSONObject
+import kotlin.math.round
 
 /**
  * The single Android source of truth for driver workflow state.
@@ -33,6 +34,7 @@ internal class DriverStateDatabase(context: Context) :
         db.execSQL("CREATE UNIQUE INDEX one_active_shift ON shifts(status) WHERE status = 'active'")
         createTripsTable(db)
         createCancellationsTable(db)
+        createFuelEntriesTable(db)
         createOperationsTable(db)
     }
 
@@ -88,6 +90,7 @@ internal class DriverStateDatabase(context: Context) :
             db.execSQL("DROP TABLE shifts_v4")
             db.execSQL("CREATE UNIQUE INDEX one_active_shift ON shifts(status) WHERE status = 'active'")
         }
+        if (oldVersion < 6) createFuelEntriesTable(db)
         if (newVersion > DATABASE_VERSION) {
             throw IllegalStateException("Database version $newVersion is newer than this app supports.")
         }
@@ -122,6 +125,27 @@ internal class DriverStateDatabase(context: Context) :
                 recorded_at TEXT NOT NULL
             )""".trimIndent()
         )
+    }
+
+    private fun createFuelEntriesTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE fuel_entries (
+                id TEXT PRIMARY KEY NOT NULL,
+                shift_id TEXT,
+                fuel_type TEXT NOT NULL CHECK(fuel_type = 'cng'),
+                quantity_kg REAL NOT NULL CHECK(quantity_kg > 0),
+                price_per_kg REAL NOT NULL CHECK(price_per_kg > 0),
+                total_amount REAL NOT NULL CHECK(total_amount >= 0),
+                odometer_km REAL NOT NULL CHECK(odometer_km >= 0),
+                partial_tank_fill INTEGER NOT NULL CHECK(partial_tank_fill IN (0, 1)),
+                event_at TEXT NOT NULL,
+                recorded_at TEXT NOT NULL
+            )""".trimIndent()
+        )
+        db.execSQL(
+            "CREATE INDEX fuel_entries_event_at ON fuel_entries(event_at DESC, recorded_at DESC)"
+        )
+        db.execSQL("CREATE INDEX fuel_entries_shift_id ON fuel_entries(shift_id)")
     }
 
     private fun createOperationsTable(db: SQLiteDatabase) {
@@ -165,6 +189,96 @@ internal class DriverStateDatabase(context: Context) :
     fun getCancellationById(id: String): JSONObject? = readableDatabase.rawQuery(
         "SELECT * FROM cancellations WHERE id = ? LIMIT 1", arrayOf(id),
     ).use { cursor -> if (cursor.moveToFirst()) cursor.toCancellationJson() else null }
+
+    fun getLatestFuelEntry(): JSONObject? = readableDatabase.rawQuery(
+        "SELECT * FROM fuel_entries ORDER BY event_at DESC, recorded_at DESC LIMIT 1",
+        null,
+    ).use { cursor ->
+        if (cursor.moveToFirst()) cursor.toFuelJson() else null
+    }
+
+    @Synchronized
+    fun saveFuelEntry(entry: JSONObject, operationId: String): JSONObject {
+        require(operationId.isNotBlank()) { "Operation ID cannot be empty." }
+        val id = entry.getString("id")
+        val shiftId = entry.optString("shiftId").takeIf { it.isNotBlank() && it != "null" }
+        val fuelType = entry.getString("fuelType")
+        val quantityKg = entry.getDouble("quantityKg")
+        val pricePerKg = entry.getDouble("pricePerKg")
+        val totalAmount = entry.getDouble("totalAmount")
+        val odometerKm = entry.getDouble("odometerKm")
+        val partialTankFill = entry.getBoolean("partialTankFill")
+        val eventAt = Instant.parse(entry.getString("eventAt"))
+        val recordedAt = Instant.parse(entry.getString("recordedAt"))
+        require(id.isNotBlank()) { "Fuel entry ID cannot be empty." }
+        require(fuelType == "cng") { "Unsupported fuel type." }
+        require(quantityKg.isFinite() && quantityKg > 0) { "Invalid CNG quantity." }
+        require(pricePerKg.isFinite() && pricePerKg > 0) { "Invalid CNG unit price." }
+        require(totalAmount.isFinite() && totalAmount >= 0) { "Invalid fuel total." }
+        val expectedTotal = round(quantityKg * pricePerKg * 100.0) / 100.0
+        require(kotlin.math.abs(totalAmount - expectedTotal) < 0.01) {
+            "Fuel total does not match quantity and unit price."
+        }
+        require(odometerKm.isFinite() && odometerKm >= 0) { "Invalid fuel odometer." }
+        require(recordedAt >= eventAt) { "Fuel recording time precedes the event." }
+
+        val digest = sha256(entry.toString())
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            priorReceipt(db, operationId, digest)?.let {
+                db.setTransactionSuccessful()
+                return it
+            }
+
+            val latestOdometer = db.rawQuery(
+                "SELECT odometer_km FROM fuel_entries ORDER BY event_at DESC, recorded_at DESC LIMIT 1",
+                null,
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getDouble(0) else 0.0 }
+            var minimumOdometer = latestOdometer
+            if (shiftId != null) {
+                val shiftReference = db.rawQuery(
+                    "SELECT status, start_odometer_km, started_at FROM shifts WHERE id = ? LIMIT 1",
+                    arrayOf(shiftId),
+                ).use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        Triple(cursor.getString(0), cursor.getDouble(1), Instant.parse(cursor.getString(2)))
+                    } else null
+                } ?: throw IllegalArgumentException("The associated shift could not be found.")
+                require(shiftReference.first == "active") {
+                    "Fuel entry must reference the currently active shift."
+                }
+                require(eventAt >= shiftReference.third) {
+                    "Fuel event cannot precede the associated shift."
+                }
+                minimumOdometer = maxOf(minimumOdometer, shiftReference.second)
+            }
+            require(odometerKm >= minimumOdometer) {
+                "Fuel odometer cannot be lower than the previous recorded reading."
+            }
+            val values = ContentValues().apply {
+                put("id", id)
+                if (shiftId == null) putNull("shift_id") else put("shift_id", shiftId)
+                put("fuel_type", fuelType)
+                put("quantity_kg", quantityKg)
+                put("price_per_kg", pricePerKg)
+                put("total_amount", totalAmount)
+                put("odometer_km", odometerKm)
+                put("partial_tank_fill", if (partialTankFill) 1 else 0)
+                put("event_at", eventAt.toString())
+                put("recorded_at", recordedAt.toString())
+            }
+            check(db.insertOrThrow("fuel_entries", null, values) != -1L) {
+                "Fuel entry could not be saved."
+            }
+            val committedAt = Instant.now().toString()
+            insertOperation(db, operationId, digest, committedAt)
+            db.setTransactionSuccessful()
+            return receipt(operationId, committedAt, "committed")
+        } finally {
+            db.endTransaction()
+        }
+    }
 
     @Synchronized
     fun saveCancellationTransition(shift: JSONObject, cancellation: JSONObject, operationId: String): JSONObject {
@@ -567,6 +681,18 @@ internal class DriverStateDatabase(context: Context) :
         if (fareSubmittedAt == null) putNull("fare_submitted_at") else put("fare_submitted_at", fareSubmittedAt)
     }
 
+    private fun android.database.Cursor.toFuelJson(): JSONObject = JSONObject()
+        .put("id", getString(getColumnIndexOrThrow("id")))
+        .put("shiftId", getString(getColumnIndexOrThrow("shift_id")) ?: JSONObject.NULL)
+        .put("fuelType", getString(getColumnIndexOrThrow("fuel_type")))
+        .put("quantityKg", getDouble(getColumnIndexOrThrow("quantity_kg")))
+        .put("pricePerKg", getDouble(getColumnIndexOrThrow("price_per_kg")))
+        .put("totalAmount", getDouble(getColumnIndexOrThrow("total_amount")))
+        .put("odometerKm", getDouble(getColumnIndexOrThrow("odometer_km")))
+        .put("partialTankFill", getInt(getColumnIndexOrThrow("partial_tank_fill")) == 1)
+        .put("eventAt", getString(getColumnIndexOrThrow("event_at")))
+        .put("recordedAt", getString(getColumnIndexOrThrow("recorded_at")))
+
     private fun android.database.Cursor.toCancellationJson(): JSONObject = JSONObject()
         .put("id", getString(getColumnIndexOrThrow("id")))
         .put("shiftId", getString(getColumnIndexOrThrow("shift_id")))
@@ -606,7 +732,7 @@ internal class DriverStateDatabase(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "sam-travels-driver.db"
-        private const val DATABASE_VERSION = 5
+        private const val DATABASE_VERSION = 6
         private val DRIVER_STATES = setOf("going-to-pickup", "at-pickup", "passenger-onboard", "fare-pending")
     }
 }
