@@ -198,7 +198,8 @@ export class DriverOperationsEngine {
         )[0]
       if (
         latestForField &&
-        Date.parse(correction.recordedAt) <= Date.parse(latestForField.recordedAt)
+        Date.parse(correction.recordedAt) <=
+          Date.parse(latestForField.recordedAt)
       ) {
         return { ok: false, reason: 'invalid-correction-time' }
       }
