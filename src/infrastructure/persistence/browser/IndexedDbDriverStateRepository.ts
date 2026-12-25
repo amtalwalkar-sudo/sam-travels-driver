@@ -711,5 +711,6 @@ function normalizeTrip(trip: Trip): Trip {
     tollAmount: stored.tollAmount ?? null,
     parkingAmount: stored.parkingAmount ?? null,
     fareSubmittedAt: stored.fareSubmittedAt ?? null,
+    pickupArrivedAt: stored.pickupArrivedAt ?? null,
   }
 }
