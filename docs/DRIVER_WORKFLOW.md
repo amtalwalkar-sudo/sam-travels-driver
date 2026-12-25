@@ -32,64 +32,72 @@ A missing or inaccurate GPS fix must not prevent shift start. The odometer remai
 
 ## 3. Driver states and transitions
 
-There are three driver-facing operational states. The state timer is displayed in HH:MM:SS and measures elapsed time since entering the current state.
+The operational workflow has three distinct driver-facing screens. Fare Entry and Cancellation Entry are contextual forms, not additional operational states.
 
 ### Going to Pickup
 
-Meaning: the driver is travelling from the garage at the beginning of the shift, or from the previous trip/cancellation location, towards the next passenger pickup.
-
-Available actions:
-
-- Swipe to Start Trip when the passenger has boarded and the actual passenger ride is beginning.
-- Cancel the ride when the driver reaches the pickup and the ride is not proceeding.
-
-The timer begins when this state is entered. After a completed trip or submitted cancellation, a fresh Going to Pickup state and timer begin for the next pickup journey.
-
-### Start Trip (passenger onboard / ride in progress)
-
-Meaning: the passenger has boarded and the actual ride has started. The state timer measures travel with the passenger.
-
-Entry:
-
-- The driver swipes from Going to Pickup to Start Trip.
-- The transition captures the pickup/start event time and requests a GPS snapshot.
+Meaning: the driver is travelling from the garage at the beginning of the shift, or from the previous completed trip/cancellation location, towards the next passenger pickup.
 
 Available action:
 
-- Swipe End Trip when the passenger ride is complete.
+- Swipe **Arrived at Pickup** only after reaching the pickup. This records arrival and enters At Pickup; it does not start the passenger trip.
 
-The state timer stops at the End Trip event. The End Trip action opens the fare form. The driver cannot end the shift while in this state.
+The pickup-leg timer begins when this state is entered. After a completed trip or submitted cancellation, a fresh Going to Pickup state and timer begin for the next pickup journey. Shift end is available only from this state after required work is resolved.
 
-### End Trip (completion action)
+### At Pickup
 
-End Trip is the driver's completion action from the passenger-onboard state. It records the ride end time and requests a GPS snapshot at the destination, then opens the fare form.
+Meaning: the driver has reached the pickup location and is waiting for the passenger/ride to proceed.
+
+Available actions:
+
+- Swipe **Start Trip** when the passenger has boarded and the actual passenger ride is beginning.
+- Select **Cancel Pickup** if the ride will not proceed. Cancellation is available only in this state, before the passenger trip starts.
+
+The At Pickup timer begins on the successful Arrived at Pickup transition. Cancellation is recorded as a separate cancellation record, not as a completed passenger trip. A successful cancellation submission returns to Going to Pickup with a fresh timer.
+
+### Passenger Trip
+
+Meaning: the passenger has boarded and the actual ride is in progress.
+
+Entry:
+
+- The driver swipes Start Trip from At Pickup.
+- The transition captures the trip start event time and requests a GPS snapshot.
+
+Available action:
+
+- Swipe **End Trip** when the passenger ride is complete.
+
+The passenger-trip timer stops at the End Trip event. The End Trip action opens Fare Entry. Cancellation is not available after the passenger trip starts, and the driver cannot end the shift while a passenger trip is active.
+
+### Fare Entry
+
+End Trip records the ride end time and requests a GPS snapshot at the destination, then opens the fare form.
 
 Required fare form:
 
-- Fare amount: mandatory. A genuine zero value must be distinguishable from a missing value and should be accepted only if business validation allows it.
+- Fare amount: mandatory; zero is valid.
 - Toll: optional.
 - Parking: optional.
 
 On successful local submission, the completed trip and its fare/toll/parking entries are committed consistently, and the driver returns to Going to Pickup with a new timer. The UI must not show success before the local transaction is durable.
 
-### Cancellation
+### Cancellation Entry
 
-Cancellation is available while in Going to Pickup, after the driver reaches the pickup and before the passenger ride starts. It is not an action during an active passenger ride.
+Cancellation is opened only from At Pickup, before Start Trip.
 
 Required cancellation form:
 
-- Cancellation type: driver cancellation or passenger cancellation; the driver selects one.
-- Cancellation fee: required field, with zero allowed to represent no fee received.
+- Cancellation type: Driver or Passenger; the driver selects one.
+- Cancellation fee: required, non-negative, and zero is valid to represent no fee received.
 
 On successful local submission:
 
 - The cancellation is recorded separately from passenger trips against the current pickup attempt.
-- The cancellation event time and location snapshot are retained.
+- The cancellation event time and location snapshot are retained where available.
 - The driver returns to Going to Pickup with a fresh timer for the next pickup journey.
 
-The cancellation record retains event time separately from record time. Zero cancellation fees are valid. Cancellation submission atomically stores the cancellation and the next-pickup state.
-
-A cancellation is not a completed passenger trip and must not be represented as one.
+Cancellation submission atomically stores the cancellation and the next-pickup state. A cancellation is never represented as a completed passenger trip.
 
 ## 4. Shift end in the PWA
 
@@ -207,7 +215,7 @@ The PWA and overlay may have different presentation code, but must not duplicate
 - PWA and overlay show the same state and HH:MM:SS timer without manual refresh.
 - Going to Pickup timer starts at the start of the leg and restarts after completed/cancelled work.
 - Start Trip begins only when the passenger has boarded; its timer ends at End Trip.
-- Cancellation is available from Going to Pickup, records selected cancellation type and required fee, and returns to a fresh Going to Pickup state.
+- Cancellation is available only from At Pickup, records selected cancellation type and required fee, and returns to a fresh Going to Pickup state.
 - End Trip records destination/time, requires fare, allows optional toll and parking, and returns to Going to Pickup.
 - Shift end is unavailable during an active passenger ride and is available in Going to Pickup only after required work is resolved.
 - Closing odometer is mandatory and checked against the starting odometer.
