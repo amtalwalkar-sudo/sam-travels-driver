@@ -56,6 +56,54 @@ describe('operational corrections', () => {
     expect(validateCorrection(correction({ correctedValue: -1 }))).toBe(
       'invalid-correction-value',
     )
+    expect(validateCorrection(correction({ correctedValue: 250 }))).toBe(
+      'invalid-correction-value',
+    )
+    expect(
+      validateCorrection(correction({ reason: 'x'.repeat(501) })),
+    ).toBe('correction-reason-too-long')
+  })
+
+  it('rejects corrections dated before the original record', () => {
+    expect(() =>
+      applyCorrections(
+        { shifts: [], trips: [trip], cancellations: [], fuelEntries: [] },
+        [
+          correction({
+            recordedAt: '2026-12-26T06:40:00.000Z',
+          }),
+        ],
+      ),
+    ).toThrow('correction-recorded-before-target')
+  })
+
+  it('rejects a fuel odometer correction that breaks reading order', () => {
+    const laterFuel: FuelEntry = {
+      ...fuel,
+      id: 'fuel-2' as never,
+      odometerKm: 1300,
+      eventAt: '2026-12-26T09:00:00.000Z',
+      recordedAt: '2026-12-26T09:00:04.000Z',
+    }
+    expect(() =>
+      applyCorrections(
+        {
+          shifts: [],
+          trips: [],
+          cancellations: [],
+          fuelEntries: [fuel, laterFuel],
+        },
+        [
+          correction({
+            targetType: 'fuel',
+            targetId: fuel.id,
+            field: 'odometerKm',
+            previousValue: 1280,
+            correctedValue: 1320,
+          }),
+        ],
+      ),
+    ).toThrow('invalid-correction-value')
   })
 
   it('applies sequential corrections without mutating the source', () => {
