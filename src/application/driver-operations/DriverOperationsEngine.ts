@@ -36,7 +36,14 @@ export type EndShiftResult =
 
 export type ArriveAtPickupResult =
   | { ok: true; shift: Shift; outcome: 'arrived' }
-  | { ok: false; reason: 'shift-not-active' | 'not-going-to-pickup' | 'invalid-event-time' | 'event-before-state' }
+  | {
+      ok: false
+      reason:
+        | 'shift-not-active'
+        | 'not-going-to-pickup'
+        | 'invalid-event-time'
+        | 'event-before-state'
+    }
 
 export type StartTripResult =
   | { ok: true; shift: Shift; trip: Trip; outcome: 'started' }
@@ -124,6 +131,9 @@ export class DriverOperationsEngine {
       return { ok: false, reason: validation }
     }
     if (validation === 'invalid-start-odometer') {
+      return { ok: false, reason: validation }
+    }
+    if (validation === 'start-odometer-before-previous-close') {
       return { ok: false, reason: validation }
     }
 
@@ -220,7 +230,7 @@ export class DriverOperationsEngine {
       ...activeShift,
       driverState: 'passenger-onboard',
       stateEnteredAt: passengerStartedAt,
-      pickupLegStartedAt: activeShift.pickupLegStartedAt,
+      pickupLegStartedAt: activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
       activeTripId: trip.id,
     }
     await this.repository.saveTripTransition(
@@ -284,7 +294,7 @@ export class DriverOperationsEngine {
     const cancellation: Cancellation = {
       id: createEntityId(),
       shiftId: activeShift.id,
-      pickupLegStartedAt: activeShift.stateEnteredAt,
+      pickupLegStartedAt: activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
       cancellationType: submission.cancellationType,
       feeAmount: submission.feeAmount,
       eventAt,
