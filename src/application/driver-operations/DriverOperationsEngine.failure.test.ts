@@ -1,0 +1,96 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { DriverStateRepository } from '../ports/DriverStateRepository'
+import type { Shift } from '../../domain/shift/Shift'
+import type { Trip } from '../../domain/trip/Trip'
+import { DriverOperationsEngine } from './DriverOperationsEngine'
+
+const pendingShift: Shift = {
+  id: 'shift-failure-test' as never,
+  startedAt: '2026-12-25T08:00:00.000Z',
+  startOdometerKm: 12000,
+  endedAt: null,
+  endOdometerKm: null,
+  status: 'active',
+  driverState: 'fare-pending',
+  stateEnteredAt: '2026-12-25T09:00:00.000Z',
+  activeTripId: 'trip-failure-test' as never,
+}
+
+const pendingTrip: Trip = {
+  id: 'trip-failure-test' as never,
+  shiftId: pendingShift.id,
+  pickupLegStartedAt: '2026-12-25T08:00:00.000Z',
+  passengerStartedAt: '2026-12-25T08:20:00.000Z',
+  endedAt: '2026-12-25T09:00:00.000Z',
+  status: 'awaiting-fare',
+  fareAmount: null,
+  tollAmount: null,
+  parkingAmount: null,
+  fareSubmittedAt: null,
+}
+
+const receipt = {
+  operationId: 'operation-failure-test' as never,
+  committedAt: '2026-12-25T09:00:00.000Z',
+  outcome: 'committed' as const,
+}
+
+function repository(
+  activeShift: Shift | null,
+  activeTrip: Trip | null,
+): DriverStateRepository {
+  return {
+    getActiveShift: vi.fn(async () => activeShift),
+    getLatestCompletedShift: vi.fn(async () => null),
+    getShiftById: vi.fn(async () => null),
+    getTripById: vi.fn(async (id) =>
+      activeTrip?.id === id ? activeTrip : null,
+    ),
+    saveShift: vi.fn(async () => receipt),
+    saveTripTransition: vi.fn(async () => receipt),
+  }
+}
+
+describe('DriverOperationsEngine persistence failure paths', () => {
+  it('propagates a failed local shift write instead of reporting success', async () => {
+    const store = repository(null, null)
+    store.saveShift = vi.fn(async () => {
+      throw new Error('local shift write failed')
+    })
+
+    await expect(
+      new DriverOperationsEngine(store).startShift(
+        '2026-12-25T08:00:00.000Z',
+        12000,
+      ),
+    ).rejects.toThrow('local shift write failed')
+    expect(store.saveShift).toHaveBeenCalledOnce()
+  })
+
+  it('fails closed when a pending fare references a missing trip', async () => {
+    const store = repository(pendingShift, null)
+
+    await expect(
+      new DriverOperationsEngine(store).submitFare(
+        { fareAmount: 100, tollAmount: 0, parkingAmount: 0 },
+        '2026-12-25T09:02:00.000Z',
+      ),
+    ).resolves.toEqual({ ok: false, reason: 'trip-not-found' })
+    expect(store.saveTripTransition).not.toHaveBeenCalled()
+  })
+
+  it('does not report a fare as submitted when its atomic local write fails', async () => {
+    const store = repository(pendingShift, pendingTrip)
+    store.saveTripTransition = vi.fn(async () => {
+      throw new Error('fare transaction failed')
+    })
+
+    await expect(
+      new DriverOperationsEngine(store).submitFare(
+        { fareAmount: 100, tollAmount: 0, parkingAmount: 0 },
+        '2026-12-25T09:02:00.000Z',
+      ),
+    ).rejects.toThrow('fare transaction failed')
+    expect(store.saveTripTransition).toHaveBeenCalledOnce()
+  })
+})
