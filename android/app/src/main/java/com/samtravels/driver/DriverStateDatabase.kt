@@ -52,6 +52,7 @@ internal class DriverStateDatabase(context: Context) :
         }
         if (oldVersion < 4) createCancellationsTable(db)
         if (oldVersion < 5) {
+            db.execSQL("DROP INDEX IF EXISTS one_active_shift")
             db.execSQL("ALTER TABLE shifts RENAME TO shifts_v4")
             db.execSQL(
                 """CREATE TABLE shifts (
@@ -168,14 +169,14 @@ internal class DriverStateDatabase(context: Context) :
         val feeAmount = cancellation.getDouble("feeAmount")
         val cancellationType = cancellation.getString("cancellationType")
         require(shift.getString("status") == "active" && shift.getString("driverState") == "going-to-pickup" && shift.isNull("activeTripId")) {
-            "Cancellation is only available while Going to Pickup."
+            "Cancellation must return the driver to Going to Pickup."
         }
         require(cancellation.getString("shiftId") == shiftId && cancellationId.isNotBlank()) {
             "Cancellation and shift IDs do not match."
         }
         require(cancellationType in setOf("driver", "passenger")) { "Invalid cancellation type." }
         require(feeAmount.isFinite() && feeAmount >= 0) { "Invalid cancellation fee." }
-        require(eventAt >= Instant.parse(current[3]) && recordedAt >= eventAt) { "Cancellation timestamps are invalid." }
+        require(recordedAt >= eventAt) { "Cancellation timestamps are invalid." }
         require(Instant.parse(shift.getString("stateEnteredAt")) == recordedAt && Instant.parse(shift.getString("pickupLegStartedAt")) == recordedAt) {
             "Next pickup timer must start when cancellation is recorded."
         }
@@ -189,13 +190,13 @@ internal class DriverStateDatabase(context: Context) :
                 "SELECT status, driver_state, active_trip_id, state_entered_at, pickup_leg_started_at FROM shifts WHERE id = ? LIMIT 1",
                 arrayOf(shiftId),
             ).use { c ->
-                if (c.moveToFirst()) listOf(c.getString(0), c.getString(1), c.getString(2), c.getString(3)) else null
+                if (c.moveToFirst()) listOf(c.getString(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4)) else null
             } ?: throw IllegalArgumentException("The active shift could not be found.")
             require(current[0] == "active" && current[1] == "at-pickup" && current[2] == null) {
                 "Cancellation is not valid from the current driver state."
             }
-            require(pickupStartedAt == Instant.parse(current[3])) {
-                "Cancellation does not belong to the current pickup leg."
+            require(pickupStartedAt == Instant.parse(current[4]) && eventAt >= Instant.parse(current[3])) {
+                "Cancellation does not belong to the current pickup leg or pickup wait."
             }
             require(!db.rawQuery("SELECT id FROM cancellations WHERE id = ? LIMIT 1", arrayOf(cancellationId)).use { it.moveToFirst() }) {
                 "Cancellation ID already exists."
@@ -334,6 +335,7 @@ internal class DriverStateDatabase(context: Context) :
         val activeTripId = shift.optString("activeTripId").takeIf { it.isNotBlank() && it != "null" }
         val stateEnteredAt = Instant.parse(shift.getString("stateEnteredAt"))
         val pickupLegStartedAt = Instant.parse(trip.getString("pickupLegStartedAt"))
+        val shiftPickupLegStartedAt = Instant.parse(shift.optString("pickupLegStartedAt", shift.getString("stateEnteredAt")))
         val passengerStartedAt = Instant.parse(trip.getString("passengerStartedAt"))
         val endedAt = trip.optString("endedAt").takeIf { it.isNotBlank() && it != "null" }
         require(shift.getString("status") == "active") { "Trip transitions require an active shift." }
@@ -342,7 +344,7 @@ internal class DriverStateDatabase(context: Context) :
             "Unsupported trip transition."
         }
         require(activeTripId == tripId) { "Shift does not reference this trip." }
-        require(pickupLegStartedAt <= passengerStartedAt) {
+        require(pickupLegStartedAt == shiftPickupLegStartedAt && pickupLegStartedAt <= passengerStartedAt) {
             "Passenger boarding cannot precede the pickup leg."
         }
         if (tripStatus == "in-progress") {
@@ -388,18 +390,18 @@ internal class DriverStateDatabase(context: Context) :
             }
 
             val currentState = db.rawQuery(
-                "SELECT status, driver_state, active_trip_id FROM shifts WHERE id = ? LIMIT 1",
+                "SELECT status, driver_state, active_trip_id, pickup_leg_started_at FROM shifts WHERE id = ? LIMIT 1",
                 arrayOf(shiftId),
             ).use { cursor ->
                 if (cursor.moveToFirst()) {
-                    Triple(cursor.getString(0), cursor.getString(1), cursor.getString(2))
+                    listOf(cursor.getString(0), cursor.getString(1), cursor.getString(2), cursor.getString(3))
                 } else {
                     null
                 }
             }
             val existingState = currentState
                 ?: throw IllegalArgumentException("The active shift could not be found.")
-            require(existingState.first == "active") { "The active shift could not be found." }
+            require(existingState[0] == "active") { "The active shift could not be found." }
 
             val existingTripStatus = db.rawQuery(
                 "SELECT status FROM trips WHERE id = ? LIMIT 1",
@@ -409,14 +411,15 @@ internal class DriverStateDatabase(context: Context) :
             }
             if (tripStatus == "in-progress") {
                 require(
-                    existingState.second == "at-pickup" &&
-                        existingState.third == null &&
+                    existingState[1] == "at-pickup" &&
+                        existingState[2] == null &&
+                        existingState[3] == shiftPickupLegStartedAt.toString() &&
                         existingTripStatus == null,
                 ) { "A trip cannot start from the current state." }
             } else if (tripStatus == "awaiting-fare") {
                 require(
-                    existingState.second == "passenger-onboard" &&
-                        existingState.third == tripId &&
+                    existingState[1] == "passenger-onboard" &&
+                        existingState[2] == tripId &&
                         existingTripStatus == "in-progress",
                 ) { "A trip cannot end from the current state." }
             } else {
@@ -425,7 +428,7 @@ internal class DriverStateDatabase(context: Context) :
                 val parkingAmount = if (trip.isNull("parkingAmount")) null else trip.optDouble("parkingAmount")
                 val fareSubmittedAt = trip.optString("fareSubmittedAt")
                 require(
-                    existingState.second == "fare-pending" &&
+                    existingState[1] == "fare-pending" &&
                         existingState.third == tripId &&
                         existingTripStatus == "awaiting-fare" &&
                         driverState == "going-to-pickup" &&
