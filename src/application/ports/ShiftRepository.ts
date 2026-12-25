@@ -1,8 +1,4 @@
-import type { Shift } from '../../domain/shift/Shift'
-import type { EntityId } from '../../domain/shared/EntityId'
+import type { DriverStateRepository } from './DriverStateRepository'
 
-export interface ShiftRepository {
-  getActive(): Promise<Shift | null>
-  getById(id: EntityId): Promise<Shift | null>
-  save(shift: Shift): Promise<void>
-}
+/** @deprecated Use DriverStateRepository as the single shift persistence contract. */
+export type ShiftRepository = DriverStateRepository
