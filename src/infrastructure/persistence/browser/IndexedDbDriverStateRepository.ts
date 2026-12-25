@@ -326,6 +326,7 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
             if (
               currentShift.driverState !== 'at-pickup' ||
               currentShift.activeTripId !== null ||
+              currentShift.pickupLegStartedAt !== trip.pickupLegStartedAt ||
               shift.driverState !== 'passenger-onboard' ||
               shift.activeTripId !== trip.id ||
               storedTrip
