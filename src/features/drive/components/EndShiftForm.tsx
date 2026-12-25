@@ -36,7 +36,12 @@ export function EndShiftForm({
         closing reading cannot be lower.
       </span>
       <div className="end-shift-actions">
-        <button type="button" className="secondary-button" onClick={onCancel} disabled={busy}>
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={onCancel}
+          disabled={busy}
+        >
           Keep shift active
         </button>
         <button type="submit" disabled={busy || !value.trim()}>
