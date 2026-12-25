@@ -4,6 +4,15 @@ import type {
   CancellationSubmission,
 } from '../../domain/trip/Cancellation'
 import { validateCancellation } from '../../domain/trip/Cancellation'
+import type {
+  FuelEntry,
+  FuelSubmission,
+  FuelValidationError,
+} from '../../domain/fuel/FuelEntry'
+import {
+  calculateFuelTotal,
+  validateFuelSubmission,
+} from '../../domain/fuel/FuelEntry'
 import type { Shift, ShiftValidationError } from '../../domain/shift/Shift'
 import { validateShiftEnd, validateShiftStart } from '../../domain/shift/Shift'
 import { createEntityId } from '../../domain/shared/EntityId'
@@ -83,6 +92,10 @@ export type SubmitCancellationResult =
         | 'recorded-before-cancellation'
     }
 
+export type RecordFuelResult =
+  | { ok: true; entry: FuelEntry; outcome: 'recorded' }
+  | { ok: false; reason: FuelValidationError }
+
 export type EndTripResult =
   | { ok: true; shift: Shift; trip: Trip; outcome: 'ended' }
   | {
@@ -110,6 +123,50 @@ export class DriverOperationsEngine {
 
   getLatestCompletedShift(): Promise<Shift | null> {
     return this.repository.getLatestCompletedShift()
+  }
+
+  getLatestFuelEntry(): Promise<FuelEntry | null> {
+    return this.repository.getLatestFuelEntry()
+  }
+
+  async recordFuel(
+    submission: FuelSubmission,
+    eventAt: string,
+    recordedAt: string,
+  ): Promise<RecordFuelResult> {
+    const [activeShift, latestFuelEntry] = await Promise.all([
+      this.repository.getActiveShift(),
+      this.repository.getLatestFuelEntry(),
+    ])
+    const minimumOdometerKm = Math.max(
+      latestFuelEntry?.odometerKm ?? 0,
+      activeShift?.startOdometerKm ?? 0,
+    )
+    const validation = validateFuelSubmission(
+      submission,
+      eventAt,
+      recordedAt,
+      minimumOdometerKm,
+    )
+    if (validation) return { ok: false, reason: validation }
+
+    const entry: FuelEntry = {
+      id: createEntityId(),
+      shiftId: activeShift?.id ?? null,
+      fuelType: 'cng',
+      quantityKg: submission.quantityKg,
+      pricePerKg: submission.pricePerKg,
+      totalAmount: calculateFuelTotal(
+        submission.quantityKg,
+        submission.pricePerKg,
+      ),
+      odometerKm: submission.odometerKm,
+      partialTankFill: submission.partialTankFill,
+      eventAt,
+      recordedAt,
+    }
+    await this.repository.saveFuelEntry(entry, createOperationId())
+    return { ok: true, entry, outcome: 'recorded' }
   }
 
   async getActiveTrip(): Promise<Trip | null> {
