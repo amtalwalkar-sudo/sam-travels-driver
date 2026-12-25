@@ -76,8 +76,8 @@ export function OverlayPermissionStartup({ children }: Props) {
             </h1>
             <p>
               Allow Sam Travels to display a small driver control over other
-              apps. It appears only while a shift is active, can be minimised
-              to a timer bubble, and closes when the shift ends.
+              apps. It appears only while a shift is active, can be minimised to
+              a timer bubble, and closes when the shift ends.
             </p>
             <button
               className="startup-permission-primary"
