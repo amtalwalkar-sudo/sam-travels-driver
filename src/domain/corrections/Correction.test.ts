@@ -3,6 +3,7 @@ import type { FuelEntry } from '../fuel/FuelEntry'
 import type { OperationalCorrection } from './Correction'
 import type { Trip } from '../trip/Trip'
 import { applyCorrections, validateCorrection } from './Correction'
+import { buildTimeline } from '../timeline/Timeline'
 
 const trip: Trip = {
   id: 'trip-1' as never,
@@ -104,6 +105,28 @@ describe('operational corrections', () => {
         ],
       ),
     ).toThrow('invalid-correction-value')
+  })
+
+  it('shows corrected values and audit events in the timeline', () => {
+    const entries = buildTimeline(
+      {
+        shifts: [],
+        trips: [trip],
+        cancellations: [],
+        fuelEntries: [],
+      },
+      [
+        correction({
+          correctedValue: 300,
+          recordedAt: '2026-12-26T10:00:00.000Z',
+        }),
+      ],
+    )
+    const fare = entries.find((entry) => entry.type === 'fare-submitted')
+    const audit = entries.find((entry) => entry.type === 'correction')
+
+    expect(fare?.detail).toContain('Fare ₹300.00')
+    expect(audit?.detail).toContain('Corrected from the receipt')
   })
 
   it('applies sequential corrections without mutating the source', () => {
