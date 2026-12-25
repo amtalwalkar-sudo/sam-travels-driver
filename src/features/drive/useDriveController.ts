@@ -31,6 +31,7 @@ export function useDriveController() {
     setMessage: workspace.setMessage,
   })
   const cancellations = useCancellationActions({
+    activeShift: workspace.activeShift,
     setActiveShift: workspace.setActiveShift,
     setMessage: workspace.setMessage,
   })
