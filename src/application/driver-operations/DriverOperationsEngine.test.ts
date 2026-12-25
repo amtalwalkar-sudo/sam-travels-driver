@@ -484,12 +484,17 @@ describe('DriverOperationsEngine', () => {
         ok: false,
         reason: 'cancellation-before-pickup-leg',
       })
-      const negative = await new DriverOperationsEngine(store).submitCancellation(
+      const negative = await new DriverOperationsEngine(
+        store,
+      ).submitCancellation(
         { cancellationType: 'driver', feeAmount: -1 },
         '2026-01-01T08:15:00.000Z',
         '2026-01-01T08:15:00.000Z',
       )
-      expect(negative).toEqual({ ok: false, reason: 'invalid-cancellation-fee' })
+      expect(negative).toEqual({
+        ok: false,
+        reason: 'invalid-cancellation-fee',
+      })
       expect(store.saveCancellationTransition).not.toHaveBeenCalled()
   })
 })
