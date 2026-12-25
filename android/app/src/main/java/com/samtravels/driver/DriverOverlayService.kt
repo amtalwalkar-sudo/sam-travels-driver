@@ -53,7 +53,7 @@ class DriverOverlayService : Service() {
             runCatching { windowManager.removeView(view) }
         }
         overlayView = null
-        database.close()
+        if (::database.isInitialized) database.close()
         DriverOverlayServiceState.isRunning = false
         super.onDestroy()
     }
@@ -202,4 +202,10 @@ class DriverOverlayService : Service() {
         private const val CHANNEL_ID = "driver-floating-bar"
         private const val NOTIFICATION_ID = 4102
     }
+}
+
+/** Process-local service indicator used only for UI status, never business state. */
+internal object DriverOverlayServiceState {
+    @Volatile
+    var isRunning: Boolean = false
 }
