@@ -82,7 +82,7 @@ describe('complete driver workflow regression', () => {
       '2026-12-25T08:40:01.000Z',
     )
     expect(fuel.ok).toBe(true)
-    expect(activeShift?.driverState).toBe('passenger-onboard')
+    expect(activeShift).toMatchObject({ driverState: 'passenger-onboard' })
 
     const tripEnded = await engine.endTrip('2026-12-25T09:00:00.000Z')
     expect(tripEnded.ok).toBe(true)
