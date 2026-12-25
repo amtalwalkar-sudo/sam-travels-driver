@@ -333,3 +333,15 @@ Design for a driver who has just ended a ride and may be entering values with on
 - Persistence failure leaves the shift active and preserves the entered closing reading.
 - Operational-day calculation assigns 03:59:59 to the prior operational date and 04:00:00 to the new operational date.
 - Crossing 04:00 does not automatically end or split an active shift.
+
+
+## 13. Android floating overlay interaction
+
+- The normal floating overlay uses a full-width swipe bar with the same state labels, valid actions, timer context, and state colours as the PWA.
+- The normal overlay is translucent enough to retain visibility of the underlying app while keeping its text and controls readable.
+- The bar can be dragged vertically. Dragging it above the upper screen edge minimizes it into a timer bubble.
+- The bubble displays the current state's timer and state colour. It can be dragged and docked against either the left or right screen edge; tapping it restores the full-width bar.
+- The overlay offers only actions valid for the authoritative current state. Arrival, Start Trip, End Trip, and Cancel Pickup hand off to the shared PWA Driver Operations Engine; the native overlay must not duplicate domain rules or write a second record.
+- Fare Entry and Cancellation Entry are launched directly from the overlay workflow. For these forms, the full-width bar collapses to the timer bubble and the same shared PWA form surface takes the foreground in an opaque, keyboard-aware full-screen presentation. This preserves one form implementation and one persistence path rather than introducing separate native-only business forms.
+- After a form commits, the bubble continues to reflect the updated state and timer. The driver can restore the full-width bar at any time.
+- Verify actual Android overlay permission behavior, drag thresholds, top-edge minimization, docking, translucency, keyboard/IME resizing, and form submission on the physical device before release.
