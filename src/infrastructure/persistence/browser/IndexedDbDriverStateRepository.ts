@@ -1,9 +1,5 @@
-import type {
-  DriverStateRepository,
-} from '../../../application/ports/DriverStateRepository'
-import type {
-  PersistenceFailure,
-} from '../../../application/ports/PersistenceFailure'
+import type { DriverStateRepository } from '../../../application/ports'
+import type { PersistenceFailure } from '../../../application/ports'
 import type { WriteReceipt } from '../../../application/ports/WriteReceipt'
 import type { OperationId } from '../../../application/shared/OperationId'
 import type { EntityId } from '../../../domain/shared/EntityId'
@@ -127,11 +123,12 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
     if (this.databasePromise) return this.databasePromise
     this.databasePromise = new Promise((resolve, reject) => {
       if (typeof indexedDB === 'undefined') {
-        reject({
+        const failure: PersistenceFailure = {
           code: 'unavailable',
           message: 'Browser local storage is unavailable in this environment.',
           retryable: false,
-        } satisfies PersistenceFailure)
+        }
+        reject(failure)
         return
       }
       const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION)
