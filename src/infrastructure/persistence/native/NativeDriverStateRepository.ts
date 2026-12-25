@@ -5,16 +5,19 @@ import type { OperationId } from '../../../application/shared/OperationId'
 import type { EntityId } from '../../../domain/shared/EntityId'
 import type { Shift } from '../../../domain/shift/Shift'
 import type { Trip } from '../../../domain/trip/Trip'
+import type { Cancellation } from '../../../domain/trip/Cancellation'
 
 interface DriverStatePlugin {
   getActiveShift(): Promise<{ shift: Shift | null }>
   getLatestCompletedShift(): Promise<{ shift: Shift | null }>
   getShiftById(options: { id: string }): Promise<{ shift: Shift | null }>
   getTripById(options: { id: string }): Promise<{ trip: Trip | null }>
+  getCancellationById(options: { id: string }): Promise<{ cancellation: Cancellation | null }>
   saveShift(options: {
     shift: Shift
     operationId: string
   }): Promise<{ receipt: WriteReceipt }>
+  saveCancellationTransition(options: { shift: Shift; cancellation: Cancellation; operationId: string }): Promise<{ receipt: WriteReceipt }>
   saveTripTransition(options: {
     shift: Shift
     trip: Trip
@@ -46,6 +49,12 @@ export class NativeDriverStateRepository implements DriverStateRepository {
     return result.trip
   }
 
+  async getCancellationById(id: EntityId): Promise<Cancellation | null> {
+    return (await driverState.getCancellationById({ id })).cancellation
+  }
+  async saveCancellationTransition(shift: Shift, cancellation: Cancellation, operationId: OperationId): Promise<WriteReceipt> {
+    return (await driverState.saveCancellationTransition({ shift, cancellation, operationId })).receipt
+  }
   async saveShift(
     shift: Shift,
     operationId: OperationId,
