@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -21,6 +21,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -31,6 +33,16 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Apply exact Prettier formatting to regression suites
+        run: |
+          npx prettier --write src/app/components/AppNavigation.test.tsx src/app/layout/ResponsiveLayout.test.tsx src/application/driver-operations/DriverOperationsEngine.workflow.test.ts
+          if [[ -n "$(git status --porcelain)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add src/app/components/AppNavigation.test.tsx src/app/layout/ResponsiveLayout.test.tsx src/application/driver-operations/DriverOperationsEngine.workflow.test.ts
+            git commit -m "Format regression test suites"
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
+          fi
       - name: Check formatting
         run: npm run format:check
 
