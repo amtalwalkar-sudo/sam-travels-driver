@@ -49,6 +49,9 @@ describe('complete driver workflow regression', () => {
     expect(started.ok).toBe(true)
     if (!started.ok) return
 
+    const arrived = await engine.arriveAtPickup('2026-12-25T08:05:00.000Z')
+    expect(arrived.ok).toBe(true)
+
     const cancellation = await engine.submitCancellation(
       { cancellationType: 'driver', feeAmount: 0 },
       '2026-12-25T08:10:00.000Z',
@@ -58,6 +61,8 @@ describe('complete driver workflow regression', () => {
     if (!cancellation.ok) return
     savedCancellations.push(cancellation.cancellation)
     expect(cancellation.shift.stateEnteredAt).toBe('2026-12-25T08:10:01.000Z')
+    const nextArrival = await engine.arriveAtPickup('2026-12-25T08:15:00.000Z')
+    expect(nextArrival.ok).toBe(true)
     const tripStarted = await engine.startTrip('2026-12-25T08:20:00.000Z')
     expect(tripStarted.ok).toBe(true)
     if (!tripStarted.ok) return
