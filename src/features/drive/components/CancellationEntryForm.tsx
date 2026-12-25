@@ -25,7 +25,11 @@ export function CancellationEntryForm(props: Props) {
           <button
             type="button"
             aria-pressed={props.cancellationType === 'driver'}
-            className={props.cancellationType === 'driver' ? 'choice-button selected' : 'choice-button'}
+            className={
+              props.cancellationType === 'driver'
+                ? 'choice-button selected'
+                : 'choice-button'
+            }
             disabled={props.busy}
             onClick={() => props.setCancellationType('driver')}
           >
@@ -34,7 +38,11 @@ export function CancellationEntryForm(props: Props) {
           <button
             type="button"
             aria-pressed={props.cancellationType === 'passenger'}
-            className={props.cancellationType === 'passenger' ? 'choice-button selected' : 'choice-button'}
+            className={
+              props.cancellationType === 'passenger'
+                ? 'choice-button selected'
+                : 'choice-button'
+            }
             disabled={props.busy}
             onClick={() => props.setCancellationType('passenger')}
           >
