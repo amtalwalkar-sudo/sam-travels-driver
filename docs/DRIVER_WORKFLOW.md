@@ -376,18 +376,20 @@ Fuel is a global operational utility, not a competing driver state or a navigati
 
 The initial CNG fuel record contains:
 
-- Quantity in kilograms.
-- Price per kilogram.
-- Calculated total amount in rupees.
+- Actual odometer reading at refuelling (entered manually).
+- Price per kilogram (entered manually).
+- Refill amount in rupees (entered manually).
+- Quantity in kilograms, calculated automatically as refill amount ÷ price per kg and rounded to 0.001 kg.
 - Actual odometer reading at refuelling.
 - Partial Tank Fill boolean.
 - Fuel event timestamp and separate record/commit timestamp.
 - Optional association with the active shift; the record is also allowed outside a shift.
+- Best-effort background GPS snapshot (latitude, longitude, accuracy when available, and capture timestamp). No manual location field or continuous tracking; location failure never blocks the local fuel save.
 
 Validation and persistence:
 
-- Quantity and price per kg must be finite and greater than zero.
-- Total is calculated and stored to two decimal places from quantity × unit price.
+- Refill amount and price per kg must be finite and greater than zero.
+- Quantity is calculated automatically as amount ÷ price per kg and rounded to 0.001 kg; the entered refill amount remains the authoritative rupee total.
 - Odometer must not be lower than the previous recorded fuel odometer or the active shift's starting odometer.
 - The active shift association is informational. Saving fuel must not update the shift, trip, driver state, timer, or trip records.
 - Use an atomic, idempotent local write in browser IndexedDB and Android SQLite. Show success only after the durable write completes.
