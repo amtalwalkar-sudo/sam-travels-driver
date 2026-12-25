@@ -59,10 +59,7 @@ export function useCancellationActions(options: Options) {
   ])
 
   useEffect(() => {
-    if (
-      !activeShift ||
-      activeShift.driverState !== 'going-to-pickup'
-    ) {
+    if (!activeShift || activeShift.driverState !== 'going-to-pickup') {
       return
     }
     let mounted = true
@@ -97,7 +94,7 @@ export function useCancellationActions(options: Options) {
   async function submitCancellation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!cancellationType || !cancellationFee.trim()) return
-    options.setMessage('')
+    setMessage('')
     setCancellationBusy(true)
     const eventAt = new Date().toISOString()
     const recordedAt = new Date().toISOString()
@@ -108,7 +105,7 @@ export function useCancellationActions(options: Options) {
         recordedAt,
       )
       if (!result.ok) {
-        options.setMessage(
+        setMessage(
           result.reason === 'not-going-to-pickup'
             ? 'Cancellation is only available before a passenger trip starts.'
             : result.reason === 'shift-not-active'
@@ -122,11 +119,11 @@ export function useCancellationActions(options: Options) {
       setShowCancellationForm(false)
       setCancellationType('')
       setCancellationFee('')
-      options.setMessage(
+      setMessage(
         'Cancellation saved on this device. Ready for the next pickup.',
       )
     } catch {
-      options.setMessage(
+      setMessage(
         'Cancellation could not be saved. Your current pickup state is unchanged.',
       )
     } finally {
