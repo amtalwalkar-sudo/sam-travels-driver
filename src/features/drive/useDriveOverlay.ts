@@ -50,7 +50,9 @@ export function useDriveOverlay({
           if (mounted) setOverlayRunning(false)
         }
       } catch {
-        // Overlay availability is secondary; local shift restoration remains authoritative.
+        if (mounted) {
+          setMessage('Local storage unavailable; existing data is unchanged.')
+        }
       }
     }
 
