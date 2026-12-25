@@ -71,7 +71,9 @@ export function OverlayPermissionStartup({ children }: Props) {
             aria-labelledby="overlay-permission-title"
           >
             <p className="eyebrow">ONE-TIME APP SETUP</p>
-            <h1 id="overlay-permission-title">Enable the floating driver bar</h1>
+            <h1 id="overlay-permission-title">
+              Enable the floating driver bar
+            </h1>
             <p>
               Allow Sam Travels to display a small driver control over other
               apps. It appears only while a shift is active, can be minimised
