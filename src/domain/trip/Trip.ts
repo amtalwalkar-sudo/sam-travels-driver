@@ -24,7 +24,7 @@ export interface FareSubmission {
 
 export type TripValidationError =
   | 'shift-not-active'
-  | 'not-going-to-pickup'
+  | 'not-at-pickup'
   | 'invalid-event-time'
   | 'event-before-state'
   | 'trip-not-in-progress'
@@ -40,7 +40,7 @@ export function validateTripStart(
   passengerStartedAt: string,
 ): TripValidationError | null {
   if (shift.status !== 'active') return 'shift-not-active'
-  if (shift.driverState !== 'going-to-pickup' || shift.activeTripId !== null) {
+  if (shift.driverState !== 'at-pickup' || shift.activeTripId !== null) {
     return 'not-going-to-pickup'
   }
   if (!Number.isFinite(Date.parse(passengerStartedAt))) {
