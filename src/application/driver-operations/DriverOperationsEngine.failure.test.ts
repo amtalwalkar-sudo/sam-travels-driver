@@ -45,8 +45,6 @@ function repository(
     getShiftById: vi.fn(async () => null),
     getCancellationById: vi.fn(async () => null),
     saveCancellationTransition: vi.fn(async () => receipt),
-    getCancellationById: vi.fn(async () => null),
-    saveCancellationTransition: vi.fn(async () => receipt),
     getTripById: vi.fn(async (id) =>
       activeTrip?.id === id ? activeTrip : null,
     ),
@@ -104,11 +102,5 @@ describe('DriverOperationsEngine persistence failure paths', () => {
     await expect(new DriverOperationsEngine(store).submitCancellation({ cancellationType: 'passenger', feeAmount: 0 }, '2026-12-25T08:10:00.000Z', '2026-12-25T08:10:01.000Z')).rejects.toThrow('cancellation transaction failed')
     expect(store.saveCancellationTransition).toHaveBeenCalledOnce()
   })
-  it('propagates cancellation transaction failure rather than reporting success', async () => {
-    const pickup = { ...pendingShift, driverState: 'going-to-pickup' as const, stateEnteredAt: '2026-12-25T08:00:00.000Z', activeTripId: null }
-    const store = repository(pickup, null)
-    store.saveCancellationTransition = vi.fn(async () => { throw new Error('cancellation transaction failed') })
-    await expect(new DriverOperationsEngine(store).submitCancellation({ cancellationType: 'passenger', feeAmount: 0 }, '2026-12-25T08:10:00.000Z', '2026-12-25T08:10:01.000Z')).rejects.toThrow('cancellation transaction failed')
-    expect(store.saveCancellationTransition).toHaveBeenCalledOnce()
-  })
+
 })
