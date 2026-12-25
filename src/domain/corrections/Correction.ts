@@ -92,7 +92,7 @@ export function applyCorrections(
     if (correction.targetType === 'trip') {
       const index = trips.findIndex((item) => item.id === correction.targetId)
       if (index < 0) throw new Error('correction-target-not-found')
-      const target = trips[index]
+      const target = trips[index]!
       const current = target[correction.field as keyof Trip]
       if (typeof current !== 'number' || current !== correction.previousValue) {
         throw new Error('correction-stale-value')
@@ -100,34 +100,34 @@ export function applyCorrections(
       trips[index] = {
         ...target,
         [correction.field]: correction.correctedValue,
-      }
+      } as Trip
     } else if (correction.targetType === 'cancellation') {
       const index = cancellations.findIndex(
         (item) => item.id === correction.targetId,
       )
       if (index < 0) throw new Error('correction-target-not-found')
-      const target = cancellations[index]
+      const target = cancellations[index]!
       if (target.feeAmount !== correction.previousValue) {
         throw new Error('correction-stale-value')
       }
       cancellations[index] = {
         ...target,
         feeAmount: correction.correctedValue,
-      }
+      } as Cancellation
     } else {
       const index = fuelEntries.findIndex(
         (item) => item.id === correction.targetId,
       )
       if (index < 0) throw new Error('correction-target-not-found')
-      const target = fuelEntries[index]
+      const target = fuelEntries[index]!
       const current = target[correction.field as keyof FuelEntry]
       if (typeof current !== 'number' || current !== correction.previousValue) {
         throw new Error('correction-stale-value')
       }
-      const updated = {
+      const updated: FuelEntry = {
         ...target,
         [correction.field]: correction.correctedValue,
-      }
+      } as FuelEntry
       if (
         correction.field === 'pricePerKg' ||
         correction.field === 'totalAmount'
@@ -145,7 +145,9 @@ export function applyCorrections(
     (left, right) => Date.parse(left.eventAt) - Date.parse(right.eventAt),
   )
   for (let index = 1; index < orderedFuel.length; index += 1) {
-    if (orderedFuel[index].odometerKm < orderedFuel[index - 1].odometerKm) {
+    if (
+      orderedFuel[index]!.odometerKm < orderedFuel[index - 1]!.odometerKm
+    ) {
       throw new Error('invalid-correction-value')
     }
   }
