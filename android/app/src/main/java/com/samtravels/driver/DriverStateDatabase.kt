@@ -96,6 +96,10 @@ internal class DriverStateDatabase(context: Context) :
             db.execSQL("ALTER TABLE fuel_entries ADD COLUMN location_accuracy_m REAL")
             db.execSQL("ALTER TABLE fuel_entries ADD COLUMN location_captured_at TEXT")
         }
+        if (oldVersion < 8) {
+            db.execSQL("ALTER TABLE trips ADD COLUMN pickup_arrived_at TEXT")
+            db.execSQL("ALTER TABLE cancellations ADD COLUMN pickup_arrived_at TEXT")
+        }
         if (newVersion > DATABASE_VERSION) {
             throw IllegalStateException("Database version $newVersion is newer than this app supports.")
         }
@@ -107,6 +111,7 @@ internal class DriverStateDatabase(context: Context) :
                 id TEXT PRIMARY KEY NOT NULL,
                 shift_id TEXT NOT NULL,
                 pickup_leg_started_at TEXT NOT NULL,
+                pickup_arrived_at TEXT,
                 passenger_started_at TEXT NOT NULL,
                 ended_at TEXT,
                 status TEXT NOT NULL CHECK(status IN ('in-progress', 'awaiting-fare', 'completed')),
@@ -124,6 +129,7 @@ internal class DriverStateDatabase(context: Context) :
                 id TEXT PRIMARY KEY NOT NULL,
                 shift_id TEXT NOT NULL,
                 pickup_leg_started_at TEXT NOT NULL,
+                pickup_arrived_at TEXT,
                 cancellation_type TEXT NOT NULL CHECK(cancellation_type IN ('driver', 'passenger')),
                 fee_amount REAL NOT NULL CHECK(fee_amount >= 0),
                 event_at TEXT NOT NULL,
@@ -385,6 +391,8 @@ internal class DriverStateDatabase(context: Context) :
             val values = ContentValues().apply {
                 put("id", cancellationId); put("shift_id", shiftId)
                 put("pickup_leg_started_at", pickupStartedAt.toString())
+                val pickupArrivedAt = cancellation.optString("pickupArrivedAt").takeIf { it.isNotBlank() && it != "null" }
+                if (pickupArrivedAt == null) putNull("pickup_arrived_at") else put("pickup_arrived_at", pickupArrivedAt)
                 put("cancellation_type", cancellationType); put("fee_amount", feeAmount)
                 put("event_at", eventAt.toString()); put("recorded_at", recordedAt.toString())
             }
@@ -758,6 +766,7 @@ internal class DriverStateDatabase(context: Context) :
         .put("id", getString(getColumnIndexOrThrow("id")))
         .put("shiftId", getString(getColumnIndexOrThrow("shift_id")))
         .put("pickupLegStartedAt", getString(getColumnIndexOrThrow("pickup_leg_started_at")))
+        .put("pickupArrivedAt", getString(getColumnIndexOrThrow("pickup_arrived_at")) ?: JSONObject.NULL)
         .put("cancellationType", getString(getColumnIndexOrThrow("cancellation_type")))
         .put("feeAmount", getDouble(getColumnIndexOrThrow("fee_amount")))
         .put("eventAt", getString(getColumnIndexOrThrow("event_at")))
@@ -779,6 +788,7 @@ internal class DriverStateDatabase(context: Context) :
         .put("id", getString(getColumnIndexOrThrow("id")))
         .put("shiftId", getString(getColumnIndexOrThrow("shift_id")))
         .put("pickupLegStartedAt", getString(getColumnIndexOrThrow("pickup_leg_started_at")))
+        .put("pickupArrivedAt", getString(getColumnIndexOrThrow("pickup_arrived_at")) ?: JSONObject.NULL)
         .put("passengerStartedAt", getString(getColumnIndexOrThrow("passenger_started_at")))
         .put("endedAt", getString(getColumnIndexOrThrow("ended_at")) ?: JSONObject.NULL)
         .put("status", getString(getColumnIndexOrThrow("status")))
@@ -793,7 +803,7 @@ internal class DriverStateDatabase(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "sam-travels-driver.db"
-        private const val DATABASE_VERSION = 7
+        private const val DATABASE_VERSION = 8
         private val DRIVER_STATES = setOf("going-to-pickup", "at-pickup", "passenger-onboard", "fare-pending")
     }
 }
