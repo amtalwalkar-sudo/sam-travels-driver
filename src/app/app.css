@@ -61,10 +61,12 @@ h2,
 p {
   margin-top: 0;
 }
+
 h1 {
   margin-bottom: 0;
   font-size: 1.35rem;
 }
+
 h2 {
   margin-bottom: 12px;
   font-size: clamp(1.8rem, 8vw, 2.6rem);
@@ -97,6 +99,52 @@ h2 {
   max-width: 48ch;
   color: #bdc9d2;
   line-height: 1.65;
+}
+
+.shift-form,
+.shift-summary {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.shift-form label,
+.shift-summary {
+  color: #eaf0f4;
+  font-weight: 650;
+}
+
+.shift-form input {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1px solid #536777;
+  border-radius: 12px;
+  background: #101b24;
+  color: #fff;
+}
+
+.shift-form button {
+  min-height: 52px;
+  border: 0;
+  border-radius: 12px;
+  background: #58c58a;
+  color: #102019;
+  font-weight: 750;
+}
+
+.shift-form button:disabled {
+  opacity: 0.55;
+}
+
+.shift-summary span {
+  color: #bdc9d2;
+  font-weight: 400;
+}
+
+.operation-message {
+  margin: 16px 0 0;
+  color: #d5e6f0;
 }
 
 .setup-note {
