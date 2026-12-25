@@ -245,7 +245,10 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
               trip.tollAmount === undefined ||
               trip.parkingAmount === null ||
               trip.parkingAmount === undefined ||
-              !trip.fareSubmittedAt
+              !trip.fareSubmittedAt ||
+              shift.stateEnteredAt !== trip.fareSubmittedAt ||
+              !trip.endedAt ||
+              Date.parse(trip.fareSubmittedAt) < Date.parse(trip.endedAt)
             ) {
               failure = new Error('The fare cannot be submitted from the current state.')
               transaction.abort()
