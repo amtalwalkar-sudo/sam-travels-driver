@@ -13,7 +13,8 @@ function toLocalDateTimeValue(value: Date): string {
 function captureLocation(): Promise<FuelLocationSnapshot | null> {
   if (!('geolocation' in navigator)) return Promise.resolve(null)
   return new Promise((resolve) => {
-    navigator.geolocation.getCurrentPosition(
+    try {
+      navigator.geolocation.getCurrentPosition(
       (position) => resolve({
         latitude: position.coords.latitude,
         longitude: position.coords.longitude,
@@ -24,7 +25,10 @@ function captureLocation(): Promise<FuelLocationSnapshot | null> {
       }),
       () => resolve(null),
       { enableHighAccuracy: true, maximumAge: 30_000, timeout: 4_000 },
-    )
+      )
+    } catch {
+      resolve(null)
+    }
   })
 }
 
