@@ -12,9 +12,10 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 - [x] PR #35 implements the five-step driver flow, explicit At Pickup persistence, odometer confirmation, the 04:00 operational-date helper, and the shared PWA/native overlay handoff.
 - [x] PWA CI passed on the previous PR #35 source head `1c6a1d90c01afc0aa0bdc5d3d5cd4eebb9646a31`.
 - [x] Android debug build passed on that previous source head (workflow run 51844492567).
-- [x] A signed acceptance APK was generated from source-equivalent code (release workflow run 51844219919); the branch's later workflow-only change restored the release workflow to manual dispatch.
+- [x] Fresh signed acceptance APK generated from the updated implementation (release workflow run 51847513772; artifact sam-travels-driver-release-9). The temporary push trigger was removed; the release workflow is restored to manual dispatch only.
 - [x] Native expand command and post-commit swipe-bar restoration are now implemented in the current branch.
-- [ ] Re-run PWA and Android CI on the latest implementation head and fix any failures.
+- [x] Re-run PWA CI on the restored implementation head: formatting, typecheck, lint, unit tests, and production build passed (run 51847518668).
+- [x] Re-run Android debug build on the restored implementation head (run 51847526407).
 - [ ] Complete physical Android acceptance and safe in-place upgrade verification.
 - [ ] Integrate the stacked PRs and rerun all required gates on the final merge candidate. Do not merge before the physical acceptance checkpoint.
 
