@@ -112,6 +112,7 @@ export default function DriveScreen() {
             hasPreviousOdometer={
               previousOdometer !== null && previousOdometer !== undefined
             }
+            previousOdometerKm={previousOdometer}
             needsPreviousConfirmation={drive.needsPreviousConfirmation}
             odometerConfirmed={drive.odometerConfirmed}
             setOdometerConfirmed={drive.setOdometerConfirmed}
