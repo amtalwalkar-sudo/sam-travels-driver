@@ -30,3 +30,14 @@ The service uses Android's `specialUse` foreground-service category with a decla
 - End a shift while a service start is still pending; verify serialized reconciliation leaves the overlay stopped.
 - Verify behavior after process termination and device reboot.
 - Implement the swipeable trip-event/fare interface only after the shared command bridge is designed and tested.
+
+## Global Fuel action
+
+The expanded native bar also exposes a compact **FUEL** action as a deliberate global utility exception to the one-dominant-driving-action rule. It is always available during an active shift, including Passenger Trip.
+
+- Tapping FUEL minimizes the native bar to its timer bubble and opens the same PWA Fuel form used by the app-header shortcut.
+- The form writes through the shared Driver Operations Engine and the same local SQLite/IndexedDB repository contract; the overlay must not create fuel records directly.
+- The fuel form records CNG quantity, unit price, calculated total, odometer, event/record timestamps, and the Partial Tank Fill flag.
+- Closing or successfully saving the form restores the expanded bar when the service is still running.
+- Opening/saving/cancelling Fuel must not mutate the current shift, trip, state timer, or pending operational form.
+- Verify this handoff physically on Android in Going to Pickup, At Pickup, Passenger Trip, and Fare Pending.
