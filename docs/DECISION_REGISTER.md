@@ -1,0 +1,105 @@
+# Product and architecture decision register
+
+Status: authoritative record of confirmed decisions for Sam Travels – Driver Edition.
+Updated: 2026-12-26.
+Detailed workflow contract: [Driver workflow](./DRIVER_WORKFLOW.md).
+Delivery sequence and acceptance gates: [Delivery roadmap](./ROADMAP.md).
+
+This register captures decisions that future implementation must preserve. New proposals may extend these decisions, but must not silently contradict them. If a decision changes, record the new choice, rationale, migration/compatibility impact, and affected acceptance tests here.
+
+## 1. Product scope and principles
+
+- Initial release is for one driver and one vehicle. Build only the operational capabilities needed now while preserving clean extension points.
+- The app is offline-first. Local device persistence is the source of truth.
+- Shift, trip, arrival, fare, cancellation, fuel, odometer, timeline, drafts, corrections, and recovery must remain usable without internet.
+- Internet is optional for secondary services such as Dropbox backup, geocoding, and future integrations. Network failure must never block or reverse a valid operational record.
+- Keep a small modular monolith. Do not introduce microservices, a full event-sourcing architecture, complex message brokers, duplicate backup systems, or speculative technologies.
+- A successful UI action is not proof of a successful operation. Business success is shown only after durable local commit.
+
+## 2. Architecture and ownership
+
+- Keep the architecture layered: Presentation → Application → Domain → Repository Contracts → Infrastructure → Local Database → optional future integrations.
+- Domain rules must not depend on React, Capacitor, Android APIs, or storage implementations.
+- The Driver Operations Engine is the sole authority for driver workflow transitions, validation, and business operations.
+- PWA and Android overlay are two presentation surfaces over the same workflow engine and persisted state. Neither may duplicate business rules or write operational records independently.
+- Browser persistence uses IndexedDB; Android persistence uses SQLite behind repository contracts.
+- Use stable UUIDs, additive/versioned migrations, transactional and idempotent writes, operation identifiers for uncertain outcomes, and traceable corrections.
+- Keep the business timeline distinct from technical operation-journal/diagnostic history. Use a small operation journal, not full event sourcing.
+- UI components are modular and independently changeable. Shared app shell owns common layout and navigation; feature modules own their own screens and register destinations.
+- Avoid an in-app drag/drop editor. The interface should still be responsive and modular so future components can be added, removed, reordered, or resized without rewriting unrelated screens.
+
+## 3. Shift and driver workflow
+
+- The PWA is the control centre for shift start and shift end. The native overlay is the companion interface during an active shift.
+- First-ever shift: driver manually enters and deliberately confirms the starting odometer.
+- Later shifts: prefill the previous shift's closing odometer, keep the reference visible, and require deliberate verification. Editing the value clears confirmation. A reading below the previous closing reading is rejected.
+- Shift end is allowed only from Going to Pickup after unresolved trip/fare/cancellation work is cleared. Closing odometer is mandatory, displayed against the starting reading, and cannot be lower.
+- Shift is never automatically ended because of app closure, process death, reboot, loss of connectivity, or crossing the operational-day boundary.
+- Driver-facing workflow uses distinct screens: Going to Pickup → At Pickup → Passenger Trip, with Fare Entry and Cancellation Entry as contextual form surfaces.
+- Going to Pickup swipe means Arrived at Pickup. It must not start the passenger trip.
+- At Pickup offers Start Trip and Cancel Pickup. Cancellation is not available after the passenger trip begins.
+- Passenger Trip offers End Trip. Ending the trip opens Fare Entry.
+- Fare is mandatory; zero is valid. Toll and parking are optional and visible in the same compact form.
+- Cancellation type is Driver or Passenger. Fee is mandatory, non-negative, and zero is valid with a quick no-fee action. Cancellation is a separate record, never a completed trip.
+- Successful fare/cancellation submission commits locally and returns to Going to Pickup with a fresh pickup-leg timer.
+- Failed submission keeps the form and its values available for retry. Duplicate submissions must not create duplicate records.
+- State timers derive from persisted state-entry timestamps, not from a screen or process staying alive. Shift start/end timestamps are recorded; no continuously running shift timer is displayed.
+
+## 4. Operational date and time
+
+- The operational/business date boundary is 04:00 local time.
+- Events before 04:00 belong to the operational day that began at 04:00 on the previous calendar date; events at/after 04:00 belong to the operational day beginning on the current date.
+- Crossing 04:00 does not split, end, or restart a shift.
+- Store actual event timestamps independently from operational dates and record/commit timestamps. Use a centralized business-date helper.
+
+## 5. Fuel and mileage
+
+- Fuel entry must be accessible from every driver workflow state without interrupting or resetting the current state; after save/cancel, return to the exact previous state.
+- Fuel records include the partial-tank-fill flag.
+- Partial CNG refills contribute to accumulated fuel usage but do not independently establish a full-tank mileage boundary. Mileage uses appropriate full-to-full intervals and accumulated partial refills.
+- Fuel entry must not mutate the active shift/trip workflow state.
+
+## 6. Android overlay and forms
+
+- The native overlay is a full-width, state-aware swipe bar with timer and state colour. It can be repositioned vertically and minimized above the top edge into a timer bubble.
+- The bubble can be dragged and docked on either screen edge; tapping it restores the swipe bar.
+- The overlay is translucent but readable. The form presentation is opaque, full-screen, and keyboard-aware.
+- Fare and cancellation forms are the shared PWA form surfaces foregrounded from the native overlay. Do not build separate native business forms or duplicate validation/persistence.
+- While a form is open or a save is pending/failed, the overlay remains a timer bubble.
+- After a successful fare or cancellation local commit, the native service should automatically restore the full-width swipe bar and reflect the latest persisted state. Overlay restoration is presentation-only and must not affect the business commit result.
+- If a form is dismissed without saving, restore the swipe bar when safe. If saving fails, keep the form and its values and leave the bubble visible.
+- Physical Android testing is required for drag thresholds, docking, top-edge minimization, translucency, keyboard/IME, service lifecycle, and PWA/overlay synchronization.
+
+## 7. Backup and recovery
+
+- One central Backup and Recovery Engine owns backup scheduling, task queue/retries, encrypted backup/restore, PIN-based recovery, integrity/compatibility checks, verified generations, fresh-install recovery, staged restore, and diagnostics.
+- It protects the complete application dataset, not just selected operational tables.
+- Daily automatic backup is the default, with appropriate important-change triggers and offline queuing.
+- Dropbox is the initial external backup target. Core app operations remain independent of Dropbox availability.
+- Recovery uses a six-digit PIN. Do not store the PIN. Use a random data-encryption key protected by a PIN-derived wrapping key, with authenticated encryption and a versioned manifest/integrity checks.
+- Support multiple verified generations. Restore must be staged and validated before replacing the active database; preserve the previous usable database if validation fails.
+- Fresh-install recovery must be tested end-to-end. Never ask the user to uninstall or clear existing data as a routine test.
+
+## 8. GPS and external integrations
+
+- GPS is optional descriptive context, captured only at meaningful workflow transitions. No continuous tracking in the first release.
+- GPS failure, denied permission, poor accuracy, or geocoding failure never blocks a valid operational action.
+- Save coordinates locally first; reverse geocoding may run later through a durable, connectivity-aware queue with bounded retries.
+- External integrations are secondary adapters behind stable contracts, not dependencies of the core workflow.
+
+## 9. Security and release
+
+- OPAQUE must work end-to-end across Worker, browser, and Android WebView.
+- PIN registration, login, and recovery must be implemented and tested.
+- ARK bootstrap, device enrollment, and restore compatibility must be verified.
+- Security failure paths remain fail-closed.
+- Signing secrets and encryption secrets must never be committed to the repository or requested in chat.
+- A signed APK update must preserve existing local data. Do not make uninstall/data clearing a normal acceptance step.
+- CI, Android build, physical-device acceptance, backup/restore acceptance, and security acceptance are separate gates; passing one does not imply the others.
+
+## 10. Deferred capabilities
+
+- Financial intelligence is deferred until operational records and data integrity are reliable.
+- Multi-driver, multi-vehicle, fleet management, cloud sync, advanced analytics, predictive features, and recommendations are future capabilities.
+- Predictive features must wait until sufficient trustworthy data exists.
+- Do not implement deferred capabilities in the initial workflow merely because extension points exist.
