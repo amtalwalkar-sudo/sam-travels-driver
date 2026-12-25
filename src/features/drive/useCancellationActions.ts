@@ -21,9 +21,8 @@ interface Options {
 export function useCancellationActions(options: Options) {
   const key = cancellationDraftKey(options.activeShift)
   const [showCancellationForm, setShowCancellationForm] = useState(false)
-  const [cancellationType, setCancellationType] = useState<CancellationType | ''>(
-    '',
-  )
+  const [cancellationType, setCancellationType] =
+    useState<CancellationType | ''>('')
   const [cancellationFee, setCancellationFee] = useState('')
   const [cancellationBusy, setCancellationBusy] = useState(false)
   const [loadedDraftKey, setLoadedDraftKey] = useState<
