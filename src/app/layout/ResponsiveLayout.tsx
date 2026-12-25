@@ -37,7 +37,9 @@ export function getRegionColumnSpan(
 ): number {
   const span = columns?.[breakpoint] ?? 12
   if (!Number.isInteger(span) || span < 1 || span > 12) {
-    throw new Error(`Region column span for ${breakpoint} must be an integer from 1 to 12.`)
+    throw new Error(
+      `Region column span for ${breakpoint} must be an integer from 1 to 12.`,
+    )
   }
   return span
 }
@@ -48,7 +50,9 @@ export function validateResponsiveRegions(
   const ids = new Set<string>()
   for (const region of regions) {
     if (!region.id.trim() || region.id !== region.id.trim()) {
-      throw new Error('Region ids must be non-empty and have no surrounding whitespace.')
+      throw new Error(
+        'Region ids must be non-empty and have no surrounding whitespace.',
+      )
     }
     if (ids.has(region.id)) {
       throw new Error(`Duplicate layout region id: ${region.id}`)
