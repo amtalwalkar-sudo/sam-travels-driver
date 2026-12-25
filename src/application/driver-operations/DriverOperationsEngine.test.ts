@@ -49,6 +49,12 @@ function repository(
     getAllTrips: vi.fn(async () => []),
     getAllCancellations: vi.fn(async () => []),
     getAllFuelEntries: vi.fn(async () => []),
+    getAllCorrections: vi.fn(async () => []),
+    saveCorrection: vi.fn(async () => ({
+      operationId: 'operation-test' as never,
+      committedAt: '2026-01-01T00:00:00.000Z',
+      outcome: 'committed' as const,
+    })),
     getLatestFuelEntry: vi.fn(async () => null),
     saveFuelEntry: vi.fn(async () => ({
       operationId: 'operation-test' as never,
@@ -590,5 +596,71 @@ describe('DriverOperationsEngine', () => {
       reason: 'invalid-cancellation-fee',
     })
     expect(store.saveCancellationTransition).not.toHaveBeenCalled()
+  })
+  it('records a correction through the repository', async () => {
+    const completedTrip = makeTrip({
+      status: 'completed',
+      endedAt: '2026-01-01T09:00:00.000Z',
+      fareAmount: 250,
+      tollAmount: 0,
+      parkingAmount: 0,
+      fareSubmittedAt: '2026-01-01T09:01:00.000Z',
+    })
+    const store = repository()
+    vi.mocked(store.getAllTrips).mockResolvedValue([completedTrip])
+    const result = await new DriverOperationsEngine(store).recordCorrection(
+      {
+        targetType: 'trip',
+        targetId: completedTrip.id,
+        field: 'fareAmount',
+        previousValue: 250,
+        correctedValue: 275,
+        reason: 'Receipt verified',
+      },
+      '2026-01-01T10:00:00.000Z',
+    )
+
+    expect(result.ok).toBe(true)
+    expect(store.saveCorrection).toHaveBeenCalledWith(
+      expect.objectContaining({
+        targetType: 'trip',
+        targetId: completedTrip.id,
+        field: 'fareAmount',
+        previousValue: 250,
+        correctedValue: 275,
+        reason: 'Receipt verified',
+      }),
+      expect.any(String),
+    )
+  })
+
+  it('rejects a stale correction before persistence', async () => {
+    const completedTrip = makeTrip({
+      status: 'completed',
+      endedAt: '2026-01-01T09:00:00.000Z',
+      fareAmount: 250,
+      tollAmount: 0,
+      parkingAmount: 0,
+      fareSubmittedAt: '2026-01-01T09:01:00.000Z',
+    })
+    const store = repository()
+    vi.mocked(store.getAllTrips).mockResolvedValue([completedTrip])
+    const result = await new DriverOperationsEngine(store).recordCorrection(
+      {
+        targetType: 'trip',
+        targetId: completedTrip.id,
+        field: 'fareAmount',
+        previousValue: 200,
+        correctedValue: 275,
+        reason: 'Receipt verified',
+      },
+      '2026-01-01T10:00:00.000Z',
+    )
+
+    expect(result).toEqual({
+      ok: false,
+      reason: 'correction-stale-value',
+    })
+    expect(store.saveCorrection).not.toHaveBeenCalled()
   })
 })

@@ -177,3 +177,122 @@
     flex: 1;
   }
 }
+
+.timeline-correct {
+  min-height: 40px;
+  margin-top: 10px;
+  padding: 0 12px;
+  border: 1px solid #5b8caf;
+  border-radius: 10px;
+  background: #17334a;
+  color: #eef7ff;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.correction-form {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid #5b8caf;
+  border-radius: 16px;
+  background: #172630;
+}
+
+.correction-form-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.correction-form-heading h3 {
+  margin: 0 0 5px;
+  color: #f4f6f8;
+}
+
+.correction-form-heading button,
+.correction-form-actions button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #536777;
+  border-radius: 10px;
+  background: transparent;
+  color: #dce7ee;
+  font-weight: 650;
+}
+
+.correction-target-id {
+  margin: 0;
+  color: #91a4b5;
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.correction-form label {
+  display: grid;
+  gap: 7px;
+  color: #dce7ee;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.correction-form input,
+.correction-form select,
+.correction-form textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 12px;
+  border: 1px solid #536777;
+  border-radius: 10px;
+  background: #101b24;
+  color: #fff;
+  font: inherit;
+}
+
+.correction-form textarea {
+  resize: vertical;
+}
+
+.correction-previous {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #aebfca;
+  font-size: 0.84rem;
+}
+
+.correction-previous strong {
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.correction-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.correction-form-actions .correction-save {
+  border-color: #176da8;
+  background: #176da8;
+  color: #fff;
+}
+
+.correction-form button:disabled {
+  opacity: 0.55;
+}
+
+.correction-error {
+  margin: 0;
+  color: #ffd6d6;
+  font-size: 0.85rem;
+}
+
+.correction-audit-note {
+  margin: 0;
+  color: #91a4b5;
+  font-size: 0.76rem;
+  line-height: 1.45;
+}

@@ -7,6 +7,7 @@ import type { Shift } from '../../../domain/shift/Shift'
 import type { Trip } from '../../../domain/trip/Trip'
 import type { Cancellation } from '../../../domain/trip/Cancellation'
 import type { FuelEntry } from '../../../domain/fuel/FuelEntry'
+import type { OperationalCorrection } from '../../../domain/corrections/Correction'
 
 interface DriverStatePlugin {
   getActiveShift(): Promise<{ shift: Shift | null }>
@@ -20,7 +21,12 @@ interface DriverStatePlugin {
   getAllTrips(): Promise<{ trips: Trip[] }>
   getAllCancellations(): Promise<{ cancellations: Cancellation[] }>
   getAllFuelEntries(): Promise<{ entries: FuelEntry[] }>
+  getAllCorrections(): Promise<{ corrections: OperationalCorrection[] }>
   getLatestFuelEntry(): Promise<{ entry: FuelEntry | null }>
+  saveCorrection(options: {
+    correction: OperationalCorrection
+    operationId: string
+  }): Promise<{ receipt: WriteReceipt }>
   saveFuelEntry(options: {
     entry: FuelEntry
     operationId: string
@@ -88,8 +94,20 @@ export class NativeDriverStateRepository implements DriverStateRepository {
     }))
   }
 
+  async getAllCorrections(): Promise<OperationalCorrection[]> {
+    return (await driverState.getAllCorrections()).corrections
+  }
+
   async getLatestFuelEntry(): Promise<FuelEntry | null> {
     return (await driverState.getLatestFuelEntry()).entry
+  }
+
+  async saveCorrection(
+    correction: OperationalCorrection,
+    operationId: OperationId,
+  ): Promise<WriteReceipt> {
+    return (await driverState.saveCorrection({ correction, operationId }))
+      .receipt
   }
 
   async saveFuelEntry(

@@ -48,8 +48,10 @@ function repository(
     getAllTrips: vi.fn(async () => []),
     getAllCancellations: vi.fn(async () => []),
     getAllFuelEntries: vi.fn(async () => []),
+    getAllCorrections: vi.fn(async () => []),
     getLatestFuelEntry: vi.fn(async () => null),
     saveFuelEntry: vi.fn(async () => receipt),
+    saveCorrection: vi.fn(async () => receipt),
     saveCancellationTransition: vi.fn(async () => receipt),
     getTripById: vi.fn(async (id) =>
       activeTrip?.id === id ? activeTrip : null,

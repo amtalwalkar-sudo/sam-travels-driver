@@ -3,6 +3,7 @@ import type { Trip } from '../../domain/trip/Trip'
 import type { Cancellation } from '../../domain/trip/Cancellation'
 import type { FuelEntry } from '../../domain/fuel/FuelEntry'
 import type { EntityId } from '../../domain/shared/EntityId'
+import type { OperationalCorrection } from '../../domain/corrections/Correction'
 import type { OperationId } from '../shared/OperationId'
 import type { WriteReceipt } from './WriteReceipt'
 
@@ -20,7 +21,12 @@ export interface DriverStateRepository {
   getAllTrips(): Promise<Trip[]>
   getAllCancellations(): Promise<Cancellation[]>
   getAllFuelEntries(): Promise<FuelEntry[]>
+  getAllCorrections(): Promise<OperationalCorrection[]>
   getLatestFuelEntry(): Promise<FuelEntry | null>
+  saveCorrection(
+    correction: OperationalCorrection,
+    operationId: OperationId,
+  ): Promise<WriteReceipt>
   saveFuelEntry(
     entry: FuelEntry,
     operationId: OperationId,

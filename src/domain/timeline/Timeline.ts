@@ -2,6 +2,11 @@ import type { Cancellation } from '../trip/Cancellation'
 import type { Shift } from '../shift/Shift'
 import type { FuelEntry } from '../fuel/FuelEntry'
 import type { Trip } from '../trip/Trip'
+import {
+  applyCorrections,
+  correctionAuditEntries,
+} from '../corrections/Correction'
+import type { OperationalCorrection } from '../corrections/Correction'
 
 export type TimelineEventType =
   | 'shift-started'
@@ -13,6 +18,7 @@ export type TimelineEventType =
   | 'fare-submitted'
   | 'cancellation'
   | 'fuel'
+  | 'correction'
 
 export interface TimelineEntry {
   readonly id: string
@@ -33,10 +39,16 @@ export interface TimelineSource {
   readonly fuelEntries: readonly FuelEntry[]
 }
 
-export function buildTimeline(source: TimelineSource): TimelineEntry[] {
+export function buildTimeline(
+  source: TimelineSource,
+  corrections: readonly OperationalCorrection[] = [],
+): TimelineEntry[] {
+  const effectiveSource = corrections.length
+    ? applyCorrections(source, corrections)
+    : source
   const entries: TimelineEntry[] = []
 
-  for (const shift of source.shifts) {
+  for (const shift of effectiveSource.shifts) {
     entries.push({
       id: `shift-started:${shift.id}`,
       type: 'shift-started',
@@ -61,7 +73,7 @@ export function buildTimeline(source: TimelineSource): TimelineEntry[] {
     }
   }
 
-  for (const trip of source.trips) {
+  for (const trip of effectiveSource.trips) {
     entries.push({
       id: `pickup-leg-started:${trip.id}`,
       type: 'pickup-leg-started',
@@ -124,7 +136,7 @@ export function buildTimeline(source: TimelineSource): TimelineEntry[] {
     }
   }
 
-  for (const cancellation of source.cancellations) {
+  for (const cancellation of effectiveSource.cancellations) {
     entries.push({
       id: `pickup-leg-started:cancellation:${cancellation.id}`,
       type: 'pickup-leg-started',
@@ -153,13 +165,15 @@ export function buildTimeline(source: TimelineSource): TimelineEntry[] {
       eventAt: cancellation.eventAt,
       recordedAt: cancellation.recordedAt,
       shiftId: cancellation.shiftId,
-      title: `${cancellation.cancellationType === 'driver' ? 'Driver' : 'Passenger'} cancellation`,
+      title: `${
+        cancellation.cancellationType === 'driver' ? 'Driver' : 'Passenger'
+      } cancellation`,
       detail: `Cancellation fee ₹${cancellation.feeAmount.toFixed(2)}`,
       amount: cancellation.feeAmount,
     })
   }
 
-  for (const fuel of source.fuelEntries) {
+  for (const fuel of effectiveSource.fuelEntries) {
     entries.push({
       id: `fuel:${fuel.id}`,
       type: 'fuel',
@@ -176,6 +190,8 @@ export function buildTimeline(source: TimelineSource): TimelineEntry[] {
       amount: fuel.totalAmount,
     })
   }
+
+  entries.push(...correctionAuditEntries(corrections))
 
   return entries.sort((left, right) => {
     const eventOrder = Date.parse(right.eventAt) - Date.parse(left.eventAt)

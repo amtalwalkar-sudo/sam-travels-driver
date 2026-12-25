@@ -7,6 +7,8 @@ import type { Shift } from '../../../domain/shift/Shift'
 import type { Trip } from '../../../domain/trip/Trip'
 import type { Cancellation } from '../../../domain/trip/Cancellation'
 import type { FuelEntry } from '../../../domain/fuel/FuelEntry'
+import type { OperationalCorrection } from '../../../domain/corrections/Correction'
+import { applyCorrections } from '../../../domain/corrections/Correction'
 
 interface StoredOperation {
   operationId: string
@@ -15,7 +17,7 @@ interface StoredOperation {
 }
 
 const DATABASE_NAME = 'sam-travels-driver'
-const DATABASE_VERSION = 5
+const DATABASE_VERSION = 6
 
 /**
  * Browser-local source of truth. No network access is used by this repository.
@@ -126,6 +128,15 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
     }))
   }
 
+  async getAllCorrections(): Promise<OperationalCorrection[]> {
+    const database = await this.openDatabase()
+    const request = database
+      .transaction('corrections', 'readonly')
+      .objectStore('corrections')
+      .getAll()
+    return requestResult<OperationalCorrection[]>(request)
+  }
+
   async getLatestFuelEntry(): Promise<FuelEntry | null> {
     const database = await this.openDatabase()
     const request = database
@@ -151,6 +162,155 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
         )
       }
     })
+  }
+
+  async saveCorrection(
+    correction: OperationalCorrection,
+    operationId: OperationId,
+  ): Promise<WriteReceipt> {
+    const database = await this.openDatabase()
+    const transaction = database.transaction(
+      ['corrections', 'operations', 'trips', 'cancellations', 'fuelEntries'],
+      'readwrite',
+    )
+    const corrections = transaction.objectStore('corrections')
+    const operations = transaction.objectStore('operations')
+    const trips = transaction.objectStore('trips')
+    const cancellations = transaction.objectStore('cancellations')
+    const fuelEntries = transaction.objectStore('fuelEntries')
+    const payload = JSON.stringify(correction)
+    const committedAt = new Date().toISOString()
+    let receipt: WriteReceipt | null = null
+    let failure: Error | null = null
+
+    const operationRequest = operations.get(operationId)
+    operationRequest.onsuccess = () => {
+      const prior = operationRequest.result as StoredOperation | undefined
+      if (prior) {
+        if (prior.payload !== payload) {
+          failure = new Error(
+            'Operation ID was already used for a different command.',
+          )
+          transaction.abort()
+          return
+        }
+        receipt = {
+          operationId,
+          committedAt: prior.committedAt,
+          outcome: 'already-committed',
+        }
+        return
+      }
+
+      const existingRequest = corrections.get(correction.id)
+      existingRequest.onsuccess = () => {
+        if (existingRequest.result) {
+          failure = new Error('Correction ID already exists.')
+          transaction.abort()
+          return
+        }
+
+        const tripRequest = trips.getAll()
+        const cancellationRequest = cancellations.getAll()
+        const fuelRequest = fuelEntries.getAll()
+        const correctionRequest = corrections.getAll()
+        let completed = 0
+        let tripValues: Trip[] = []
+        let cancellationValues: Cancellation[] = []
+        let fuelValues: FuelEntry[] = []
+        let correctionValues: OperationalCorrection[] = []
+
+        const validateAndSave = () => {
+          completed += 1
+          if (completed !== 4) return
+          try {
+            const latestForField = correctionValues
+              .filter(
+                (item) =>
+                  item.targetType === correction.targetType &&
+                  item.targetId === correction.targetId &&
+                  item.field === correction.field,
+              )
+              .sort(
+                (left, right) =>
+                  Date.parse(right.recordedAt) - Date.parse(left.recordedAt),
+              )[0]
+            if (
+              latestForField &&
+              Date.parse(correction.recordedAt) <=
+                Date.parse(latestForField.recordedAt)
+            ) {
+              throw new Error('invalid-correction-time')
+            }
+            applyCorrections(
+              {
+                shifts: [],
+                trips: tripValues.map(normalizeTrip),
+                cancellations: cancellationValues.map((value) => ({
+                  ...value,
+                  pickupArrivedAt: value.pickupArrivedAt ?? null,
+                })),
+                fuelEntries: fuelValues.map((entry) => ({
+                  ...entry,
+                  location: entry.location ?? null,
+                })),
+              },
+              [...correctionValues, correction],
+            )
+          } catch (error) {
+            failure =
+              error instanceof Error
+                ? error
+                : new Error('Correction validation failed.')
+            transaction.abort()
+            return
+          }
+
+          corrections.add(correction)
+          operations.add({
+            operationId,
+            payload,
+            committedAt,
+          } satisfies StoredOperation)
+          receipt = { operationId, committedAt, outcome: 'committed' }
+        }
+
+        tripRequest.onsuccess = () => {
+          tripValues = tripRequest.result as Trip[]
+          validateAndSave()
+        }
+        cancellationRequest.onsuccess = () => {
+          cancellationValues = cancellationRequest.result as Cancellation[]
+          validateAndSave()
+        }
+        fuelRequest.onsuccess = () => {
+          fuelValues = fuelRequest.result as FuelEntry[]
+          validateAndSave()
+        }
+        correctionRequest.onsuccess = () => {
+          correctionValues = correctionRequest.result as OperationalCorrection[]
+          validateAndSave()
+        }
+        for (const request of [
+          tripRequest,
+          cancellationRequest,
+          fuelRequest,
+          correctionRequest,
+        ]) {
+          request.onerror = () => {
+            failure =
+              request.error ?? new Error('Could not validate the correction.')
+            transaction.abort()
+          }
+        }
+      }
+    }
+
+    return transactionReceipt(
+      transaction,
+      () => receipt,
+      () => failure,
+    )
   }
 
   async saveFuelEntry(
@@ -640,6 +800,9 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
         }
         if (!database.objectStoreNames.contains('cancellations')) {
           database.createObjectStore('cancellations', { keyPath: 'id' })
+        }
+        if (!database.objectStoreNames.contains('corrections')) {
+          database.createObjectStore('corrections', { keyPath: 'id' })
         }
         if (!database.objectStoreNames.contains('fuelEntries')) {
           const fuelEntries = database.createObjectStore('fuelEntries', {
