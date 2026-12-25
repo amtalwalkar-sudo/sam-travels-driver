@@ -10,7 +10,7 @@ import org.json.JSONObject
 
 /**
  * The single Android source of truth for driver workflow state.
- * Both the Capacitor WebView and the native overlay use this coordinator.
+ * The PWA bridge and native overlay read the same database coordinator.
  */
 internal class DriverStateDatabase(context: Context) :
     SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
@@ -23,10 +23,44 @@ internal class DriverStateDatabase(context: Context) :
                 start_odometer_km REAL NOT NULL CHECK(start_odometer_km >= 0),
                 ended_at TEXT,
                 end_odometer_km REAL CHECK(end_odometer_km IS NULL OR end_odometer_km >= 0),
-                status TEXT NOT NULL CHECK(status IN ('active', 'completed'))
+                status TEXT NOT NULL CHECK(status IN ('active', 'completed')),
+                driver_state TEXT NOT NULL CHECK(driver_state IN ('going-to-pickup', 'passenger-onboard', 'fare-pending')),
+                state_entered_at TEXT NOT NULL,
+                active_trip_id TEXT
             )""".trimIndent()
         )
         db.execSQL("CREATE UNIQUE INDEX one_active_shift ON shifts(status) WHERE status = 'active'")
+        createTripsTable(db)
+        createOperationsTable(db)
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE shifts ADD COLUMN driver_state TEXT NOT NULL DEFAULT 'going-to-pickup'")
+            db.execSQL("ALTER TABLE shifts ADD COLUMN state_entered_at TEXT")
+            db.execSQL("ALTER TABLE shifts ADD COLUMN active_trip_id TEXT")
+            db.execSQL("UPDATE shifts SET state_entered_at = started_at WHERE state_entered_at IS NULL")
+            createTripsTable(db)
+        }
+        if (newVersion > DATABASE_VERSION) {
+            throw IllegalStateException("Database version $newVersion is newer than this app supports.")
+        }
+    }
+
+    private fun createTripsTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE trips (
+                id TEXT PRIMARY KEY NOT NULL,
+                shift_id TEXT NOT NULL,
+                pickup_leg_started_at TEXT NOT NULL,
+                passenger_started_at TEXT NOT NULL,
+                ended_at TEXT,
+                status TEXT NOT NULL CHECK(status IN ('in-progress', 'awaiting-fare', 'completed'))
+            )""".trimIndent()
+        )
+    }
+
+    private fun createOperationsTable(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE operations (
                 operation_id TEXT PRIMARY KEY NOT NULL,
@@ -34,13 +68,6 @@ internal class DriverStateDatabase(context: Context) :
                 committed_at TEXT NOT NULL
             )""".trimIndent()
         )
-    }
-
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Schema changes must be additive and versioned. Never silently discard driver records.
-        if (oldVersion != DATABASE_VERSION) {
-            throw IllegalStateException("No safe migration exists from database version $oldVersion to $newVersion.")
-        }
     }
 
     fun getActiveShift(): JSONObject? = readableDatabase.rawQuery(
@@ -64,6 +91,13 @@ internal class DriverStateDatabase(context: Context) :
         if (cursor.moveToFirst()) cursor.toShiftJson() else null
     }
 
+    fun getTripById(id: String): JSONObject? = readableDatabase.rawQuery(
+        "SELECT * FROM trips WHERE id = ? LIMIT 1",
+        arrayOf(id),
+    ).use { cursor ->
+        if (cursor.moveToFirst()) cursor.toTripJson() else null
+    }
+
     @Synchronized
     fun saveShift(shift: JSONObject, operationId: String): JSONObject {
         require(operationId.isNotBlank()) { "Operation ID cannot be empty." }
@@ -71,15 +105,31 @@ internal class DriverStateDatabase(context: Context) :
         val startedAt = shift.getString("startedAt")
         val startOdometer = shift.getDouble("startOdometerKm")
         val status = shift.getString("status")
+        val driverState = shift.optString("driverState", "going-to-pickup")
+        val stateEnteredAt = shift.optString("stateEnteredAt", startedAt)
+        val activeTripId = shift.optString("activeTripId").takeIf { it.isNotBlank() && it != "null" }
         require(id.isNotBlank()) { "Shift ID cannot be empty." }
         require(startOdometer.isFinite() && startOdometer >= 0) { "Invalid start odometer." }
         require(status == "active" || status == "completed") { "Invalid shift status." }
+        require(driverState in DRIVER_STATES) { "Invalid driver state." }
         Instant.parse(startedAt)
+        Instant.parse(stateEnteredAt)
+        require(Instant.parse(stateEnteredAt) >= Instant.parse(startedAt)) {
+            "Driver state cannot begin before the shift."
+        }
+        require(
+            (driverState == "going-to-pickup" && activeTripId == null) ||
+                (driverState != "going-to-pickup" && activeTripId != null),
+        ) { "Driver state and active trip reference do not match." }
+
         val endedAt = shift.optString("endedAt").takeIf { it.isNotBlank() && it != "null" }
         val endOdometer = if (shift.isNull("endOdometerKm")) null else shift.optDouble("endOdometerKm")
         if (status == "completed") {
             require(endedAt != null && endOdometer != null && endOdometer.isFinite()) {
                 "Completed shifts require an end time and end odometer."
+            }
+            require(driverState == "going-to-pickup" && activeTripId == null) {
+                "A shift can only end while Going to Pickup."
             }
             require(Instant.parse(endedAt) >= Instant.parse(startedAt)) { "Shift end precedes start." }
             require(endOdometer >= startOdometer) { "End odometer precedes start." }
@@ -94,26 +144,17 @@ internal class DriverStateDatabase(context: Context) :
             .put("endedAt", endedAt ?: JSONObject.NULL)
             .put("endOdometerKm", endOdometer ?: JSONObject.NULL)
             .put("status", status)
+            .put("driverState", driverState)
+            .put("stateEnteredAt", stateEnteredAt)
+            .put("activeTripId", activeTripId ?: JSONObject.NULL)
             .toString()
         val digest = sha256(canonical)
         val db = writableDatabase
         db.beginTransaction()
         try {
-            db.rawQuery(
-                "SELECT payload_sha256, committed_at FROM operations WHERE operation_id = ?",
-                arrayOf(operationId),
-            ).use { cursor ->
-                if (cursor.moveToFirst()) {
-                    require(cursor.getString(0) == digest) {
-                        "Operation ID was already used for a different command."
-                    }
-                    val prior = JSONObject()
-                        .put("operationId", operationId)
-                        .put("committedAt", cursor.getString(1))
-                        .put("outcome", "already-committed")
-                    db.setTransactionSuccessful()
-                    return prior
-                }
+            priorReceipt(db, operationId, digest)?.let {
+                db.setTransactionSuccessful()
+                return it
             }
 
             val existingStatus = db.rawQuery(
@@ -128,34 +169,172 @@ internal class DriverStateDatabase(context: Context) :
                 require(existingStatus == "active") { "Only the active shift can be completed." }
             }
 
-            val values = ContentValues().apply {
-                put("id", id)
-                put("started_at", startedAt)
-                put("start_odometer_km", startOdometer)
-                if (endedAt == null) putNull("ended_at") else put("ended_at", endedAt)
-                if (endOdometer == null) putNull("end_odometer_km") else put("end_odometer_km", endOdometer)
-                put("status", status)
-            }
+            val values = shiftValues(shift)
             val updated = db.update("shifts", values, "id = ?", arrayOf(id))
             if (updated == 0) {
                 check(db.insertOrThrow("shifts", null, values) != -1L) { "Shift could not be saved." }
             }
 
             val committedAt = Instant.now().toString()
-            val operation = ContentValues().apply {
-                put("operation_id", operationId)
-                put("payload_sha256", digest)
-                put("committed_at", committedAt)
-            }
-            check(db.insertOrThrow("operations", null, operation) != -1L)
+            insertOperation(db, operationId, digest, committedAt)
             db.setTransactionSuccessful()
-            return JSONObject()
-                .put("operationId", operationId)
-                .put("committedAt", committedAt)
-                .put("outcome", "committed")
+            return receipt(operationId, committedAt, "committed")
         } finally {
             db.endTransaction()
         }
+    }
+
+    @Synchronized
+    fun saveTripTransition(shift: JSONObject, trip: JSONObject, operationId: String): JSONObject {
+        require(operationId.isNotBlank()) { "Operation ID cannot be empty." }
+        val shiftId = shift.getString("id")
+        val tripId = trip.getString("id")
+        val tripShiftId = trip.getString("shiftId")
+        val tripStatus = trip.getString("status")
+        val driverState = shift.getString("driverState")
+        val activeTripId = shift.optString("activeTripId")
+        val endedAt = trip.optString("endedAt").takeIf { it.isNotBlank() && it != "null" }
+        require(shiftId == tripShiftId) { "Trip and shift IDs do not match." }
+        require(tripStatus == "in-progress" || tripStatus == "awaiting-fare") {
+            "Unsupported trip transition."
+        }
+        require(activeTripId == tripId) { "Shift does not reference this trip." }
+        Instant.parse(trip.getString("pickupLegStartedAt"))
+        Instant.parse(trip.getString("passengerStartedAt"))
+        if (tripStatus == "in-progress") {
+            require(driverState == "passenger-onboard" && endedAt == null) {
+                "Trip start state is invalid."
+            }
+        } else {
+            require(driverState == "fare-pending" && endedAt != null) {
+                "Trip end state is invalid."
+            }
+            Instant.parse(endedAt)
+        }
+
+        val canonical = JSONObject()
+            .put("shift", shift)
+            .put("trip", trip)
+            .toString()
+        val digest = sha256(canonical)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            priorReceipt(db, operationId, digest)?.let {
+                db.setTransactionSuccessful()
+                return it
+            }
+
+            val currentState = db.rawQuery(
+                "SELECT status, driver_state, active_trip_id FROM shifts WHERE id = ? LIMIT 1",
+                arrayOf(shiftId),
+            ).use { cursor ->
+                if (cursor.moveToFirst()) {
+                    Triple(cursor.getString(0), cursor.getString(1), cursor.getString(2))
+                } else {
+                    null
+                }
+            }
+            require(currentState?.first == "active") { "The active shift could not be found." }
+
+            val existingTripStatus = db.rawQuery(
+                "SELECT status FROM trips WHERE id = ? LIMIT 1",
+                arrayOf(tripId),
+            ).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+            if (tripStatus == "in-progress") {
+                require(
+                    currentState?.second == "going-to-pickup" &&
+                        currentState.third == null &&
+                        existingTripStatus == null,
+                ) { "A trip cannot start from the current state." }
+            } else {
+                require(
+                    currentState?.second == "passenger-onboard" &&
+                        currentState.third == tripId &&
+                        existingTripStatus == "in-progress",
+                ) { "A trip cannot end from the current state." }
+            }
+
+            val updatedShift = db.update("shifts", shiftValues(shift), "id = ?", arrayOf(shiftId))
+            check(updatedShift == 1) { "The active shift could not be updated." }
+
+            val tripValues = tripValues(trip)
+            if (existingTripStatus == null) {
+                check(db.insertOrThrow("trips", null, tripValues) != -1L) { "Trip could not be saved." }
+            } else {
+                val updatedTrip = db.update("trips", tripValues, "id = ?", arrayOf(tripId))
+                check(updatedTrip == 1) { "Trip could not be updated." }
+            }
+
+            val committedAt = Instant.now().toString()
+            insertOperation(db, operationId, digest, committedAt)
+            db.setTransactionSuccessful()
+            return receipt(operationId, committedAt, "committed")
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    private fun priorReceipt(db: SQLiteDatabase, operationId: String, digest: String): JSONObject? =
+        db.rawQuery(
+            "SELECT payload_sha256, committed_at FROM operations WHERE operation_id = ?",
+            arrayOf(operationId),
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) return@use null
+            require(cursor.getString(0) == digest) {
+                "Operation ID was already used for a different command."
+            }
+            receipt(operationId, cursor.getString(1), "already-committed")
+        }
+
+    private fun insertOperation(
+        db: SQLiteDatabase,
+        operationId: String,
+        digest: String,
+        committedAt: String,
+    ) {
+        val operation = ContentValues().apply {
+            put("operation_id", operationId)
+            put("payload_sha256", digest)
+            put("committed_at", committedAt)
+        }
+        check(db.insertOrThrow("operations", null, operation) != -1L)
+    }
+
+    private fun receipt(operationId: String, committedAt: String, outcome: String): JSONObject =
+        JSONObject()
+            .put("operationId", operationId)
+            .put("committedAt", committedAt)
+            .put("outcome", outcome)
+
+    private fun shiftValues(shift: JSONObject): ContentValues {
+        val values = ContentValues().apply {
+            put("id", shift.getString("id"))
+            put("started_at", shift.getString("startedAt"))
+            put("start_odometer_km", shift.getDouble("startOdometerKm"))
+            val endedAt = shift.optString("endedAt").takeIf { it.isNotBlank() && it != "null" }
+            val endOdometer = if (shift.isNull("endOdometerKm")) null else shift.optDouble("endOdometerKm")
+            if (endedAt == null) putNull("ended_at") else put("ended_at", endedAt)
+            if (endOdometer == null) putNull("end_odometer_km") else put("end_odometer_km", endOdometer)
+            put("status", shift.getString("status"))
+            put("driver_state", shift.getString("driverState"))
+            put("state_entered_at", shift.getString("stateEnteredAt"))
+            val activeTripId = shift.optString("activeTripId").takeIf { it.isNotBlank() && it != "null" }
+            if (activeTripId == null) putNull("active_trip_id") else put("active_trip_id", activeTripId)
+        }
+        return values
+    }
+
+    private fun tripValues(trip: JSONObject): ContentValues = ContentValues().apply {
+        put("id", trip.getString("id"))
+        put("shift_id", trip.getString("shiftId"))
+        put("pickup_leg_started_at", trip.getString("pickupLegStartedAt"))
+        put("passenger_started_at", trip.getString("passengerStartedAt"))
+        val endedAt = trip.optString("endedAt").takeIf { it.isNotBlank() && it != "null" }
+        if (endedAt == null) putNull("ended_at") else put("ended_at", endedAt)
+        put("status", trip.getString("status"))
     }
 
     private fun android.database.Cursor.toShiftJson(): JSONObject = JSONObject()
@@ -165,6 +344,17 @@ internal class DriverStateDatabase(context: Context) :
         .put("endedAt", getString(getColumnIndexOrThrow("ended_at")) ?: JSONObject.NULL)
         .put("endOdometerKm", if (isNull(getColumnIndexOrThrow("end_odometer_km"))) JSONObject.NULL else getDouble(getColumnIndexOrThrow("end_odometer_km")))
         .put("status", getString(getColumnIndexOrThrow("status")))
+        .put("driverState", getString(getColumnIndexOrThrow("driver_state")))
+        .put("stateEnteredAt", getString(getColumnIndexOrThrow("state_entered_at")))
+        .put("activeTripId", getString(getColumnIndexOrThrow("active_trip_id")) ?: JSONObject.NULL)
+
+    private fun android.database.Cursor.toTripJson(): JSONObject = JSONObject()
+        .put("id", getString(getColumnIndexOrThrow("id")))
+        .put("shiftId", getString(getColumnIndexOrThrow("shift_id")))
+        .put("pickupLegStartedAt", getString(getColumnIndexOrThrow("pickup_leg_started_at")))
+        .put("passengerStartedAt", getString(getColumnIndexOrThrow("passenger_started_at")))
+        .put("endedAt", getString(getColumnIndexOrThrow("ended_at")) ?: JSONObject.NULL)
+        .put("status", getString(getColumnIndexOrThrow("status")))
 
     private fun sha256(value: String): String = MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray(Charsets.UTF_8))
@@ -172,6 +362,7 @@ internal class DriverStateDatabase(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "sam-travels-driver.db"
-        private const val DATABASE_VERSION = 1
+        private const val DATABASE_VERSION = 2
+        private val DRIVER_STATES = setOf("going-to-pickup", "passenger-onboard", "fare-pending")
     }
 }
