@@ -11,7 +11,10 @@ import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
 import android.os.IBinder
+import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
@@ -30,12 +33,18 @@ class DriverOverlayService : Service() {
     private lateinit var windowManager: WindowManager
     private lateinit var database: DriverStateDatabase
     private var overlayView: View? = null
+    private lateinit var refreshThread: HandlerThread
+    private lateinit var refreshHandler: Handler
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var refreshRunnable: Runnable? = null
 
     override fun onCreate() {
         super.onCreate()
         database = DriverStateDatabase(applicationContext)
         DriverOverlayServiceState.isRunning = true
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        refreshThread = HandlerThread("driver-overlay-state").apply { start() }
+        refreshHandler = Handler(refreshThread.looper)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -53,6 +62,8 @@ class DriverOverlayService : Service() {
             runCatching { windowManager.removeView(view) }
         }
         overlayView = null
+        refreshRunnable?.let { refreshHandler.removeCallbacks(it) }
+        if (::refreshThread.isInitialized) refreshThread.quitSafely()
         if (::database.isInitialized) database.close()
         DriverOverlayServiceState.isRunning = false
         super.onDestroy()
@@ -135,6 +146,7 @@ class DriverOverlayService : Service() {
         attachDragAndTap(label, params)
         windowManager.addView(label, params)
         overlayView = label
+        startStateRefresh()
     }
 
     private fun attachDragAndTap(
@@ -178,12 +190,34 @@ class DriverOverlayService : Service() {
     }
 
     private fun overlayLabel(): String {
-        val shift = runCatching { database.getActiveShift() }.getOrNull()
+        val shift = try {
+            database.getActiveShift()
+        } catch (_: Exception) {
+            return "SAM TRAVELS  •  Status unavailable  •  Open"
+        }
         return if (shift == null) {
-            "SAM TRAVELS  •  Open driver app"
+            "SAM TRAVELS  •  No active shift  •  Open"
         } else {
             "SAM TRAVELS  •  SHIFT ACTIVE  •  Open"
         }
+    }
+
+    /** Refreshes the read-only indicator from the shared SQLite source of truth. */
+    private fun startStateRefresh() {
+        val refresh = object : Runnable {
+            override fun run() {
+                val updatedLabel = overlayLabel()
+                mainHandler.post {
+                    val label = overlayView as? TextView ?: return@post
+                    if (label.text.toString() != updatedLabel) {
+                        label.text = updatedLabel
+                    }
+                }
+                refreshHandler.postDelayed(this, STATE_REFRESH_INTERVAL_MS)
+            }
+        }
+        refreshRunnable = refresh
+        refreshHandler.postDelayed(refresh, STATE_REFRESH_INTERVAL_MS)
     }
 
     private fun openDriverWorkspace() {
@@ -201,6 +235,7 @@ class DriverOverlayService : Service() {
         const val ACTION_STOP = "com.samtravels.driver.overlay.STOP"
         private const val CHANNEL_ID = "driver-floating-bar"
         private const val NOTIFICATION_ID = 4102
+        private const val STATE_REFRESH_INTERVAL_MS = 2_000L
     }
 }
 

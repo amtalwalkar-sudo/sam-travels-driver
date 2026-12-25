@@ -7,7 +7,7 @@ The first overlay increment is a **draggable, read-only shortcut shell**. It is 
 - The user explicitly grants Android's display-over-other-apps permission.
 - The user starts and stops the floating bar from the Sam Travels app.
 - Android runs the bar as a foreground service with a visible notification.
-- The bar reads the active-shift indicator from the same `DriverStateDatabase` used by the Capacitor repository bridge.
+- The bar reads the active-shift indicator from the same `DriverStateDatabase` used by the Capacitor repository bridge and refreshes that read-only indicator every two seconds while visible. A database read failure is shown as unavailable rather than incorrectly claiming there is no active shift.
 - Tapping the bar opens the main driver workspace.
 - The bar does not create, edit, or complete operational records.
 
@@ -24,7 +24,7 @@ The service uses Android's `specialUse` foreground-service category with a decla
 - Install and launch on a physical Android device.
 - Grant/revoke overlay permission and verify the app reports the actual state.
 - Display the bar above another app; drag it; tap to reopen Sam Travels.
-- Verify the label reflects an active shift committed through the Driver Operations Engine.
+- Verify the label updates within approximately two seconds after a shift is committed through the Driver Operations Engine, without restarting the overlay.
 - Stop/restart the service and verify it re-reads persisted state.
 - Verify behavior after process termination and device reboot.
 - Implement the swipeable trip-event/fare interface only after the shared command bridge is designed and tested.
