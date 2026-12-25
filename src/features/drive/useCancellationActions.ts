@@ -50,19 +50,10 @@ export function useCancellationActions(options: Options) {
         'Cancellation draft could not be saved on this device. Keep the form open until it is submitted.',
       )
     }
-  }, [
-    cancellationType,
-    cancellationFee,
-    loadedDraftKey,
-    key,
-    setMessage,
-  ])
+  }, [cancellationType, cancellationFee, loadedDraftKey, key, setMessage])
 
   useEffect(() => {
-    if (
-      !activeShift ||
-      activeShift.driverState !== 'going-to-pickup'
-    ) {
+    if (!activeShift || activeShift.driverState !== 'going-to-pickup') {
       return
     }
     let mounted = true
