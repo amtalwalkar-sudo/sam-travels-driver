@@ -326,6 +326,7 @@ export default function App() {
       const result = await driverOperations.endTrip(new Date().toISOString())
       if (result.ok) {
         setActiveShift(result.shift)
+        setPendingFareTrip(result.trip)
         setMessage('Trip ended. Fare entry is now required.')
       } else if (result.reason === 'shift-not-active') {
         setMessage('There is no active shift.')
