@@ -5,72 +5,80 @@ import type { Trip } from '../../domain/trip/Trip'
 import { DriverOperationsEngine } from './DriverOperationsEngine'
 
 describe('complete driver workflow regression', () => {
-  it('persists shift, passenger trip, fare, and shift completion in order', async () => {
-    let activeShift: Shift | null = null
-    let latestCompletedShift: Shift | null = null
-    let savedTrip: Trip | null = null
+  it(
+    'persists shift, passenger trip, fare, and shift completion in order',
+    async () => {
+      let activeShift: Shift | null = null
+      let latestCompletedShift: Shift | null = null
+      let savedTrip: Trip | null = null
 
-    const receipt = {
-      operationId: 'operation-workflow-test' as never,
-      committedAt: '2026-12-25T00:00:00.000Z',
-      outcome: 'committed' as const,
-    }
-    const repository: DriverStateRepository = {
-      getActiveShift: vi.fn(async () => activeShift),
-      getLatestCompletedShift: vi.fn(async () => latestCompletedShift),
-      getShiftById: vi.fn(async () => latestCompletedShift),
-      getTripById: vi.fn(async (id) => (savedTrip?.id === id ? savedTrip : null)),
-      saveShift: vi.fn(async (shift) => {
-        if (shift.status === 'active') {
+      const receipt = {
+        operationId: 'operation-workflow-test' as never,
+        committedAt: '2026-12-25T00:00:00.000Z',
+        outcome: 'committed' as const,
+      }
+      const repository: DriverStateRepository = {
+        getActiveShift: vi.fn(async () => activeShift),
+        getLatestCompletedShift: vi.fn(async () => latestCompletedShift),
+        getShiftById: vi.fn(async () => latestCompletedShift),
+        getTripById: vi.fn(async (id) =>
+          savedTrip?.id === id ? savedTrip : null,
+        ),
+        saveShift: vi.fn(async (shift) => {
+          if (shift.status === 'active') {
+            activeShift = shift
+          } else {
+            activeShift = null
+            latestCompletedShift = shift
+          }
+          return receipt
+        }),
+        saveTripTransition: vi.fn(async (shift, trip) => {
           activeShift = shift
-        } else {
-          activeShift = null
-          latestCompletedShift = shift
-        }
-        return receipt
-      }),
-      saveTripTransition: vi.fn(async (shift, trip) => {
-        activeShift = shift
-        savedTrip = trip
-        return receipt
-      }),
-    }
-    const engine = new DriverOperationsEngine(repository)
+          savedTrip = trip
+          return receipt
+        }),
+      }
+      const engine = new DriverOperationsEngine(repository)
 
-    const started = await engine.startShift('2026-12-25T08:00:00.000Z', 12000)
-    expect(started.ok).toBe(true)
-    if (!started.ok) return
+      const started = await engine.startShift(
+        '2026-12-25T08:00:00.000Z',
+        12000,
+      )
+      expect(started.ok).toBe(true)
+      if (!started.ok) return
 
-    const tripStarted = await engine.startTrip('2026-12-25T08:20:00.000Z')
-    expect(tripStarted.ok).toBe(true)
-    if (!tripStarted.ok) return
-    expect(tripStarted.shift.driverState).toBe('passenger-onboard')
+      const tripStarted = await engine.startTrip('2026-12-25T08:20:00.000Z')
+      expect(tripStarted.ok).toBe(true)
+      if (!tripStarted.ok) return
+      expect(tripStarted.shift.driverState).toBe('passenger-onboard')
 
-    const tripEnded = await engine.endTrip('2026-12-25T09:00:00.000Z')
-    expect(tripEnded.ok).toBe(true)
-    if (!tripEnded.ok) return
-    expect(tripEnded.shift.driverState).toBe('fare-pending')
-    expect(tripEnded.trip.status).toBe('awaiting-fare')
+      const tripEnded = await engine.endTrip('2026-12-25T09:00:00.000Z')
+      expect(tripEnded.ok).toBe(true)
+      if (!tripEnded.ok) return
+      expect(tripEnded.shift.driverState).toBe('fare-pending')
+      expect(tripEnded.trip.status).toBe('awaiting-fare')
 
-    const fareSubmitted = await engine.submitFare(
-      { fareAmount: 0, tollAmount: 20, parkingAmount: 0 },
-      '2026-12-25T09:02:00.000Z',
-    )
-    expect(fareSubmitted.ok).toBe(true)
-    if (!fareSubmitted.ok) return
-    expect(fareSubmitted.shift.driverState).toBe('going-to-pickup')
-    expect(fareSubmitted.trip.status).toBe('completed')
-    expect(fareSubmitted.trip.fareAmount).toBe(0)
+      const fareSubmitted = await engine.submitFare(
+        { fareAmount: 0, tollAmount: 20, parkingAmount: 0 },
+        '2026-12-25T09:02:00.000Z',
+      )
+      expect(fareSubmitted.ok).toBe(true)
+      if (!fareSubmitted.ok) return
+      expect(fareSubmitted.shift.driverState).toBe('going-to-pickup')
+      expect(fareSubmitted.trip.status).toBe('completed')
+      expect(fareSubmitted.trip.fareAmount).toBe(0)
 
-    const ended = await engine.endShift('2026-12-25T18:00:00.000Z', 12150)
-    expect(ended.ok).toBe(true)
-    if (!ended.ok) return
-    expect(ended.shift.status).toBe('completed')
-    expect(ended.shift.endOdometerKm).toBe(12150)
-    expect(activeShift).toBeNull()
-    expect(latestCompletedShift).toEqual(ended.shift)
-    expect(savedTrip).toEqual(fareSubmitted.trip)
-    expect(repository.saveShift).toHaveBeenCalledTimes(2)
-    expect(repository.saveTripTransition).toHaveBeenCalledTimes(3)
-  })
+      const ended = await engine.endShift('2026-12-25T18:00:00.000Z', 12150)
+      expect(ended.ok).toBe(true)
+      if (!ended.ok) return
+      expect(ended.shift.status).toBe('completed')
+      expect(ended.shift.endOdometerKm).toBe(12150)
+      expect(activeShift).toBeNull()
+      expect(latestCompletedShift).toEqual(ended.shift)
+      expect(savedTrip).toEqual(fareSubmitted.trip)
+      expect(repository.saveShift).toHaveBeenCalledTimes(2)
+      expect(repository.saveTripTransition).toHaveBeenCalledTimes(3)
+    },
+  )
 })
