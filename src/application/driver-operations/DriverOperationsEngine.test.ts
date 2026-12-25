@@ -37,17 +37,29 @@ describe('DriverOperationsEngine', () => {
       status: 'active',
     }
     const store = repository(active)
-    const result = await new DriverOperationsEngine(store).startShift('2026-01-01T09:00:00.000Z', 12010)
+    const result = await new DriverOperationsEngine(store).startShift(
+      '2026-01-01T09:00:00.000Z',
+      12010,
+    )
 
-    expect(result).toEqual({ ok: false, reason: 'shift-already-active' })
+    expect(result).toEqual({
+      ok: false,
+      reason: 'shift-already-active',
+    })
     expect(store.saveShift).not.toHaveBeenCalled()
   })
 
   it('rejects invalid odometer readings before storage', async () => {
     const store = repository()
-    const result = await new DriverOperationsEngine(store).startShift('2026-01-01T08:00:00.000Z', -1)
+    const result = await new DriverOperationsEngine(store).startShift(
+      '2026-01-01T08:00:00.000Z',
+      -1,
+    )
 
-    expect(result).toEqual({ ok: false, reason: 'invalid-start-odometer' })
+    expect(result).toEqual({
+      ok: false,
+      reason: 'invalid-start-odometer',
+    })
     expect(store.saveShift).not.toHaveBeenCalled()
   })
 })
