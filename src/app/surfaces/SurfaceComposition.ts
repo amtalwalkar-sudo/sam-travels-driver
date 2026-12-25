@@ -23,7 +23,9 @@ function validateRegionId(regionId: string): void {
   }
 }
 
-/** Validate placements independently from the feature-owned surface registry. */
+/**
+ * Validate placements independently from the feature-owned surface registry.
+ */
 export function validateSurfaceComposition(
   registry: SurfaceRegistry,
   placements: SurfaceComposition,
@@ -53,7 +55,9 @@ export function validateSurfaceComposition(
   }
 }
 
-/** Build layout regions from registry definitions and independent placement data. */
+/**
+ * Build layout regions from registry definitions and independent placement data.
+ */
 export function composeSurfaces(
   registry: SurfaceRegistry,
   placements: SurfaceComposition,
@@ -96,7 +100,9 @@ export function reorderSurfaces(
     new Set(orderedSurfaceIds).size !== orderedSurfaceIds.length ||
     currentIds.some((id) => !orderedSurfaceIds.includes(id))
   ) {
-    throw new Error('Reordering must contain every placed surface exactly once.')
+    throw new Error(
+      'Reordering must contain every placed surface exactly once.',
+    )
   }
 
   const byId = new Map(
@@ -108,7 +114,9 @@ export function reorderSurfaces(
   }))
 }
 
-/** Move one surface to another named region without changing its identity or owner. */
+/**
+ * Move one surface to another named region without changing its identity or owner.
+ */
 export function moveSurfaceToRegion(
   registry: SurfaceRegistry,
   placements: SurfaceComposition,

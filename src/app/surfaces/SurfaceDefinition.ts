@@ -5,7 +5,9 @@ export interface SurfaceDefinition {
   id: string
   /** Feature that owns this surface and its presentation behavior. */
   featureId: string
-  /** A presentation component; business rules remain in application contracts. */
+  /**
+   * A presentation component; business rules remain in application contracts.
+   */
   component: ComponentType
 }
 
@@ -24,7 +26,9 @@ function validateIdentifier(value: string, label: string): void {
   }
 }
 
-/** Validate and freeze the registry boundary without mutating caller-owned data. */
+/**
+ * Validate and freeze the registry boundary without mutating caller-owned data.
+ */
 export function createSurfaceRegistry(
   surfaces: readonly SurfaceDefinition[],
 ): SurfaceRegistry {
@@ -53,7 +57,9 @@ export function registerSurface(
   return createSurfaceRegistry([...registry, surface])
 }
 
-/** Remove only the requested surface; all other definitions remain unchanged. */
+/**
+ * Remove only the requested surface; all other definitions remain unchanged.
+ */
 export function unregisterSurface(
   registry: SurfaceRegistry,
   surfaceId: string,
