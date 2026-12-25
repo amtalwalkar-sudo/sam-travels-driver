@@ -38,7 +38,9 @@ internal class DriverStateDatabase(context: Context) :
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // Schema changes must be additive and versioned. Never silently discard driver records.
-        if (oldVersion < 1) onCreate(db)
+        if (oldVersion != DATABASE_VERSION) {
+            throw IllegalStateException("No safe migration exists from database version $oldVersion to $newVersion.")
+        }
     }
 
     fun getActiveShift(): JSONObject? = readableDatabase.rawQuery(
@@ -115,8 +117,10 @@ internal class DriverStateDatabase(context: Context) :
                 if (endOdometer == null) putNull("end_odometer_km") else put("end_odometer_km", endOdometer)
                 put("status", status)
             }
-            val changed = db.insertWithOnConflict("shifts", null, values, SQLiteDatabase.CONFLICT_REPLACE)
-            check(changed != -1L) { "Shift could not be saved." }
+            val updated = db.update("shifts", values, "id = ?", arrayOf(id))
+            if (updated == 0) {
+                check(db.insertOrThrow("shifts", null, values) != -1L) { "Shift could not be saved." }
+            }
 
             val committedAt = Instant.now().toString()
             val operation = ContentValues().apply {
