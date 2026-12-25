@@ -31,13 +31,6 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Temporary formatting diagnostic
-        run: |
-          npx prettier --write src/app/AppShell.test.tsx src/app/components/AppHeader.tsx src/app/shell/ShellComposition.test.tsx
-          cat src/app/AppShell.test.tsx
-          cat src/app/components/AppHeader.tsx
-          cat src/app/shell/ShellComposition.test.tsx
-
       - name: Check formatting
         run: npm run format:check
 
