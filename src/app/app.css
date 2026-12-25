@@ -340,7 +340,6 @@ h2 {
   }
 }
 
-
 /* Driver workspace visual hierarchy and action styling. */
 .welcome-panel {
   padding: clamp(20px, 5vw, 32px);
