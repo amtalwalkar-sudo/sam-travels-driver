@@ -105,7 +105,7 @@ export default function DriveScreen() {
         {!drive.loading && !activeShift && (
           <ShiftSetupForm
             odometer={drive.odometer}
-            setOdometer={drive.setOdometer}
+            setOdometer={drive.handleStartOdometerChange}
             previousShiftExists={Boolean(previousShift)}
             hasPreviousOdometer={
               previousOdometer !== null && previousOdometer !== undefined
