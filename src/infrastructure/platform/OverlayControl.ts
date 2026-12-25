@@ -12,6 +12,7 @@ interface OverlayControlPlugin {
   start(): Promise<{ started: boolean }>
   stop(): Promise<{ stopped: boolean }>
   expand(): Promise<{ expanded: boolean }>
+  minimize(): Promise<{ minimized: boolean }>
   consumePendingAction(): Promise<{ action: string | null }>
 }
 
@@ -23,6 +24,14 @@ export const nativeOverlay = {
   start: () => overlayControl.start(),
   stop: () => overlayControl.stop(),
   consumePendingAction: () => overlayControl.consumePendingAction(),
+  minimize: async () => {
+    if (!Capacitor.isNativePlatform()) return
+    try {
+      await overlayControl.minimize()
+    } catch {
+      // The shared PWA form remains usable if overlay minimisation fails.
+    }
+  },
   restoreSwipeBarAfterFormSubmit: async () => {
     if (!Capacitor.isNativePlatform()) return
     try {
