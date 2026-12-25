@@ -90,7 +90,9 @@ describe('operational corrections', () => {
     },
   )
 
-  it('recalculates CNG quantity when price or paid amount is corrected', () => {
+  it(
+    'recalculates CNG quantity when price or paid amount is corrected',
+    () => {
     const result = applyCorrections(
       { shifts: [], trips: [], cancellations: [], fuelEntries: [fuel] },
       [
@@ -105,6 +107,7 @@ describe('operational corrections', () => {
     )
     expect(result.fuelEntries[0].totalAmount).toBe(440)
     expect(result.fuelEntries[0].quantityKg).toBe(5.5)
-    expect(fuel.totalAmount).toBe(400)
-  })
+      expect(fuel.totalAmount).toBe(400)
+    },
+  )
 })
