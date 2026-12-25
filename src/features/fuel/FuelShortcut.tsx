@@ -78,9 +78,19 @@ export function FuelShortcut() {
     }
   }, [openFuelForm])
 
+  function clearFuelDraft() {
+    setQuantityKg('')
+    setPricePerKg('')
+    setOdometerKm('')
+    setPartialTankFill(false)
+    setEventAtLocal(toLocalDateTimeValue(new Date()))
+    setMessage('')
+  }
+
   async function closeFuelForm() {
     if (busy) return
     setOpen(false)
+    clearFuelDraft()
     await nativeOverlay.restoreSwipeBarAfterFormSubmit()
   }
 
@@ -123,10 +133,7 @@ export function FuelShortcut() {
         setMessage(messages[result.reason])
         return
       }
-      setQuantityKg('')
-      setPricePerKg('')
-      setOdometerKm('')
-      setPartialTankFill(false)
+      clearFuelDraft()
       setOpen(false)
       await nativeOverlay.restoreSwipeBarAfterFormSubmit()
     } catch {
