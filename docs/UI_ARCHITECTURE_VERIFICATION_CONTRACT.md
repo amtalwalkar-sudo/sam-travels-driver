@@ -13,11 +13,11 @@ Verification must exercise behavior, not only inspect component markup or rely o
 
 ## Composition tests
 
-- Render independent registered surfaces from composition configuration.
+- Render independently registered surfaces inside their configured responsive regions.
 - Add and remove a surface without modifying another surface definition.
-- Reorder surfaces and verify rendered order.
-- Move a surface between named regions without changing its identity, component, or owner.
-- Reject unknown surface references, duplicate placements, duplicate order values, and incomplete reorder requests.
+- Reorder surfaces and verify rendered order within a region.
+- Move a surface between actual region containers and verify it renders inside the target region.
+- Reject unknown surface/region references, duplicate placements, duplicate order values, and incomplete reorder requests.
 - Verify responsive column spans remain associated with the intended surface after reordering.
 
 ## App Shell tests (Run 2)
@@ -35,6 +35,13 @@ Verification must exercise behavior, not only inspect component markup or rely o
 - Verify active destination selection and deterministic fallback when a destination is removed.
 - Verify destination ordering and interaction.
 - Verify adding a destination does not require editing unrelated feature components.
+
+## Cross-contract integration tests (Run 4)
+
+- Render feature-owned surfaces through the surface registry, named region composition, App Shell slots, required global controls, and navigation registry in one integration test.
+- Rearrange or move a surface and prove the shell's global controls and navigation remain present and unchanged.
+- Confirm the running Drive screen is composed through the surface registry rather than bypassing it.
+- Keep business workflows and Driver Operations Engine behavior outside presentation composition.
 
 ## Regression tests (Run 4)
 

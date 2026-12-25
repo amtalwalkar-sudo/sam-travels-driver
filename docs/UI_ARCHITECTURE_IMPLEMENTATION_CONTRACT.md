@@ -13,9 +13,9 @@ This document is the standing implementation instruction for future Sam Travels 
 7. Keep the App Shell generic. Feature-specific business logic belongs to the feature and application layers.
 8. Keep shell regions, global controls, and navigation independently configurable when those contracts are introduced.
 9. Protect required global controls and essential driver workflow actions from accidental removal or hiding.
-10. Prefer small, focused modules. Do not introduce a framework or abstraction without a demonstrated need.
-11. Do not add empty placeholders for speculative future modules.
-12. Do not implement an in-app drag-and-drop editor unless explicitly requested.
+11. Prefer small, focused modules. Do not introduce a framework or abstraction without a demonstrated need.
+12. Do not add empty placeholders for speculative future modules.
+13. Do not implement an in-app drag-and-drop editor unless explicitly requested.
 
 ## Required workflow for every UI extension
 
