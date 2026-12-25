@@ -363,3 +363,41 @@ Design for a driver who has just ended a ride and may be entering values with on
 - The overlay appears automatically on successful shift start and closes automatically on successful shift end.
 - Android may stop the process. A foreground service and platform lifecycle handling may be used, but the product must rely on durable state and restoration, not a promise that Android will never stop it.
 - Verify actual Android overlay permission behavior, drag thresholds, top-edge minimization, docking, translucency, keyboard/IME resizing, successful-save expansion, failed-save bubble retention, and form dismissal on the physical device before release.
+
+## 14. Fuel entry and partial-fill-aware mileage
+
+Fuel is a global operational utility, not a competing driver state or a navigation destination.
+
+- Keep a compact **Fuel** shortcut available in the PWA app header in every driver state, including Passenger Trip and while Fare Entry is pending.
+- Keep a compact **FUEL** action available from the native floating bar. It opens the same PWA fuel form through the app handoff; do not create a second native fuel form or separate persistence path.
+- Opening Fuel foregrounds the fuel form and minimizes the native swipe bar to its timer bubble. Closing or successfully saving the form restores the swipe bar when the service is still active.
+- The exact current shift, driver state, trip, timer origin, and pending fare/cancellation form remain unchanged while Fuel is opened and closed.
+- Fuel remains available offline and must never require network access.
+
+The initial CNG fuel record contains:
+
+- Quantity in kilograms.
+- Price per kilogram.
+- Calculated total amount in rupees.
+- Actual odometer reading at refuelling.
+- Partial Tank Fill boolean.
+- Fuel event timestamp and separate record/commit timestamp.
+- Optional association with the active shift; the record is also allowed outside a shift.
+
+Validation and persistence:
+
+- Quantity and price per kg must be finite and greater than zero.
+- Total is calculated and stored to two decimal places from quantity × unit price.
+- Odometer must not be lower than the previous recorded fuel odometer or the active shift's starting odometer.
+- The active shift association is informational. Saving fuel must not update the shift, trip, driver state, timer, or trip records.
+- Use an atomic, idempotent local write in browser IndexedDB and Android SQLite. Show success only after the durable write completes.
+- On validation or persistence failure, keep the fuel form and entered values available for correction/retry. Never report an uncertain write as saved.
+
+Partial-fill-aware mileage foundation:
+
+- A partial CNG refill is retained as a fuel input but does not create a full-tank mileage boundary.
+- The first full fill establishes the starting boundary. Subsequent partial fills accumulate until the next full fill.
+- Calculate mileage only across valid full-to-full intervals, using the distance between full-fill odometer readings divided by the accumulated kilograms filled within that interval (including the ending full fill).
+- Partial fills before the first known full-fill boundary do not produce a mileage interval because the starting tank level is unknown.
+- Keep raw fuel records intact; mileage intervals are derived data and must be recalculable from the source records.
+- Physical Android testing must verify the shortcut works over every state, the form remains legible with the keyboard open, the timer bubble persists, and the exact prior workflow is restored after cancel/save.
