@@ -7,6 +7,7 @@ import type { Shift } from '../../../domain/shift/Shift'
 
 interface DriverStatePlugin {
   getActiveShift(): Promise<{ shift: Shift | null }>
+  getLatestCompletedShift(): Promise<{ shift: Shift | null }>
   getShiftById(options: { id: string }): Promise<{ shift: Shift | null }>
   saveShift(options: {
     shift: Shift
@@ -20,6 +21,11 @@ const driverState = registerPlugin<DriverStatePlugin>('DriverState')
 export class NativeDriverStateRepository implements DriverStateRepository {
   async getActiveShift(): Promise<Shift | null> {
     const result = await driverState.getActiveShift()
+    return result.shift
+  }
+
+  async getLatestCompletedShift(): Promise<Shift | null> {
+    const result = await driverState.getLatestCompletedShift()
     return result.shift
   }
 

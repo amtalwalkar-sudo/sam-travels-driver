@@ -10,7 +10,7 @@ import org.json.JSONObject
 
 /**
  * The single Android source of truth for driver workflow state.
- * Both the Capacitor WebView and the future WindowManager overlay use this coordinator.
+ * Both the Capacitor WebView and the native overlay use this coordinator.
  */
 internal class DriverStateDatabase(context: Context) :
     SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
@@ -45,6 +45,13 @@ internal class DriverStateDatabase(context: Context) :
 
     fun getActiveShift(): JSONObject? = readableDatabase.rawQuery(
         "SELECT * FROM shifts WHERE status = 'active' LIMIT 1",
+        null,
+    ).use { cursor ->
+        if (cursor.moveToFirst()) cursor.toShiftJson() else null
+    }
+
+    fun getLatestCompletedShift(): JSONObject? = readableDatabase.rawQuery(
+        "SELECT * FROM shifts WHERE status = 'completed' ORDER BY ended_at DESC LIMIT 1",
         null,
     ).use { cursor ->
         if (cursor.moveToFirst()) cursor.toShiftJson() else null
@@ -107,6 +114,18 @@ internal class DriverStateDatabase(context: Context) :
                     db.setTransactionSuccessful()
                     return prior
                 }
+            }
+
+            val existingStatus = db.rawQuery(
+                "SELECT status FROM shifts WHERE id = ? LIMIT 1",
+                arrayOf(id),
+            ).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+            if (status == "active") {
+                require(existingStatus == null) { "A shift with this ID already exists." }
+            } else {
+                require(existingStatus == "active") { "Only the active shift can be completed." }
             }
 
             val values = ContentValues().apply {

@@ -102,6 +102,7 @@ h2 {
 }
 
 .shift-form,
+.end-shift-form,
 .shift-summary {
   display: grid;
   gap: 12px;
@@ -109,12 +110,14 @@ h2 {
 }
 
 .shift-form label,
+.end-shift-form label,
 .shift-summary {
   color: #eaf0f4;
   font-weight: 650;
 }
 
-.shift-form input {
+.shift-form input,
+.end-shift-form input {
   width: 100%;
   min-height: 52px;
   padding: 12px 14px;
@@ -124,7 +127,8 @@ h2 {
   color: #fff;
 }
 
-.shift-form button {
+.shift-form button,
+.end-shift-form button {
   min-height: 52px;
   border: 0;
   border-radius: 12px;
@@ -133,13 +137,35 @@ h2 {
   font-weight: 750;
 }
 
-.shift-form button:disabled {
+.shift-form button:disabled,
+.end-shift-form button:disabled {
   opacity: 0.55;
 }
 
 .shift-summary span {
   color: #bdc9d2;
   font-weight: 400;
+}
+
+.form-hint {
+  color: #b9c7d1;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.confirm-reading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #dce7ee;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.confirm-reading input {
+  width: 18px;
+  min-height: 18px;
+  accent-color: #58c58a;
 }
 
 .operation-message {
