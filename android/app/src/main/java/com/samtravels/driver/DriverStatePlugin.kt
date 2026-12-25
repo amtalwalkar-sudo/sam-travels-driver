@@ -28,6 +28,17 @@ class DriverStatePlugin : Plugin() {
     }
 
     @PluginMethod
+    fun getLatestCompletedShift(call: PluginCall) {
+        runSafely(call) {
+            val result = JSObject()
+            val shift = database.getLatestCompletedShift()
+            if (shift == null) result.put("shift", JSObject.NULL)
+            else result.put("shift", JSObject(shift.toString()))
+            call.resolve(result)
+        }
+    }
+
+    @PluginMethod
     fun getShiftById(call: PluginCall) {
         runSafely(call) {
             val id = call.getString("id")?.takeIf { it.isNotBlank() }
