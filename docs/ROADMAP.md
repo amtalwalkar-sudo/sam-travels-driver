@@ -10,10 +10,11 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 
 - [x] PR #34 implements cancellation recording, cancellation drafts, and the earlier overlay/fare reliability fixes.
 - [x] PR #35 implements the five-step driver flow, explicit At Pickup persistence, odometer confirmation, the 04:00 operational-date helper, and the shared PWA/native overlay handoff.
-- [x] PWA CI passed on PR #35 head `1c6a1d90c01afc0aa0bdc5d3d5cd4eebb9646a31`.
-- [x] Android debug build passed on that head (workflow run 51844492567).
+- [x] PWA CI passed on the previous PR #35 source head `1c6a1d90c01afc0aa0bdc5d3d5cd4eebb9646a31`.
+- [x] Android debug build passed on that previous source head (workflow run 51844492567).
 - [x] A signed acceptance APK was generated from source-equivalent code (release workflow run 51844219919); the branch's later workflow-only change restored the release workflow to manual dispatch.
-- [ ] Restore the full-width native swipe bar automatically after successful fare/cancellation form submission (in progress in this delivery slice).
+- [x] Native expand command and post-commit swipe-bar restoration are now implemented in the current branch.
+- [ ] Re-run PWA and Android CI on the latest implementation head and fix any failures.
 - [ ] Complete physical Android acceptance and safe in-place upgrade verification.
 - [ ] Integrate the stacked PRs and rerun all required gates on the final merge candidate. Do not merge before the physical acceptance checkpoint.
 
@@ -49,7 +50,8 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 - [x] Vertical repositioning, top-edge minimization, timer bubble, and left/right docking.
 - [x] Native overlay actions hand off to the shared PWA Driver Operations Engine.
 - [x] Fare and cancellation use the shared PWA form surface; no parallel native business forms.
-- [ ] Add native expand command and restore the full-width swipe bar after a successful local fare/cancellation commit.
+- [x] Native expand command restores the full-width swipe bar after a successful local fare/cancellation commit.
+- [x] Overlay expansion is best-effort and cannot change the result of a committed business save.
 - [ ] Verify failure behavior: form remains open, values remain intact, bubble remains visible.
 - [ ] Verify dismiss-without-save behavior and overlay restoration.
 - [ ] Verify Android keyboard/IME, safe areas, translucency, gesture thresholds, and PWA/overlay state synchronization on the physical device.
