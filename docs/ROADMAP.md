@@ -112,7 +112,8 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 
 ## Phase 9 — Future expansion (deliberately deferred)
 
-- [ ] Optional GPS snapshots and queued reverse geocoding; no continuous tracking in the first release.
+- [x] Best-effort point-in-time GPS snapshot attached to CNG fuel records when available; location failure never blocks saving.
+- [ ] Optional GPS snapshots at other meaningful workflow transitions and queued reverse geocoding; no continuous tracking.
 - [ ] Multi-driver, multi-vehicle, and fleet workflows.
 - [ ] Optional cloud sync and additional external integrations.
 - [ ] Advanced reporting and analytics.
