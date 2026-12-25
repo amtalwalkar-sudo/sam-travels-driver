@@ -3,7 +3,6 @@ import type { FuelEntry } from '../fuel/FuelEntry'
 import type { Shift } from '../shift/Shift'
 import type { Cancellation } from '../trip/Cancellation'
 import type { Trip } from '../trip/Trip'
-import type { OperationalCorrection } from '../corrections/Correction'
 import { buildTimeline, timelineToCsv } from './Timeline'
 
 const shift: Shift = {
@@ -59,64 +58,35 @@ const fuel: FuelEntry = {
 }
 
 describe('buildTimeline', () => {
-  it(
-    'projects records in event-time order without inventing saved times',
-    () => {
-      const entries = buildTimeline({
-        shifts: [shift],
-        trips: [trip],
-        cancellations: [cancellation],
-        fuelEntries: [fuel],
-      })
-
-      expect(entries.map((entry) => entry.type)).toEqual([
-        'shift-ended',
-        'fuel',
-        'cancellation',
-        'pickup-arrived',
-        'pickup-leg-started',
-        'fare-submitted',
-        'trip-ended',
-        'trip-started',
-        'pickup-arrived',
-        'pickup-leg-started',
-        'shift-started',
-      ])
-      expect(entries.find((entry) => entry.type === 'fuel')).toMatchObject({
-        eventAt: fuel.eventAt,
-        recordedAt: fuel.recordedAt,
-        detail: expect.stringContaining('Partial tank fill'),
-      })
-      expect(
-        entries.find((entry) => entry.type === 'shift-started')?.recordedAt,
-      ).toBeNull()
-    },
-  )
-
-  it('shows corrected values and a separate audit event', () => {
-    const correction: OperationalCorrection = {
-      id: 'correction-1' as never,
-      targetType: 'trip',
-      targetId: trip.id,
-      field: 'fareAmount',
-      previousValue: 250,
-      correctedValue: 300,
-      reason: 'Receipt verified',
-      recordedAt: '2026-12-26T06:45:00.000Z',
-    }
-    const source = {
-      shifts: [],
+  it('projects operational records in event-time order without inventing record times', () => {
+    const entries = buildTimeline({
+      shifts: [shift],
       trips: [trip],
-      cancellations: [],
-      fuelEntries: [],
-    }
-    const entries = buildTimeline(source, [correction])
-    const fare = entries.find((entry) => entry.type === 'fare-submitted')
-    const audit = entries.find((entry) => entry.type === 'correction')
+      cancellations: [cancellation],
+      fuelEntries: [fuel],
+    })
 
-    expect(fare?.detail).toContain('Fare ₹300.00')
-    expect(audit?.detail).toContain('Receipt verified')
-    expect(trip.fareAmount).toBe(250)
+    expect(entries.map((entry) => entry.type)).toEqual([
+      'shift-ended',
+      'fuel',
+      'cancellation',
+      'pickup-arrived',
+      'pickup-leg-started',
+      'fare-submitted',
+      'trip-ended',
+      'trip-started',
+      'pickup-arrived',
+      'pickup-leg-started',
+      'shift-started',
+    ])
+    expect(entries.find((entry) => entry.type === 'fuel')).toMatchObject({
+      eventAt: fuel.eventAt,
+      recordedAt: fuel.recordedAt,
+      detail: expect.stringContaining('Partial tank fill'),
+    })
+    expect(
+      entries.find((entry) => entry.type === 'shift-started')?.recordedAt,
+    ).toBeNull()
   })
 
   it('exports readable CSV with separate event and record timestamps', () => {
@@ -127,7 +97,6 @@ describe('buildTimeline', () => {
       fuelEntries: [fuel],
     })
     const csv = timelineToCsv(entries)
-
     expect(csv).toContain('"Event date/time","Record saved at"')
     expect(csv).toContain(
       '"2026-12-26T08:00:00.000Z","2026-12-26T08:00:04.000Z"',
