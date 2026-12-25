@@ -14,7 +14,7 @@ interface StoredOperation {
 }
 
 const DATABASE_NAME = 'sam-travels-driver'
-const DATABASE_VERSION = 3
+const DATABASE_VERSION = 4
 
 /**
  * Browser-local source of truth. No network access is used by this repository.
@@ -122,13 +122,14 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
         if (
           !current ||
           current.status !== 'active' ||
-          current.driverState !== 'going-to-pickup' ||
+          current.driverState !== 'at-pickup' ||
           current.activeTripId !== null ||
           shift.status !== 'active' ||
           shift.driverState !== 'going-to-pickup' ||
           shift.activeTripId !== null ||
+          shift.pickupLegStartedAt !== cancellation.recordedAt ||
           cancellation.shiftId !== shift.id ||
-          cancellation.pickupLegStartedAt !== current.stateEnteredAt ||
+          cancellation.pickupLegStartedAt !== current.pickupLegStartedAt ||
           shift.stateEnteredAt !== cancellation.recordedAt ||
           !Number.isFinite(Date.parse(cancellation.eventAt)) ||
           Date.parse(cancellation.eventAt) <
@@ -210,9 +211,23 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       existingRequest.onsuccess = () => {
         const existing = existingRequest.result as Shift | undefined
         if (shift.status === 'active' && existing) {
-          failure = new Error('A shift with this ID already exists.')
-          transaction.abort()
-          return
+          const current = normalizeShift(existing)
+          const isArrivalTransition =
+            current.status === 'active' &&
+            current.driverState === 'going-to-pickup' &&
+            current.activeTripId === null &&
+            shift.driverState === 'at-pickup' &&
+            shift.activeTripId === null &&
+            shift.id === current.id &&
+            shift.startedAt === current.startedAt &&
+            shift.startOdometerKm === current.startOdometerKm &&
+            shift.pickupLegStartedAt === current.pickupLegStartedAt &&
+            Date.parse(shift.stateEnteredAt) >= Date.parse(current.stateEnteredAt)
+          if (!isArrivalTransition) {
+            failure = new Error('Only a valid arrival-at-pickup transition may update an active shift.')
+            transaction.abort()
+            return
+          }
         }
         if (shift.status === 'completed' && existing?.status !== 'active') {
           failure = new Error('Only the active shift can be completed.')
@@ -223,7 +238,7 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
         const activeRequest = shifts.index('status').get('active')
         activeRequest.onsuccess = () => {
           const active = activeRequest.result as Shift | undefined
-          if (shift.status === 'active' && active) {
+          if (shift.status === 'active' && active && active.id !== shift.id) {
             failure = new Error('A shift is already active.')
             transaction.abort()
             return
@@ -309,7 +324,7 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
           const storedTrip = tripRequest.result as Trip | undefined
           if (trip.status === 'in-progress') {
             if (
-              currentShift.driverState !== 'going-to-pickup' ||
+              currentShift.driverState !== 'at-pickup' ||
               currentShift.activeTripId !== null ||
               shift.driverState !== 'passenger-onboard' ||
               shift.activeTripId !== trip.id ||
@@ -435,12 +450,14 @@ function normalizeShift(shift: Shift): Shift {
   const stored = shift as Shift & {
     driverState?: Shift['driverState']
     stateEnteredAt?: string
+    pickupLegStartedAt?: string
     activeTripId?: Shift['activeTripId']
   }
   return {
     ...stored,
     driverState: stored.driverState ?? 'going-to-pickup',
     stateEnteredAt: stored.stateEnteredAt ?? stored.startedAt,
+    pickupLegStartedAt: stored.pickupLegStartedAt ?? stored.stateEnteredAt ?? stored.startedAt,
     activeTripId: stored.activeTripId ?? null,
   }
 }
