@@ -149,6 +149,9 @@ export class DriverOperationsEngine {
       minimumOdometerKm,
     )
     if (validation) return { ok: false, reason: validation }
+    if (activeShift && Date.parse(eventAt) < Date.parse(activeShift.startedAt)) {
+      return { ok: false, reason: 'fuel-event-before-active-shift' }
+    }
 
     const entry: FuelEntry = {
       id: createEntityId(),
