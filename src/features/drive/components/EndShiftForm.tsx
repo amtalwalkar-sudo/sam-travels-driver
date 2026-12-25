@@ -1,17 +1,21 @@
 import type { FormEvent } from 'react'
+
 interface Props {
   startOdometerKm: number
   value: string
   onChange: (value: string) => void
   busy: boolean
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  onCancel: () => void
 }
+
 export function EndShiftForm({
   startOdometerKm,
   value,
   onChange,
   busy,
   onSubmit,
+  onCancel,
 }: Props) {
   return (
     <form className="end-shift-form" onSubmit={onSubmit}>
@@ -31,9 +35,14 @@ export function EndShiftForm({
         Your starting reading is {startOdometerKm.toLocaleString()} km. The
         closing reading cannot be lower.
       </span>
-      <button type="submit" disabled={busy || !value.trim()}>
-        {busy ? 'Saving shift end…' : 'End shift'}
-      </button>
+      <div className="end-shift-actions">
+        <button type="button" className="secondary-button" onClick={onCancel} disabled={busy}>
+          Keep shift active
+        </button>
+        <button type="submit" disabled={busy || !value.trim()}>
+          {busy ? 'Saving shift end…' : 'Confirm end shift'}
+        </button>
+      </div>
     </form>
   )
 }
