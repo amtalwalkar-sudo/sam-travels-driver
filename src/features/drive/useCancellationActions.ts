@@ -3,7 +3,6 @@ import type { FormEvent } from 'react'
 import type { CancellationType } from '../../domain/trip/Cancellation'
 import type { Shift } from '../../domain/shift/Shift'
 import { driverOperations } from '../../app/driverOperations'
-import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
 import {
   cancellationDraftKey,
   clearCancellationDraft,
@@ -51,31 +50,6 @@ export function useCancellationActions(options: Options) {
       )
     }
   }, [cancellationType, cancellationFee, loadedDraftKey, key, setMessage])
-
-  useEffect(() => {
-    if (!activeShift || activeShift.driverState !== 'at-pickup') {
-      return
-    }
-    let mounted = true
-    const consumeAction = async () => {
-      try {
-        const result = await nativeOverlay.consumePendingAction()
-        if (mounted && result.action === 'cancel-pickup') {
-          setShowCancellationForm(true)
-        }
-      } catch {
-        // The native action bridge is optional outside a running Android app.
-      }
-    }
-    void consumeAction()
-    window.addEventListener('focus', consumeAction)
-    document.addEventListener('visibilitychange', consumeAction)
-    return () => {
-      mounted = false
-      window.removeEventListener('focus', consumeAction)
-      document.removeEventListener('visibilitychange', consumeAction)
-    }
-  }, [activeShift])
 
   function openCancellationForm() {
     if (activeShift?.driverState === 'at-pickup') {
