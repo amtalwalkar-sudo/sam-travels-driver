@@ -297,24 +297,43 @@ internal class DriverStateDatabase(context: Context) :
             if (status == "active" && existingStatus != null) {
                 require(driverState == "at-pickup") { "Only arrival-at-pickup may update an active shift." }
                 val current = db.rawQuery(
-                    "SELECT started_at, start_odometer_km, driver_state, state_entered_at, pickup_leg_started_at, active_trip_id FROM shifts WHERE id = ? LIMIT 1",
+                    "SELECT status, started_at, start_odometer_km, driver_state, state_entered_at, pickup_leg_started_at, active_trip_id FROM shifts WHERE id = ? LIMIT 1",
                     arrayOf(id),
                 ).use { cursor ->
                     if (!cursor.moveToFirst()) null else listOf(
-                        cursor.getString(0), cursor.getDouble(1).toString(), cursor.getString(2),
+                        cursor.getString(0), cursor.getString(1), cursor.getDouble(2).toString(),
                         cursor.getString(3), cursor.getString(4), cursor.getString(5),
+                        cursor.getString(6),
                     )
                 } ?: throw IllegalArgumentException("The active shift could not be found.")
                 require(
-                    current[2] == "going-to-pickup" && current[5] == null &&
-                        current[0] == startedAt && current[1].toDouble() == startOdometer &&
-                        current[4] == pickupLegStartedAt &&
-                        Instant.parse(stateEnteredAt) >= Instant.parse(current[3])
+                    current[0] == "active" &&
+                        current[3] == "going-to-pickup" &&
+                        current[6] == null &&
+                        current[1] == startedAt &&
+                        current[2].toDouble() == startOdometer &&
+                        current[5] == pickupLegStartedAt &&
+                        Instant.parse(stateEnteredAt) >= Instant.parse(current[4])
                 ) { "Arrival-at-pickup transition is invalid." }
             } else if (status == "active") {
                 require(existingStatus == null) { "A shift with this ID already exists." }
             } else {
                 require(existingStatus == "active") { "Only the active shift can be completed." }
+                val current = db.rawQuery(
+                    "SELECT started_at, start_odometer_km, driver_state, active_trip_id FROM shifts WHERE id = ? LIMIT 1",
+                    arrayOf(id),
+                ).use { cursor ->
+                    if (!cursor.moveToFirst()) null else listOf(
+                        cursor.getString(0), cursor.getDouble(1).toString(),
+                        cursor.getString(2), cursor.getString(3),
+                    )
+                } ?: throw IllegalArgumentException("The active shift could not be found.")
+                require(
+                    current[0] == startedAt &&
+                        current[1].toDouble() == startOdometer &&
+                        current[2] == "going-to-pickup" &&
+                        current[3] == null,
+                ) { "Only the active shift in Going to Pickup can be completed." }
             }
 
             val values = shiftValues(shift)
