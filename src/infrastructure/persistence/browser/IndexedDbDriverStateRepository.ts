@@ -148,9 +148,7 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       }
       request.onblocked = () => {
         reject(
-          new Error(
-            'Database upgrade is blocked by another open app window.',
-          ),
+          new Error('Database upgrade is blocked by another open app window.'),
         )
       }
     })
