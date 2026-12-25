@@ -1,4 +1,5 @@
 import type { FormEvent } from 'react'
+import { ContextualFormSurface } from './ContextualFormSurface'
 interface Props {
   fareAmount: string
   setFareAmount: (value: string) => void
@@ -11,7 +12,9 @@ interface Props {
 }
 export function FareEntryForm(props: Props) {
   return (
-    <form className="end-shift-form" onSubmit={props.onSubmit}>
+    <ContextualFormSurface title="Fare entry">
+    <form className="end-shift-form driver-context-form" onSubmit={props.onSubmit}>
+      <h3>Trip ended · Add fare</h3>
       <label htmlFor="fare-amount">Fare amount (₹)</label>
       <input
         id="fare-amount"
@@ -54,5 +57,6 @@ export function FareEntryForm(props: Props) {
         {props.busy ? 'Saving fare…' : 'Save fare and continue'}
       </button>
     </form>
+    </ContextualFormSurface>
   )
 }
