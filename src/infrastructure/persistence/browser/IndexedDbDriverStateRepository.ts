@@ -243,8 +243,12 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
               trip.fareAmount < 0 ||
               trip.tollAmount === null ||
               trip.tollAmount === undefined ||
+              !Number.isFinite(trip.tollAmount) ||
+              trip.tollAmount < 0 ||
               trip.parkingAmount === null ||
               trip.parkingAmount === undefined ||
+              !Number.isFinite(trip.parkingAmount) ||
+              trip.parkingAmount < 0 ||
               !trip.fareSubmittedAt ||
               shift.stateEnteredAt !== trip.fareSubmittedAt ||
               !trip.endedAt ||
