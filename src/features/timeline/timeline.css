@@ -1,3 +1,7 @@
+.timeline-drive-keepalive {
+  display: none;
+}
+
 .timeline-screen {
   display: grid;
   gap: 22px;
