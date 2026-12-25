@@ -41,6 +41,8 @@ export function useShiftActions(options: Options) {
         options.setMessage('A shift is already active.')
       } else if (result.reason === 'invalid-start-odometer') {
         options.setMessage('Enter a valid non-negative odometer reading.')
+      } else if (result.reason === 'start-odometer-before-previous-close') {
+        options.setMessage('Starting odometer cannot be lower than the previous shift closing reading.')
       } else {
         options.setMessage('The start time is invalid.')
       }
