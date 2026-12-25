@@ -143,10 +143,7 @@ export function reorderNavigationDestinations(
   }
 
   const byId = new Map(
-    registry.destinations.map((destination) => [
-      destination.id,
-      destination,
-    ]),
+    registry.destinations.map((destination) => [destination.id, destination]),
   )
   const reordered = orderedDestinationIds.map((id, order) => ({
     ...byId.get(id)!,
