@@ -16,8 +16,8 @@ export default function App() {
         <p className="eyebrow">DRIVER EDITION</p>
         <h2 id="welcome-title">Your shift starts here.</h2>
         <p>
-          Shift, trips, fares and fuel will be managed in one reliable
-          timeline. Your work will remain available when you are offline.
+          Shift, trips, fares and fuel will be managed in one reliable timeline.
+          Your work will remain available when you are offline.
         </p>
         <div className="setup-note">
           <strong>Foundation in progress</strong>

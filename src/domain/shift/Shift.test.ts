@@ -23,9 +23,9 @@ describe('shift validation', () => {
       status: 'active',
     }
 
-    expect(
-      validateShiftEnd(shift, '2026-12-25T12:00:00.000Z', 11999),
-    ).toBe('end-odometer-before-start')
+    expect(validateShiftEnd(shift, '2026-12-25T12:00:00.000Z', 11999)).toBe(
+      'end-odometer-before-start',
+    )
   })
 
   it('rejects an end time before the shift start', () => {
@@ -38,8 +38,8 @@ describe('shift validation', () => {
       status: 'active',
     }
 
-    expect(
-      validateShiftEnd(shift, '2026-12-25T03:00:00.000Z', 12010),
-    ).toBe('end-before-start')
+    expect(validateShiftEnd(shift, '2026-12-25T03:00:00.000Z', 12010)).toBe(
+      'end-before-start',
+    )
   })
 })

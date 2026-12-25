@@ -5,12 +5,14 @@ This file records decisions that affect product behavior or architecture. New de
 ## Confirmed direction
 
 ### Product scope
+
 - Initial target is one driver and one vehicle.
 - The initial product focuses on shift, trip, fare/cancellation, fuel, odometer, timeline/history, offline operation, drafts, recovery, and export.
 - The project is independent; do not carry forward old implementation or technical debt.
 - Build only current operational needs, while preserving sound extension points.
 
 ### Shared PWA and Android workflow
+
 - PWA and native Android overlay are both first-release requirements.
 - Both surfaces use the same authoritative workflow state, business rules, validation, calculations, and submissions.
 - The overlay is a compact, draggable, Uber-style swipe bar with swipeable trip events. It expands to the fare form and collapses after successful submission.
@@ -19,6 +21,7 @@ This file records decisions that affect product behavior or architecture. New de
 - Android may stop app processes. Durable state and restoration are required; uninterrupted process lifetime is not promised.
 
 ### Architecture
+
 - Use a modular monolith, not microservices.
 - Keep presentation, application, domain, repository contracts, and infrastructure separate.
 - UI does not access the database directly or own business calculations.
@@ -28,6 +31,7 @@ This file records decisions that affect product behavior or architecture. New de
 - Secondary work such as GPS enrichment and backup must not invalidate committed business operations.
 
 ### Reliability and privacy
+
 - Core driver workflows must work offline.
 - Drafts are persisted incrementally.
 - Distinguish event time from record creation time; store UTC internally and preserve local timezone context.
@@ -40,11 +44,13 @@ This file records decisions that affect product behavior or architecture. New de
 - Local app data may be lost on uninstall; recovery depends on the last verified backup.
 
 ### Future financial design
+
 - Future financial reporting has three separate views: operating profitability, cash flow, and complete ownership economics including loan obligations and depreciation.
 - These are not part of initial implementation.
 - No gross-revenue Tax Reserve sub-account is included unless explicitly requested later.
 
 ### Deferred capabilities
+
 - Multi-vehicle, multi-driver, fleet management, continuous GPS, cloud sync, advanced reports, predictive analytics, machine learning, recommendations, and financial intelligence are deferred.
 - Do not add speculative technologies or duplicate backup systems.
 
