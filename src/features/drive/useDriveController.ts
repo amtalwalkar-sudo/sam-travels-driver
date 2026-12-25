@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useDriveClock } from './useDriveClock'
 import { useDriveWorkspace } from './useDriveWorkspace'
 import { useDriveOverlay } from './useDriveOverlay'
@@ -5,6 +6,7 @@ import { useShiftActions } from './useShiftActions'
 import { useTripActions } from './useTripActions'
 import { useFareActions } from './useFareActions'
 import { useCancellationActions } from './useCancellationActions'
+import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
 
 export function useDriveController() {
   const workspace = useDriveWorkspace()
@@ -40,6 +42,44 @@ export function useDriveController() {
     setPendingFareTrip: workspace.setPendingFareTrip,
     setMessage: workspace.setMessage,
   })
+
+  useEffect(() => {
+    if (!workspace.activeShift) return
+    let mounted = true
+    const consumeOverlayAction = async () => {
+      try {
+        const result = await nativeOverlay.consumePendingAction()
+        if (!mounted) return
+        if (result.action === 'arrive-at-pickup') {
+          if (workspace.activeShift?.driverState === 'going-to-pickup') {
+            await trips.arriveAtPickup()
+          }
+        } else if (result.action === 'start-trip') {
+          if (workspace.activeShift?.driverState === 'at-pickup') {
+            await trips.startTrip()
+          }
+        } else if (result.action === 'end-trip') {
+          if (workspace.activeShift?.driverState === 'passenger-onboard') {
+            await trips.endTrip()
+          }
+        } else if (result.action === 'cancel-pickup') {
+          if (workspace.activeShift?.driverState === 'at-pickup') {
+            cancellations.openCancellationForm()
+          }
+        }
+      } catch {
+        // Overlay handoff is optional outside the native Android app.
+      }
+    }
+    void consumeOverlayAction()
+    window.addEventListener('focus', consumeOverlayAction)
+    document.addEventListener('visibilitychange', consumeOverlayAction)
+    return () => {
+      mounted = false
+      window.removeEventListener('focus', consumeOverlayAction)
+      document.removeEventListener('visibilitychange', consumeOverlayAction)
+    }
+  }, [workspace.activeShift, trips, cancellations])
 
   const previousOdometer = workspace.previousShift?.endOdometerKm
   const needsPreviousConfirmation =
