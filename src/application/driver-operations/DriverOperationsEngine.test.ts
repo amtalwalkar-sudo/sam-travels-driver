@@ -27,6 +27,10 @@ function makeTrip(overrides: Partial<Trip> = {}): Trip {
     passengerStartedAt: '2026-01-01T08:20:00.000Z',
     endedAt: null,
     status: 'in-progress',
+    fareAmount: null,
+    tollAmount: null,
+    parkingAmount: null,
+    fareSubmittedAt: null,
     ...overrides,
   }
 }
@@ -277,6 +281,65 @@ describe('DriverOperationsEngine', () => {
     )
 
     expect(result).toEqual({ ok: false, reason: 'end-before-start' })
+    expect(store.saveTripTransition).not.toHaveBeenCalled()
+  })
+  it('submits fare atomically and starts a fresh Going to Pickup timer', async () => {
+    const trip = makeTrip({
+      endedAt: '2026-01-01T09:00:00.000Z',
+      status: 'awaiting-fare',
+    })
+    const store = repository(
+      makeShift({
+        driverState: 'fare-pending',
+        stateEnteredAt: trip.endedAt!,
+        activeTripId: trip.id,
+      }),
+      null,
+      trip,
+    )
+    const result = await new DriverOperationsEngine(store).submitFare(
+      { fareAmount: 0, tollAmount: 25, parkingAmount: 10 },
+      '2026-01-01T09:02:00.000Z',
+    )
+
+    expect(result.ok).toBe(true)
+    expect(store.saveTripTransition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        driverState: 'going-to-pickup',
+        stateEnteredAt: '2026-01-01T09:02:00.000Z',
+        activeTripId: null,
+      }),
+      expect.objectContaining({
+        status: 'completed',
+        fareAmount: 0,
+        tollAmount: 25,
+        parkingAmount: 10,
+        fareSubmittedAt: '2026-01-01T09:02:00.000Z',
+      }),
+      expect.any(String),
+    )
+  })
+
+  it('rejects negative fare without changing the pending trip', async () => {
+    const trip = makeTrip({
+      endedAt: '2026-01-01T09:00:00.000Z',
+      status: 'awaiting-fare',
+    })
+    const store = repository(
+      makeShift({
+        driverState: 'fare-pending',
+        stateEnteredAt: trip.endedAt!,
+        activeTripId: trip.id,
+      }),
+      null,
+      trip,
+    )
+    const result = await new DriverOperationsEngine(store).submitFare(
+      { fareAmount: -1, tollAmount: 0, parkingAmount: 0 },
+      '2026-01-01T09:02:00.000Z',
+    )
+
+    expect(result).toEqual({ ok: false, reason: 'invalid-fare-amount' })
     expect(store.saveTripTransition).not.toHaveBeenCalled()
   })
 })

@@ -42,6 +42,12 @@ internal class DriverStateDatabase(context: Context) :
             db.execSQL("UPDATE shifts SET state_entered_at = started_at WHERE state_entered_at IS NULL")
             createTripsTable(db)
         }
+        if (oldVersion >= 2 && oldVersion < 3) {
+            db.execSQL("ALTER TABLE trips ADD COLUMN fare_amount REAL")
+            db.execSQL("ALTER TABLE trips ADD COLUMN toll_amount REAL")
+            db.execSQL("ALTER TABLE trips ADD COLUMN parking_amount REAL")
+            db.execSQL("ALTER TABLE trips ADD COLUMN fare_submitted_at TEXT")
+        }
         if (newVersion > DATABASE_VERSION) {
             throw IllegalStateException("Database version $newVersion is newer than this app supports.")
         }
@@ -55,7 +61,11 @@ internal class DriverStateDatabase(context: Context) :
                 pickup_leg_started_at TEXT NOT NULL,
                 passenger_started_at TEXT NOT NULL,
                 ended_at TEXT,
-                status TEXT NOT NULL CHECK(status IN ('in-progress', 'awaiting-fare', 'completed'))
+                status TEXT NOT NULL CHECK(status IN ('in-progress', 'awaiting-fare', 'completed')),
+                fare_amount REAL CHECK(fare_amount IS NULL OR fare_amount >= 0),
+                toll_amount REAL CHECK(toll_amount IS NULL OR toll_amount >= 0),
+                parking_amount REAL CHECK(parking_amount IS NULL OR parking_amount >= 0),
+                fare_submitted_at TEXT
             )""".trimIndent()
         )
     }
@@ -192,14 +202,14 @@ internal class DriverStateDatabase(context: Context) :
         val tripShiftId = trip.getString("shiftId")
         val tripStatus = trip.getString("status")
         val driverState = shift.getString("driverState")
-        val activeTripId = shift.optString("activeTripId")
+        val activeTripId = shift.optString("activeTripId").takeIf { it.isNotBlank() && it != "null" }
         val stateEnteredAt = Instant.parse(shift.getString("stateEnteredAt"))
         val pickupLegStartedAt = Instant.parse(trip.getString("pickupLegStartedAt"))
         val passengerStartedAt = Instant.parse(trip.getString("passengerStartedAt"))
         val endedAt = trip.optString("endedAt").takeIf { it.isNotBlank() && it != "null" }
         require(shift.getString("status") == "active") { "Trip transitions require an active shift." }
         require(shiftId == tripShiftId) { "Trip and shift IDs do not match." }
-        require(tripStatus == "in-progress" || tripStatus == "awaiting-fare") {
+        require(tripStatus in setOf("in-progress", "awaiting-fare", "completed")) {
             "Unsupported trip transition."
         }
         require(activeTripId == tripId) { "Shift does not reference this trip." }
@@ -214,13 +224,24 @@ internal class DriverStateDatabase(context: Context) :
                 "Passenger state timestamp does not match the trip start."
             }
         } else {
-            require(driverState == "fare-pending" && endedAt != null) {
-                "Trip end state is invalid."
-            }
+            require(endedAt != null) { "Trip end time is required." }
             val tripEndedAt = Instant.parse(endedAt)
             require(tripEndedAt >= passengerStartedAt) { "Trip end precedes passenger boarding." }
-            require(stateEnteredAt == tripEndedAt) {
-                "Fare-pending state timestamp does not match the trip end."
+            if (tripStatus == "awaiting-fare") {
+                require(driverState == "fare-pending" && activeTripId == tripId) {
+                    "Trip end state is invalid."
+                }
+                require(stateEnteredAt == tripEndedAt) {
+                    "Fare-pending state timestamp does not match the trip end."
+                }
+            } else {
+                val fareSubmittedAt = Instant.parse(trip.getString("fareSubmittedAt"))
+                require(driverState == "going-to-pickup" && activeTripId == null) {
+                    "Fare submission must return the driver to Going to Pickup."
+                }
+                require(fareSubmittedAt >= tripEndedAt && stateEnteredAt == fareSubmittedAt) {
+                    "Pickup timer must start when fare is committed."
+                }
             }
         }
 
@@ -263,12 +284,38 @@ internal class DriverStateDatabase(context: Context) :
                         existingState.third == null &&
                         existingTripStatus == null,
                 ) { "A trip cannot start from the current state." }
-            } else {
+            } else if (tripStatus == "awaiting-fare") {
                 require(
                     existingState.second == "passenger-onboard" &&
                         existingState.third == tripId &&
                         existingTripStatus == "in-progress",
                 ) { "A trip cannot end from the current state." }
+            } else {
+                val fareAmount = if (trip.isNull("fareAmount")) null else trip.optDouble("fareAmount")
+                val tollAmount = if (trip.isNull("tollAmount")) null else trip.optDouble("tollAmount")
+                val parkingAmount = if (trip.isNull("parkingAmount")) null else trip.optDouble("parkingAmount")
+                val fareSubmittedAt = trip.optString("fareSubmittedAt")
+                require(
+                    existingState.second == "fare-pending" &&
+                        existingState.third == tripId &&
+                        existingTripStatus == "awaiting-fare" &&
+                        driverState == "going-to-pickup" &&
+                        activeTripId == null,
+                ) { "A fare cannot be submitted from the current state." }
+                require(fareAmount != null && fareAmount.isFinite() && fareAmount >= 0) {
+                    "A valid fare amount is required."
+                }
+                require(tollAmount != null && tollAmount.isFinite() && tollAmount >= 0) {
+                    "A valid toll amount is required."
+                }
+                require(parkingAmount != null && parkingAmount.isFinite() && parkingAmount >= 0) {
+                    "A valid parking amount is required."
+                }
+                val submitted = Instant.parse(fareSubmittedAt)
+                require(submitted >= Instant.parse(endedAt ?: throw IllegalArgumentException("Trip end time is missing."))) {
+                    "Fare submission cannot precede trip completion."
+                }
+                require(stateEnteredAt == submitted) { "Pickup timer must start when fare is committed." }
             }
 
             val updatedShift = db.update("shifts", shiftValues(shift), "id = ?", arrayOf(shiftId))
@@ -349,6 +396,14 @@ internal class DriverStateDatabase(context: Context) :
         val endedAt = trip.optString("endedAt").takeIf { it.isNotBlank() && it != "null" }
         if (endedAt == null) putNull("ended_at") else put("ended_at", endedAt)
         put("status", trip.getString("status"))
+        val fareAmount = if (trip.isNull("fareAmount")) null else trip.optDouble("fareAmount")
+        val tollAmount = if (trip.isNull("tollAmount")) null else trip.optDouble("tollAmount")
+        val parkingAmount = if (trip.isNull("parkingAmount")) null else trip.optDouble("parkingAmount")
+        val fareSubmittedAt = trip.optString("fareSubmittedAt").takeIf { it.isNotBlank() && it != "null" }
+        if (fareAmount == null) putNull("fare_amount") else put("fare_amount", fareAmount)
+        if (tollAmount == null) putNull("toll_amount") else put("toll_amount", tollAmount)
+        if (parkingAmount == null) putNull("parking_amount") else put("parking_amount", parkingAmount)
+        if (fareSubmittedAt == null) putNull("fare_submitted_at") else put("fare_submitted_at", fareSubmittedAt)
     }
 
     private fun android.database.Cursor.toShiftJson(): JSONObject = JSONObject()
@@ -369,6 +424,10 @@ internal class DriverStateDatabase(context: Context) :
         .put("passengerStartedAt", getString(getColumnIndexOrThrow("passenger_started_at")))
         .put("endedAt", getString(getColumnIndexOrThrow("ended_at")) ?: JSONObject.NULL)
         .put("status", getString(getColumnIndexOrThrow("status")))
+        .put("fareAmount", if (isNull(getColumnIndexOrThrow("fare_amount"))) JSONObject.NULL else getDouble(getColumnIndexOrThrow("fare_amount")))
+        .put("tollAmount", if (isNull(getColumnIndexOrThrow("toll_amount"))) JSONObject.NULL else getDouble(getColumnIndexOrThrow("toll_amount")))
+        .put("parkingAmount", if (isNull(getColumnIndexOrThrow("parking_amount"))) JSONObject.NULL else getDouble(getColumnIndexOrThrow("parking_amount")))
+        .put("fareSubmittedAt", getString(getColumnIndexOrThrow("fare_submitted_at")) ?: JSONObject.NULL)
 
     private fun sha256(value: String): String = MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray(Charsets.UTF_8))
@@ -376,7 +435,7 @@ internal class DriverStateDatabase(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "sam-travels-driver.db"
-        private const val DATABASE_VERSION = 2
+        private const val DATABASE_VERSION = 3
         private val DRIVER_STATES = setOf("going-to-pickup", "passenger-onboard", "fare-pending")
     }
 }

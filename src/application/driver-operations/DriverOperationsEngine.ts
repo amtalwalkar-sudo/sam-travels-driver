@@ -2,8 +2,16 @@ import type { DriverStateRepository } from '../ports/DriverStateRepository'
 import type { Shift, ShiftValidationError } from '../../domain/shift/Shift'
 import { validateShiftEnd, validateShiftStart } from '../../domain/shift/Shift'
 import { createEntityId } from '../../domain/shared/EntityId'
-import type { Trip, TripValidationError } from '../../domain/trip/Trip'
-import { validateTripEnd, validateTripStart } from '../../domain/trip/Trip'
+import type {
+  FareSubmission,
+  Trip,
+  TripValidationError,
+} from '../../domain/trip/Trip'
+import {
+  validateFareSubmission,
+  validateTripEnd,
+  validateTripStart,
+} from '../../domain/trip/Trip'
 import { createOperationId } from '../shared/OperationId'
 
 export type StartShiftResult =
@@ -25,6 +33,22 @@ export type StartTripResult =
   | {
       ok: false
       reason: TripValidationError | 'trip-already-active' | 'fare-pending'
+    }
+
+export type SubmitFareResult =
+  | { ok: true; shift: Shift; trip: Trip; outcome: 'submitted' }
+  | {
+      ok: false
+      reason:
+        | 'shift-not-active'
+        | 'fare-not-pending'
+        | 'trip-not-found'
+        | 'trip-not-awaiting-fare'
+        | 'invalid-fare-amount'
+        | 'invalid-toll-amount'
+        | 'invalid-parking-amount'
+        | 'invalid-fare-time'
+        | 'fare-time-before-trip-end'
     }
 
 export type EndTripResult =
@@ -131,6 +155,10 @@ export class DriverOperationsEngine {
       passengerStartedAt,
       endedAt: null,
       status: 'in-progress',
+      fareAmount: null,
+      tollAmount: null,
+      parkingAmount: null,
+      fareSubmittedAt: null,
     }
     const updatedShift: Shift = {
       ...activeShift,
@@ -181,5 +209,51 @@ export class DriverOperationsEngine {
       createOperationId(),
     )
     return { ok: true, shift: updatedShift, trip: endedTrip, outcome: 'ended' }
+  }
+  async submitFare(
+    fare: FareSubmission,
+    submittedAt: string,
+  ): Promise<SubmitFareResult> {
+    const activeShift = await this.repository.getActiveShift()
+    if (!activeShift) return { ok: false, reason: 'shift-not-active' }
+    if (
+      activeShift.driverState !== 'fare-pending' ||
+      !activeShift.activeTripId
+    ) {
+      return { ok: false, reason: 'fare-not-pending' }
+    }
+
+    const pendingTrip = await this.repository.getTripById(
+      activeShift.activeTripId,
+    )
+    if (!pendingTrip) return { ok: false, reason: 'trip-not-found' }
+    const validation = validateFareSubmission(pendingTrip, fare, submittedAt)
+    if (validation) return { ok: false, reason: validation }
+
+    const completedTrip: Trip = {
+      ...pendingTrip,
+      status: 'completed',
+      fareAmount: fare.fareAmount,
+      tollAmount: fare.tollAmount,
+      parkingAmount: fare.parkingAmount,
+      fareSubmittedAt: submittedAt,
+    }
+    const updatedShift: Shift = {
+      ...activeShift,
+      driverState: 'going-to-pickup',
+      stateEnteredAt: submittedAt,
+      activeTripId: null,
+    }
+    await this.repository.saveTripTransition(
+      updatedShift,
+      completedTrip,
+      createOperationId(),
+    )
+    return {
+      ok: true,
+      shift: updatedShift,
+      trip: completedTrip,
+      outcome: 'submitted',
+    }
   }
 }
