@@ -34,7 +34,10 @@ export type CorrectionValidationError =
   | 'correction-target-not-found'
   | 'correction-stale-value'
 
-const supportedFields: Record<CorrectionTargetType, readonly CorrectionField[]> = {
+const supportedFields: Record<
+  CorrectionTargetType,
+  readonly CorrectionField[]
+> = {
   trip: ['fareAmount', 'tollAmount', 'parkingAmount'],
   cancellation: ['feeAmount'],
   fuel: ['pricePerKg', 'totalAmount', 'odometerKm'],
