@@ -50,8 +50,10 @@ const correctionErrorMessages: Record<string, string> = {
   'invalid-correction-value': 'The corrected value is not valid.',
   'correction-field-not-supported': 'That field cannot be corrected.',
   'correction-target-not-found': 'The original record could not be found.',
-  'correction-stale-value': 'This record changed. Refresh the timeline and try again.',
-  'correction-persistence-failed': 'The correction could not be saved on this device. Your original record is unchanged.',
+  'correction-stale-value':
+    'This record changed. Refresh the timeline and try again.',
+  'correction-persistence-failed':
+    'The correction could not be saved on this device. Your original record is unchanged.',
 }
 
 export default function TimelineScreen() {
@@ -92,9 +94,7 @@ export default function TimelineScreen() {
     }
   }, [refreshVersion])
 
-  const effectiveSource = source
-    ? applyCorrections(source, corrections)
-    : null
+  const effectiveSource = source ? applyCorrections(source, corrections) : null
 
   function correctionTargetFor(
     entry: TimelineEntry,
@@ -105,9 +105,21 @@ export default function TimelineScreen() {
       const trip = effectiveSource.trips.find((item) => item.id === targetId)
       if (!trip) return null
       const fields: CorrectionFieldOption[] = [
-        { field: 'fareAmount', label: 'Fare (₹)', currentValue: trip.fareAmount ?? 0 },
-        { field: 'tollAmount', label: 'Toll (₹)', currentValue: trip.tollAmount ?? 0 },
-        { field: 'parkingAmount', label: 'Parking (₹)', currentValue: trip.parkingAmount ?? 0 },
+        {
+          field: 'fareAmount',
+          label: 'Fare (₹)',
+          currentValue: trip.fareAmount ?? 0,
+        },
+        {
+          field: 'tollAmount',
+          label: 'Toll (₹)',
+          currentValue: trip.tollAmount ?? 0,
+        },
+        {
+          field: 'parkingAmount',
+          label: 'Parking (₹)',
+          currentValue: trip.parkingAmount ?? 0,
+        },
       ]
       return { targetType: 'trip', targetId, fields }
     }
@@ -139,9 +151,21 @@ export default function TimelineScreen() {
         targetType: 'fuel',
         targetId,
         fields: [
-          { field: 'totalAmount', label: 'Refill amount (₹)', currentValue: fuel.totalAmount },
-          { field: 'pricePerKg', label: 'Price per kg (₹)', currentValue: fuel.pricePerKg },
-          { field: 'odometerKm', label: 'Odometer (km)', currentValue: fuel.odometerKm },
+          {
+            field: 'totalAmount',
+            label: 'Refill amount (₹)',
+            currentValue: fuel.totalAmount,
+          },
+          {
+            field: 'pricePerKg',
+            label: 'Price per kg (₹)',
+            currentValue: fuel.pricePerKg,
+          },
+          {
+            field: 'odometerKm',
+            label: 'Odometer (km)',
+            currentValue: fuel.odometerKm,
+          },
         ],
       }
     }
