@@ -6,7 +6,13 @@ import { createOperationId } from '../shared/OperationId'
 
 export type StartShiftResult =
   | { ok: true; shift: Shift; outcome: 'started' }
-  | { ok: false; reason: 'shift-already-active' | 'invalid-start-time' | 'invalid-start-odometer' }
+  | {
+      ok: false
+      reason:
+        | 'shift-already-active'
+        | 'invalid-start-time'
+        | 'invalid-start-odometer'
+    }
 
 /**
  * Central authority for driver operational workflows.
@@ -19,10 +25,17 @@ export class DriverOperationsEngine {
     return this.repository.getActiveShift()
   }
 
-  async startShift(startedAt: string, startOdometerKm: number): Promise<StartShiftResult> {
+  async startShift(
+    startedAt: string,
+    startOdometerKm: number,
+  ): Promise<StartShiftResult> {
     const validation = validateShiftStart(startedAt, startOdometerKm)
-    if (validation === 'invalid-start-time') return { ok: false, reason: validation }
-    if (validation === 'invalid-start-odometer') return { ok: false, reason: validation }
+    if (validation === 'invalid-start-time') {
+      return { ok: false, reason: validation }
+    }
+    if (validation === 'invalid-start-odometer') {
+      return { ok: false, reason: validation }
+    }
 
     const activeShift = await this.repository.getActiveShift()
     if (activeShift) return { ok: false, reason: 'shift-already-active' }
