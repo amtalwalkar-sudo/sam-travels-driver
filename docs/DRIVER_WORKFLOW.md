@@ -2,7 +2,7 @@
 
 Status: confirmed product workflow
 Scope: first-release single-driver, single-vehicle workflow
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 This document is the product reference for shift, trip, overlay, timer, and event-location behavior. Detailed screen styling and gesture thresholds may be refined later without changing the business rules below.
 
@@ -89,8 +89,6 @@ On successful local submission:
 
 The cancellation record retains event time separately from record time. Zero cancellation fees are valid. Cancellation submission atomically stores the cancellation and the next-pickup state.
 
-The cancellation record retains event time separately from record time. Zero cancellation fees are valid. Cancellation submission atomically stores the cancellation and the next-pickup state.
-
 A cancellation is not a completed passenger trip and must not be represented as one.
 
 ## 4. Shift end in the PWA
@@ -161,7 +159,7 @@ A snapshot should include:
 - Reverse-geocoding status.
 - Resolved locality and state when available.
 
-Location is descriptive context, not a prerequisite for the operational event. If permission is denied, the fix is unavailable, or accuracy is poor, record the appropriate status and continue the business operation. Never invent coordinates or locality names.
+A GPS snapshot is descriptive context, not a prerequisite for the operational event. If permission is denied, the fix is unavailable, or accuracy is poor, record the appropriate status and continue the business operation. Never invent coordinates or locality names.
 
 Reverse geocoding:
 
@@ -281,8 +279,6 @@ Design for a driver who has just ended a ride and may be entering values with on
 - Screen changes, forms, and timers restore correctly after process death/relaunch and remain consistent between PWA and overlay.
 - Automated tests cover each screen/state, valid/invalid transitions, keyboard/viewport layout, draft recovery, duplicate submission, and persistence failure. Physical Android acceptance verifies the actual IME and overlay behavior before merge.
 
----
-
 ## 12. Odometer verification and 4:00 AM operational-day boundary
 
 ### 12.1 Starting odometer — first shift
@@ -310,7 +306,7 @@ Design for a driver who has just ended a ride and may be entering values with on
 - The driver enters the current closing odometer. The reference starting reading remains visible while entering it.
 - Validate that the closing reading is numeric, finite, non-negative, and not lower than the shift's starting odometer. Also apply the prior-odometer continuity checks where relevant; never silently rewrite a reading.
 - The driver submits End Shift. Only after the closing odometer and shift-end event are durably committed locally is the shift closed and the overlay stopped.
-- On validation or persistence failure, keep the shift active, preserve the entered closing value, and explain the problem. Never show the shift as ended before the local commit succeeds.
+- On validation or persistence failure, keep the shift active, preserve the entered closing reading, and explain the problem. Never show the shift as ended before the local commit succeeds.
 
 ### 12.4 Operational day boundary — 4:00 AM
 
@@ -342,5 +338,9 @@ Design for a driver who has just ended a ride and may be entering values with on
 - The bubble displays the current state's timer and state colour. It can be dragged and docked against either the left or right screen edge; tapping it restores the full-width bar.
 - The overlay offers only actions valid for the authoritative current state. Arrival, Start Trip, End Trip, and Cancel Pickup hand off to the shared PWA Driver Operations Engine; the native overlay must not duplicate domain rules or write a second record.
 - Fare Entry and Cancellation Entry are launched directly from the overlay workflow. For these forms, the full-width bar collapses to the timer bubble and the same shared PWA form surface takes the foreground in an opaque, keyboard-aware full-screen presentation. This preserves one form implementation and one persistence path rather than introducing separate native-only business forms.
-- After a form commits, the bubble continues to reflect the updated state and timer. The driver can restore the full-width bar at any time.
-- Verify actual Android overlay permission behavior, drag thresholds, top-edge minimization, docking, translucency, keyboard/IME resizing, and form submission on the physical device before release.
+- After a form commits, the native bridge requests expansion of the existing overlay service. The timer bubble is replaced by the full-width swipe bar, which reads the latest committed state from the shared local database. This is a presentation-only restoration; it does not create another business transition or record.
+- The bubble remains visible while a form is open or a save is pending/failed. A failed save keeps the form and its values available for retry. Overlay expansion failure must never turn a successful database commit into a failed business operation.
+- Dismissing a form without saving should restore the full-width bar when the native overlay is still running and no other form remains active.
+- The overlay appears automatically on successful shift start and closes automatically on successful shift end.
+- Android may stop the process. A foreground service and platform lifecycle handling may be used, but the product must rely on durable state and restoration, not a promise that Android will never stop it.
+- Verify actual Android overlay permission behavior, drag thresholds, top-edge minimization, docking, translucency, keyboard/IME resizing, successful-save expansion, failed-save bubble retention, and form dismissal on the physical device before release.
