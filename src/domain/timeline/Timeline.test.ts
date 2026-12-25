@@ -59,7 +59,9 @@ const fuel: FuelEntry = {
 }
 
 describe('buildTimeline', () => {
-  it('projects operational records in event-time order without inventing record times', () => {
+  it(
+    'projects operational records in event-time order without inventing record times',
+    () => {
     const entries = buildTimeline({
       shifts: [shift],
       trips: [trip],
@@ -90,7 +92,9 @@ describe('buildTimeline', () => {
     ).toBeNull()
   })
 
-  it('shows corrected effective values and a separate correction audit event', () => {
+  it(
+    'shows corrected effective values and a separate correction audit event',
+    () => {
     const correction: OperationalCorrection = {
       id: 'correction-1' as never,
       targetType: 'trip',
@@ -101,20 +105,24 @@ describe('buildTimeline', () => {
       reason: 'Receipt verified',
       recordedAt: '2026-12-26T06:45:00.000Z',
     }
-    const entries = buildTimeline({
-      shifts: [],
-      trips: [trip],
-      cancellations: [],
-      fuelEntries: [],
-    }, [correction])
+      const entries = buildTimeline(
+        {
+          shifts: [],
+          trips: [trip],
+          cancellations: [],
+          fuelEntries: [],
+        },
+        [correction],
+      )
     expect(
       entries.find((entry) => entry.type === 'fare-submitted')?.detail,
     ).toContain('Fare ₹300.00')
     expect(
       entries.find((entry) => entry.type === 'correction')?.detail,
     ).toContain('Receipt verified')
-    expect(trip.fareAmount).toBe(250)
-  })
+      expect(trip.fareAmount).toBe(250)
+    },
+  )
 
   it('exports readable CSV with separate event and record timestamps', () => {
     const entries = buildTimeline({
