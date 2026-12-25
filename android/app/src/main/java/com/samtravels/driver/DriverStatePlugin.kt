@@ -65,6 +65,29 @@ class DriverStatePlugin : Plugin() {
     }
 
     @PluginMethod
+    fun getCancellationById(call: PluginCall) {
+        runSafely(call) {
+            val id = call.getString("id")?.takeIf { it.isNotBlank() } ?: throw IllegalArgumentException("Cancellation ID is required.")
+            val cancellation = database.getCancellationById(id)
+            val result = JSObject()
+            if (cancellation == null) result.put("cancellation", JSObject.NULL) else result.put("cancellation", JSObject(cancellation.toString()))
+            call.resolve(result)
+        }
+    }
+
+    @PluginMethod
+    fun saveCancellationTransition(call: PluginCall) {
+        runSafely(call) {
+            val shift = call.getObject("shift") ?: throw IllegalArgumentException("Shift payload is required.")
+            val cancellation = call.getObject("cancellation") ?: throw IllegalArgumentException("Cancellation payload is required.")
+            val operationId = call.getString("operationId")?.takeIf { it.isNotBlank() } ?: throw IllegalArgumentException("Operation ID is required.")
+            val receipt = database.saveCancellationTransition(JSONObject(shift.toString()), JSONObject(cancellation.toString()), operationId)
+            call.resolve(JSObject().put("receipt", JSObject(receipt.toString())))
+            notifyListeners("driverStateChanged", JSObject().put("entity", "cancellation"))
+        }
+    }
+
+    @PluginMethod
     fun saveShift(call: PluginCall) {
         runSafely(call) {
             val shift = call.getObject("shift")
