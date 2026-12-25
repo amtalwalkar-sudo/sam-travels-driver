@@ -124,7 +124,11 @@ export default function CorrectionEntryForm({
         />
       </label>
 
-      {error && <p className="correction-error" role="alert">{error}</p>}
+      {error && (
+        <p className="correction-error" role="alert">
+          {error}
+        </p>
+      )}
 
       <div className="correction-form-actions">
         <button type="button" onClick={onCancel} disabled={saving}>
