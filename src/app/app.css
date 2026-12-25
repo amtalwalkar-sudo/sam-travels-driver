@@ -631,3 +631,84 @@ h2 {
     font-size: 0.55rem;
   }
 }
+
+
+/* Contextual fare/cancellation forms: focused pop-ups, not navigation pages. */
+.driver-form-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(12px, env(safe-area-inset-top))
+    12px
+    max(12px, env(safe-area-inset-bottom));
+  background: rgb(8 20 30 / 68%);
+  overscroll-behavior: contain;
+}
+
+.driver-form-surface {
+  width: min(100%, 520px);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: clamp(18px, 5vw, 28px);
+  border: 1px solid #d5e1eb;
+  border-radius: 20px;
+  background: #f8fafc;
+  color: #142536;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 32%);
+  overscroll-behavior: contain;
+}
+
+.driver-context-form {
+  max-height: 100%;
+  margin-top: 0;
+}
+
+.driver-context-form h3 {
+  margin: 0 0 8px;
+  color: #132b40;
+  font-size: 1.25rem;
+}
+
+.driver-context-form button[type='submit'] {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  box-shadow: 0 -8px 16px #f8fafc;
+}
+
+@media (max-width: 520px) {
+  .driver-form-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .driver-form-surface {
+    width: 100%;
+    max-height: 100dvh;
+    padding: 18px 18px max(18px, env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+  }
+}
+
+@media (max-height: 560px) {
+  .driver-form-backdrop {
+    align-items: stretch;
+  }
+
+  .driver-form-surface {
+    max-height: 100dvh;
+    border-radius: 12px;
+  }
+
+  .driver-context-form {
+    gap: 7px;
+  }
+
+  .driver-context-form input,
+  .driver-context-form button {
+    min-height: 44px;
+  }
+}
