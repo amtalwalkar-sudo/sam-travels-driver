@@ -40,7 +40,7 @@ export function ShiftSetupForm(props: Props) {
               props.setOdometerConfirmed(event.target.checked)
             }
           />
-          I confirm this previous closing odometer reading.
+          I have checked and confirm this starting odometer reading.
         </label>
       )}
       <button
