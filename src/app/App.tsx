@@ -19,9 +19,7 @@ export default function App() {
       })
       .catch(() => {
         if (mounted) {
-          setMessage(
-            'Local storage could not be opened. Your data has not been changed.',
-          )
+          setMessage('Local storage unavailable; existing data is unchanged.')
         }
       })
       .finally(() => {
@@ -86,7 +84,9 @@ export default function App() {
         ) : activeShift ? (
           <div className="shift-summary">
             <strong>Active shift</strong>
-            <span>Started {new Date(activeShift.startedAt).toLocaleString()}</span>
+            <span>
+              Started {new Date(activeShift.startedAt).toLocaleString()}
+            </span>
             <span>
               Start odometer: {activeShift.startOdometerKm.toLocaleString()} km
             </span>
