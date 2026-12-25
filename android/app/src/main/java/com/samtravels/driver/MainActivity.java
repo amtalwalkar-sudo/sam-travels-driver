@@ -1,13 +1,14 @@
 package com.samtravels.driver;
 
-import com.getcapacitor.BridgeActivity;
+import android.os.Bundle;
 
-import com.samtravels.driver.DriverStatePlugin;
+import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     @Override
-    public void onCreate(android.os.Bundle savedInstanceState) {
+    public void onCreate(Bundle savedInstanceState) {
         registerPlugin(DriverStatePlugin.class);
+        registerPlugin(OverlayControlPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

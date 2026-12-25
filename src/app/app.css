@@ -190,3 +190,33 @@ h2 {
     background: transparent;
   }
 }
+
+.overlay-panel {
+  display: grid;
+  gap: 10px;
+  margin-top: 24px;
+  padding: 16px;
+  border: 1px solid #3b5664;
+  border-radius: 14px;
+  background: #192c38;
+  color: #eaf0f4;
+}
+
+.overlay-panel span {
+  color: #b9c7d1;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.overlay-control-button {
+  min-height: 48px;
+  border: 1px solid #58c58a;
+  border-radius: 12px;
+  background: transparent;
+  color: #8ce0b2;
+  font-weight: 750;
+}
+
+.overlay-control-button:disabled {
+  opacity: 0.55;
+}

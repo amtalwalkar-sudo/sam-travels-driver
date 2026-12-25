@@ -1,0 +1,68 @@
+package com.samtravels.driver
+
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.result.ActivityResult
+import com.getcapacitor.JSObject
+import com.getcapacitor.Plugin
+import com.getcapacitor.PluginCall
+import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.ActivityCallback
+import com.getcapacitor.annotation.CapacitorPlugin
+
+/** User-controlled permission and lifecycle bridge for the native floating bar. */
+@CapacitorPlugin(name = "OverlayControl")
+class OverlayControlPlugin : Plugin() {
+    @PluginMethod
+    fun getStatus(call: PluginCall) {
+        call.resolve(
+            JSObject()
+                .put("supported", true)
+                .put("permissionGranted", Settings.canDrawOverlays(context))
+                .put("running", DriverOverlayServiceState.isRunning),
+        )
+    }
+
+    @PluginMethod
+    fun requestPermission(call: PluginCall) {
+        if (Settings.canDrawOverlays(context)) {
+            call.resolve(JSObject().put("permissionGranted", true))
+            return
+        }
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:${context.packageName}"),
+        )
+        startActivityForResult(call, intent, "overlayPermissionResult")
+    }
+
+    @ActivityCallback
+    private fun overlayPermissionResult(call: PluginCall?, result: ActivityResult) {
+        if (call == null) return
+        call.resolve(
+            JSObject().put("permissionGranted", Settings.canDrawOverlays(context)),
+        )
+    }
+
+    @PluginMethod
+    fun start(call: PluginCall) {
+        if (!Settings.canDrawOverlays(context)) {
+            call.reject("Allow display over other apps before starting the floating bar.")
+            return
+        }
+        val intent = Intent(context, DriverOverlayService::class.java)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            context.startForegroundService(intent)
+        } else {
+            context.startService(intent)
+        }
+        call.resolve(JSObject().put("started", true))
+    }
+
+    @PluginMethod
+    fun stop(call: PluginCall) {
+        context.stopService(Intent(context, DriverOverlayService::class.java))
+        call.resolve(JSObject().put("stopped", true))
+    }
+}
