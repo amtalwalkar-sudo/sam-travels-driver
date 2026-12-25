@@ -203,7 +203,7 @@ internal class DriverStateDatabase(context: Context) :
             require(current[0] == "active" && current[1] == "at-pickup" && current[2] == null) {
                 "Cancellation is not valid from the current driver state."
             }
-            require(pickupStartedAt == Instant.parse(current[4]) && eventAt >= Instant.parse(current[3])) {
+            require(pickupStartedAt == Instant.parse(current[4] ?: "") && eventAt >= Instant.parse(current[3] ?: "")) {
                 "Cancellation does not belong to the current pickup leg or pickup wait."
             }
             require(!db.rawQuery("SELECT id FROM cancellations WHERE id = ? LIMIT 1", arrayOf(cancellationId)).use { it.moveToFirst() }) {
@@ -311,9 +311,9 @@ internal class DriverStateDatabase(context: Context) :
                         current[3] == "going-to-pickup" &&
                         current[6] == null &&
                         current[1] == startedAt &&
-                        current[2].toDouble() == startOdometer &&
+                        current[2] == startOdometer.toString() &&
                         current[5] == pickupLegStartedAt &&
-                        Instant.parse(stateEnteredAt) >= Instant.parse(current[4])
+                        Instant.parse(stateEnteredAt) >= Instant.parse(current[4] ?: "")
                 ) { "Arrival-at-pickup transition is invalid." }
             } else if (status == "active") {
                 require(existingStatus == null) { "A shift with this ID already exists." }
@@ -330,7 +330,7 @@ internal class DriverStateDatabase(context: Context) :
                 } ?: throw IllegalArgumentException("The active shift could not be found.")
                 require(
                     current[0] == startedAt &&
-                        current[1].toDouble() == startOdometer &&
+                        current[1] == startOdometer.toString() &&
                         current[2] == "going-to-pickup" &&
                         current[3] == null,
                 ) { "Only the active shift in Going to Pickup can be completed." }
