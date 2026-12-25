@@ -194,8 +194,27 @@ describe('DriverOperationsEngine', () => {
     expect(store.saveShift).not.toHaveBeenCalled()
   })
 
+  it('records arrival as a separate durable state before trip start', async () => {
+    const shift = makeShift()
+    const store = repository(shift)
+    const result = await new DriverOperationsEngine(store).arriveAtPickup(
+      '2026-01-01T08:10:00.000Z',
+    )
+    expect(result).toMatchObject({
+      ok: true,
+      outcome: 'arrived',
+      shift: {
+        driverState: 'at-pickup',
+        stateEnteredAt: '2026-01-01T08:10:00.000Z',
+        pickupLegStartedAt: '2026-01-01T08:00:00.000Z',
+        activeTripId: null,
+      },
+    })
+    expect(store.saveShift).toHaveBeenCalledOnce()
+  })
+
   it('starts a passenger trip and persists the state transition', async () => {
-    const store = repository(makeShift({ driverState: 'at-pickup', stateEnteredAt: '2026-01-01T08:10:00.000Z' }))
+    const store = repository(makeShift({ driverState: 'at-pickup', stateEnteredAt: '2026-01-01T08:10:00.000Z', pickupLegStartedAt: '2026-01-01T08:00:00.000Z' }))
     const result = await new DriverOperationsEngine(store).startTrip(
       '2026-01-01T08:20:00.000Z',
     )
