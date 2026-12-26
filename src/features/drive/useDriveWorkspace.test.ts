@@ -4,7 +4,7 @@ import { shouldRefreshDriveWorkspace } from './useDriveWorkspace'
 
 const activeShift = {
   id: 'shift-active' as never,
-} as Shift
+} as unknown as Shift
 
 describe('shouldRefreshDriveWorkspace', () => {
   it('refreshes a visible active shift so overlay changes reach the PWA', () => {
