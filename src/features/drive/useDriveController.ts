@@ -56,9 +56,7 @@ export function useDriveController() {
             await trips.startPickupLeg()
           }
         } else if (result.action === 'start-trip') {
-          if (
-            workspace.activeShift?.driverState === 'at-pickup'
-          ) {
+          if (workspace.activeShift?.driverState === 'at-pickup') {
             await trips.startTrip()
           }
         } else if (result.action === 'end-trip') {
@@ -66,9 +64,7 @@ export function useDriveController() {
             await trips.endTrip()
           }
         } else if (result.action === 'cancel-pickup') {
-          if (
-            workspace.activeShift?.driverState === 'at-pickup'
-          ) {
+          if (workspace.activeShift?.driverState === 'at-pickup') {
             cancellations.openCancellationForm()
           }
         }
