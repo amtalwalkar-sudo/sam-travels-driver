@@ -96,10 +96,12 @@ export function useShiftActions(options: Options) {
           )
         else if (result.reason === 'fare-pending')
           options.setMessage('Submit the pending fare before ending the shift.')
-        else if (result.reason === 'pickup-closed-shift-still-active')
+        else if (result.reason === 'pickup-closed-shift-still-active') {
+          options.setActiveShift(result.shift)
           options.setMessage(
             'The unfinished pickup was recorded as cancelled, but the shift is still active. Confirm the closing odometer and end the shift again.',
           )
+        }
         else options.setMessage('Enter a valid closing odometer reading.')
         return
       }
