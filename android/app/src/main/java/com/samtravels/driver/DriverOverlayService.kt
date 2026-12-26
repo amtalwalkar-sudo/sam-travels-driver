@@ -846,10 +846,39 @@ class DriverOverlayService : Service() {
         }
     }
 
+    private fun fareDraftKey(): String {
+        val shift = database.getActiveShift()
+        val shiftId = shift?.optString("id", "unknown") ?: "unknown"
+        val tripId = shift?.optString("activeTripId", "unknown") ?: "unknown"
+        return "draft:$shiftId:$tripId"
+    }
+
+    private fun attachDraftWatcher(
+        input: EditText,
+        preferences: android.content.SharedPreferences,
+        key: String,
+    ) {
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) {
+                preferences.edit().putString(key, value?.toString() ?: "").apply()
+            }
+            override fun afterTextChanged(value: Editable?) = Unit
+        })
+    }
+
     private fun showFareForm() {
+        val preferences = getSharedPreferences("driver-fare-drafts", MODE_PRIVATE)
+        val draftKey = fareDraftKey()
         val fare = formInput(formFieldHint("fare", "fare-amount"))
         val toll = formInput(formFieldHint("fare", "toll-amount"))
         val parking = formInput(formFieldHint("fare", "parking-amount"))
+        fare.setText(preferences.getString("$draftKey:fare", "") ?: "")
+        toll.setText(preferences.getString("$draftKey:toll", "") ?: "")
+        parking.setText(preferences.getString("$draftKey:parking", "") ?: "")
+        attachDraftWatcher(fare, preferences, "$draftKey:fare")
+        attachDraftWatcher(toll, preferences, "$draftKey:toll")
+        attachDraftWatcher(parking, preferences, "$draftKey:parking")
 
         val save = formButton(formContractText("fare", "submitLabel")) {
             val fareValue = readFormAmount("fare", "fare-amount", fare)
@@ -871,6 +900,11 @@ class DriverOverlayService : Service() {
                     ),
             ) { result ->
                 if (result.optBoolean("ok")) {
+                    preferences.edit()
+                        .remove("$draftKey:fare")
+                        .remove("$draftKey:toll")
+                        .remove("$draftKey:parking")
+                        .apply()
                     removeFloatingViews()
                     showOverlay()
                 } else {
