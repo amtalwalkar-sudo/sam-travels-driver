@@ -108,8 +108,7 @@ export default function DriveScreen() {
             {['idle', 'going-to-pickup', 'at-pickup'].includes(
               activeShift.driverState,
             ) && (
-              <details className="driver-utility-disclosure shift-options">
-                <summary>Shift options</summary>
+              <div className="driver-utility-disclosure shift-options">
                 {!showEndShiftForm ? (
                   <button
                     className="end-shift-trigger"
@@ -138,7 +137,7 @@ export default function DriveScreen() {
                     onCancel={() => setShowEndShiftForm(false)}
                   />
                 )}
-              </details>
+              </div>
             )}
           </>
         )}
