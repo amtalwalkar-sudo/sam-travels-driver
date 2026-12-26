@@ -202,6 +202,7 @@ h2 {
 }
 
 .swipe-action {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -217,6 +218,39 @@ h2 {
   touch-action: pan-y;
   user-select: none;
   cursor: grab;
+}
+
+.swipe-action-track {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  z-index: 1;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  background: #58c58a;
+  color: #102019;
+  font-size: 1.65rem;
+  line-height: 1;
+  pointer-events: none;
+  transition: transform 80ms linear;
+}
+
+.swipe-action-label {
+  flex: 1;
+  min-width: 0;
+  margin-left: 54px;
+}
+
+.swipe-action-hint {
+  flex: 0 0 auto;
+  color: #b8d9c8;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 
 .swipe-action:active {
