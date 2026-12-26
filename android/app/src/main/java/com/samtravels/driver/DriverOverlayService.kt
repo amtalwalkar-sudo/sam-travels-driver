@@ -1,11 +1,14 @@
 package com.samtravels.driver
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
 import android.graphics.Typeface
@@ -320,11 +323,52 @@ class DriverOverlayService : Service() {
         }
     }
 
+    /**
+     * Read a recent cached fix without waiting for GPS hardware or opening the
+     * app Activity. Missing permission/provider/fix returns null and never
+     * blocks the driver's operational command.
+     */
+    private fun bestEffortLocationSnapshot(): org.json.JSONObject? = runCatching {
+        val fineGranted = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        val coarseGranted = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        if (!fineGranted && !coarseGranted) return null
+
+        val manager = getSystemService(LOCATION_SERVICE) as LocationManager
+        val now = System.currentTimeMillis()
+        val location = manager.getProviders(true)
+            .mapNotNull { provider ->
+                runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
+            }
+            .filter { now - it.time in 0L..120_000L }
+            .maxByOrNull { it.time }
+            ?: return null
+
+        org.json.JSONObject()
+            .put("latitude", location.latitude)
+            .put("longitude", location.longitude)
+            .put(
+                "accuracyMeters",
+                if (location.hasAccuracy()) location.accuracy.toDouble()
+                else org.json.JSONObject.NULL,
+            )
+            .put("capturedAt", Instant.ofEpochMilli(location.time).toString())
+    }.getOrNull()
+
     private fun requestEngineCommand(
         command: org.json.JSONObject,
         onResult: (org.json.JSONObject) -> Unit,
     ) {
         val requestId = UUID.randomUUID().toString()
+        if (
+            command.optString("action") == "swipe" ||
+            command.optString("action") == "submitCancellation"
+        ) {
+            if (!command.has("location")) {
+                command.put("location", bestEffortLocationSnapshot() ?: org.json.JSONObject.NULL)
+            }
+        }
         val commandJson = command.toString()
         pendingEngineCallbacks[requestId] = onResult
         mainHandler.postDelayed({
