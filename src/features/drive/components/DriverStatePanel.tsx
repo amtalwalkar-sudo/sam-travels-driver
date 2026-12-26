@@ -1,5 +1,6 @@
 import type { Shift } from '../../../domain/shift/Shift'
 import { GoingToPickupScreen } from '../screens/GoingToPickupScreen'
+import { AtPickupScreen } from '../screens/AtPickupScreen'
 import { IdleScreen } from '../screens/IdleScreen'
 import { PassengerTripScreen } from '../screens/PassengerTripScreen'
 
@@ -8,6 +9,7 @@ interface Props {
   timer: string
   tripBusy: boolean
   onStartPickupLeg: () => void
+  onArriveAtPickup: () => void
   onStartTrip: () => void
   onEndTrip: () => void
   onRequestCancellation: () => void
@@ -25,9 +27,16 @@ export function DriverStatePanel(props: Props) {
         />
       )
     case 'going-to-pickup':
-    case 'at-pickup':
       return (
         <GoingToPickupScreen
+          timer={props.timer}
+          busy={props.tripBusy}
+          onArriveAtPickup={props.onArriveAtPickup}
+        />
+      )
+    case 'at-pickup':
+      return (
+        <AtPickupScreen
           timer={props.timer}
           busy={props.tripBusy}
           onStartTrip={props.onStartTrip}
