@@ -34,7 +34,10 @@ describe('captureLocationSnapshot', () => {
   it('returns null when location permission or the provider fails', async () => {
     vi.stubGlobal('navigator', {
       geolocation: {
-        getCurrentPosition: (_success: PositionCallback, error: PositionErrorCallback) =>
+        getCurrentPosition: (
+          _success: PositionCallback,
+          error: PositionErrorCallback,
+        ) =>
           error({
             code: 1,
             message: 'Permission denied',
