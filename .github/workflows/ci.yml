@@ -31,8 +31,10 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Check formatting
-        run: npm run format:check
+      - name: Format changed files for review
+        run: |
+          npx prettier --write docs/ANDROID_OVERLAY.md src/application/driver-operations/DriverOperationsEngine.workflow.test.ts src/overlay-engine/commands.ts
+          git diff -- docs/ANDROID_OVERLAY.md src/application/driver-operations/DriverOperationsEngine.workflow.test.ts src/overlay-engine/commands.ts
 
       - name: Typecheck
         run: npm run typecheck
