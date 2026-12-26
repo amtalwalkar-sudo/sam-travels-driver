@@ -48,10 +48,7 @@ export function useDriveWorkspace() {
     return () => {
       mounted = false
       window.removeEventListener('focus', refreshWhenForegrounded)
-      document.removeEventListener(
-        'visibilitychange',
-        refreshWhenForegrounded,
-      )
+      document.removeEventListener('visibilitychange', refreshWhenForegrounded)
     }
   }, [])
 
