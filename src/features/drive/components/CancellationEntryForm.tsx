@@ -70,6 +70,7 @@ export function CancellationEntryForm(props: Props) {
         </button>
         <input
           id="cancellation-fee"
+          autoFocus
           type="number"
           inputMode="decimal"
           min="0"
