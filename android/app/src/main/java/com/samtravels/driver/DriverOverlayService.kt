@@ -144,15 +144,6 @@ class DriverOverlayService : Service() {
             contentDescription = "Open cancellation entry from At Pickup"
         }
 
-        val fuel = Button(this).apply {
-            text = "FUEL"
-            isAllCaps = true
-            minWidth = dp(76)
-            minHeight = dp(44)
-            setOnClickListener { openDriverWorkspace("open-fuel-entry") }
-            contentDescription = "Open fuel entry without changing the current driver state"
-        }
-
         val actionRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
@@ -160,15 +151,7 @@ class DriverOverlayService : Service() {
             addView(
                 cancel,
                 LinearLayout.LayoutParams(
-                    0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    1f,
-                ),
-            )
-            addView(
-                fuel,
-                LinearLayout.LayoutParams(
-                    dp(84),
+                    LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                 ),
             )
