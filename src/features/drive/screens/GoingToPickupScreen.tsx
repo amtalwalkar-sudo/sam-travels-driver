@@ -3,16 +3,10 @@ import { SwipeAction } from '../../../app/components/SwipeAction'
 interface Props {
   timer: string
   busy: boolean
-  onStartTrip: () => void
-  onRequestCancellation: () => void
+  onArriveAtPickup: () => void
 }
 
-export function GoingToPickupScreen({
-  timer,
-  busy,
-  onStartTrip,
-  onRequestCancellation,
-}: Props) {
+export function GoingToPickupScreen({ timer, busy, onArriveAtPickup }: Props) {
   return (
     <section
       className="driver-state-panel"
@@ -24,24 +18,16 @@ export function GoingToPickupScreen({
       <p className="eyebrow">CURRENT DRIVER STATE</p>
       <h3 className="driver-state-title">Going to Pickup</h3>
       <p className="driver-state-guidance">
-        Swipe when the passenger boards and the ride is ready to begin.
+        Swipe when you have reached the passenger pickup point.
       </p>
       <span className="state-timer" aria-label="Pickup journey timer">
         {timer}
       </span>
       <SwipeAction
-        label={busy ? 'Starting ride…' : 'Swipe to Start Ride'}
+        label={busy ? 'Recording arrival…' : 'Swipe to Arrive at Pickup'}
         disabled={busy}
-        onAction={onStartTrip}
+        onAction={onArriveAtPickup}
       />
-      <button
-        type="button"
-        className="secondary-button"
-        disabled={busy}
-        onClick={onRequestCancellation}
-      >
-        Cancel pickup
-      </button>
     </section>
   )
 }
