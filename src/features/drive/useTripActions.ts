@@ -43,9 +43,9 @@ export function useTripActions(options: Options) {
     options.setMessage('')
     setTripBusy(true)
     try {
-      const result = await driverOperations.arriveAtPickup(
-        new Date().toISOString(),
-      )
+      const arrivedAt = new Date().toISOString()
+      const location = await captureLocationSnapshot().catch(() => null)
+      const result = await driverOperations.arriveAtPickup(arrivedAt, location)
       if (result.ok) {
         options.setActiveShift(result.shift)
         options.setMessage(
