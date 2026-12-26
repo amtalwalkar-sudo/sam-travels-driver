@@ -84,7 +84,8 @@ export default function DriveScreen() {
               />
             )}
 
-            {(activeShift.driverState === 'going-to-pickup' || activeShift.driverState === 'at-pickup') &&
+            {(activeShift.driverState === 'going-to-pickup' ||
+              activeShift.driverState === 'at-pickup') &&
               drive.showCancellationForm && (
                 <CancellationEntryForm
                   cancellationType={drive.cancellationType}
@@ -94,7 +95,11 @@ export default function DriveScreen() {
                   busy={drive.cancellationBusy}
                   onSubmit={drive.handleSubmitCancellation}
                   onCancel={drive.closeCancellationForm}
-                  arrivedAt={activeShift.driverState === 'at-pickup' ? activeShift.stateEnteredAt : undefined}
+                  arrivedAt={
+                    activeShift.driverState === 'at-pickup'
+                      ? activeShift.stateEnteredAt
+                      : undefined
+                  }
                 />
               )}
 
