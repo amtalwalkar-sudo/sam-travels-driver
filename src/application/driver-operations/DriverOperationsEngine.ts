@@ -428,7 +428,7 @@ export class DriverOperationsEngine {
     }
     try {
       await this.repository.saveShift(completedShift, createOperationId())
-    } catch {
+    } catch (error) {
       if (pickupIsActive) {
         return {
           ok: false,
