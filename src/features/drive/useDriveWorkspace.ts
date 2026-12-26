@@ -17,22 +17,41 @@ export function useDriveWorkspace() {
 
   useEffect(() => {
     let mounted = true
-    void restoreDriveWorkspace(
-      driverOperations,
-      {
-        setActiveShift,
-        setPendingFareTrip,
-        setPreviousShift,
-        setOdometer,
-        setOdometerConfirmed,
-        setWorkspaceRestored,
-        setMessage,
-        setLoading,
-      },
-      () => mounted,
-    )
+    let refreshGeneration = 0
+    const restore = () => {
+      const generation = ++refreshGeneration
+      void restoreDriveWorkspace(
+        driverOperations,
+        {
+          setActiveShift,
+          setPendingFareTrip,
+          setPreviousShift,
+          setOdometer,
+          setOdometerConfirmed,
+          setWorkspaceRestored,
+          setMessage,
+          setLoading,
+        },
+        () => mounted && generation === refreshGeneration,
+      )
+    }
+
+    restore()
+    // The floating service may change the shared SQLite state while this
+    // WebView is backgrounded. Re-read through the same engine on return.
+    const refreshWhenForegrounded = () => {
+      if (document.visibilityState === 'visible') restore()
+    }
+    window.addEventListener('focus', refreshWhenForegrounded)
+    document.addEventListener('visibilitychange', refreshWhenForegrounded)
+
     return () => {
       mounted = false
+      window.removeEventListener('focus', refreshWhenForegrounded)
+      document.removeEventListener(
+        'visibilitychange',
+        refreshWhenForegrounded,
+      )
     }
   }, [])
 
