@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react'
 import type { CancellationType } from '../../../domain/trip/Cancellation'
 import { ContextualFormSurface } from './ContextualFormSurface'
+import formContract from '../../../../contracts/driver-form-contract.json'
 
 interface Props {
   cancellationType: CancellationType | ''
@@ -14,13 +15,16 @@ interface Props {
 }
 
 export function CancellationEntryForm(props: Props) {
+  const driverType = formContract.cancellation.types[0]!
+  const passengerType = formContract.cancellation.types[1]!
+  const feeField = formContract.cancellation.fee
   return (
-    <ContextualFormSurface title="Cancel pickup">
+    <ContextualFormSurface title={formContract.cancellation.title}>
       <form
         className="end-shift-form driver-context-form"
         onSubmit={props.onSubmit}
       >
-        <h3>Cancel pickup</h3>
+        <h3>{formContract.cancellation.heading}</h3>
         {props.arrivedAt && (
           <p className="form-context">
             Arrived at{' '}
@@ -31,7 +35,7 @@ export function CancellationEntryForm(props: Props) {
           </p>
         )}
         <fieldset className="cancellation-type-options">
-          <legend>Who cancelled?</legend>
+          <legend>{formContract.cancellation.whoCancelledLabel}</legend>
           <button
             type="button"
             aria-pressed={props.cancellationType === 'driver'}
@@ -43,7 +47,7 @@ export function CancellationEntryForm(props: Props) {
             disabled={props.busy}
             onClick={() => props.setCancellationType('driver')}
           >
-            Driver cancellation
+            {driverType.label}
           </button>
           <button
             type="button"
@@ -56,18 +60,10 @@ export function CancellationEntryForm(props: Props) {
             disabled={props.busy}
             onClick={() => props.setCancellationType('passenger')}
           >
-            Passenger cancellation
+            {passengerType.label}
           </button>
         </fieldset>
-        <label htmlFor="cancellation-fee">Cancellation fee (₹)</label>
-        <button
-          type="button"
-          className="zero-fee-button"
-          disabled={props.busy}
-          onClick={() => props.setFeeAmount('0')}
-        >
-          No fee — ₹0
-        </button>
+        <label htmlFor="cancellation-fee">{feeField.label}</label>
         <input
           id="cancellation-fee"
           autoFocus
@@ -78,10 +74,18 @@ export function CancellationEntryForm(props: Props) {
           required
           value={props.feeAmount}
           onChange={(event) => props.setFeeAmount(event.target.value)}
-          placeholder="Enter fee received"
+          placeholder={feeField.placeholder}
         />
+        <button
+          type="button"
+          className="zero-fee-button"
+          disabled={props.busy}
+          onClick={() => props.setFeeAmount('0')}
+        >
+          No fee — ₹0
+        </button>
         <span className="form-hint">
-          This is recorded as a cancellation, not a completed passenger trip.
+          {formContract.cancellation.help}
         </span>
         <button
           type="submit"
@@ -89,7 +93,7 @@ export function CancellationEntryForm(props: Props) {
             props.busy || !props.cancellationType || !props.feeAmount.trim()
           }
         >
-          {props.busy ? 'Saving cancellation…' : 'Save cancellation'}
+          {props.busy ? formContract.cancellation.busyLabel : formContract.cancellation.submitLabel}
         </button>
         <button
           type="button"
@@ -97,7 +101,7 @@ export function CancellationEntryForm(props: Props) {
           disabled={props.busy}
           onClick={props.onCancel}
         >
-          Keep current pickup
+          {formContract.cancellation.keepPickupLabel}
         </button>
       </form>
     </ContextualFormSurface>
