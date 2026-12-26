@@ -50,13 +50,13 @@ describe('headless overlay command routing', () => {
   it(
     'starts the passenger trip through the engine from pickup states',
     async () => {
-    const engine = engineDouble({
-      getActiveShift: vi.fn().mockResolvedValue({
-        ...activeShift,
-        driverState: 'going-to-pickup',
-      }),
-    })
-    await executeOverlayCommand(engine, { action: 'swipe' }, now)
+      const engine = engineDouble({
+        getActiveShift: vi.fn().mockResolvedValue({
+          ...activeShift,
+          driverState: 'going-to-pickup',
+        }),
+      })
+      await executeOverlayCommand(engine, { action: 'swipe' }, now)
 
       expect(engine.startTrip).toHaveBeenCalledWith(now)
     },
@@ -78,16 +78,20 @@ describe('headless overlay command routing', () => {
   it(
     'opens fare entry without writing state when fare is pending',
     async () => {
-    const engine = engineDouble({
-      getActiveShift: vi.fn().mockResolvedValue({
-        ...activeShift,
-        driverState: 'fare-pending',
-        activeTripId: 'trip-1',
-      }),
-    })
-    const result = await executeOverlayCommand(engine, { action: 'swipe' }, now)
+      const engine = engineDouble({
+        getActiveShift: vi.fn().mockResolvedValue({
+          ...activeShift,
+          driverState: 'fare-pending',
+          activeTripId: 'trip-1',
+        }),
+      })
+      const result = await executeOverlayCommand(
+        engine,
+        { action: 'swipe' },
+        now,
+      )
 
-    expect(engine.submitFare).not.toHaveBeenCalled()
+      expect(engine.submitFare).not.toHaveBeenCalled()
       expect(result).toEqual({ ok: true, nextAction: 'open-fare-form' })
     },
   )
@@ -95,7 +99,11 @@ describe('headless overlay command routing', () => {
   it('submits fare through the engine', async () => {
     const engine = engineDouble()
     const payload = { fareAmount: 120, tollAmount: 0, parkingAmount: 0 }
-    await executeOverlayCommand(engine, { action: 'submitFare', payload }, now)
+    await executeOverlayCommand(
+      engine,
+      { action: 'submitFare', payload },
+      now,
+    )
 
     expect(engine.submitFare).toHaveBeenCalledWith(payload, now)
   })
@@ -115,17 +123,21 @@ describe('headless overlay command routing', () => {
   it(
     'returns engine validation failures without trying a native write',
     async () => {
-    const engine = engineDouble({
-      startTrip: vi.fn().mockResolvedValue({
-        ok: false,
-        reason: 'not-at-pickup',
-      }),
-      getActiveShift: vi.fn().mockResolvedValue({
-        ...activeShift,
-        driverState: 'going-to-pickup',
-      }),
-    })
-    const result = await executeOverlayCommand(engine, { action: 'swipe' }, now)
+      const engine = engineDouble({
+        startTrip: vi.fn().mockResolvedValue({
+          ok: false,
+          reason: 'not-at-pickup',
+        }),
+        getActiveShift: vi.fn().mockResolvedValue({
+          ...activeShift,
+          driverState: 'going-to-pickup',
+        }),
+      })
+      const result = await executeOverlayCommand(
+        engine,
+        { action: 'swipe' },
+        now,
+      )
 
       expect(result).toEqual({ ok: false, reason: 'not-at-pickup' })
     },
