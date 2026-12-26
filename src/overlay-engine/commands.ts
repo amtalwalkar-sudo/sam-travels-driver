@@ -47,7 +47,12 @@ export async function executeOverlayCommand(
         ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
         : { ok: false, reason: result.reason }
     }
-    case 'going-to-pickup':
+    case 'going-to-pickup': {
+      const result = await engine.arriveAtPickup(now)
+      return result.ok
+        ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
+        : { ok: false, reason: result.reason }
+    }
     case 'at-pickup': {
       const result = await engine.startTrip(now)
       return result.ok
