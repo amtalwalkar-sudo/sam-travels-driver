@@ -83,16 +83,11 @@ describe('shift validation', () => {
       stateEnteredAt: '2026-12-25T08:05:00.000Z',
       pickupLegStartedAt: '2026-12-25T08:00:00.000Z',
     })
+    expect(validateShiftEnd(atPickup, '2026-12-25T12:00:00.000Z', 12100)).toBe(
+      'pickup-in-progress',
+    )
     expect(
-      validateShiftEnd(atPickup, '2026-12-25T12:00:00.000Z', 12100),
-    ).toBe('pickup-in-progress')
-    expect(
-      validateShiftEnd(
-        atPickup,
-        '2026-12-25T12:00:00.000Z',
-        12100,
-        true,
-      ),
+      validateShiftEnd(atPickup, '2026-12-25T12:00:00.000Z', 12100, true),
     ).toBeNull()
   })
 
@@ -105,12 +100,7 @@ describe('shift validation', () => {
       validateShiftEnd(goingToPickup, '2026-12-25T12:00:00.000Z', 12100),
     ).toBe('pickup-in-progress')
     expect(
-      validateShiftEnd(
-        goingToPickup,
-        '2026-12-25T12:00:00.000Z',
-        12100,
-        true,
-      ),
+      validateShiftEnd(goingToPickup, '2026-12-25T12:00:00.000Z', 12100, true),
     ).toBeNull()
   })
 

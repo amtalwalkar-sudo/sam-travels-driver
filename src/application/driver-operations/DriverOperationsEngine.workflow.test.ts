@@ -202,15 +202,9 @@ describe('complete driver workflow regression', () => {
     } as unknown as DriverStateRepository
     const engine = new DriverOperationsEngine(repository)
 
-    const started = await engine.startShift(
-      '2026-12-25T08:00:00.000Z',
-      12000,
-    )
+    const started = await engine.startShift('2026-12-25T08:00:00.000Z', 12000)
     expect(started.ok).toBe(true)
-    const pickup = await engine.startPickupLeg(
-      '2026-12-25T08:10:00.000Z',
-      null,
-    )
+    const pickup = await engine.startPickupLeg('2026-12-25T08:10:00.000Z', null)
     expect(pickup.ok).toBe(true)
 
     const withoutConfirmation = await engine.endShift(
@@ -223,11 +217,7 @@ describe('complete driver workflow regression', () => {
     })
     expect(cancellations).toHaveLength(0)
 
-    const ended = await engine.endShift(
-      '2026-12-25T12:00:00.000Z',
-      12050,
-      true,
-    )
+    const ended = await engine.endShift('2026-12-25T12:00:00.000Z', 12050, true)
     expect(ended.ok).toBe(true)
     expect(cancellations).toHaveLength(1)
     expect(cancellations[0]).toMatchObject({
@@ -243,5 +233,4 @@ describe('complete driver workflow regression', () => {
     })
     expect(activeShift).toBeNull()
   })
-
 })
