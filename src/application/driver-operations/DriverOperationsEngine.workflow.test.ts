@@ -23,10 +23,16 @@ describe('complete driver workflow regression', () => {
       accuracyMeters: 20,
       capturedAt: '2026-12-25T18:00:00.000Z',
     }
-    const pickupArrivalLocation = {
+    const cancellationArrivalLocation = {
       latitude: 19.077,
       longitude: 72.878,
       accuracyMeters: 9,
+      capturedAt: '2026-12-25T08:09:00.000Z',
+    }
+    const pickupArrivalLocation = {
+      latitude: 19.078,
+      longitude: 72.879,
+      accuracyMeters: 8,
       capturedAt: '2026-12-25T08:19:00.000Z',
     }
     const pickupLocation = {
@@ -127,7 +133,7 @@ describe('complete driver workflow regression', () => {
 
     const arrivedForCancellation = await engine.arriveAtPickup(
       '2026-12-25T08:09:00.000Z',
-      pickupArrivalLocation,
+      cancellationArrivalLocation,
     )
     expect(arrivedForCancellation.ok).toBe(true)
 
@@ -145,7 +151,7 @@ describe('complete driver workflow regression', () => {
     )
     expect(cancellation.cancellation.location).toEqual(cancellationLocation)
     expect(cancellation.cancellation.pickupArrivalLocation).toEqual(
-      pickupArrivalLocation,
+      cancellationArrivalLocation,
     )
 
     const nextPickup = await engine.startPickupLeg(
