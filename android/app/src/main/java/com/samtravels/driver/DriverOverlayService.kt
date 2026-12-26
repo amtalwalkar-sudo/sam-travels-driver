@@ -516,9 +516,9 @@ class DriverOverlayService : Service() {
                             .put("passengerStartedAt", now)
                             .put("endedAt", org.json.JSONObject.NULL)
                             .put("status", "in-progress")
-                            .put("fareAmount", org.json.JSONObject.NULL)
-                            .put("tollAmount", org.json.JSONObject.NULL)
-                            .put("parkingAmount", org.json.JSONObject.NULL)
+                            .put("fare-amount", org.json.JSONObject.NULL)
+                            .put("toll-amount", org.json.JSONObject.NULL)
+                            .put("parking-amount", org.json.JSONObject.NULL)
                             .put("fareSubmittedAt", org.json.JSONObject.NULL)
                             .put("locationSnapshots", org.json.JSONObject()
                                 .put("pickup", shift.optJSONObject("pickupLocation") ?: org.json.JSONObject.NULL)
@@ -641,24 +641,24 @@ class DriverOverlayService : Service() {
         if (shift.optString("driverState") != "fare-pending") return
         val tripId = shift.optString("activeTripId")
         val trip = database.getTripById(tripId) ?: return
-        val fare = formInput(formFieldHint("fare", "fareAmount"))
-        val toll = formInput(formFieldHint("fare", "tollAmount"))
-        val parking = formInput(formFieldHint("fare", "parkingAmount"))
+        val fare = formInput(formFieldHint("fare", "fare-amount"))
+        val toll = formInput(formFieldHint("fare", "toll-amount"))
+        val parking = formInput(formFieldHint("fare", "parking-amount"))
 
         val save = formButton(formContractText("fare", "submitLabel")) {
-            val fareValue = readFormAmount("fare", "fareAmount", fare)
+            val fareValue = readFormAmount("fare", "fare-amount", fare)
                 ?: return@formButton
-            val tollValue = readFormAmount("fare", "tollAmount", toll)
+            val tollValue = readFormAmount("fare", "toll-amount", toll)
                 ?: return@formButton
-            val parkingValue = readFormAmount("fare", "parkingAmount", parking)
+            val parkingValue = readFormAmount("fare", "parking-amount", parking)
                 ?: return@formButton
 
             try {
                 val submittedAt = Instant.now().toString()
                 trip.put("status", "completed")
-                    .put("fareAmount", fareValue)
-                    .put("tollAmount", tollValue)
-                    .put("parkingAmount", parkingValue)
+                    .put("fare-amount", fareValue)
+                    .put("toll-amount", tollValue)
+                    .put("parking-amount", parkingValue)
                     .put("fareSubmittedAt", submittedAt)
                 shift.put("driverState", "idle")
                     .put("stateEnteredAt", submittedAt)
@@ -705,7 +705,7 @@ class DriverOverlayService : Service() {
                 fee.error = "Choose who cancelled first."
                 return@formButton
             }
-            val feeValue = readFormAmount("cancellation", "feeAmount", fee)
+            val feeValue = readFormAmount("cancellation", "cancellation-fee", fee)
                 ?: return@formButton
             try {
                 val recordedAt = Instant.now().toString()
@@ -726,7 +726,7 @@ class DriverOverlayService : Service() {
                         },
                     )
                     .put("cancellationType", cancellationType)
-                    .put("feeAmount", feeValue)
+                    .put("cancellation-fee", feeValue)
                     .put("eventAt", recordedAt)
                     .put("recordedAt", recordedAt)
                     .put("location", org.json.JSONObject.NULL)
