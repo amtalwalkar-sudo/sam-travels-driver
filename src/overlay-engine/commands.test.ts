@@ -22,6 +22,7 @@ function engineDouble(overrides: Record<string, unknown> = {}) {
       ok: true,
       outcome: 'started',
     }),
+    arriveAtPickup: vi.fn().mockResolvedValue({ ok: true, outcome: 'arrived' }),
     startTrip: vi.fn().mockResolvedValue({ ok: true, outcome: 'started' }),
     endTrip: vi.fn().mockResolvedValue({ ok: true, outcome: 'ended' }),
     submitFare: vi.fn().mockResolvedValue({ ok: true, outcome: 'submitted' }),
@@ -132,7 +133,7 @@ describe('headless overlay command routing', () => {
 
   it('returns engine validation failures without trying a native write', async () => {
     const engine = engineDouble({
-      startTrip: vi.fn().mockResolvedValue({
+      arriveAtPickup: vi.fn().mockResolvedValue({
         ok: false,
         reason: 'not-at-pickup',
       }),
