@@ -5,6 +5,10 @@ import type { OperationId } from '../../../application/shared/OperationId'
 import type { EntityId } from '../../../domain/shared/EntityId'
 import type { Shift } from '../../../domain/shift/Shift'
 import type { Trip } from '../../../domain/trip/Trip'
+import type { Cancellation } from '../../../domain/trip/Cancellation'
+import type { FuelEntry } from '../../../domain/fuel/FuelEntry'
+import type { OperationalCorrection } from '../../../domain/corrections/Correction'
+import { applyCorrections } from '../../../domain/corrections/Correction'
 
 interface StoredOperation {
   operationId: string
@@ -13,7 +17,7 @@ interface StoredOperation {
 }
 
 const DATABASE_NAME = 'sam-travels-driver'
-const DATABASE_VERSION = 2
+const DATABASE_VERSION = 6
 
 /**
  * Browser-local source of truth. No network access is used by this repository.
@@ -68,6 +72,467 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
     )
   }
 
+  async getCancellationById(id: EntityId): Promise<Cancellation | null> {
+    const database = await this.openDatabase()
+    const request = database
+      .transaction('cancellations', 'readonly')
+      .objectStore('cancellations')
+      .get(id)
+    return requestResult<Cancellation | undefined>(request).then((value) =>
+      value
+        ? {
+            ...value,
+            pickupArrivedAt: value.pickupArrivedAt ?? null,
+            location: value.location ?? null,
+          }
+        : null,
+    )
+  }
+
+  async getAllShifts(): Promise<Shift[]> {
+    const database = await this.openDatabase()
+    const request = database
+      .transaction('shifts', 'readonly')
+      .objectStore('shifts')
+      .getAll()
+    return (await requestResult<Shift[]>(request)).map(normalizeShift)
+  }
+
+  async getAllTrips(): Promise<Trip[]> {
+    const database = await this.openDatabase()
+    const request = database
+      .transaction('trips', 'readonly')
+      .objectStore('trips')
+      .getAll()
+    return (await requestResult<Trip[]>(request)).map(normalizeTrip)
+  }
+
+  async getAllCancellations(): Promise<Cancellation[]> {
+    const database = await this.openDatabase()
+    const request = database
+      .transaction('cancellations', 'readonly')
+      .objectStore('cancellations')
+      .getAll()
+    return (await requestResult<Cancellation[]>(request)).map((value) => ({
+      ...value,
+      pickupArrivedAt: value.pickupArrivedAt ?? null,
+      location: value.location ?? null,
+    }))
+  }
+
+  async getAllFuelEntries(): Promise<FuelEntry[]> {
+    const database = await this.openDatabase()
+    const request = database
+      .transaction('fuelEntries', 'readonly')
+      .objectStore('fuelEntries')
+      .getAll()
+    const entries = await requestResult<FuelEntry[]>(request)
+    return entries.map((entry) => ({
+      ...entry,
+      location: entry.location ?? null,
+    }))
+  }
+
+  async getAllCorrections(): Promise<OperationalCorrection[]> {
+    const database = await this.openDatabase()
+    const request = database
+      .transaction('corrections', 'readonly')
+      .objectStore('corrections')
+      .getAll()
+    return requestResult<OperationalCorrection[]>(request)
+  }
+
+  async getLatestFuelEntry(): Promise<FuelEntry | null> {
+    const database = await this.openDatabase()
+    const request = database
+      .transaction('fuelEntries', 'readonly')
+      .objectStore('fuelEntries')
+      .index('eventAt')
+      .openCursor(null, 'prev')
+    return new Promise((resolve, reject) => {
+      request.onsuccess = () => {
+        const cursor = request.result
+        resolve(
+          cursor
+            ? {
+                ...(cursor.value as FuelEntry),
+                location: (cursor.value as FuelEntry).location ?? null,
+              }
+            : null,
+        )
+      }
+      request.onerror = () => {
+        reject(
+          request.error ?? new Error('Could not read the latest fuel entry.'),
+        )
+      }
+    })
+  }
+
+  async saveCorrection(
+    correction: OperationalCorrection,
+    operationId: OperationId,
+  ): Promise<WriteReceipt> {
+    const database = await this.openDatabase()
+    const transaction = database.transaction(
+      ['corrections', 'operations', 'trips', 'cancellations', 'fuelEntries'],
+      'readwrite',
+    )
+    const corrections = transaction.objectStore('corrections')
+    const operations = transaction.objectStore('operations')
+    const trips = transaction.objectStore('trips')
+    const cancellations = transaction.objectStore('cancellations')
+    const fuelEntries = transaction.objectStore('fuelEntries')
+    const payload = JSON.stringify(correction)
+    const committedAt = new Date().toISOString()
+    let receipt: WriteReceipt | null = null
+    let failure: Error | null = null
+
+    const operationRequest = operations.get(operationId)
+    operationRequest.onsuccess = () => {
+      const prior = operationRequest.result as StoredOperation | undefined
+      if (prior) {
+        if (prior.payload !== payload) {
+          failure = new Error(
+            'Operation ID was already used for a different command.',
+          )
+          transaction.abort()
+          return
+        }
+        receipt = {
+          operationId,
+          committedAt: prior.committedAt,
+          outcome: 'already-committed',
+        }
+        return
+      }
+
+      const existingRequest = corrections.get(correction.id)
+      existingRequest.onsuccess = () => {
+        if (existingRequest.result) {
+          failure = new Error('Correction ID already exists.')
+          transaction.abort()
+          return
+        }
+
+        const tripRequest = trips.getAll()
+        const cancellationRequest = cancellations.getAll()
+        const fuelRequest = fuelEntries.getAll()
+        const correctionRequest = corrections.getAll()
+        let completed = 0
+        let tripValues: Trip[] = []
+        let cancellationValues: Cancellation[] = []
+        let fuelValues: FuelEntry[] = []
+        let correctionValues: OperationalCorrection[] = []
+
+        const validateAndSave = () => {
+          completed += 1
+          if (completed !== 4) return
+          try {
+            const latestForField = correctionValues
+              .filter(
+                (item) =>
+                  item.targetType === correction.targetType &&
+                  item.targetId === correction.targetId &&
+                  item.field === correction.field,
+              )
+              .sort(
+                (left, right) =>
+                  Date.parse(right.recordedAt) - Date.parse(left.recordedAt),
+              )[0]
+            if (
+              latestForField &&
+              Date.parse(correction.recordedAt) <=
+                Date.parse(latestForField.recordedAt)
+            ) {
+              throw new Error('invalid-correction-time')
+            }
+            applyCorrections(
+              {
+                shifts: [],
+                trips: tripValues.map(normalizeTrip),
+                cancellations: cancellationValues.map((value) => ({
+                  ...value,
+                  pickupArrivedAt: value.pickupArrivedAt ?? null,
+                })),
+                fuelEntries: fuelValues.map((entry) => ({
+                  ...entry,
+                  location: entry.location ?? null,
+                })),
+              },
+              [...correctionValues, correction],
+            )
+          } catch (error) {
+            failure =
+              error instanceof Error
+                ? error
+                : new Error('Correction validation failed.')
+            transaction.abort()
+            return
+          }
+
+          corrections.add(correction)
+          operations.add({
+            operationId,
+            payload,
+            committedAt,
+          } satisfies StoredOperation)
+          receipt = { operationId, committedAt, outcome: 'committed' }
+        }
+
+        tripRequest.onsuccess = () => {
+          tripValues = tripRequest.result as Trip[]
+          validateAndSave()
+        }
+        cancellationRequest.onsuccess = () => {
+          cancellationValues = cancellationRequest.result as Cancellation[]
+          validateAndSave()
+        }
+        fuelRequest.onsuccess = () => {
+          fuelValues = fuelRequest.result as FuelEntry[]
+          validateAndSave()
+        }
+        correctionRequest.onsuccess = () => {
+          correctionValues = correctionRequest.result as OperationalCorrection[]
+          validateAndSave()
+        }
+        for (const request of [
+          tripRequest,
+          cancellationRequest,
+          fuelRequest,
+          correctionRequest,
+        ]) {
+          request.onerror = () => {
+            failure =
+              request.error ?? new Error('Could not validate the correction.')
+            transaction.abort()
+          }
+        }
+      }
+    }
+
+    return transactionReceipt(
+      transaction,
+      () => receipt,
+      () => failure,
+    )
+  }
+
+  async saveFuelEntry(
+    entry: FuelEntry,
+    operationId: OperationId,
+  ): Promise<WriteReceipt> {
+    const database = await this.openDatabase()
+    const transaction = database.transaction(
+      ['fuelEntries', 'operations', 'shifts'],
+      'readwrite',
+    )
+    const fuelEntries = transaction.objectStore('fuelEntries')
+    const operations = transaction.objectStore('operations')
+    const shifts = transaction.objectStore('shifts')
+    const payload = JSON.stringify(entry)
+    const committedAt = new Date().toISOString()
+    let receipt: WriteReceipt | null = null
+    let failure: Error | null = null
+
+    const operationRequest = operations.get(operationId)
+    operationRequest.onsuccess = () => {
+      const prior = operationRequest.result as StoredOperation | undefined
+      if (prior) {
+        if (prior.payload !== payload) {
+          failure = new Error(
+            'Operation ID was already used for a different command.',
+          )
+          transaction.abort()
+          return
+        }
+        receipt = {
+          operationId,
+          committedAt: prior.committedAt,
+          outcome: 'already-committed',
+        }
+        return
+      }
+
+      const latestRequest = fuelEntries.index('eventAt').getAll()
+      latestRequest.onsuccess = () => {
+        const latest = (latestRequest.result as FuelEntry[]).sort(
+          (left, right) => Date.parse(right.eventAt) - Date.parse(left.eventAt),
+        )[0]
+        const save = (minimumOdometerKm: number) => {
+          if (
+            !Number.isFinite(entry.odometerKm) ||
+            entry.odometerKm < minimumOdometerKm ||
+            !Number.isFinite(entry.quantityKg) ||
+            entry.quantityKg <= 0 ||
+            !Number.isFinite(entry.pricePerKg) ||
+            entry.pricePerKg <= 0 ||
+            !Number.isFinite(entry.totalAmount) ||
+            entry.totalAmount < 0 ||
+            entry.fuelType !== 'cng' ||
+            typeof entry.partialTankFill !== 'boolean' ||
+            !Number.isFinite(Date.parse(entry.eventAt)) ||
+            !Number.isFinite(Date.parse(entry.recordedAt)) ||
+            Date.parse(entry.recordedAt) < Date.parse(entry.eventAt)
+          ) {
+            failure = new Error(
+              'Fuel entry is invalid or its odometer is older than the previous reading.',
+            )
+            transaction.abort()
+            return
+          }
+          const existingRequest = fuelEntries.get(entry.id)
+          existingRequest.onsuccess = () => {
+            if (existingRequest.result) {
+              failure = new Error('Fuel entry ID already exists.')
+              transaction.abort()
+              return
+            }
+            fuelEntries.add(entry)
+            operations.add({
+              operationId,
+              payload,
+              committedAt,
+            } satisfies StoredOperation)
+            receipt = { operationId, committedAt, outcome: 'committed' }
+          }
+        }
+
+        const minimumFromFuel = latest?.odometerKm ?? 0
+        if (entry.shiftId === null) {
+          save(minimumFromFuel)
+          return
+        }
+        const shiftRequest = shifts.get(entry.shiftId)
+        shiftRequest.onsuccess = () => {
+          const shift = shiftRequest.result as Shift | undefined
+          if (!shift || shift.status !== 'active') {
+            failure = new Error(
+              'The associated active shift could not be found.',
+            )
+            transaction.abort()
+            return
+          }
+          if (Date.parse(entry.eventAt) < Date.parse(shift.startedAt)) {
+            failure = new Error(
+              'Fuel event cannot precede the associated shift.',
+            )
+            transaction.abort()
+            return
+          }
+          save(Math.max(minimumFromFuel, shift.startOdometerKm))
+        }
+      }
+    }
+
+    return transactionReceipt(
+      transaction,
+      () => receipt,
+      () => failure,
+    )
+  }
+
+  async saveCancellationTransition(
+    shift: Shift,
+    cancellation: Cancellation,
+    operationId: OperationId,
+  ): Promise<WriteReceipt> {
+    const database = await this.openDatabase()
+    const transaction = database.transaction(
+      ['shifts', 'cancellations', 'operations'],
+      'readwrite',
+    )
+    const shifts = transaction.objectStore('shifts')
+    const cancellations = transaction.objectStore('cancellations')
+    const operations = transaction.objectStore('operations')
+    const payload = JSON.stringify({ shift, cancellation })
+    const committedAt = new Date().toISOString()
+    let receipt: WriteReceipt | null = null
+    let failure: Error | null = null
+    const operationRequest = operations.get(operationId)
+    operationRequest.onsuccess = () => {
+      const prior = operationRequest.result as StoredOperation | undefined
+      if (prior) {
+        if (prior.payload !== payload) {
+          failure = new Error(
+            'Operation ID was already used for a different command.',
+          )
+          transaction.abort()
+          return
+        }
+        receipt = {
+          operationId,
+          committedAt: prior.committedAt,
+          outcome: 'already-committed',
+        }
+        return
+      }
+      const shiftRequest = shifts.get(shift.id)
+      shiftRequest.onsuccess = () => {
+        const stored = shiftRequest.result as Shift | undefined
+        const current = stored ? normalizeShift(stored) : null
+        const validPickupArrival = current
+          ? current.driverState === 'at-pickup'
+            ? cancellation.pickupArrivedAt === current.stateEnteredAt &&
+              Date.parse(cancellation.eventAt) >=
+                Date.parse(current.stateEnteredAt)
+            : current.driverState === 'going-to-pickup' &&
+              cancellation.pickupArrivedAt === null &&
+              Date.parse(cancellation.eventAt) >=
+                Date.parse(current.pickupLegStartedAt ?? current.stateEnteredAt)
+          : false
+        if (
+          !current ||
+          current.status !== 'active' ||
+          !['going-to-pickup', 'at-pickup'].includes(current.driverState) ||
+          current.activeTripId !== null ||
+          shift.status !== 'active' ||
+          shift.driverState !== 'idle' ||
+          shift.activeTripId !== null ||
+          shift.pickupLegStartedAt !== cancellation.recordedAt ||
+          cancellation.shiftId !== shift.id ||
+          cancellation.pickupLegStartedAt !== current.pickupLegStartedAt ||
+          !validPickupArrival ||
+          shift.stateEnteredAt !== cancellation.recordedAt ||
+          !Number.isFinite(Date.parse(cancellation.eventAt)) ||
+          !Number.isFinite(Date.parse(cancellation.recordedAt)) ||
+          Date.parse(cancellation.recordedAt) <
+            Date.parse(cancellation.eventAt) ||
+          !Number.isFinite(cancellation.feeAmount) ||
+          cancellation.feeAmount < 0 ||
+          !['driver', 'passenger'].includes(cancellation.cancellationType)
+        ) {
+          failure = new Error(
+            'The cancellation cannot be saved from the current driver state.',
+          )
+          transaction.abort()
+          return
+        }
+        const existing = cancellations.get(cancellation.id)
+        existing.onsuccess = () => {
+          if (existing.result) {
+            failure = new Error('Cancellation ID already exists.')
+            transaction.abort()
+            return
+          }
+          shifts.put(shift)
+          cancellations.add(cancellation)
+          operations.add({
+            operationId,
+            payload,
+            committedAt,
+          } satisfies StoredOperation)
+          receipt = { operationId, committedAt, outcome: 'committed' }
+        }
+      }
+    }
+    return transactionReceipt(
+      transaction,
+      () => receipt,
+      () => failure,
+    )
+  }
+
   async saveShift(
     shift: Shift,
     operationId: OperationId,
@@ -107,20 +572,64 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       existingRequest.onsuccess = () => {
         const existing = existingRequest.result as Shift | undefined
         if (shift.status === 'active' && existing) {
-          failure = new Error('A shift with this ID already exists.')
-          transaction.abort()
-          return
+          const current = normalizeShift(existing)
+          const isPickupLegTransition =
+            current.status === 'active' &&
+            current.driverState === 'idle' &&
+            current.activeTripId === null &&
+            shift.driverState === 'going-to-pickup' &&
+            shift.activeTripId === null &&
+            shift.id === current.id &&
+            shift.startedAt === current.startedAt &&
+            shift.startOdometerKm === current.startOdometerKm &&
+            shift.pickupLegStartedAt === shift.stateEnteredAt &&
+            Date.parse(shift.stateEnteredAt) >=
+              Date.parse(current.stateEnteredAt)
+          const isLegacyArrivalTransition =
+            current.status === 'active' &&
+            current.driverState === 'going-to-pickup' &&
+            current.activeTripId === null &&
+            shift.driverState === 'at-pickup' &&
+            shift.activeTripId === null &&
+            shift.id === current.id &&
+            shift.startedAt === current.startedAt &&
+            shift.startOdometerKm === current.startOdometerKm &&
+            shift.pickupLegStartedAt === current.pickupLegStartedAt &&
+            Date.parse(shift.stateEnteredAt) >=
+              Date.parse(current.stateEnteredAt)
+          if (!isPickupLegTransition && !isLegacyArrivalTransition) {
+            failure = new Error(
+              'Only a valid pickup workflow transition may update an active shift.',
+            )
+            transaction.abort()
+            return
+          }
         }
-        if (shift.status === 'completed' && existing?.status !== 'active') {
-          failure = new Error('Only the active shift can be completed.')
-          transaction.abort()
-          return
+        if (shift.status === 'completed') {
+          const current = existing ? normalizeShift(existing) : null
+          if (
+            !current ||
+            current.status !== 'active' ||
+            current.driverState !== 'idle' ||
+            current.activeTripId !== null ||
+            shift.id !== current.id ||
+            shift.startedAt !== current.startedAt ||
+            shift.startOdometerKm !== current.startOdometerKm ||
+            shift.driverState !== 'idle' ||
+            shift.activeTripId !== null
+          ) {
+            failure = new Error(
+              'Only the active shift in Idle can be completed.',
+            )
+            transaction.abort()
+            return
+          }
         }
 
         const activeRequest = shifts.index('status').get('active')
         activeRequest.onsuccess = () => {
           const active = activeRequest.result as Shift | undefined
-          if (shift.status === 'active' && active) {
+          if (shift.status === 'active' && active && active.id !== shift.id) {
             failure = new Error('A shift is already active.')
             transaction.abort()
             return
@@ -205,9 +714,21 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
         tripRequest.onsuccess = () => {
           const storedTrip = tripRequest.result as Trip | undefined
           if (trip.status === 'in-progress') {
+            const validPickupArrival =
+              currentShift.driverState === 'at-pickup'
+                ? trip.pickupArrivedAt === currentShift.stateEnteredAt
+                : currentShift.driverState === 'going-to-pickup' &&
+                  trip.pickupArrivedAt === null
             if (
-              currentShift.driverState !== 'going-to-pickup' ||
+              !['going-to-pickup', 'at-pickup'].includes(
+                currentShift.driverState,
+              ) ||
               currentShift.activeTripId !== null ||
+              currentShift.pickupLegStartedAt !== trip.pickupLegStartedAt ||
+              !validPickupArrival ||
+              (trip.pickupArrivedAt != null &&
+                Date.parse(trip.pickupArrivedAt) >
+                  Date.parse(trip.passengerStartedAt)) ||
               shift.driverState !== 'passenger-onboard' ||
               shift.activeTripId !== trip.id ||
               storedTrip
@@ -234,7 +755,7 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
             if (
               currentShift.driverState !== 'fare-pending' ||
               currentShift.activeTripId !== trip.id ||
-              shift.driverState !== 'going-to-pickup' ||
+              shift.driverState !== 'idle' ||
               shift.activeTripId !== null ||
               storedTrip?.status !== 'awaiting-fare' ||
               trip.fareAmount === null ||
@@ -310,6 +831,19 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
         if (!database.objectStoreNames.contains('trips')) {
           database.createObjectStore('trips', { keyPath: 'id' })
         }
+        if (!database.objectStoreNames.contains('cancellations')) {
+          database.createObjectStore('cancellations', { keyPath: 'id' })
+        }
+        if (!database.objectStoreNames.contains('corrections')) {
+          database.createObjectStore('corrections', { keyPath: 'id' })
+        }
+        if (!database.objectStoreNames.contains('fuelEntries')) {
+          const fuelEntries = database.createObjectStore('fuelEntries', {
+            keyPath: 'id',
+          })
+          fuelEntries.createIndex('eventAt', 'eventAt', { unique: false })
+          fuelEntries.createIndex('shiftId', 'shiftId', { unique: false })
+        }
       }
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => {
@@ -329,12 +863,17 @@ function normalizeShift(shift: Shift): Shift {
   const stored = shift as Shift & {
     driverState?: Shift['driverState']
     stateEnteredAt?: string
+    pickupLegStartedAt?: string
+    pickupLocation?: Shift['pickupLocation']
     activeTripId?: Shift['activeTripId']
   }
   return {
     ...stored,
     driverState: stored.driverState ?? 'going-to-pickup',
     stateEnteredAt: stored.stateEnteredAt ?? stored.startedAt,
+    pickupLegStartedAt:
+      stored.pickupLegStartedAt ?? stored.stateEnteredAt ?? stored.startedAt,
+    pickupLocation: stored.pickupLocation ?? null,
     activeTripId: stored.activeTripId ?? null,
   }
 }
@@ -381,6 +920,7 @@ function normalizeTrip(trip: Trip): Trip {
     tollAmount?: number | null
     parkingAmount?: number | null
     fareSubmittedAt?: string | null
+    locationSnapshots?: Trip['locationSnapshots']
   }
   return {
     ...stored,
@@ -388,5 +928,11 @@ function normalizeTrip(trip: Trip): Trip {
     tollAmount: stored.tollAmount ?? null,
     parkingAmount: stored.parkingAmount ?? null,
     fareSubmittedAt: stored.fareSubmittedAt ?? null,
+    pickupArrivedAt: stored.pickupArrivedAt ?? null,
+    locationSnapshots: stored.locationSnapshots ?? {
+      pickup: null,
+      rideStarted: null,
+      rideEnded: null,
+    },
   }
 }

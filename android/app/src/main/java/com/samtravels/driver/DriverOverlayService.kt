@@ -20,21 +20,28 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.Button
+import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import java.time.Duration
 import java.time.Instant
+import java.util.UUID
+import kotlin.math.abs
 
 /**
- * Small, draggable, read-only overlay shell.
- *
- * It reads the same SQLite coordinator as the PWA bridge. Operational commands
- * remain owned by the TypeScript Driver Operations Engine in the main app.
+ * Floating companion to the PWA. It reads the same SQLite state and hands
+ * gestures back to the PWA, where the shared TypeScript operations engine runs.
  */
 class DriverOverlayService : Service() {
     private lateinit var windowManager: WindowManager
     private lateinit var database: DriverStateDatabase
     private var overlayView: View? = null
+    private var bubbleView: TextView? = null
+    private var stateLabel: TextView? = null
+    private var swipeBarView: FrameLayout? = null
+    private var cancellationButton: Button? = null
     private lateinit var refreshThread: HandlerThread
     private lateinit var refreshHandler: Handler
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -55,15 +62,21 @@ class DriverOverlayService : Service() {
             return START_NOT_STICKY
         }
         startAsForeground()
-        if (overlayView == null) showOverlay()
+        if (intent?.action == ACTION_MINIMIZE) {
+            if (overlayView != null) minimizeOverlay()
+            return START_STICKY
+        }
+        if (intent?.action == ACTION_EXPAND) {
+            if (bubbleView != null) expandOverlay()
+            else if (overlayView == null) showOverlay()
+            return START_STICKY
+        }
+        if (overlayView == null && bubbleView == null) showOverlay()
         return START_STICKY
     }
 
     override fun onDestroy() {
-        overlayView?.let { view ->
-            runCatching { windowManager.removeView(view) }
-        }
-        overlayView = null
+        removeFloatingViews()
         refreshRunnable?.let { refreshHandler.removeCallbacks(it) }
         if (::refreshThread.isInitialized) refreshThread.quitSafely()
         if (::database.isInitialized) database.close()
@@ -115,104 +128,432 @@ class DriverOverlayService : Service() {
     private fun showOverlay() {
         val label = TextView(this).apply {
             text = overlayLabel()
-            textSize = 12f
+            textSize = 13f
             maxLines = 2
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(0xFFFFFFFF.toInt())
             gravity = Gravity.CENTER
-            setPadding(dp(18), dp(12), dp(18), dp(12))
+            setPadding(dp(72), dp(12), dp(20), dp(12))
+        }
+        val handle = TextView(this).apply {
+            text = "›"
+            textSize = 34f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFFFFFFFF.toInt())
+            gravity = Gravity.CENTER
             background = GradientDrawable().apply {
-                setColor(0xEE14212B.toInt())
-                cornerRadius = dp(28).toFloat()
-                setStroke(dp(1), 0xFF58C58A.toInt())
+                setColor(0xFF176DA8.toInt())
+                shape = GradientDrawable.OVAL
+                setStroke(dp(1), 0x99FFFFFF.toInt())
             }
-            contentDescription = "Sam Travels driver state and timer. Drag to move. Tap to open."
+            contentDescription = "Swipe handle. Drag right to perform the current driver action."
+            elevation = dp(3).toFloat()
+        }
+        val swipeBar = FrameLayout(this).apply {
+            minimumHeight = dp(SWIPE_BAR_HEIGHT_DP)
+            background = stateBackground(currentState(), 0xB8)
+            contentDescription = "Full-width swipe bar. Drag the round handle to the right and release to continue."
+            setOnClickListener { openDriverWorkspace() }
+            addView(
+                label,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                ),
+            )
+            addView(
+                handle,
+                FrameLayout.LayoutParams(
+                    dp(SWIPE_HANDLE_SIZE_DP),
+                    dp(SWIPE_HANDLE_SIZE_DP),
+                    Gravity.START or Gravity.CENTER_VERTICAL,
+                ).apply {
+                    marginStart = dp(8)
+                },
+            )
         }
 
-        val params = WindowManager.LayoutParams(
+        val cancel = Button(this).apply {
+            text = "CANCEL PICKUP"
+            isAllCaps = true
+            setOnClickListener { openDriverWorkspace("cancel-pickup") }
+            visibility = if (canCancelPickup()) View.VISIBLE else View.GONE
+            contentDescription = "Open cancellation entry before Start Ride"
+        }
+
+        val actionRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            setPadding(dp(8), 0, dp(8), dp(6))
+            addView(
+                cancel,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+        }
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, 0)
+            background = GradientDrawable().apply {
+                setColor(0xA814202C.toInt())
+                cornerRadius = dp(16).toFloat()
+            }
+            addView(
+                swipeBar,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    dp(SWIPE_BAR_HEIGHT_DP),
+                ),
+            )
+            addView(
+                actionRow,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+        }
+
+        val params = overlayLayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            } else {
-                WindowManager.LayoutParams.TYPE_PHONE
-            },
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            x = dp(16)
-            y = dp(180)
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            x = 0
+            y = dp(140)
         }
 
-        attachDragAndTap(label, params)
-        windowManager.addView(label, params)
-        overlayView = label
+        attachFullBarGesture(swipeBar, handle, label, container, params)
+        windowManager.addView(container, params)
+        overlayView = container
+        stateLabel = label
+        swipeBarView = swipeBar
+        cancellationButton = cancel
         startStateRefresh()
     }
 
-    private fun attachDragAndTap(
-        view: View,
+    private fun attachFullBarGesture(
+        bar: FrameLayout,
+        handle: TextView,
+        label: TextView,
+        windowView: View,
         params: WindowManager.LayoutParams,
     ) {
-        var startX = 0
+        var downX = 0f
+        var downY = 0f
         var startY = 0
-        var touchX = 0f
-        var touchY = 0f
-        var moved = false
+        var gestureMode = GESTURE_NONE
+        val touchSlop = android.view.ViewConfiguration.get(this).scaledTouchSlop.toFloat()
 
-        view.setOnTouchListener { _, event ->
-            when (event.action) {
+        // Android dispatches touches to the deepest child under the finger.
+        // Attach the same recognizer to the bar, label and handle so a swipe
+        // behaves identically no matter where the driver starts it.
+        val gestureListener = View.OnTouchListener { _, event ->
+            when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    startX = params.x
+                    downX = event.rawX
+                    downY = event.rawY
                     startY = params.y
-                    touchX = event.rawX
-                    touchY = event.rawY
-                    moved = false
+                    gestureMode = GESTURE_NONE
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val dx = (event.rawX - touchX).toInt()
-                    val dy = (event.rawY - touchY).toInt()
-                    if (kotlin.math.abs(dx) + kotlin.math.abs(dy) > dp(6)) {
-                        moved = true
+                    val dx = event.rawX - downX
+                    val dy = event.rawY - downY
+                    if (gestureMode == GESTURE_NONE &&
+                        maxOf(abs(dx), abs(dy)) > touchSlop
+                    ) {
+                        gestureMode = if (abs(dy) > abs(dx)) {
+                            GESTURE_VERTICAL
+                        } else {
+                            GESTURE_HORIZONTAL
+                        }
                     }
-                    params.x = startX + dx
-                    params.y = startY + dy
-                    runCatching { windowManager.updateViewLayout(view, params) }
+
+                    when (gestureMode) {
+                        GESTURE_VERTICAL -> {
+                            params.y = startY + dy.toInt()
+                            runCatching { windowManager.updateViewLayout(windowView, params) }
+                        }
+                        GESTURE_HORIZONTAL -> {
+                            val maxTranslation =
+                                (bar.width - handle.width - dp(16)).coerceAtLeast(0).toFloat()
+                            handle.translationX = dx.coerceIn(0f, maxTranslation)
+                            label.text =
+                                if (dx >= dp(SWIPE_ACTIVATION_DP)) {
+                                    "RELEASE TO CONTINUE  →"
+                                } else if (dx > 0) {
+                                    "SWIPE RIGHT TO CONTINUE"
+                                } else {
+                                    overlayLabel()
+                                }
+                        }
+                    }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!moved) openDriverWorkspace()
+                    val dx = event.rawX - downX
+                    val dy = event.rawY - downY
+                    when (gestureMode) {
+                        GESTURE_VERTICAL -> {
+                            if (params.y < -dp(28)) minimizeOverlay()
+                        }
+                        GESTURE_HORIZONTAL -> {
+                            if (dx >= dp(SWIPE_ACTIVATION_DP) && dx > abs(dy)) {
+                                performCurrentStateAction()
+                            }
+                        }
+                        else -> bar.performClick()
+                    }
+                    handle.animate().translationX(0f).setDuration(120).start()
+                    label.text = overlayLabel()
+                    gestureMode = GESTURE_NONE
+                    true
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    handle.animate().translationX(0f).setDuration(120).start()
+                    label.text = overlayLabel()
+                    gestureMode = GESTURE_NONE
                     true
                 }
                 else -> true
             }
         }
+        bar.setOnTouchListener(gestureListener)
+        handle.setOnTouchListener(gestureListener)
+        label.setOnTouchListener(gestureListener)
     }
+
+    private fun minimizeOverlay() {
+        val old = overlayView ?: return
+        runCatching { windowManager.removeView(old) }
+        overlayView = null
+        stateLabel = null
+        swipeBarView = null
+        cancellationButton = null
+        showBubble()
+        startStateRefresh()
+    }
+
+    private fun showBubble() {
+        val bubble = TextView(this).apply {
+            text = currentTimer()
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFFFFFFFF.toInt())
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+            background = stateBackground(currentState(), 0xE8)
+            contentDescription = "Sam Travels state timer bubble. Tap to expand. Drag to dock at either screen edge."
+            setOnClickListener { expandOverlay() }
+        }
+        val params = overlayLayoutParams(dp(BUBBLE_WIDTH_DP), dp(BUBBLE_HEIGHT_DP)).apply {
+            gravity = Gravity.TOP or Gravity.END
+            x = dp(4)
+            y = dp(180)
+        }
+        attachBubbleGesture(bubble, params)
+        windowManager.addView(bubble, params)
+        bubbleView = bubble
+    }
+
+    private fun attachBubbleGesture(
+        bubble: View,
+        params: WindowManager.LayoutParams,
+    ) {
+        var downX = 0f
+        var downY = 0f
+        var moved = false
+
+        bubble.setOnTouchListener { view, event ->
+            when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = event.rawX
+                    downY = event.rawY
+                    moved = false
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = event.rawX - downX
+                    val dy = event.rawY - downY
+                    if (abs(dx) + abs(dy) > dp(8)) moved = true
+                    if (moved) {
+                        params.gravity = Gravity.TOP or Gravity.START
+                        params.x = (event.rawX - dp(BUBBLE_WIDTH_DP) / 2).toInt()
+                            .coerceIn(0, resources.displayMetrics.widthPixels - dp(BUBBLE_WIDTH_DP))
+                        params.y = (event.rawY - dp(BUBBLE_HEIGHT_DP) / 2).toInt()
+                            .coerceAtLeast(0)
+                        runCatching { windowManager.updateViewLayout(view, params) }
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (!moved) {
+                        view.performClick()
+                    } else {
+                        val dockRight = event.rawX >= resources.displayMetrics.widthPixels / 2f
+                        params.gravity = Gravity.TOP or (if (dockRight) Gravity.END else Gravity.START)
+                        params.x = dp(4)
+                        params.y = params.y.coerceAtLeast(0)
+                        runCatching { windowManager.updateViewLayout(view, params) }
+                    }
+                    true
+                }
+                MotionEvent.ACTION_CANCEL -> true
+                else -> true
+            }
+        }
+    }
+
+    private fun expandOverlay() {
+        bubbleView?.let { runCatching { windowManager.removeView(it) } }
+        bubbleView = null
+        showOverlay()
+    }
+
+    private fun removeFloatingViews() {
+        overlayView?.let { runCatching { windowManager.removeView(it) } }
+        bubbleView?.let { runCatching { windowManager.removeView(it) } }
+        overlayView = null
+        bubbleView = null
+        stateLabel = null
+        swipeBarView = null
+        cancellationButton = null
+    }
+
+    /**
+     * Execute the two in-motion swipe transitions in the foreground service.
+     * The database transition methods are the same transactional persistence
+     * boundary used by the PWA repository; no Activity is launched, so another
+     * app remains in the foreground while the floating control updates.
+     */
+    private fun performCurrentStateAction() {
+        refreshHandler.post {
+            runCatching {
+                val now = Instant.now().toString()
+                val shift = database.getActiveShift()
+                    ?: throw IllegalStateException("There is no active shift.")
+                when (shift.optString("driverState", "idle")) {
+                    "idle" -> {
+                        shift.put("driverState", "going-to-pickup")
+                        shift.put("stateEnteredAt", now)
+                        shift.put("pickupLegStartedAt", now)
+                        database.saveShift(shift, UUID.randomUUID().toString())
+                    }
+                    "going-to-pickup", "at-pickup" -> {
+                        val tripId = UUID.randomUUID().toString()
+                        val pickupStartedAt = shift.optString(
+                            "pickupLegStartedAt",
+                            shift.optString("stateEnteredAt"),
+                        )
+                        val arrivedAt = if (shift.optString("driverState") == "at-pickup") {
+                            shift.optString("stateEnteredAt")
+                        } else null
+                        val trip = org.json.JSONObject()
+                            .put("id", tripId)
+                            .put("shiftId", shift.getString("id"))
+                            .put("pickupLegStartedAt", pickupStartedAt)
+                            .put("pickupArrivedAt", arrivedAt ?: org.json.JSONObject.NULL)
+                            .put("passengerStartedAt", now)
+                            .put("endedAt", org.json.JSONObject.NULL)
+                            .put("status", "in-progress")
+                            .put("fareAmount", org.json.JSONObject.NULL)
+                            .put("tollAmount", org.json.JSONObject.NULL)
+                            .put("parkingAmount", org.json.JSONObject.NULL)
+                            .put("fareSubmittedAt", org.json.JSONObject.NULL)
+                            .put("locationSnapshots", org.json.JSONObject()
+                                .put("pickup", shift.optJSONObject("pickupLocation") ?: org.json.JSONObject.NULL)
+                                .put("rideStarted", org.json.JSONObject.NULL)
+                                .put("rideEnded", org.json.JSONObject.NULL))
+                        shift.put("driverState", "passenger-onboard")
+                        shift.put("stateEnteredAt", now)
+                        shift.put("pickupLegStartedAt", pickupStartedAt)
+                        shift.put("activeTripId", tripId)
+                        database.saveTripTransition(shift, trip, UUID.randomUUID().toString())
+                    }
+                    "passenger-onboard" -> {
+                        val tripId = shift.optString("activeTripId")
+                        require(tripId.isNotBlank()) { "The active trip reference is missing." }
+                        val trip = database.getTripById(tripId)
+                            ?: throw IllegalStateException("The active trip record is missing.")
+                        trip.put("endedAt", now)
+                        trip.put("status", "awaiting-fare")
+                        val snapshots = trip.optJSONObject("locationSnapshots")
+                            ?: org.json.JSONObject()
+                        snapshots.put("rideEnded", org.json.JSONObject.NULL)
+                        trip.put("locationSnapshots", snapshots)
+                        shift.put("driverState", "fare-pending")
+                        shift.put("stateEnteredAt", now)
+                        database.saveTripTransition(shift, trip, UUID.randomUUID().toString())
+                    }
+                    "fare-pending" -> {
+                        // Fare entry is deliberately not launched from a swipe:
+                        // keep the driver's current foreground app undisturbed.
+                    }
+                }
+            }.onFailure {
+                android.util.Log.e("DriverOverlay", "Background swipe action failed", it)
+            }
+        }
+    }
+
+    private fun currentState(): String = runCatching {
+        database.getActiveShift()?.optString("driverState", "going-to-pickup")
+            ?: "no-shift"
+    }.getOrDefault("unavailable")
 
     private fun overlayLabel(): String {
         val shift = try {
             database.getActiveShift()
         } catch (_: Exception) {
-            return "SAM TRAVELS  •  Status unavailable  •  Open"
+            return "SAM TRAVELS  •  STATUS UNAVAILABLE  •  TAP TO OPEN"
         }
-        if (shift == null) return "SAM TRAVELS  •  No active shift  •  Open"
+        if (shift == null) return "SAM TRAVELS  •  NO ACTIVE SHIFT  •  TAP TO OPEN"
 
         val state = shift.optString("driverState", "going-to-pickup")
-        if (state == "fare-pending") {
-            return "SAM TRAVELS  •  FARE ENTRY REQUIRED  •  Open"
-        }
         val stateLabel = when (state) {
-            "passenger-onboard" -> "START TRIP"
-            else -> "GOING TO PICKUP"
+            "idle" -> "IDLE  ·  SWIPE → GO TO PICKUP"
+            "going-to-pickup" -> "GOING TO PICKUP  ·  SWIPE → START RIDE"
+            "at-pickup" -> "GOING TO PICKUP  ·  SWIPE → START RIDE"
+            "passenger-onboard" -> "PASSENGER TRIP  ·  SWIPE → END TRIP"
+            "fare-pending" -> "FARE ENTRY REQUIRED  ·  TAP TO OPEN FORM"
+            else -> "DRIVER STATE"
         }
         val enteredAt = shift.optString("stateEnteredAt", shift.optString("startedAt"))
         val elapsedSeconds = runCatching {
             Duration.between(Instant.parse(enteredAt), Instant.now()).seconds.coerceAtLeast(0)
         }.getOrDefault(0)
-        return "SAM TRAVELS  •  $stateLabel  •  ${formatDuration(elapsedSeconds)}  •  Open"
+        return "SAM TRAVELS  •  " + stateLabel + "  •  " + formatDuration(elapsedSeconds)
+    }
+
+    private fun currentTimer(): String {
+        val shift = runCatching { database.getActiveShift() }.getOrNull()
+            ?: return "--:--"
+        val enteredAt = shift.optString("stateEnteredAt", shift.optString("startedAt"))
+        val elapsedSeconds = runCatching {
+            Duration.between(Instant.parse(enteredAt), Instant.now()).seconds.coerceAtLeast(0)
+        }.getOrDefault(0)
+        return formatDuration(elapsedSeconds)
+    }
+
+    private fun stateBackground(state: String, alpha: Int): GradientDrawable {
+        val colour = when (state) {
+            "idle" -> 0xCC354657.toInt()
+            "going-to-pickup" -> 0xCC124F7D.toInt()
+            "at-pickup" -> 0xCC79521A.toInt()
+            "passenger-onboard" -> 0xCC1B6246.toInt()
+            "fare-pending" -> 0xCC76511B.toInt()
+            else -> 0xCC354657.toInt()
+        }
+        val withAlpha = (colour and 0x00FFFFFF) or (alpha shl 24)
+        return GradientDrawable().apply {
+            setColor(withAlpha)
+            cornerRadius = dp(18).toFloat()
+            setStroke(dp(1), 0x99FFFFFF.toInt())
+        }
     }
 
     private fun formatDuration(totalSeconds: Long): String {
@@ -222,15 +563,24 @@ class DriverOverlayService : Service() {
         return "%02d:%02d:%02d".format(hours, minutes, seconds)
     }
 
-    /** Refreshes the read-only state and timer from the shared SQLite source of truth. */
     private fun startStateRefresh() {
+        refreshRunnable?.let { refreshHandler.removeCallbacks(it) }
         val refresh = object : Runnable {
             override fun run() {
-                val updatedLabel = overlayLabel()
+                val updatedTimer = currentTimer()
+                val state = currentState()
                 mainHandler.post {
-                    val label = overlayView as? TextView ?: return@post
-                    if (label.text.toString() != updatedLabel) {
-                        label.text = updatedLabel
+                    stateLabel?.let { label ->
+                        if (label.text.toString() != overlayLabel()) {
+                            label.text = overlayLabel()
+                        }
+                    }
+                    swipeBarView?.background = stateBackground(state, 0xB8)
+                    cancellationButton?.visibility =
+                        if (canCancelPickup()) View.VISIBLE else View.GONE
+                    bubbleView?.let { bubble ->
+                        bubble.text = updatedTimer
+                        bubble.background = stateBackground(state, 0xE8)
                     }
                 }
                 refreshHandler.postDelayed(this, STATE_REFRESH_INTERVAL_MS)
@@ -240,12 +590,44 @@ class DriverOverlayService : Service() {
         refreshHandler.postDelayed(refresh, STATE_REFRESH_INTERVAL_MS)
     }
 
-    private fun openDriverWorkspace() {
-        val intent = packageManager.getLaunchIntentForPackage(packageName)
-            ?: return
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    private fun canCancelPickup(): Boolean = runCatching {
+        val shift = database.getActiveShift()
+        shift != null &&
+            shift.optString("driverState", "idle") in setOf("going-to-pickup", "at-pickup")
+    }.getOrDefault(false)
+
+    private fun openDriverWorkspace(action: String? = null) {
+        if (
+            action == "cancel-pickup" ||
+            action == "end-trip" ||
+            action == "open-fare-entry"
+        ) {
+            if (overlayView != null) minimizeOverlay()
+        }
+        val intent = Intent(this, MainActivity::class.java).apply {
+            addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            )
+            if (action != null) putExtra(EXTRA_OVERLAY_ACTION, action)
+        }
         startActivity(intent)
     }
+
+    private fun overlayLayoutParams(width: Int, height: Int): WindowManager.LayoutParams =
+        WindowManager.LayoutParams(
+            width,
+            height,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            } else {
+                WindowManager.LayoutParams.TYPE_PHONE
+            },
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT,
+        )
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
@@ -253,13 +635,24 @@ class DriverOverlayService : Service() {
     companion object {
         const val ACTION_START = "com.samtravels.driver.overlay.START"
         const val ACTION_STOP = "com.samtravels.driver.overlay.STOP"
+        const val ACTION_EXPAND = "com.samtravels.driver.overlay.EXPAND"
+        const val ACTION_MINIMIZE = "com.samtravels.driver.overlay.MINIMIZE"
+        const val EXTRA_OVERLAY_ACTION = "samTravelsOverlayAction"
         private const val CHANNEL_ID = "driver-floating-bar"
         private const val NOTIFICATION_ID = 4102
         private const val STATE_REFRESH_INTERVAL_MS = 1_000L
+        private const val GESTURE_NONE = 0
+        private const val GESTURE_HORIZONTAL = 1
+        private const val GESTURE_VERTICAL = 2
+        // A fixed dp threshold keeps the swipe usable across narrow and wide phones.
+        private const val SWIPE_ACTIVATION_DP = 64
+        private const val BUBBLE_WIDTH_DP = 76
+        private const val BUBBLE_HEIGHT_DP = 56
+        private const val SWIPE_BAR_HEIGHT_DP = 72
+        private const val SWIPE_HANDLE_SIZE_DP = 52
     }
 }
 
-/** Process-local service indicator used only for UI status, never business state. */
 internal object DriverOverlayServiceState {
     @Volatile
     var isRunning: Boolean = false

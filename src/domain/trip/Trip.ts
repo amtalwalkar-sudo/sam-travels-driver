@@ -1,5 +1,6 @@
 import type { EntityId } from '../shared/EntityId'
 import type { Shift } from '../shift/Shift'
+import type { GeoLocationSnapshot } from '../shared/GeoLocation'
 
 export type TripStatus = 'in-progress' | 'awaiting-fare' | 'completed'
 
@@ -7,6 +8,8 @@ export interface Trip {
   readonly id: EntityId
   readonly shiftId: EntityId
   readonly pickupLegStartedAt: string
+  /** Actual arrival time, retained when the trip begins. Null for legacy records. */
+  readonly pickupArrivedAt?: string | null
   readonly passengerStartedAt: string
   readonly endedAt: string | null
   readonly status: TripStatus
@@ -14,6 +17,11 @@ export interface Trip {
   readonly tollAmount: number | null
   readonly parkingAmount: number | null
   readonly fareSubmittedAt: string | null
+  readonly locationSnapshots?: {
+    readonly pickup: GeoLocationSnapshot | null
+    readonly rideStarted: GeoLocationSnapshot | null
+    readonly rideEnded: GeoLocationSnapshot | null
+  } | null
 }
 
 export interface FareSubmission {
@@ -24,7 +32,7 @@ export interface FareSubmission {
 
 export type TripValidationError =
   | 'shift-not-active'
-  | 'not-going-to-pickup'
+  | 'not-at-pickup'
   | 'invalid-event-time'
   | 'event-before-state'
   | 'trip-not-in-progress'
@@ -40,8 +48,11 @@ export function validateTripStart(
   passengerStartedAt: string,
 ): TripValidationError | null {
   if (shift.status !== 'active') return 'shift-not-active'
-  if (shift.driverState !== 'going-to-pickup' || shift.activeTripId !== null) {
-    return 'not-going-to-pickup'
+  if (
+    !['going-to-pickup', 'at-pickup'].includes(shift.driverState) ||
+    shift.activeTripId !== null
+  ) {
+    return 'not-at-pickup'
   }
   if (!Number.isFinite(Date.parse(passengerStartedAt))) {
     return 'invalid-event-time'

@@ -1,61 +1,48 @@
-import type { ReactNode } from 'react'
 import type { Shift } from '../../../domain/shift/Shift'
-import { SwipeAction } from '../../../app/components/SwipeAction'
+import { GoingToPickupScreen } from '../screens/GoingToPickupScreen'
+import { IdleScreen } from '../screens/IdleScreen'
+import { PassengerTripScreen } from '../screens/PassengerTripScreen'
+
 interface Props {
   shift: Shift
   timer: string
   tripBusy: boolean
-  pendingFareEndedAt?: string | null
+  onStartPickupLeg: () => void
   onStartTrip: () => void
   onEndTrip: () => void
+  onRequestCancellation: () => void
 }
-export function DriverStatePanel({
-  shift,
-  timer,
-  tripBusy,
-  pendingFareEndedAt,
-  onStartTrip,
-  onEndTrip,
-}: Props) {
-  const stateLabel: Record<Shift['driverState'], string> = {
-    'going-to-pickup': 'Going to Pickup',
-    'passenger-onboard': 'Start Trip',
-    'fare-pending': 'Fare Entry Required',
+
+/** One visible task and one primary swipe action for the current driver state. */
+export function DriverStatePanel(props: Props) {
+  switch (props.shift.driverState) {
+    case 'idle':
+      return (
+        <IdleScreen
+          timer={props.timer}
+          busy={props.tripBusy}
+          onStartPickupLeg={props.onStartPickupLeg}
+        />
+      )
+    case 'going-to-pickup':
+    case 'at-pickup':
+      return (
+        <GoingToPickupScreen
+          timer={props.timer}
+          busy={props.tripBusy}
+          onStartTrip={props.onStartTrip}
+          onRequestCancellation={props.onRequestCancellation}
+        />
+      )
+    case 'passenger-onboard':
+      return (
+        <PassengerTripScreen
+          timer={props.timer}
+          busy={props.tripBusy}
+          onEndTrip={props.onEndTrip}
+        />
+      )
+    case 'fare-pending':
+      return null
   }
-  let action: ReactNode = null
-  if (shift.driverState === 'going-to-pickup')
-    action = (
-      <SwipeAction
-        label={tripBusy ? 'Please wait…' : 'Swipe right to Start Trip'}
-        onAction={onStartTrip}
-      />
-    )
-  if (shift.driverState === 'passenger-onboard')
-    action = (
-      <SwipeAction
-        label={tripBusy ? 'Please wait…' : 'Swipe right to End Trip'}
-        onAction={onEndTrip}
-      />
-    )
-  return (
-    <div className="driver-state-panel">
-      <p className="eyebrow">CURRENT DRIVER STATE</p>
-      <strong>{stateLabel[shift.driverState]}</strong>
-      {shift.driverState !== 'fare-pending' && (
-        <span className="state-timer" aria-live="off">
-          {timer}
-        </span>
-      )}
-      {action}
-      {shift.driverState === 'fare-pending' && (
-        <span>
-          Trip ended at{' '}
-          {pendingFareEndedAt
-            ? new Date(pendingFareEndedAt).toLocaleTimeString()
-            : 'the saved trip end time'}
-          . Submit the fare to begin the next pickup leg.
-        </span>
-      )}
-    </div>
-  )
 }

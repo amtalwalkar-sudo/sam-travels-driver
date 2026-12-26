@@ -1,91 +1,140 @@
 # Delivery roadmap
 
-Each stage is delivered as a small, testable vertical slice. Acceptance criteria are refined when implementation begins.
+Status: active delivery plan for the first-release, single-driver / single-vehicle product.
+Authority: [Decision register](./DECISION_REGISTER.md) records durable product and architecture decisions; [Driver workflow](./DRIVER_WORKFLOW.md) is the detailed workflow contract.
+Updated: 2026-12-26.
 
-## 1. Repository foundation
+Implementation is delivered in dependency-ordered, testable vertical slices. A checkbox means the implementation exists in the current reviewed branch; it does not mean physical-device acceptance, security acceptance, or release readiness unless explicitly stated.
 
-- [x] Establish TypeScript, React, Vite, Capacitor, and the initial application shell.
-- [x] Establish strict type checking, linting, unit tests, formatting checks, and GitHub Actions CI.
-- [x] Commit the dependency lockfile.
-- [x] Verify successful PWA CI and Android build runs on GitHub Actions.
-- [ ] Keep the latest main-branch CI green after every merge.
+## Current delivery checkpoint
 
-## 2. Shared PWA and Android foundation
+- [x] PR #34 contains the original cancellation workflow and earlier fare/overlay reliability fixes.
+- [x] PR #35 contains the five-step driver flow, explicit At Pickup persistence, odometer confirmation, the 04:00 operational-date helper, shared PWA/native overlay handoff, and startup permission setup.
+- [x] Overlay lifecycle reconciliation runs on workspace restoration and app foreground/focus, serializes competing start/stop requests, and respects revoked permission without blocking the shift.
+- [x] PWA Fuel shortcut and native overlay FUEL action open the same shared CNG entry form without changing the current shift, trip, driver state, or timer.
+- [x] Fuel records persist locally in IndexedDB and Android SQLite with additive schema migrations, idempotent writes, event/record timestamps, odometer validation, and the Partial Tank Fill flag.
+- [x] Full-to-full CNG mileage interval foundation accumulates partial refills without treating them as boundaries.
+- [x] PR #36 corrects CNG entry to odometer + price/kg + refill amount, calculates quantity automatically, and captures an optional point-in-time GPS snapshot; PWA and Android CI passed.
+- [x] Timeline read model projects existing shifts, pickup arrivals, trips, fares, cancellations, and fuel records from local source-of-truth storage; CSV export keeps event time separate from recorded time where available.
+- [x] PR #38 adds append-only corrections with atomic IndexedDB v5→v6 and SQLite v8→v9 persistence, Driver Operations Engine validation, correction entry UI, corrected Timeline projections, and CSV audit events.
+- [x] PWA CI passed on PR #38 head `3be3ad99945cc9ab67aae3eec6e607c973db582b` (run 51867003312); Android debug APK passed on the same functional code at ancestor `c3e8687101d8bdf1a6f70196e95feed16272c7d2` (run 51866518507).
+- [x] PWA CI passed on PR #35 head `c0d0f376e64582782f41d0c906d29481c8315482` (run 51852867630: formatting, typecheck, lint, unit tests, and PWA build).
+- [x] Android debug APK build passed on the same head (run 51852873508).
+- [ ] Complete physical Android acceptance, including safe in-place upgrade from the existing app data and Fuel shortcut/form restoration in every driver state.
+- [ ] Reconcile stacked branch ancestry before integration; PR #35 is currently two commits behind the updated #34 base.
+- [ ] Integrate the stacked PRs and rerun all required gates on the final merge candidate. Do not merge before physical acceptance.
 
-- [x] Generate and configure the native Android project.
-- [x] Establish shared application and repository contracts.
-- [x] Add browser IndexedDB and native Android SQLite repository adapters.
-- [x] Add the Capacitor bridge to the Android SQLite coordinator.
-- [x] Add the native floating-overlay service.
-- [x] Verify that the overlay reads the active-shift status from the same SQLite database used by the PWA.
-- [ ] Verify full shared workflow updates, timers, process recreation, and restoration on a physical Android device.
-- [ ] Establish stable Android signing and increasing release version codes for safe in-place updates.
+## Phase 1 — Product and architecture foundation
 
-## 3. Confirmed driver workflow
+- [x] Modular monolith: Presentation → Application → Domain → Repository Contracts → Infrastructure → local persistence.
+- [x] Keep domain logic independent of React, Capacitor, and Android APIs.
+- [x] Keep one Driver Operations Engine authoritative for PWA and native-overlay commands.
+- [x] Use local browser IndexedDB / Android SQLite adapters behind repository contracts.
+- [x] Establish stable identifiers, additive schema migrations, transactional writes, idempotency, and traceable correction boundaries.
+- [x] Keep technical operation diagnostics separate from the business timeline.
+- [x] Keep the first release focused on one driver and one vehicle; reserve extension points without implementing speculative fleet infrastructure.
 
-- [x] Agree and document shift start/end, odometer confirmation, trip/cancellation transitions, state timers, Uber-style swipe bar, and GPS snapshot/geocoding behavior.
-- [x] Freeze the confirmed product workflow in [Driver Workflow](./DRIVER_WORKFLOW.md).
+## Phase 2 — Driver shift and trip workflow
 
-## 4. Installation, recovery, and readiness
+- [x] First shift uses a manually entered, deliberately confirmed starting odometer.
+- [x] Later shifts prefill the previous closing odometer, visibly show the reference, and require explicit confirmation; editing resets confirmation.
+- [x] Reject a starting odometer below the previous closing reading.
+- [x] End Shift is available only from Going to Pickup after required work is resolved.
+- [x] Closing odometer is mandatory, shown against the start reading, and cannot be lower.
+- [x] Implement distinct Going to Pickup, At Pickup, and Passenger Trip screens.
+- [x] Arrival at pickup is a separate persisted transition; it does not start the passenger trip.
+- [x] Start Trip and cancellation are restricted to At Pickup; cancellation is unavailable after passenger-trip start.
+- [x] Fare and cancellation are contextual forms, not navigation destinations.
+- [x] Fare and cancellation commit through the shared engine and return to a fresh Going to Pickup state.
+- [x] Fare/cancellation draft retention and save-failure handling are implemented.
+- [x] Central 04:00 local operational-day boundary is implemented and unit-tested; crossing it never auto-ends a shift.
+- [ ] Complete end-to-end physical-device workflow acceptance.
 
-- [x] Restore the locally persisted active shift when the app opens.
-- [ ] Distinguish first launch, normal launch, app update, reinstallation, and backup restoration.
-- [ ] Check declared input-data prerequisites and Android permissions/capabilities at startup.
-- [ ] Guide the driver through missing essential information while keeping non-essential permissions non-blocking.
-- [ ] Integrate verified backup recovery for fresh installations when the Backup and Recovery Engine is implemented.
+## Phase 3 — Android floating overlay and form handoff
 
-No vehicle or driver profile fields are mandatory yet. The readiness design must allow future requirements to be added without redesigning startup.
+- [x] Full-width state-aware swipe bar with timer and state colours.
+- [x] Vertical repositioning, top-edge minimization, timer bubble, and left/right docking.
+- [x] Native overlay actions hand off to the shared PWA Driver Operations Engine.
+- [x] Fare and cancellation use the shared PWA form surface; no parallel native business forms.
+- [x] Native expand command restores the full-width swipe bar after a successful local fare/cancellation commit.
+- [x] Overlay expansion is best-effort and cannot change the result of a committed business save.
+- [ ] Verify failure behavior: form remains open, values remain intact, bubble remains visible.
+- [ ] Verify dismiss-without-save behavior and overlay restoration.
+- [ ] Verify Android keyboard/IME, safe areas, translucency, gesture thresholds, and PWA/overlay state synchronization on the physical device.
+- [ ] Verify service/process recreation and timer continuity on the physical device.
 
-## 5. Shift lifecycle
+## Phase 4 — Fuel, timeline, corrections, and export
 
-- [x] Start a shift locally with a mandatory starting odometer and event timestamp.
-- [x] Prevent a second active shift.
-- [x] Prefill the previous completed shift's closing odometer and require explicit confirmation or editing.
-- [x] Restore the active shift when the app reopens and re-establish the overlay when permission is available.
-- [x] End a shift from the PWA with a mandatory closing odometer and validation.
-- [x] Prevent shift end during a passenger trip or while fare entry is pending.
-- [x] Close the overlay only after the local end-shift commit succeeds.
-- [x] Preserve active shifts overnight unless the driver explicitly ends them.
-- [ ] Verify process-death, device-restart, and end-to-end Android restoration on a physical device.
+- [x] Fuel domain record and validation, including manually entered odometer, price/kg and refill amount, calculated quantity, event/record timestamps, Partial Tank Fill flag, and optional GPS snapshot.
+- [x] Atomic offline fuel persistence adapters for IndexedDB and Android SQLite with additive schema migrations (Android v7 adds optional GPS snapshot columns) and idempotent operation receipts.
+- [x] Global Fuel shortcut in the PWA header and native overlay, handing off to the same PWA form without changing active driver state.
+- [x] Full-to-full CNG mileage interval foundation that accumulates partial refills and does not treat them as boundaries.
+- [x] CNG refill amount is entered directly; quantity is calculated to 0.001 kg. Best-effort point-in-time GPS is captured without delaying the save.
+- [ ] Verify fuel entry and state preservation on physical Android devices, including keyboard/IME and overlay restoration.
+- [ ] Physically verify the SQLite v8→v9 correction migration, offline correction writes, retry behavior, and corrected Timeline/CSV without uninstalling or clearing existing data.
 
-## 6. Trip state and timers
+- [x] Build a chronological operational timeline from local records, preserving separate event and record timestamps where the source record contains both; do not infer missing record times or pickup arrival timestamps.
+- [x] Export a human-readable CSV of the timeline, available offline.
+- [x] Implement append-only correction records with a supported-field allowlist, original/effective value checks, mandatory reason and timestamp, and deterministic corrected projections.
+- [x] Persist corrections atomically and idempotently in IndexedDB v5→v6 and Android SQLite v8→v9; reject stale, no-op, invalid, backdated, and odometer-order-breaking corrections.
+- [x] Route correction commands through the Driver Operations Engine; Timeline and CSV show effective corrected values plus separate audit events; the Timeline provides a correction form for trip fares/tolls/parking, cancellation fees, and fuel amount/price/odometer.
+- [ ] Physically verify correction writes, offline behavior, and v8→v9 Android migration without uninstalling or clearing existing data.
+- [ ] Support explicit missed/delayed entry workflows and correction history.
+- [ ] Verify offline operation, drafts, duplicate prevention, and data integrity.
 
-- [x] Persist Going to Pickup → Start Trip → End Trip transitions through the Driver Operations Engine.
-- [x] Store state-entry timestamps and derive HH:MM:SS timers rather than persisting a ticking counter.
-- [x] Show the shared driver state and timer in the PWA and native overlay.
-- [x] Add PWA swipe actions for Start Trip and End Trip.
-- [x] Complete the required fare form after End Trip and return to Going to Pickup after its local commit.
-- [x] Persist fare, optional toll and parking amounts with the completed trip in one local transaction.
-- [x] Restore the pending trip and fare form after app restart; allow a zero fare when no fare was collected.
-- [ ] Persist fare-form drafts incrementally before submission.
-- [ ] Add cancellation type and fee submission, then return to Going to Pickup with a fresh timer.
-- [ ] Implement native overlay swipe commands through the same authoritative workflow path.
-- [ ] Verify trip state, timer continuity, and overlay synchronization on a physical Android device.
+## Phase 5 — Installation readiness, resilience, and diagnostics
 
-## 7. Fuel, odometer, timeline, history, and export
+- [ ] Distinguish first launch, normal launch, app update, reinstall, and backup restoration.
+- [ ] Validate essential app prerequisites at startup; keep nonessential permissions optional and non-blocking.
+- [ ] Verify offline operation for shift, trip, fare, cancellation, fuel, timeline, and drafts.
+- [ ] Verify transaction recovery, uncertain-commit handling, storage-full/write-failure behavior, and database integrity.
+- [ ] Verify app process death, device restart, timer restoration, and active-work recovery.
+- [ ] Provide useful diagnostics without exposing secrets or sensitive data.
 
-- [ ] Record fuel quantity, price, amount, odometer, and event time; support partial and full refills.
-- [ ] Present one chronological operational timeline and separate event time from record creation time.
-- [ ] Support traceable corrections, missed/delayed entries, history, and human-readable export.
+## Phase 6 — Backup and recovery
 
-## 8. Offline resilience and recovery
+- [ ] Implement one central Backup and Recovery Engine for the complete application dataset.
+- [ ] Schedule daily encrypted backups by default and appropriate important-change backups.
+- [ ] Queue backup work offline with bounded retries; backup failure must never block operational records.
+- [ ] Integrate encrypted Dropbox backup and restore.
+- [ ] Implement six-digit PIN-based recovery without storing the PIN or exposing encryption secrets.
+- [ ] Support multiple verified backup generations, integrity and compatibility checks, and fresh-install recovery.
+- [ ] Restore through a safe staged process that preserves the previous usable database if validation fails.
+- [ ] Provide backup health, history, and diagnostics.
+- [ ] Physically verify backup, fresh-install restore, and recovery without risking the existing app data.
 
-- [ ] Verify offline shift, trip, fare, fuel, timeline, and draft workflows.
-- [ ] Verify transaction recovery, integrity checks, and storage-failure handling.
-- [ ] Add versioned migrations with rollback and preservation behavior.
-- [ ] Verify PWA and Android recovery after process recreation and device restart.
+## Phase 7 — Security and release acceptance
 
-## 9. Backup and release
+- [ ] Verify OPAQUE end-to-end across Worker, browser, and Android WebView.
+- [ ] Implement and test PIN registration, login, and recovery flows.
+- [ ] Verify ARK bootstrap, device enrollment, and restore compatibility.
+- [ ] Verify security failure paths remain fail-closed.
+- [ ] Keep signing material protected; never put signing secrets in source control or chat.
+- [ ] Verify signed APK in-place upgrade and database preservation; never require uninstall/data clearing as the normal update path.
+- [ ] Run all required CI gates on the final merge candidate and verify the exact commit.
+- [ ] Complete physical Android acceptance before declaring the driver workflow release-ready.
 
-- [ ] Implement the central Backup and Recovery Engine.
-- [ ] Enable daily automatic encrypted Dropbox backups by default, with safe offline queuing and retry.
-- [ ] Add appropriate important-change backups, manual backup, and visible backup health.
-- [ ] Implement six-digit PIN-based recovery and multiple verified backup generations.
-- [ ] Verify fresh-install restore without risking the existing database.
-- [ ] Build distributable APKs with a stable protected signing key and increasing version codes.
-- [ ] Verify that an APK update installs over the previous signed version and preserves local data.
-- [ ] Publish one stable latest-APK download URL.
+## Phase 8 — Financial intelligence (deferred until operational data is reliable)
 
-## Deferred
+- [ ] Add revenue, fuel, and operating expense records only after the operational workflow and data integrity are stable.
+- [ ] Separate operating profitability, cash flow, and ownership economics.
+- [ ] Add loan/payment and other financial calculations behind independent domain/application modules.
+- [ ] Use the 04:00 operational-day boundary consistently for future financial grouping.
+- [ ] Validate calculations against traceable source records and user-verifiable reports.
 
-The Financial Intelligence Engine, multi-vehicle/fleet support, multi-driver support, continuous GPS tracking, live cloud sync, predictive analytics, and recommendations remain future work.
+## Phase 9 — Future expansion (deliberately deferred)
+
+- [x] Best-effort point-in-time GPS snapshot attached to CNG fuel records when available; location failure never blocks saving.
+- [ ] Optional GPS snapshots at other meaningful workflow transitions and queued reverse geocoding; no continuous tracking.
+- [ ] Multi-driver, multi-vehicle, and fleet workflows.
+- [ ] Optional cloud sync and additional external integrations.
+- [ ] Advanced reporting and analytics.
+- [ ] Predictive analytics and recommendations only after sufficient trustworthy operational data exists.
+
+## Release discipline
+
+- Never equate a successful compile or CI run with physical-device acceptance.
+- Never merge the current stacked workflow PRs until the user completes the physical Android acceptance checklist.
+- Never ask the user to uninstall the existing app or clear app data to test an update.
+- Never claim a backup, restore, security flow, or integration is complete without an end-to-end test.
+- Keep the first release operationally small; future capabilities must not destabilize the offline driver workflow.

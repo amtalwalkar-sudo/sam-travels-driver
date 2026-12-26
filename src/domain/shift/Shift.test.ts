@@ -10,7 +10,7 @@ function activeShift(overrides: Partial<Shift> = {}): Shift {
     endedAt: null,
     endOdometerKm: null,
     status: 'active',
-    driverState: 'going-to-pickup',
+    driverState: 'idle',
     stateEnteredAt: '2026-12-25T04:00:00.000Z',
     activeTripId: null,
     ...overrides,
@@ -20,6 +20,18 @@ function activeShift(overrides: Partial<Shift> = {}): Shift {
 describe('shift validation', () => {
   it('accepts a valid shift start', () => {
     expect(validateShiftStart('2026-12-25T04:00:00.000Z', 12000)).toBeNull()
+  })
+
+  it('rejects a starting odometer below the previous shift closing reading', () => {
+    expect(validateShiftStart('2026-12-26T04:00:00.000Z', 11999, 12000)).toBe(
+      'start-odometer-before-previous-close',
+    )
+  })
+
+  it('accepts a starting odometer equal to the previous closing reading', () => {
+    expect(
+      validateShiftStart('2026-12-26T04:00:00.000Z', 12000, 12000),
+    ).toBeNull()
   })
 
   it('rejects a negative start odometer', () => {
@@ -51,6 +63,45 @@ describe('shift validation', () => {
         12100,
       ),
     ).toBe('trip-in-progress')
+  })
+
+  it('does not allow a shift to end while waiting at pickup', () => {
+    expect(
+      validateShiftEnd(
+        activeShift({
+          driverState: 'at-pickup',
+        }),
+        '2026-12-25T12:00:00.000Z',
+        12100,
+      ),
+    ).toBe('pickup-in-progress')
+  })
+
+  it('allows shift closure at pickup with confirmation', () => {
+    const atPickup = activeShift({
+      driverState: 'at-pickup',
+      stateEnteredAt: '2026-12-25T08:05:00.000Z',
+      pickupLegStartedAt: '2026-12-25T08:00:00.000Z',
+    })
+    expect(validateShiftEnd(atPickup, '2026-12-25T12:00:00.000Z', 12100)).toBe(
+      'pickup-in-progress',
+    )
+    expect(
+      validateShiftEnd(atPickup, '2026-12-25T12:00:00.000Z', 12100, true),
+    ).toBeNull()
+  })
+
+  it('requires confirmation to end a shift during pickup', () => {
+    const goingToPickup = activeShift({
+      driverState: 'going-to-pickup',
+      pickupLegStartedAt: '2026-12-25T08:00:00.000Z',
+    })
+    expect(
+      validateShiftEnd(goingToPickup, '2026-12-25T12:00:00.000Z', 12100),
+    ).toBe('pickup-in-progress')
+    expect(
+      validateShiftEnd(goingToPickup, '2026-12-25T12:00:00.000Z', 12100, true),
+    ).toBeNull()
   })
 
   it('does not allow a shift to end while fare entry is pending', () => {

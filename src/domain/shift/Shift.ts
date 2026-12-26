@@ -1,8 +1,11 @@
 import type { EntityId } from '../shared/EntityId'
+import type { GeoLocationSnapshot } from '../shared/GeoLocation'
 
 export type ShiftStatus = 'active' | 'completed'
 export type DriverStateName =
+  | 'idle'
   | 'going-to-pickup'
+  | 'at-pickup'
   | 'passenger-onboard'
   | 'fare-pending'
 
@@ -15,26 +18,43 @@ export interface Shift {
   readonly status: ShiftStatus
   readonly driverState: DriverStateName
   readonly stateEnteredAt: string
+  readonly pickupLegStartedAt?: string
+  readonly pickupLocation?: GeoLocationSnapshot | null
   readonly activeTripId: EntityId | null
 }
+
+export type ShiftStartValidationError =
+  | 'invalid-start-time'
+  | 'invalid-start-odometer'
+  | 'start-odometer-before-previous-close'
 
 export type ShiftValidationError =
   | 'invalid-start-time'
   | 'invalid-start-odometer'
+  | 'start-odometer-before-previous-close'
   | 'invalid-end-time'
   | 'invalid-end-odometer'
   | 'end-before-start'
   | 'end-odometer-before-start'
   | 'trip-in-progress'
+  | 'pickup-in-progress'
   | 'fare-pending'
 
 export function validateShiftStart(
   startedAt: string,
   startOdometerKm: number,
-): ShiftValidationError | null {
+  previousClosingOdometerKm?: number | null,
+): ShiftStartValidationError | null {
   if (!Number.isFinite(Date.parse(startedAt))) return 'invalid-start-time'
   if (!Number.isFinite(startOdometerKm) || startOdometerKm < 0) {
     return 'invalid-start-odometer'
+  }
+  if (
+    previousClosingOdometerKm !== null &&
+    previousClosingOdometerKm !== undefined &&
+    startOdometerKm < previousClosingOdometerKm
+  ) {
+    return 'start-odometer-before-previous-close'
   }
   return null
 }
@@ -43,10 +63,21 @@ export function validateShiftEnd(
   shift: Shift,
   endedAt: string,
   endOdometerKm: number,
+  closePickup = false,
 ): ShiftValidationError | null {
   if (shift.status !== 'active') return 'invalid-end-time'
   if (shift.driverState === 'passenger-onboard') return 'trip-in-progress'
   if (shift.driverState === 'fare-pending') return 'fare-pending'
+  if (
+    shift.driverState !== 'idle' &&
+    shift.driverState !== 'going-to-pickup' &&
+    shift.driverState !== 'at-pickup'
+  ) {
+    return 'pickup-in-progress'
+  }
+  if (shift.driverState !== 'idle' && !closePickup) {
+    return 'pickup-in-progress'
+  }
   if (shift.activeTripId) return 'trip-in-progress'
   if (!Number.isFinite(Date.parse(endedAt))) return 'invalid-end-time'
   if (Date.parse(endedAt) < Date.parse(shift.startedAt)) {
