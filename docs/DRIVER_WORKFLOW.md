@@ -50,7 +50,7 @@ Available action:
 
 - Swipe **Arrived at Pickup** only after reaching the pickup. This records arrival and enters At Pickup; it does not start the passenger trip.
 
-The pickup-leg timer begins when this state is entered. After a completed trip or submitted cancellation, a fresh Going to Pickup state and timer begin for the next pickup journey. Shift end is available only from this state after required work is resolved.
+The pickup-leg timer begins when this state is entered. After a completed trip or submitted cancellation, a fresh Going to Pickup state and timer begin for the next pickup journey. Go Offline / End Shift is available only after the driver returns to Idle.
 
 ### At Pickup
 
