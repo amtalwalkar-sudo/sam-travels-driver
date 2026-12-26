@@ -10,7 +10,7 @@ function activeShift(overrides: Partial<Shift> = {}): Shift {
     endedAt: null,
     endOdometerKm: null,
     status: 'active',
-    driverState: 'going-to-pickup',
+    driverState: 'idle',
     stateEnteredAt: '2026-12-25T04:00:00.000Z',
     activeTripId: null,
     ...overrides,
@@ -20,6 +20,18 @@ function activeShift(overrides: Partial<Shift> = {}): Shift {
 describe('shift validation', () => {
   it('accepts a valid shift start', () => {
     expect(validateShiftStart('2026-12-25T04:00:00.000Z', 12000)).toBeNull()
+  })
+
+  it('rejects a starting odometer below the previous shift closing reading', () => {
+    expect(validateShiftStart('2026-12-26T04:00:00.000Z', 11999, 12000)).toBe(
+      'start-odometer-before-previous-close',
+    )
+  })
+
+  it('accepts a starting odometer equal to the previous closing reading', () => {
+    expect(
+      validateShiftStart('2026-12-26T04:00:00.000Z', 12000, 12000),
+    ).toBeNull()
   })
 
   it('rejects a negative start odometer', () => {
@@ -51,6 +63,30 @@ describe('shift validation', () => {
         12100,
       ),
     ).toBe('trip-in-progress')
+  })
+
+  it('does not allow a shift to end while waiting at pickup', () => {
+    expect(
+      validateShiftEnd(
+        activeShift({
+          driverState: 'at-pickup',
+        }),
+        '2026-12-25T12:00:00.000Z',
+        12100,
+      ),
+    ).toBe('pickup-in-progress')
+  })
+
+  it('does not allow a shift to end while going to pickup', () => {
+    expect(
+      validateShiftEnd(
+        activeShift({
+          driverState: 'going-to-pickup',
+        }),
+        '2026-12-25T12:00:00.000Z',
+        12100,
+      ),
+    ).toBe('pickup-in-progress')
   })
 
   it('does not allow a shift to end while fare entry is pending', () => {

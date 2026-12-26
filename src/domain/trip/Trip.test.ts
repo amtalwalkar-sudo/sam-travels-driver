@@ -10,15 +10,16 @@ const shift: Shift = {
   endedAt: null,
   endOdometerKm: null,
   status: 'active',
-  driverState: 'going-to-pickup',
-  stateEnteredAt: '2026-12-25T04:00:00.000Z',
+  driverState: 'at-pickup',
+  stateEnteredAt: '2026-12-25T04:50:00.000Z',
+  pickupLegStartedAt: '2026-12-25T04:00:00.000Z',
   activeTripId: null,
 }
 
 const trip: Trip = {
   id: entityIdFrom('trip-1'),
   shiftId: shift.id,
-  pickupLegStartedAt: shift.stateEnteredAt,
+  pickupLegStartedAt: shift.pickupLegStartedAt ?? shift.stateEnteredAt,
   passengerStartedAt: '2026-12-25T05:00:00.000Z',
   endedAt: null,
   status: 'in-progress',
@@ -29,23 +30,36 @@ const trip: Trip = {
 }
 
 describe('trip validation', () => {
-  it('accepts a passenger trip starting after the pickup journey begins', () => {
+  it('accepts a passenger trip starting after arrival at pickup', () => {
     expect(validateTripStart(shift, '2026-12-25T05:00:00.000Z')).toBeNull()
   })
 
-  it('rejects starting a trip before the current pickup leg', () => {
-    expect(validateTripStart(shift, '2026-12-25T03:00:00.000Z')).toBe(
+  it('rejects starting a trip before arrival at pickup', () => {
+    expect(validateTripStart(shift, '2026-12-25T04:40:00.000Z')).toBe(
       'event-before-state',
     )
   })
 
-  it('rejects starting a trip outside Going to Pickup', () => {
+  it('rejects starting a trip while Idle', () => {
     expect(
       validateTripStart(
-        { ...shift, driverState: 'passenger-onboard' },
+        { ...shift, driverState: 'idle' },
         '2026-12-25T05:00:00.000Z',
       ),
-    ).toBe('not-going-to-pickup')
+    ).toBe('not-at-pickup')
+  })
+
+  it('accepts starting a trip directly from Going to Pickup', () => {
+    expect(
+      validateTripStart(
+        {
+          ...shift,
+          driverState: 'going-to-pickup',
+          stateEnteredAt: '2026-12-25T04:00:00.000Z',
+        },
+        '2026-12-25T04:20:00.000Z',
+      ),
+    ).toBeNull()
   })
 
   it('accepts a valid trip end', () => {

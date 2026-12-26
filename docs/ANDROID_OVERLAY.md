@@ -1,17 +1,18 @@
 # Native Android floating bar
 
-## First implementation boundary
+## Current implementation boundary
 
-The first overlay increment is a **draggable, read-only shortcut shell**. It is deliberately not yet the swipeable trip-event/fare interface.
+The native overlay is a state-aware companion, not a second workflow engine.
 
-- The user explicitly grants Android's display-over-other-apps permission.
-- The user starts and stops the floating bar from the Sam Travels app.
+- Android's display-over-other-apps permission is requested during app startup. Granting it is optional for core shift and trip operations.
+- A successfully committed shift start activates the foreground overlay service automatically; a successfully committed shift end closes it.
 - Android runs the bar as a foreground service with a visible notification.
-- The bar reads the active-shift indicator from the same `DriverStateDatabase` used by the Capacitor repository bridge and refreshes that read-only indicator every two seconds while visible. A database read failure is shown as unavailable rather than incorrectly claiming there is no active shift.
-- Tapping the bar opens the main driver workspace.
-- The bar does not create, edit, or complete operational records.
+- The bar reads the active shift and current driver state from the same `DriverStateDatabase` used by the Capacitor repository bridge and refreshes the state/timer while visible.
+- The full-width bar presents the current state's valid dominant action. Cancel Pickup is shown only at At Pickup.
+- A compact FUEL action is always available and hands off to the shared PWA Fuel form. Fare, cancellation, and fuel forms are not implemented as duplicate native business forms.
+- The bar does not create, edit, or complete operational records directly. All commands and writes use the shared TypeScript Driver Operations Engine and repository contracts.
 
-All operational commands continue through the TypeScript Driver Operations Engine. The native service is not allowed to duplicate shift, trip, fare, or fuel business rules. This first increment proves the native overlay host, permission path, service lifecycle, draggable WindowManager surface, and shared local read path before interactive trip controls are added.
+The service owns only native presentation, gesture handling, and lifecycle. Business rules, validation, and operational persistence remain in the shared application/domain layers.
 
 ## Android lifecycle and permission notes
 
@@ -26,5 +27,18 @@ The service uses Android's `specialUse` foreground-service category with a decla
 - Display the bar above another app; drag it; tap to reopen Sam Travels.
 - Verify the label updates within approximately two seconds after a shift is committed through the Driver Operations Engine, without restarting the overlay.
 - Stop/restart the service and verify it re-reads persisted state.
+- Return to the app after Android revokes or restores overlay permission; verify the foreground reconciliation stops or restarts the companion without changing shift data.
+- End a shift while a service start is still pending; verify serialized reconciliation leaves the overlay stopped.
 - Verify behavior after process termination and device reboot.
 - Implement the swipeable trip-event/fare interface only after the shared command bridge is designed and tested.
+
+## Global Fuel action
+
+The expanded native bar also exposes a compact **FUEL** action as a deliberate global utility exception to the one-dominant-driving-action rule. It is always available during an active shift, including Passenger Trip.
+
+- Tapping FUEL minimizes the native bar to its timer bubble and opens the same PWA Fuel form used by the app-header shortcut.
+- The form writes through the shared Driver Operations Engine and the same local SQLite/IndexedDB repository contract; the overlay must not create fuel records directly.
+- The fuel form records CNG quantity, unit price, calculated total, odometer, event/record timestamps, and the Partial Tank Fill flag.
+- Closing or successfully saving the form restores the expanded bar when the service is still running.
+- Opening/saving/cancelling Fuel must not mutate the current shift, trip, state timer, or pending operational form.
+- Verify this handoff physically on Android in Going to Pickup, At Pickup, Passenger Trip, and Fare Pending.

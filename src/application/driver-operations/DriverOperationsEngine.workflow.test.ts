@@ -5,11 +5,35 @@ import type { Trip } from '../../domain/trip/Trip'
 import { DriverOperationsEngine } from './DriverOperationsEngine'
 
 describe('complete driver workflow regression', () => {
-  it('persists shift, passenger trip, fare, and shift completion in order', async () => {
+  it('persists Idle → Go to Pickup → Start Ride → End Trip → Fare → Idle', async () => {
     let activeShift: Shift | null = null
     let latestCompletedShift: Shift | null = null
     let savedTrip: Trip | null = null
-
+    const savedCancellations: unknown[] = []
+    const pickupLocation = {
+      latitude: 19.076,
+      longitude: 72.8777,
+      accuracyMeters: 12,
+      capturedAt: '2026-12-25T08:04:59.000Z',
+    }
+    const rideStartedLocation = {
+      latitude: 19.08,
+      longitude: 72.88,
+      accuracyMeters: 10,
+      capturedAt: '2026-12-25T08:19:59.000Z',
+    }
+    const rideEndedLocation = {
+      latitude: 19.09,
+      longitude: 72.89,
+      accuracyMeters: 14,
+      capturedAt: '2026-12-25T08:59:59.000Z',
+    }
+    const cancellationLocation = {
+      latitude: 19.07,
+      longitude: 72.87,
+      accuracyMeters: 15,
+      capturedAt: '2026-12-25T08:10:00.000Z',
+    }
     const receipt = {
       operationId: 'operation-workflow-test' as never,
       committedAt: '2026-12-25T00:00:00.000Z',
@@ -19,13 +43,26 @@ describe('complete driver workflow regression', () => {
       getActiveShift: vi.fn(async () => activeShift),
       getLatestCompletedShift: vi.fn(async () => latestCompletedShift),
       getShiftById: vi.fn(async () => latestCompletedShift),
+      getCancellationById: vi.fn(async () => null),
+      getAllShifts: vi.fn(async () => (activeShift ? [activeShift] : [])),
+      getAllTrips: vi.fn(async () => (savedTrip ? [savedTrip] : [])),
+      getAllCancellations: vi.fn(async () => []),
+      getAllFuelEntries: vi.fn(async () => []),
+      getAllCorrections: vi.fn(async () => []),
+      getLatestFuelEntry: vi.fn(async () => null),
+      saveFuelEntry: vi.fn(async () => receipt),
+      saveCorrection: vi.fn(async () => receipt),
+      saveCancellationTransition: vi.fn(async (shift, cancellation) => {
+        activeShift = shift
+        savedCancellations.push(cancellation)
+        return receipt
+      }),
       getTripById: vi.fn(async (id) =>
         savedTrip?.id === id ? savedTrip : null,
       ),
       saveShift: vi.fn(async (shift) => {
-        if (shift.status === 'active') {
-          activeShift = shift
-        } else {
+        if (shift.status === 'active') activeShift = shift
+        else {
           activeShift = null
           latestCompletedShift = shift
         }
@@ -42,17 +79,73 @@ describe('complete driver workflow regression', () => {
     const started = await engine.startShift('2026-12-25T08:00:00.000Z', 12000)
     expect(started.ok).toBe(true)
     if (!started.ok) return
+    expect(started.shift.driverState).toBe('idle')
 
-    const tripStarted = await engine.startTrip('2026-12-25T08:20:00.000Z')
+    const pickup = await engine.startPickupLeg(
+      '2026-12-25T08:05:00.000Z',
+      pickupLocation,
+    )
+    expect(pickup.ok).toBe(true)
+    if (!pickup.ok) return
+    expect(pickup.shift.driverState).toBe('going-to-pickup')
+
+    const cancellation = await engine.submitCancellation(
+      { cancellationType: 'driver', feeAmount: 0 },
+      '2026-12-25T08:10:00.000Z',
+      '2026-12-25T08:10:01.000Z',
+      cancellationLocation,
+    )
+    expect(cancellation.ok).toBe(true)
+    if (!cancellation.ok) return
+    expect(cancellation.shift.driverState).toBe('idle')
+    expect(cancellation.cancellation.pickupArrivedAt).toBeNull()
+    expect(cancellation.cancellation.location).toEqual(cancellationLocation)
+
+    const nextPickup = await engine.startPickupLeg(
+      '2026-12-25T08:15:00.000Z',
+      pickupLocation,
+    )
+    expect(nextPickup.ok).toBe(true)
+    if (!nextPickup.ok) return
+    const tripStarted = await engine.startTrip(
+      '2026-12-25T08:20:00.000Z',
+      rideStartedLocation,
+    )
     expect(tripStarted.ok).toBe(true)
     if (!tripStarted.ok) return
     expect(tripStarted.shift.driverState).toBe('passenger-onboard')
+    expect(tripStarted.trip.pickupArrivedAt).toBeNull()
+    expect(tripStarted.trip.locationSnapshots).toEqual({
+      pickup: pickupLocation,
+      rideStarted: rideStartedLocation,
+      rideEnded: null,
+    })
 
-    const tripEnded = await engine.endTrip('2026-12-25T09:00:00.000Z')
+    const fuel = await engine.recordFuel(
+      {
+        amountPaid: 273,
+        pricePerKg: 78,
+        location: null,
+        odometerKm: 12020,
+        partialTankFill: true,
+      },
+      '2026-12-25T08:40:00.000Z',
+      '2026-12-25T08:40:01.000Z',
+    )
+    expect(fuel.ok).toBe(true)
+    expect(activeShift).toMatchObject({ driverState: 'passenger-onboard' })
+
+    const tripEnded = await engine.endTrip(
+      '2026-12-25T09:00:00.000Z',
+      rideEndedLocation,
+    )
     expect(tripEnded.ok).toBe(true)
     if (!tripEnded.ok) return
     expect(tripEnded.shift.driverState).toBe('fare-pending')
     expect(tripEnded.trip.status).toBe('awaiting-fare')
+    expect(tripEnded.trip.locationSnapshots?.rideEnded).toEqual(
+      rideEndedLocation,
+    )
 
     const fareSubmitted = await engine.submitFare(
       { fareAmount: 0, tollAmount: 20, parkingAmount: 0 },
@@ -60,7 +153,7 @@ describe('complete driver workflow regression', () => {
     )
     expect(fareSubmitted.ok).toBe(true)
     if (!fareSubmitted.ok) return
-    expect(fareSubmitted.shift.driverState).toBe('going-to-pickup')
+    expect(fareSubmitted.shift.driverState).toBe('idle')
     expect(fareSubmitted.trip.status).toBe('completed')
     expect(fareSubmitted.trip.fareAmount).toBe(0)
 
@@ -72,7 +165,9 @@ describe('complete driver workflow regression', () => {
     expect(activeShift).toBeNull()
     expect(latestCompletedShift).toEqual(ended.shift)
     expect(savedTrip).toEqual(fareSubmitted.trip)
-    expect(repository.saveShift).toHaveBeenCalledTimes(2)
+    expect(repository.saveShift).toHaveBeenCalledTimes(4)
     expect(repository.saveTripTransition).toHaveBeenCalledTimes(3)
+    expect(repository.saveCancellationTransition).toHaveBeenCalledOnce()
+    expect(savedCancellations).toHaveLength(1)
   })
 })
