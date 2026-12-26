@@ -1,4 +1,5 @@
 import type { EntityId } from '../shared/EntityId'
+import type { GeoLocationSnapshot } from '../shared/GeoLocation'
 
 export type ShiftStatus = 'active' | 'completed'
 export type DriverStateName =
@@ -18,6 +19,7 @@ export interface Shift {
   readonly driverState: DriverStateName
   readonly stateEnteredAt: string
   readonly pickupLegStartedAt?: string
+  readonly pickupLocation?: GeoLocationSnapshot | null
   readonly activeTripId: EntityId | null
 }
 
