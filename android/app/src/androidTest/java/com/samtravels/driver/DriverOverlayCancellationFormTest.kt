@@ -92,7 +92,7 @@ class DriverOverlayCancellationFormTest {
             cancelButton!!.click()
 
             val formHeading = device.wait(
-                Until.findObject(By.text("Who cancelled?")),
+                Until.findObject(By.text("Save cancellation")),
                 10_000,
             )
             assertNotNull("The native cancellation form should open without terminating the app", formHeading)
