@@ -38,8 +38,8 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
 /**
- * Floating companion to the PWA. It reads the same SQLite state and hands
- * gestures back to the PWA, where the shared TypeScript operations engine runs.
+ * Floating companion to the PWA. A private headless WebView runs the same
+ * TypeScript DriverOperationsEngine without foregrounding the PWA Activity.
  */
 class DriverOverlayService : Service() {
     private lateinit var windowManager: WindowManager
@@ -211,6 +211,11 @@ class DriverOverlayService : Service() {
             addJavascriptInterface(OverlayEngineRepositoryBridge(), "NativeDriverState")
             addJavascriptInterface(OverlayEngineCallbackBridge(), "NativeOverlayBridge")
             webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(
+                    view: WebView,
+                    request: android.webkit.WebResourceRequest,
+                ): Boolean = !request.url.toString().startsWith("file:///android_asset/overlay-engine/")
+
                 override fun onPageFinished(view: WebView, url: String) {
                     android.util.Log.d("DriverOverlay", "Headless TypeScript engine page loaded")
                 }
@@ -320,9 +325,20 @@ class DriverOverlayService : Service() {
         val requestId = UUID.randomUUID().toString()
         val commandJson = command.toString()
         pendingEngineCallbacks[requestId] = onResult
+        mainHandler.postDelayed({
+            if (pendingEngineCallbacks.remove(requestId) != null) {
+                pendingEngineCommands.remove(requestId)
+                onResult(
+                    org.json.JSONObject()
+                        .put("ok", false)
+                        .put("reason", "operations-engine-timeout"),
+                )
+            }
+        }, 15_000L)
         mainHandler.post {
             if (!::overlayEngineWebView.isInitialized) {
                 pendingEngineCallbacks.remove(requestId)
+                pendingEngineCommands.remove(requestId)
                 onResult(
                     org.json.JSONObject()
                         .put("ok", false)
@@ -675,8 +691,8 @@ class DriverOverlayService : Service() {
     /**
      * Native forms are application-overlay windows. They do not launch or
      * foreground MainActivity; the driver's previous app remains underneath.
-     * Successful commits use the same transactional SQLite repository as the
-     * floating workflow. Failed commits leave this form and its draft intact.
+     * Form submission is delegated to the headless TypeScript engine and its
+     * repository adapter. Failed commits leave this form and its draft intact.
      */
     private fun showNativeForm(title: String, fields: List<View>, actions: List<View>) {
         removeFloatingViews()
