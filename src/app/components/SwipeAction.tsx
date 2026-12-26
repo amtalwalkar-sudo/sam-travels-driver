@@ -50,7 +50,7 @@ export function SwipeAction({
       return
     }
     const distance = Math.max(0, event.clientX - startX.current)
-    const completed = getSwipeProgress(distance, travel.current) >= 0.78
+    const completed = getSwipeProgress(distance, travel.current) >= 0.62
     reset()
     if (completed && !disabled) onAction()
   }
