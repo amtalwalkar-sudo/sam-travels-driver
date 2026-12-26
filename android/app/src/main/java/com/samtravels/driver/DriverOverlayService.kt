@@ -124,9 +124,10 @@ class DriverOverlayService : Service() {
 
     private fun showOverlay() {
         val bar = TextView(this).apply {
-            text = "⇢  ${overlayLabel()}"
+            text = swipeBarText()
             textSize = 14f
-            maxLines = 2
+            maxLines = 3
+            minHeight = dp(68)
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(0xFFFFFFFF.toInt())
             gravity = Gravity.CENTER
@@ -206,47 +207,57 @@ class DriverOverlayService : Service() {
         var downY = 0f
         var startY = 0
         var movedVertically = false
-        var actionTriggered = false
 
-        bar.setOnTouchListener { _, event ->
+        bar.setOnTouchListener { view, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     downX = event.rawX
                     downY = event.rawY
                     startY = params.y
                     movedVertically = false
-                    actionTriggered = false
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = event.rawX - downX
                     val dy = event.rawY - downY
-                    if (abs(dy) > dp(8) && abs(dy) > abs(dx)) {
+                    if (abs(dy) > dp(10) && abs(dy) > abs(dx)) {
                         movedVertically = true
                         params.y = startY + dy.toInt()
                         runCatching { windowManager.updateViewLayout(windowView, params) }
-                    } else if (
-                        dx > resources.displayMetrics.widthPixels * SWIPE_THRESHOLD &&
-                        !actionTriggered
-                    ) {
-                        actionTriggered = true
-                        performCurrentStateAction()
+                    } else if (dx > dp(SWIPE_ACTIVATION_DP) && dx > abs(dy)) {
+                        bar.alpha = 0.82f
+                        bar.text = "RELEASE TO CONTINUE  →\n${overlayLabel()}"
                     }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (movedVertically && params.y < -dp(28)) {
-                        minimizeOverlay()
-                    } else if (!movedVertically && !actionTriggered) {
-                        bar.performClick()
+                    val dx = event.rawX - downX
+                    val dy = event.rawY - downY
+                    when {
+                        movedVertically && params.y < -dp(28) -> minimizeOverlay()
+                        !movedVertically &&
+                            dx >= dp(SWIPE_ACTIVATION_DP) &&
+                            dx > abs(dy) -> performCurrentStateAction()
+                        !movedVertically &&
+                            abs(dx) < dp(12) &&
+                            abs(dy) < dp(12) -> view.performClick()
                     }
+                    bar.alpha = 1f
+                    bar.text = swipeBarText()
                     true
                 }
-                MotionEvent.ACTION_CANCEL -> true
+                MotionEvent.ACTION_CANCEL -> {
+                    bar.alpha = 1f
+                    bar.text = swipeBarText()
+                    true
+                }
                 else -> true
             }
         }
     }
+
+    private fun swipeBarText(): String =
+        "SWIPE RIGHT  →\n${overlayLabel()}"
 
     private fun minimizeOverlay() {
         val old = overlayView ?: return
@@ -423,7 +434,7 @@ class DriverOverlayService : Service() {
                 val state = currentState()
                 mainHandler.post {
                     stateLabel?.let { label ->
-                        if (label.text.toString() != updatedLabel) label.text = updatedLabel
+                        if (label.text.toString() != swipeBarText()) label.text = swipeBarText()
                         label.background = stateBackground(state, 0xB8)
                     }
                     cancellationButton?.visibility =
@@ -491,7 +502,7 @@ class DriverOverlayService : Service() {
         private const val CHANNEL_ID = "driver-floating-bar"
         private const val NOTIFICATION_ID = 4102
         private const val STATE_REFRESH_INTERVAL_MS = 1_000L
-        private const val SWIPE_THRESHOLD = 0.22f
+        private const val SWIPE_ACTIVATION_DP = 64
         private const val BUBBLE_WIDTH_DP = 76
         private const val BUBBLE_HEIGHT_DP = 56
     }
