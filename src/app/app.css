@@ -162,6 +162,26 @@ h2 {
   font-weight: 500;
 }
 
+.end-shift-pickup-confirmation {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #dce7ee;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.end-shift-form .end-shift-pickup-confirmation input {
+  width: 22px;
+  min-width: 22px;
+  min-height: 22px;
+  margin: 2px 0 0;
+  padding: 0;
+  flex: 0 0 auto;
+  accent-color: #58c58a;
+}
+
 .confirm-reading input {
   width: 18px;
   min-height: 18px;
