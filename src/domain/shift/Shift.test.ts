@@ -10,7 +10,7 @@ function activeShift(overrides: Partial<Shift> = {}): Shift {
     endedAt: null,
     endOdometerKm: null,
     status: 'active',
-    driverState: 'going-to-pickup',
+    driverState: 'idle',
     stateEnteredAt: '2026-12-25T04:00:00.000Z',
     activeTripId: null,
     ...overrides,
