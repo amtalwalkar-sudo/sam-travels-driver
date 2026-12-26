@@ -50,7 +50,7 @@ export function validateTripStart(
 ): TripValidationError | null {
   if (shift.status !== 'active') return 'shift-not-active'
   if (
-    !['going-to-pickup', 'at-pickup'].includes(shift.driverState) ||
+    shift.driverState !== 'at-pickup' ||
     shift.activeTripId !== null
   ) {
     return 'not-at-pickup'
