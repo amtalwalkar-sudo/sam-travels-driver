@@ -52,7 +52,11 @@ describe('trip validation', () => {
   it('accepts starting a trip directly from Going to Pickup', () => {
     expect(
       validateTripStart(
-        { ...shift, driverState: 'going-to-pickup', stateEnteredAt: '2026-12-25T04:00:00.000Z' },
+        {
+          ...shift,
+          driverState: 'going-to-pickup',
+          stateEnteredAt: '2026-12-25T04:00:00.000Z',
+        },
         '2026-12-25T04:20:00.000Z',
       ),
     ).toBeNull()
