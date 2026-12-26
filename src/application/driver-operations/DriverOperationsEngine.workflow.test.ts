@@ -222,7 +222,6 @@ describe('complete driver workflow regression', () => {
     const ended = await engine.endShift(
       '2026-12-25T18:00:00.000Z',
       12150,
-      false,
       endLocation,
     )
     expect(ended.ok).toBe(true)
