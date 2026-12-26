@@ -20,6 +20,9 @@ export interface Shift {
   readonly stateEnteredAt: string
   readonly pickupLegStartedAt?: string
   readonly pickupLocation?: GeoLocationSnapshot | null
+  readonly pickupArrivalLocation?: GeoLocationSnapshot | null
+  readonly startLocation?: GeoLocationSnapshot | null
+  readonly endLocation?: GeoLocationSnapshot | null
   readonly activeTripId: EntityId | null
 }
 
