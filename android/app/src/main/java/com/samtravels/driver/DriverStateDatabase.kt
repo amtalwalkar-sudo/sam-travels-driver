@@ -733,6 +733,7 @@ internal class DriverStateDatabase(context: Context) :
             .put("driverState", driverState)
             .put("stateEnteredAt", stateEnteredAt)
             .put("pickupLegStartedAt", pickupLegStartedAt)
+            .put("pickupLocation", shift.optJSONObject("pickupLocation") ?: JSONObject.NULL)
             .put("activeTripId", activeTripId ?: JSONObject.NULL)
             .toString()
         val digest = sha256(canonical)
@@ -1033,6 +1034,8 @@ internal class DriverStateDatabase(context: Context) :
         put("id", trip.getString("id"))
         put("shift_id", trip.getString("shiftId"))
         put("pickup_leg_started_at", trip.getString("pickupLegStartedAt"))
+        val pickupArrivedAt = trip.optString("pickupArrivedAt").takeIf { it.isNotBlank() && it != "null" }
+        if (pickupArrivedAt == null) putNull("pickup_arrived_at") else put("pickup_arrived_at", pickupArrivedAt)
         val locationSnapshots = trip.optJSONObject("locationSnapshots")
         if (locationSnapshots == null) putNull("location_snapshots_json")
         else put("location_snapshots_json", locationSnapshots.toString())
