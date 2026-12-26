@@ -109,6 +109,7 @@ export default function DriveScreen() {
               activeShift.driverState,
             ) && (
               <div className="driver-utility-disclosure shift-options">
+                <p className="eyebrow">SHIFT CONTROLS</p>
                 {!showEndShiftForm ? (
                   <button
                     className="end-shift-trigger"
