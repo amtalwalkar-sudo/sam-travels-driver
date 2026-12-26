@@ -39,7 +39,7 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 - [x] First shift uses a manually entered, deliberately confirmed starting odometer.
 - [x] Later shifts prefill the previous closing odometer, visibly show the reference, and require explicit confirmation; editing resets confirmation.
 - [x] Reject a starting odometer below the previous closing reading.
-- [x] End Shift is available only from Going to Pickup after required work is resolved.
+- [x] Go Offline / End Shift is available only from Idle after required work is resolved.
 - [x] Closing odometer is mandatory, shown against the start reading, and cannot be lower.
 - [x] Implement distinct Going to Pickup, At Pickup, and Passenger Trip screens.
 - [x] Arrival at pickup is a separate persisted transition; it does not start the passenger trip.
