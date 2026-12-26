@@ -1,0 +1,124 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { DriverOperationsEngine } from '../application/driver-operations/DriverOperationsEngine'
+import { executeOverlayCommand } from './commands'
+
+const activeShift = {
+  id: 'shift-1',
+  startedAt: '2026-12-26T08:00:00.000Z',
+  startOdometerKm: 100,
+  endedAt: null,
+  endOdometerKm: null,
+  status: 'active' as const,
+  driverState: 'idle' as const,
+  stateEnteredAt: '2026-12-26T08:00:00.000Z',
+  pickupLegStartedAt: '2026-12-26T08:00:00.000Z',
+  activeTripId: null,
+}
+
+function engineDouble(overrides: Record<string, unknown> = {}) {
+  return {
+    getActiveShift: vi.fn().mockResolvedValue(activeShift),
+    startPickupLeg: vi.fn().mockResolvedValue({
+      ok: true,
+      outcome: 'started',
+    }),
+    startTrip: vi.fn().mockResolvedValue({ ok: true, outcome: 'started' }),
+    endTrip: vi.fn().mockResolvedValue({ ok: true, outcome: 'ended' }),
+    submitFare: vi.fn().mockResolvedValue({ ok: true, outcome: 'submitted' }),
+    submitCancellation: vi
+      .fn()
+      .mockResolvedValue({ ok: true, outcome: 'submitted' }),
+    ...overrides,
+  } as unknown as DriverOperationsEngine
+}
+
+describe('headless overlay command routing', () => {
+  const now = '2026-12-26T08:10:00.000Z'
+
+  it('starts the pickup leg through the engine when Idle', async () => {
+    const engine = engineDouble()
+    const result = await executeOverlayCommand(engine, { action: 'swipe' }, now)
+
+    expect(engine.startPickupLeg).toHaveBeenCalledWith(now)
+    expect(result).toEqual({
+      ok: true,
+      outcome: 'started',
+      nextAction: 'refresh-overlay',
+    })
+  })
+
+  it('starts the passenger trip through the engine from pickup states', async () => {
+    const engine = engineDouble({
+      getActiveShift: vi.fn().mockResolvedValue({
+        ...activeShift,
+        driverState: 'going-to-pickup',
+      }),
+    })
+    await executeOverlayCommand(engine, { action: 'swipe' }, now)
+
+    expect(engine.startTrip).toHaveBeenCalledWith(now)
+  })
+
+  it('ends the passenger trip through the engine', async () => {
+    const engine = engineDouble({
+      getActiveShift: vi.fn().mockResolvedValue({
+        ...activeShift,
+        driverState: 'passenger-onboard',
+        activeTripId: 'trip-1',
+      }),
+    })
+    await executeOverlayCommand(engine, { action: 'swipe' }, now)
+
+    expect(engine.endTrip).toHaveBeenCalledWith(now)
+  })
+
+  it('opens fare entry without writing state when fare is pending', async () => {
+    const engine = engineDouble({
+      getActiveShift: vi.fn().mockResolvedValue({
+        ...activeShift,
+        driverState: 'fare-pending',
+        activeTripId: 'trip-1',
+      }),
+    })
+    const result = await executeOverlayCommand(engine, { action: 'swipe' }, now)
+
+    expect(engine.submitFare).not.toHaveBeenCalled()
+    expect(result).toEqual({ ok: true, nextAction: 'open-fare-form' })
+  })
+
+  it('submits fare through the engine', async () => {
+    const engine = engineDouble()
+    const payload = { fareAmount: 120, tollAmount: 0, parkingAmount: 0 }
+    await executeOverlayCommand(engine, { action: 'submitFare', payload }, now)
+
+    expect(engine.submitFare).toHaveBeenCalledWith(payload, now)
+  })
+
+  it('submits cancellation through the engine', async () => {
+    const engine = engineDouble()
+    const payload = { cancellationType: 'passenger' as const, feeAmount: 0 }
+    await executeOverlayCommand(
+      engine,
+      { action: 'submitCancellation', payload },
+      now,
+    )
+
+    expect(engine.submitCancellation).toHaveBeenCalledWith(payload, now, now)
+  })
+
+  it('returns engine validation failures without trying a native write', async () => {
+    const engine = engineDouble({
+      startTrip: vi.fn().mockResolvedValue({
+        ok: false,
+        reason: 'not-at-pickup',
+      }),
+      getActiveShift: vi.fn().mockResolvedValue({
+        ...activeShift,
+        driverState: 'going-to-pickup',
+      }),
+    })
+    const result = await executeOverlayCommand(engine, { action: 'swipe' }, now)
+
+    expect(result).toEqual({ ok: false, reason: 'not-at-pickup' })
+  })
+})
