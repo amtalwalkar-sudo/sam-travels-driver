@@ -171,11 +171,9 @@ describe('complete driver workflow regression', () => {
     expect(repository.saveCancellationTransition).toHaveBeenCalledOnce()
     expect(savedCancellations).toHaveLength(1)
   })
-  
-  it(
-    'ends a shift during Going to Pickup only after explicitly recording the pickup cancellation',
-    async () => {
-      let activeShift: Shift | null = null
+
+  it('requires explicit pickup cancellation before ending a shift', async () => {
+    let activeShift: Shift | null = null
       let completedShift: Shift | null = null
       const cancellations: Cancellation[] = []
       const receipt = {
