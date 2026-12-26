@@ -36,7 +36,12 @@ export async function executeOverlayCommand(
   }
 
   if (command.action === 'submitCancellation') {
-    const result = await engine.submitCancellation(command.payload, now, now, command.location ?? null)
+    const result = await engine.submitCancellation(
+      command.payload,
+      now,
+      now,
+      command.location ?? null,
+    )
     return result.ok
       ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
       : { ok: false, reason: result.reason }
@@ -47,25 +52,37 @@ export async function executeOverlayCommand(
 
   switch (shift.driverState) {
     case 'idle': {
-      const result = await engine.startPickupLeg(now, command.location ?? null)
+      const result = await engine.startPickupLeg(
+        now,
+        command.location ?? null,
+      )
       return result.ok
         ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
         : { ok: false, reason: result.reason }
     }
     case 'going-to-pickup': {
-      const result = await engine.arriveAtPickup(now, command.location ?? null)
+      const result = await engine.arriveAtPickup(
+        now,
+        command.location ?? null,
+      )
       return result.ok
         ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
         : { ok: false, reason: result.reason }
     }
     case 'at-pickup': {
-      const result = await engine.startTrip(now, command.location ?? null)
+      const result = await engine.startTrip(
+        now,
+        command.location ?? null,
+      )
       return result.ok
         ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
         : { ok: false, reason: result.reason }
     }
     case 'passenger-onboard': {
-      const result = await engine.endTrip(now, command.location ?? null)
+      const result = await engine.endTrip(
+        now,
+        command.location ?? null,
+      )
       return result.ok
         ? { ok: true, outcome: result.outcome, nextAction: 'open-fare-form' }
         : { ok: false, reason: result.reason }
