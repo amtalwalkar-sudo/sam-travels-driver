@@ -15,9 +15,9 @@ describe('shared driver form contract', () => {
     expect(formContract.fare.fields.every((field) => field.min === 0)).toBe(
       true,
     )
-    expect(formContract.fare.fields.every((field) => field.step === 0.01)).toBe(
-      true,
-    )
+    expect(
+      formContract.fare.fields.every((field) => field.step === 0.01),
+    ).toBe(true)
     expect(formContract.fare.submitLabel).toBe('Save Fare')
   })
 
