@@ -156,7 +156,7 @@ class DriverOverlayService : Service() {
             minimumHeight = dp(SWIPE_BAR_HEIGHT_DP)
             background = stateBackground(currentState(), 0xB8)
             contentDescription = "Full-width swipe bar. Drag the round handle to the right and release to continue."
-            setOnClickListener { if (currentState() == "fare-pending") showFareForm() else openDriverWorkspace() }
+            setOnClickListener { if (currentState() == "fare-pending") showFareForm() /* Never launch MainActivity from the floating swipe surface. */ }
             addView(
                 label,
                 FrameLayout.LayoutParams(
@@ -300,16 +300,18 @@ class DriverOverlayService : Service() {
                 MotionEvent.ACTION_UP -> {
                     val dx = event.rawX - downX
                     val dy = event.rawY - downY
-                    when (gestureMode) {
-                        GESTURE_VERTICAL -> {
-                            if (params.y < -dp(28)) minimizeOverlay()
+                    // Decide from the completed gesture's actual displacement,
+                    // not only the intermediate MOVE classification. This avoids
+                    // a valid quick swipe falling through to a click action.
+                    when {
+                        dx >= dp(SWIPE_ACTIVATION_DP) && dx > abs(dy) -> {
+                            performCurrentStateAction()
                         }
-                        GESTURE_HORIZONTAL -> {
-                            if (dx >= dp(SWIPE_ACTIVATION_DP) && dx > abs(dy)) {
-                                performCurrentStateAction()
-                            }
+                        gestureMode == GESTURE_VERTICAL && params.y < -dp(28) -> {
+                            minimizeOverlay()
                         }
-                        else -> bar.performClick()
+                        // A tap or incomplete swipe is intentionally a no-op.
+                        // It must never launch/foreground the PWA MainActivity.
                     }
                     handle.animate().translationX(0f).setDuration(120).start()
                     label.text = overlayLabel()
