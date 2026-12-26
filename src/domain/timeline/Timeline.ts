@@ -45,11 +45,13 @@ export interface TimelineSource {
 function locationDetail(
   location: GeoLocationSnapshot | null | undefined,
 ): string | null {
-  if (!location) return null
+  if (!location) return 'GPS snapshot unavailable'
   const coordinates = `GPS ${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}`
-  return location.accuracyMeters === null
-    ? coordinates
-    : `${coordinates} (±${Math.round(location.accuracyMeters)} m)`
+  const accuracy =
+    location.accuracyMeters === null
+      ? ''
+      : ` (±${Math.round(location.accuracyMeters)} m)`
+  return `${coordinates}${accuracy} · captured ${location.capturedAt}`
 }
 
 export function buildTimeline(
@@ -221,7 +223,10 @@ export function buildTimeline(
         `₹${fuel.pricePerKg.toFixed(2)}/kg`,
         fuel.partialTankFill ? 'Partial tank fill' : 'Full tank fill',
         `Odometer ${fuel.odometerKm.toLocaleString()} km`,
-      ].join(' · '),
+        locationDetail(fuel.location),
+      ]
+        .filter(Boolean)
+        .join(' · '),
       amount: fuel.totalAmount,
     })
   }
