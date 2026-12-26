@@ -892,8 +892,8 @@ class DriverOverlayService : Service() {
         val state = shift.optString("driverState", "going-to-pickup")
         val stateLabel = when (state) {
             "idle" -> "IDLE  ·  SWIPE → GO TO PICKUP"
-            "going-to-pickup" -> "GOING TO PICKUP  ·  SWIPE → START RIDE"
-            "at-pickup" -> "GOING TO PICKUP  ·  SWIPE → START RIDE"
+            "going-to-pickup" -> "GOING TO PICKUP  ·  SWIPE → ARRIVED AT PICKUP"
+            "at-pickup" -> "AT PICKUP  ·  SWIPE → START TRIP"
             "passenger-onboard" -> "PASSENGER TRIP  ·  SWIPE → END TRIP"
             "fare-pending" -> "FARE ENTRY REQUIRED  ·  TAP TO OPEN FORM"
             else -> "DRIVER STATE"
@@ -969,7 +969,7 @@ class DriverOverlayService : Service() {
     private fun canCancelPickup(): Boolean = runCatching {
         val shift = database.getActiveShift()
         shift != null &&
-            shift.optString("driverState", "idle") in setOf("going-to-pickup", "at-pickup")
+            shift.optString("driverState", "idle") == "at-pickup"
     }.getOrDefault(false)
 
 
