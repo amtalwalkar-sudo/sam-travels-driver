@@ -30,15 +30,21 @@ export function readFareDraft(
   storage: DraftStorage | null,
   key: string | null,
 ): FareDraft {
-  const empty: FareDraft = { fareAmount: '', tollAmount: '', parkingAmount: '' }
+  const empty: FareDraft = {
+    fareAmount: '',
+    tollAmount: '',
+    parkingAmount: '',
+  }
   if (!storage || !key) return empty
   try {
     const value = storage.getItem(key)
     if (!value) return empty
     const parsed = JSON.parse(value) as Partial<FareDraft>
     return {
-      fareAmount: typeof parsed.fareAmount === 'string' ? parsed.fareAmount : '',
-      tollAmount: typeof parsed.tollAmount === 'string' ? parsed.tollAmount : '',
+      fareAmount:
+        typeof parsed.fareAmount === 'string' ? parsed.fareAmount : '',
+      tollAmount:
+        typeof parsed.tollAmount === 'string' ? parsed.tollAmount : '',
       parkingAmount:
         typeof parsed.parkingAmount === 'string' ? parsed.parkingAmount : '',
     }
