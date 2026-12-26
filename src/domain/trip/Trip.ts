@@ -1,5 +1,6 @@
 import type { EntityId } from '../shared/EntityId'
 import type { Shift } from '../shift/Shift'
+import type { GeoLocationSnapshot } from '../shared/GeoLocation'
 
 export type TripStatus = 'in-progress' | 'awaiting-fare' | 'completed'
 
@@ -16,6 +17,11 @@ export interface Trip {
   readonly tollAmount: number | null
   readonly parkingAmount: number | null
   readonly fareSubmittedAt: string | null
+  readonly locationSnapshots?: {
+    readonly pickup: GeoLocationSnapshot | null
+    readonly rideStarted: GeoLocationSnapshot | null
+    readonly rideEnded: GeoLocationSnapshot | null
+  } | null
 }
 
 export interface FareSubmission {
