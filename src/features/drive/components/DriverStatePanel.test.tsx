@@ -22,7 +22,8 @@ function renderState(driverState: Shift['driverState']) {
       timer="00:12:34"
       tripBusy={false}
       onStartPickupLeg={() => undefined}
-      onArriveAtPickup={() => undefined}\n      onStartTrip={() => undefined}
+      onArriveAtPickup={() => undefined}
+      onStartTrip={() => undefined}
       onEndTrip={() => undefined}
       onRequestCancellation={() => undefined}
     />,
