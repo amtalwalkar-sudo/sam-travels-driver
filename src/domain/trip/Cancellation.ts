@@ -15,6 +15,7 @@ export interface Cancellation {
   readonly eventAt: string
   readonly recordedAt: string
   readonly location?: GeoLocationSnapshot | null
+  readonly pickupArrivalLocation?: GeoLocationSnapshot | null
 }
 export interface CancellationSubmission {
   readonly cancellationType: CancellationType
