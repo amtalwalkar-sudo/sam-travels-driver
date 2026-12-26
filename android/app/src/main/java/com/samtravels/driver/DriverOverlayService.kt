@@ -199,7 +199,7 @@ class DriverOverlayService : Service() {
     }
 
     private fun attachFullBarGesture(
-        bar: View,
+        bar: TextView,
         windowView: View,
         params: WindowManager.LayoutParams,
     ) {
