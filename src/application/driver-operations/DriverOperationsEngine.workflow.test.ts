@@ -102,7 +102,7 @@ describe('complete driver workflow regression', () => {
     expect(cancellation.ok).toBe(true)
     if (!cancellation.ok) return
     expect(cancellation.shift.driverState).toBe('idle')
-    expect(cancellation.cancellation.pickupArrivedAt).toBeNull()
+    expect(cancellation.cancellation.pickupArrivedAt).toBe('2026-12-25T08:09:00.000Z')
     expect(cancellation.cancellation.location).toEqual(cancellationLocation)
 
     const nextPickup = await engine.startPickupLeg(
