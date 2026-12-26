@@ -30,6 +30,26 @@ const trip: Trip = {
   tollAmount: 20,
   parkingAmount: 0,
   fareSubmittedAt: '2026-12-26T06:41:00.000Z',
+  locationSnapshots: {
+    pickup: {
+      latitude: 19.076,
+      longitude: 72.8777,
+      accuracyMeters: 12,
+      capturedAt: '2026-12-26T06:00:00.000Z',
+    },
+    rideStarted: {
+      latitude: 19.08,
+      longitude: 72.88,
+      accuracyMeters: 10,
+      capturedAt: '2026-12-26T06:10:00.000Z',
+    },
+    rideEnded: {
+      latitude: 19.09,
+      longitude: 72.89,
+      accuracyMeters: 14,
+      capturedAt: '2026-12-26T06:40:00.000Z',
+    },
+  },
 }
 
 const cancellation: Cancellation = {
@@ -41,6 +61,12 @@ const cancellation: Cancellation = {
   feeAmount: 15,
   eventAt: '2026-12-26T07:05:00.000Z',
   recordedAt: '2026-12-26T07:05:03.000Z',
+  location: {
+    latitude: 19.07,
+    longitude: 72.87,
+    accuracyMeters: 15,
+    capturedAt: '2026-12-26T07:05:00.000Z',
+  },
 }
 
 const fuel: FuelEntry = {
@@ -86,6 +112,18 @@ describe('buildTimeline', () => {
       recordedAt: fuel.recordedAt,
       detail: expect.stringContaining('Partial tank fill'),
     })
+    expect(
+      entries.find((entry) => entry.type === 'pickup-leg-started')?.detail,
+    ).toContain('GPS 19.07600, 72.87770')
+    expect(
+      entries.find((entry) => entry.type === 'trip-started')?.detail,
+    ).toContain('GPS 19.08000, 72.88000')
+    expect(
+      entries.find((entry) => entry.type === 'trip-ended')?.detail,
+    ).toContain('GPS 19.09000, 72.89000')
+    expect(
+      entries.find((entry) => entry.type === 'cancellation')?.detail,
+    ).toContain('GPS 19.07000, 72.87000')
     expect(
       entries.find((entry) => entry.type === 'shift-started')?.recordedAt,
     ).toBeNull()
