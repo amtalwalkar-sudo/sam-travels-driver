@@ -2,6 +2,7 @@ import type { EntityId } from '../shared/EntityId'
 import type { Shift } from '../shift/Shift'
 import type { GeoLocationSnapshot } from '../shared/GeoLocation'
 import formContract from '../../../contracts/driver-form-contract.json'
+
 export type CancellationType = 'driver' | 'passenger'
 export interface Cancellation {
   readonly id: EntityId
