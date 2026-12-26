@@ -39,7 +39,9 @@ describe('fare draft persistence', () => {
     ).toBe(null)
   })
 
-  it('round-trips all fare fields and clears only after a successful save', () => {
+  it(
+    'round-trips all fare fields and clears only after a successful save',
+    () => {
     const storage = memoryStorage()
     const key = fareDraftKey(shift, trip)
     const draft = {
@@ -56,7 +58,8 @@ describe('fare draft persistence', () => {
       tollAmount: '',
       parkingAmount: '',
     })
-  })
+    },
+  )
 
   it('does not invent values for malformed stored drafts', () => {
     const storage = memoryStorage()
