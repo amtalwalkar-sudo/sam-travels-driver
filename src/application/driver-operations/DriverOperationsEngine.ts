@@ -407,7 +407,7 @@ export class DriverOperationsEngine {
       shiftId: activeShift.id,
       pickupLegStartedAt:
         activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
-      pickupArrivedAt: activeShift.stateEnteredAt,
+      pickupArrivedAt: activeShift.driverState === 'at-pickup' ? activeShift.stateEnteredAt : null,
       passengerStartedAt,
       endedAt: null,
       status: 'in-progress',
