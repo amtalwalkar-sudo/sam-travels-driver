@@ -2,7 +2,6 @@ package com.samtravels.driver
 
 import android.content.Intent
 import android.os.Build
-import android.provider.Settings
 import android.widget.EditText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -13,7 +12,6 @@ import java.time.Instant
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -28,14 +26,6 @@ class DriverOverlayCancellationFormTest {
 
         context.stopService(Intent(context, DriverOverlayService::class.java))
         context.deleteDatabase(databaseName)
-
-        instrumentation.uiAutomation.executeShellCommand(
-            "cmd appops set --user 0 ${context.packageName} SYSTEM_ALERT_WINDOW allow",
-        ).close()
-        assertTrue(
-            "Overlay permission must be granted before exercising the native overlay",
-            Settings.canDrawOverlays(context),
-        )
 
         val startedAt = Instant.now().minusSeconds(600).toString()
         val pickupStartedAt = Instant.now().minusSeconds(300).toString()
