@@ -110,9 +110,9 @@ describe('buildTimeline', () => {
       recordedAt: fuel.recordedAt,
       detail: expect.stringContaining('Partial tank fill'),
     })
-    expect(entries.find((entry) => entry.type === 'fuel')?.detail).toContain(
-      'GPS snapshot unavailable',
-    )
+    expect(
+      entries.find((entry) => entry.type === 'fuel')?.detail,
+    ).toContain('GPS snapshot unavailable')
 
     const fuelWithLocation = {
       ...fuel,
