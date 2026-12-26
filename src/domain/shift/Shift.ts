@@ -2,6 +2,7 @@ import type { EntityId } from '../shared/EntityId'
 
 export type ShiftStatus = 'active' | 'completed'
 export type DriverStateName =
+  | 'idle'
   | 'going-to-pickup'
   | 'at-pickup'
   | 'passenger-onboard'
@@ -63,7 +64,7 @@ export function validateShiftEnd(
 ): ShiftValidationError | null {
   if (shift.status !== 'active') return 'invalid-end-time'
   if (shift.driverState === 'passenger-onboard') return 'trip-in-progress'
-  if (shift.driverState === 'at-pickup') return 'pickup-in-progress'
+  if (shift.driverState !== 'idle') return 'pickup-in-progress'
   if (shift.driverState === 'fare-pending') return 'fare-pending'
   if (shift.activeTripId) return 'trip-in-progress'
   if (!Number.isFinite(Date.parse(endedAt))) return 'invalid-end-time'
