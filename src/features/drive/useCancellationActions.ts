@@ -3,9 +3,7 @@ import type { FormEvent } from 'react'
 import type { CancellationType } from '../../domain/trip/Cancellation'
 import type { Shift } from '../../domain/shift/Shift'
 import { driverOperations } from '../../app/driverOperations'
-import {
-  captureLocationSnapshot,
-} from '../../infrastructure/platform/LocationSnapshot'
+import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
 import {
   cancellationDraftKey,
