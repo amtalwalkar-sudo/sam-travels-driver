@@ -15,6 +15,18 @@ const shift: Shift = {
   driverState: 'going-to-pickup',
   stateEnteredAt: '2026-12-26T10:00:00.000Z',
   pickupLegStartedAt: '2026-12-26T09:00:00.000Z',
+  startLocation: {
+    latitude: 19.05,
+    longitude: 72.85,
+    accuracyMeters: 20,
+    capturedAt: '2026-12-26T05:00:01.000Z',
+  },
+  endLocation: {
+    latitude: 19.11,
+    longitude: 72.91,
+    accuracyMeters: 18,
+    capturedAt: '2026-12-26T10:00:01.000Z',
+  },
   activeTripId: null,
 }
 
@@ -36,6 +48,12 @@ const trip: Trip = {
       longitude: 72.8777,
       accuracyMeters: 12,
       capturedAt: '2026-12-26T06:00:00.000Z',
+    },
+    pickupArrived: {
+      latitude: 19.077,
+      longitude: 72.878,
+      accuracyMeters: 9,
+      capturedAt: '2026-12-26T06:05:00.000Z',
     },
     rideStarted: {
       latitude: 19.08,
@@ -61,6 +79,12 @@ const cancellation: Cancellation = {
   feeAmount: 15,
   eventAt: '2026-12-26T07:05:00.000Z',
   recordedAt: '2026-12-26T07:05:03.000Z',
+  pickupArrivalLocation: {
+    latitude: 19.071,
+    longitude: 72.871,
+    accuracyMeters: 11,
+    capturedAt: '2026-12-26T07:03:00.000Z',
+  },
   location: {
     latitude: 19.07,
     longitude: 72.87,
@@ -136,6 +160,18 @@ describe('buildTimeline', () => {
     expect(
       entries.find((entry) => entry.id === 'pickup-leg-started:trip-1')?.detail,
     ).toContain('captured 2026-12-26T06:00:00.000Z')
+    expect(
+      entries.find((entry) => entry.id === 'pickup-arrived:trip-1')?.detail,
+    ).toContain('captured 2026-12-26T06:05:00.000Z')
+    expect(
+      entries.find((entry) => entry.type === 'shift-started')?.detail,
+    ).toContain('captured 2026-12-26T05:00:01.000Z')
+    expect(
+      entries.find((entry) => entry.type === 'shift-ended')?.detail,
+    ).toContain('captured 2026-12-26T10:00:01.000Z')
+    expect(
+      entries.find((entry) => entry.id === 'pickup-arrived:cancellation:cancel-1')?.detail,
+    ).toContain('captured 2026-12-26T07:03:00.000Z')
     expect(
       entries.find((entry) => entry.type === 'trip-started')?.detail,
     ).toContain('GPS 19.08000, 72.88000')
