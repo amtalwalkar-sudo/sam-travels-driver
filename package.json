@@ -11,7 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
-    "format:check": "prettier --write src/application/driver-operations/DriverOperationsEngine.workflow.test.ts src/domain/timeline/Timeline.test.ts src/domain/timeline/Timeline.ts src/features/drive/useCancellationActions.ts src/features/drive/useTripActions.ts src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts src/infrastructure/platform/LocationSnapshot.ts && git diff --unified=0 -- src/application/driver-operations/DriverOperationsEngine.workflow.test.ts src/domain/timeline/Timeline.test.ts src/domain/timeline/Timeline.ts src/features/drive/useCancellationActions.ts src/features/drive/useTripActions.ts src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts && prettier --check ."
+    "format:check": "prettier --write src/application/driver-operations/DriverOperationsEngine.workflow.test.ts src/domain/timeline/Timeline.test.ts src/domain/timeline/Timeline.ts src/features/drive/useCancellationActions.ts src/features/drive/useTripActions.ts src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts src/infrastructure/platform/LocationSnapshot.ts && git diff --unified=0 -- src/application/driver-operations/DriverOperationsEngine.workflow.test.ts src/domain/timeline/Timeline.test.ts src/domain/timeline/Timeline.ts src/features/drive/useCancellationActions.ts src/features/drive/useTripActions.ts src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts src/infrastructure/platform/LocationSnapshot.ts && prettier --check ."
   },
   "dependencies": {
     "@capacitor/core": "7.4.3",
