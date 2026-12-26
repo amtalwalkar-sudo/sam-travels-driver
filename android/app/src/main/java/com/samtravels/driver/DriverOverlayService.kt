@@ -396,7 +396,6 @@ class DriverOverlayService : Service() {
         bubbleView = null
         stateLabel = null
         swipeBarView = null
-        swipeHandle = null
         cancellationButton = null
     }
 
