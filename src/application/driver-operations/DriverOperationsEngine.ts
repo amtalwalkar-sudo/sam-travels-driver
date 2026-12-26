@@ -301,6 +301,7 @@ export class DriverOperationsEngine {
   async startShift(
     startedAt: string,
     startOdometerKm: number,
+    startLocation: GeoLocationSnapshot | null = null,
   ): Promise<StartShiftResult> {
     const activeShift = await this.repository.getActiveShift()
     if (activeShift) return { ok: false, reason: 'shift-already-active' }
@@ -331,6 +332,7 @@ export class DriverOperationsEngine {
       driverState: 'idle',
       stateEnteredAt: startedAt,
       pickupLegStartedAt: startedAt,
+      startLocation,
       activeTripId: null,
     }
     await this.repository.saveShift(shift, createOperationId())
@@ -371,6 +373,7 @@ export class DriverOperationsEngine {
     endedAt: string,
     endOdometerKm: number,
     closePickup = false,
+    endLocation: GeoLocationSnapshot | null = null,
   ): Promise<EndShiftResult> {
     const activeShift = await this.repository.getActiveShift()
     if (!activeShift) return { ok: false, reason: 'shift-not-active' }
@@ -404,7 +407,8 @@ export class DriverOperationsEngine {
         feeAmount: 0,
         eventAt: endedAt,
         recordedAt: endedAt,
-        location: null,
+        location: endLocation,
+        pickupArrivalLocation: activeShift.pickupArrivalLocation ?? null,
       }
       shiftToComplete = {
         ...activeShift,
@@ -424,6 +428,7 @@ export class DriverOperationsEngine {
       ...shiftToComplete,
       endedAt,
       endOdometerKm,
+      endLocation,
       status: 'completed',
     }
     try {
@@ -441,7 +446,10 @@ export class DriverOperationsEngine {
     return { ok: true, shift: completedShift, outcome: 'ended' }
   }
 
-  async arriveAtPickup(arrivedAt: string): Promise<ArriveAtPickupResult> {
+  async arriveAtPickup(
+    arrivedAt: string,
+    pickupArrivalLocation: GeoLocationSnapshot | null = null,
+  ): Promise<ArriveAtPickupResult> {
     const activeShift = await this.repository.getActiveShift()
     if (!activeShift) return { ok: false, reason: 'shift-not-active' }
     if (
@@ -463,6 +471,7 @@ export class DriverOperationsEngine {
       stateEnteredAt: arrivedAt,
       pickupLegStartedAt:
         activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
+      pickupArrivalLocation,
     }
     await this.repository.saveShift(updatedShift, createOperationId())
     return { ok: true, shift: updatedShift, outcome: 'arrived' }
@@ -502,6 +511,7 @@ export class DriverOperationsEngine {
       fareSubmittedAt: null,
       locationSnapshots: {
         pickup: activeShift.pickupLocation ?? null,
+        pickupArrived: activeShift.pickupArrivalLocation ?? null,
         rideStarted: rideStartedLocation,
         rideEnded: null,
       },
@@ -552,6 +562,10 @@ export class DriverOperationsEngine {
           activeTrip.locationSnapshots?.pickup ??
           activeShift.pickupLocation ??
           null,
+        pickupArrived:
+          activeTrip.locationSnapshots?.pickupArrived ??
+          activeShift.pickupArrivalLocation ??
+          null,
         rideStarted: activeTrip.locationSnapshots?.rideStarted ?? null,
         rideEnded: rideEndedLocation,
       },
@@ -598,6 +612,7 @@ export class DriverOperationsEngine {
       eventAt,
       recordedAt,
       location,
+      pickupArrivalLocation: activeShift.pickupArrivalLocation ?? null,
     }
     const updatedShift: Shift = {
       ...activeShift,
