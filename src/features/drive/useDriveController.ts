@@ -88,7 +88,7 @@ export function useDriveController() {
       window.removeEventListener('focus', consumeOverlayAction)
       document.removeEventListener('visibilitychange', consumeOverlayAction)
     }
-    // Handlers are read from the current render; state changes rebind listeners.
+    // Handlers come from the current render; state changes rebind listeners.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspace.activeShift?.id, workspace.activeShift?.driverState])
 
