@@ -244,62 +244,86 @@ class DriverOverlayService : Service() {
         var downX = 0f
         var downY = 0f
         var startY = 0
-        var movedVertically = false
+        var gestureMode = GESTURE_NONE
+        val touchSlop = android.view.ViewConfiguration.get(this).scaledTouchSlop.toFloat()
 
-        bar.setOnTouchListener { view, event ->
-            when (event.action) {
+        // Android dispatches touches to the deepest child under the finger.
+        // Attach the same recognizer to the bar, label and handle so a swipe
+        // behaves identically no matter where the driver starts it.
+        val gestureListener = View.OnTouchListener { _, event ->
+            when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     downX = event.rawX
                     downY = event.rawY
                     startY = params.y
-                    movedVertically = false
+                    gestureMode = GESTURE_NONE
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = event.rawX - downX
                     val dy = event.rawY - downY
-                    if (abs(dy) > dp(10) && abs(dy) > abs(dx)) {
-                        movedVertically = true
-                        params.y = startY + dy.toInt()
-                        runCatching { windowManager.updateViewLayout(windowView, params) }
-                    } else if (dx > dp(8) && dx > abs(dy)) {
-                        val maxTranslation =
-                            (resources.displayMetrics.widthPixels - dp(SWIPE_HANDLE_SIZE_DP + 16))
-                                .toFloat()
-                        handle.translationX = dx.coerceIn(0f, maxTranslation)
-                        label.text =
-                            if (dx >= dp(SWIPE_ACTIVATION_DP)) {
-                                "RELEASE TO CONTINUE  →"
-                            } else {
-                                "SWIPE RIGHT TO CONTINUE"
-                            }
+                    if (gestureMode == GESTURE_NONE &&
+                        maxOf(abs(dx), abs(dy)) > touchSlop
+                    ) {
+                        gestureMode = if (abs(dy) > abs(dx)) {
+                            GESTURE_VERTICAL
+                        } else {
+                            GESTURE_HORIZONTAL
+                        }
+                    }
+
+                    when (gestureMode) {
+                        GESTURE_VERTICAL -> {
+                            params.y = startY + dy.toInt()
+                            runCatching { windowManager.updateViewLayout(windowView, params) }
+                        }
+                        GESTURE_HORIZONTAL -> {
+                            val maxTranslation =
+                                (bar.width - handle.width - dp(16)).coerceAtLeast(0).toFloat()
+                            handle.translationX = dx.coerceIn(0f, maxTranslation)
+                            label.text =
+                                if (dx >= dp(SWIPE_ACTIVATION_DP)) {
+                                    "RELEASE TO CONTINUE  →"
+                                } else if (dx > 0) {
+                                    "SWIPE RIGHT TO CONTINUE"
+                                } else {
+                                    overlayLabel()
+                                }
+                        }
                     }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
                     val dx = event.rawX - downX
                     val dy = event.rawY - downY
-                    when {
-                        movedVertically && params.y < -dp(28) -> minimizeOverlay()
-                        !movedVertically &&
-                            dx >= dp(SWIPE_ACTIVATION_DP) &&
-                            dx > abs(dy) -> performCurrentStateAction()
-                        !movedVertically &&
-                            abs(dx) < dp(12) &&
-                            abs(dy) < dp(12) -> view.performClick()
+                    when (gestureMode) {
+                        GESTURE_VERTICAL -> {
+                            if (params.y < -dp(28)) minimizeOverlay()
+                        }
+                        GESTURE_HORIZONTAL -> {
+                            if (dx >= dp(SWIPE_ACTIVATION_DP) && dx > abs(dy)) {
+                                performCurrentStateAction()
+                            }
+                        }
+                        else -> bar.performClick()
                     }
                     handle.animate().translationX(0f).setDuration(120).start()
                     label.text = overlayLabel()
+                    gestureMode = GESTURE_NONE
                     true
                 }
                 MotionEvent.ACTION_CANCEL -> {
                     handle.animate().translationX(0f).setDuration(120).start()
                     label.text = overlayLabel()
+                    gestureMode = GESTURE_NONE
                     true
                 }
                 else -> true
             }
         }
+        bar.setOnTouchListener(gestureListener)
+        handle.setOnTouchListener(gestureListener)
+        label.setOnTouchListener(gestureListener)
     }
 
     private fun minimizeOverlay() {
@@ -550,8 +574,11 @@ class DriverOverlayService : Service() {
         private const val CHANNEL_ID = "driver-floating-bar"
         private const val NOTIFICATION_ID = 4102
         private const val STATE_REFRESH_INTERVAL_MS = 1_000L
+        private const val GESTURE_NONE = 0
+        private const val GESTURE_HORIZONTAL = 1
+        private const val GESTURE_VERTICAL = 2
         // A fixed dp threshold keeps the swipe usable across narrow and wide phones.
-    private const val SWIPE_ACTIVATION_DP = 64
+        private const val SWIPE_ACTIVATION_DP = 64
         private const val BUBBLE_WIDTH_DP = 76
         private const val BUBBLE_HEIGHT_DP = 56
         private const val SWIPE_BAR_HEIGHT_DP = 72
