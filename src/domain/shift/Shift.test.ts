@@ -78,40 +78,40 @@ describe('shift validation', () => {
   })
 
   it('allows shift closure at pickup with confirmation', () => {
-      const atPickup = activeShift({
-        driverState: 'at-pickup',
-        stateEnteredAt: '2026-12-25T08:05:00.000Z',
-        pickupLegStartedAt: '2026-12-25T08:00:00.000Z',
-      })
-      expect(
-        validateShiftEnd(atPickup, '2026-12-25T12:00:00.000Z', 12100),
-      ).toBe('pickup-in-progress')
-      expect(
-        validateShiftEnd(
-          atPickup,
-          '2026-12-25T12:00:00.000Z',
-          12100,
-          true,
-        ),
-      ).toBeNull()
+    const atPickup = activeShift({
+      driverState: 'at-pickup',
+      stateEnteredAt: '2026-12-25T08:05:00.000Z',
+      pickupLegStartedAt: '2026-12-25T08:00:00.000Z',
+    })
+    expect(
+      validateShiftEnd(atPickup, '2026-12-25T12:00:00.000Z', 12100),
+    ).toBe('pickup-in-progress')
+    expect(
+      validateShiftEnd(
+        atPickup,
+        '2026-12-25T12:00:00.000Z',
+        12100,
+        true,
+      ),
+    ).toBeNull()
   })
 
   it('requires confirmation to end a shift during pickup', () => {
-      const goingToPickup = activeShift({
-        driverState: 'going-to-pickup',
-        pickupLegStartedAt: '2026-12-25T08:00:00.000Z',
-      })
-      expect(
-        validateShiftEnd(goingToPickup, '2026-12-25T12:00:00.000Z', 12100),
-      ).toBe('pickup-in-progress')
-      expect(
-        validateShiftEnd(
-          goingToPickup,
-          '2026-12-25T12:00:00.000Z',
-          12100,
-          true,
-        ),
-      ).toBeNull()
+    const goingToPickup = activeShift({
+      driverState: 'going-to-pickup',
+      pickupLegStartedAt: '2026-12-25T08:00:00.000Z',
+    })
+    expect(
+      validateShiftEnd(goingToPickup, '2026-12-25T12:00:00.000Z', 12100),
+    ).toBe('pickup-in-progress')
+    expect(
+      validateShiftEnd(
+        goingToPickup,
+        '2026-12-25T12:00:00.000Z',
+        12100,
+        true,
+      ),
+    ).toBeNull()
   })
 
   it('does not allow a shift to end while fare entry is pending', () => {
