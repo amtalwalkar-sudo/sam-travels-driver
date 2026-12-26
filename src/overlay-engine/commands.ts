@@ -1,0 +1,72 @@
+import type { DriverOperationsEngine } from '../application/driver-operations/DriverOperationsEngine'
+import type { CancellationSubmission } from '../domain/trip/Cancellation'
+import type { FareSubmission } from '../domain/trip/Trip'
+
+export type OverlayCommand =
+  | { action: 'swipe' }
+  | { action: 'submitFare'; payload: FareSubmission }
+  | { action: 'submitCancellation'; payload: CancellationSubmission }
+
+export type OverlayCommandResult = {
+  ok: boolean
+  reason?: string
+  nextAction?: 'open-fare-form' | 'refresh-overlay'
+  outcome?: string
+}
+
+/**
+ * Routes every floating operational action through the canonical application
+ * engine. This file contains orchestration only; state rules live in the engine.
+ */
+export async function executeOverlayCommand(
+  engine: DriverOperationsEngine,
+  command: OverlayCommand,
+  now: string,
+): Promise<OverlayCommandResult> {
+  if (command.action === 'submitFare') {
+    const result = await engine.submitFare(command.payload, now)
+    return result.ok
+      ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
+      : { ok: false, reason: result.reason }
+  }
+
+  if (command.action === 'submitCancellation') {
+    const result = await engine.submitCancellation(
+      command.payload,
+      now,
+      now,
+    )
+    return result.ok
+      ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
+      : { ok: false, reason: result.reason }
+  }
+
+  const shift = await engine.getActiveShift()
+  if (!shift) return { ok: false, reason: 'shift-not-active' }
+
+  switch (shift.driverState) {
+    case 'idle': {
+      const result = await engine.startPickupLeg(now)
+      return result.ok
+        ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
+        : { ok: false, reason: result.reason }
+    }
+    case 'going-to-pickup':
+    case 'at-pickup': {
+      const result = await engine.startTrip(now)
+      return result.ok
+        ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
+        : { ok: false, reason: result.reason }
+    }
+    case 'passenger-onboard': {
+      const result = await engine.endTrip(now)
+      return result.ok
+        ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
+        : { ok: false, reason: result.reason }
+    }
+    case 'fare-pending':
+      return { ok: true, nextAction: 'open-fare-form' }
+    default:
+      return { ok: false, reason: 'unsupported-driver-state' }
+  }
+}
