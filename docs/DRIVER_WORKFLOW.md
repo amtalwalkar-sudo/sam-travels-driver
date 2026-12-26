@@ -110,7 +110,7 @@ Cancellation submission atomically stores the cancellation and the next-pickup s
 ## 4. Shift end in the PWA
 
 - Shift end is initiated only from the PWA, not from the overlay.
-- Shift end is allowed only while the driver is in Going to Pickup, with no active passenger trip and no unresolved required fare/cancellation submission.
+- Shift end is available from Idle, Going to Pickup, or At Pickup when no passenger trip or fare is active. If a pickup attempt is open, the driver must explicitly confirm closing it; the engine records a zero-fee driver cancellation rather than silently discarding the attempt. The driver can also choose Go Offline while in Going to Pickup without starting a passenger trip.
 - The driver enters the closing odometer. The starting odometer is shown as a sanity-check reference.
 - Closing odometer is mandatory and must not be lower than the shift starting odometer. Additional consistency checks may compare it with known odometer entries, without silently changing user data.
 - The driver confirms End Shift. The closing odometer and shift-end timestamp are committed locally.
@@ -159,7 +159,7 @@ The exact visual appearance, dimensions, animation, swipe distance, and haptic f
 Capture a GPS snapshot at each meaningful state transition:
 
 - Shift start / initial Going to Pickup departure.
-- Going to Pickup to Start Trip (pickup/start point).
+- At Pickup to Start Trip (passenger boarding/pickup point).
 - End Trip (passenger destination).
 - Cancellation at pickup.
 - Entry into the next Going to Pickup leg after a completed trip or cancellation, where a distinct transition snapshot is available.
@@ -355,7 +355,7 @@ Design for a driver who has just ended a ride and may be entering values with on
 - The normal overlay is translucent enough to retain visibility of the underlying app while keeping its text and controls readable.
 - The bar can be dragged vertically. Dragging it above the upper screen edge minimizes it into a timer bubble.
 - The bubble displays the current state's timer and state colour. It can be dragged and docked against either the left or right screen edge; tapping it restores the full-width bar.
-- The overlay offers only actions valid for the authoritative current state. Arrival, Start Trip, End Trip, and Cancel Pickup hand off to the shared PWA Driver Operations Engine; the native overlay must not duplicate domain rules or write a second record.
+- The overlay offers only actions valid for the authoritative current state. Going to Pickup swipe records arrival; At Pickup swipe starts the trip; Passenger Trip swipe ends the trip; Cancel Pickup is available only at At Pickup. All commands use the headless shared TypeScript Driver Operations Engine and the same local SQLite repository; they must not foreground MainActivity.
 - Fare Entry and Cancellation Entry are launched directly from the overlay workflow. For these forms, the full-width bar collapses to the timer bubble and the same shared PWA form surface takes the foreground in an opaque, keyboard-aware full-screen presentation. This preserves one form implementation and one persistence path rather than introducing separate native-only business forms.
 - After a form commits, the native bridge requests expansion of the existing overlay service. The timer bubble is replaced by the full-width swipe bar, which reads the latest committed state from the shared local database. This is a presentation-only restoration; it does not create another business transition or record.
 - The bubble remains visible while a form is open or a save is pending/failed. A failed save keeps the form and its values available for retry. Overlay expansion failure must never turn a successful database commit into a failed business operation.
@@ -369,8 +369,8 @@ Design for a driver who has just ended a ride and may be entering values with on
 Fuel is a global operational utility, not a competing driver state or a navigation destination.
 
 - Keep a compact **Fuel** shortcut available in the PWA app header in every driver state, including Passenger Trip and while Fare Entry is pending.
-- Keep a compact **FUEL** action available from the native floating bar. It opens the same PWA fuel form through the app handoff; do not create a second native fuel form or separate persistence path.
-- Opening Fuel foregrounds the fuel form and minimizes the native swipe bar to its timer bubble. Closing or successfully saving the form restores the swipe bar when the service is still active.
+- Fuel is available from the PWA header only. Do not show a Fuel shortcut or control in the native overlay.
+- Opening Fuel from the PWA must preserve the current shift, driver state, trip, timer, and any pending operational form.
 - The exact current shift, driver state, trip, timer origin, and pending fare/cancellation form remain unchanged while Fuel is opened and closed.
 - Fuel remains available offline and must never require network access.
 
