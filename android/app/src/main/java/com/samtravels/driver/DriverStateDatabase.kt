@@ -937,7 +937,7 @@ internal class DriverStateDatabase(context: Context) :
                     existingState[1] == "fare-pending" &&
                         existingState[2] == tripId &&
                         existingTripStatus == "awaiting-fare" &&
-                        driverState == "going-to-pickup" &&
+                        driverState == "idle" &&
                         activeTripId == null,
                 ) { "A fare cannot be submitted from the current state." }
                 require(fareAmount != null && fareAmount.isFinite() && fareAmount >= 0) {
