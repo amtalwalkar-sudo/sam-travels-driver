@@ -2,6 +2,7 @@ import type { Cancellation } from '../trip/Cancellation'
 import type { Shift } from '../shift/Shift'
 import type { FuelEntry } from '../fuel/FuelEntry'
 import type { Trip } from '../trip/Trip'
+import type { GeoLocationSnapshot } from '../shared/GeoLocation'
 import {
   applyCorrections,
   correctionAuditEntries,
@@ -39,6 +40,16 @@ export interface TimelineSource {
   readonly trips: readonly Trip[]
   readonly cancellations: readonly Cancellation[]
   readonly fuelEntries: readonly FuelEntry[]
+}
+
+function locationDetail(
+  location: GeoLocationSnapshot | null | undefined,
+): string | null {
+  if (!location) return null
+  const coordinates = `GPS ${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}`
+  return location.accuracyMeters === null
+    ? coordinates
+    : `${coordinates} (±${Math.round(location.accuracyMeters)} m)`
 }
 
 export function buildTimeline(
@@ -85,7 +96,10 @@ export function buildTimeline(
       recordedAt: null,
       shiftId: trip.shiftId,
       title: 'Pickup leg started',
-      detail: 'Started travelling to the pickup',
+      detail: [
+        'Started travelling to the pickup',
+        locationDetail(trip.locationSnapshots?.pickup),
+      ].filter(Boolean).join(' · '),
       amount: null,
     })
     if (trip.pickupArrivedAt) {
@@ -107,7 +121,10 @@ export function buildTimeline(
       recordedAt: null,
       shiftId: trip.shiftId,
       title: 'Passenger trip started',
-      detail: 'Passenger onboard',
+      detail: [
+        'Passenger onboard',
+        locationDetail(trip.locationSnapshots?.rideStarted),
+      ].filter(Boolean).join(' · '),
       amount: null,
     })
     if (trip.endedAt) {
@@ -118,7 +135,10 @@ export function buildTimeline(
         recordedAt: null,
         shiftId: trip.shiftId,
         title: 'Passenger trip ended',
-        detail: 'Fare entry became pending',
+        detail: [
+          'Fare entry became pending',
+          locationDetail(trip.locationSnapshots?.rideEnded),
+        ].filter(Boolean).join(' · '),
         amount: null,
       })
     }
@@ -172,7 +192,10 @@ export function buildTimeline(
       title: `${
         cancellation.cancellationType === 'driver' ? 'Driver' : 'Passenger'
       } cancellation`,
-      detail: `Cancellation fee ₹${cancellation.feeAmount.toFixed(2)}`,
+      detail: [
+        `Cancellation fee ₹${cancellation.feeAmount.toFixed(2)}`,
+        locationDetail(cancellation.location),
+      ].filter(Boolean).join(' · '),
       amount: cancellation.feeAmount,
     })
   }
