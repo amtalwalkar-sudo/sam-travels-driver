@@ -58,7 +58,9 @@ const fuel: FuelEntry = {
 }
 
 describe('buildTimeline', () => {
-  it('projects operational records in event-time order without inventing record times', () => {
+  it(
+    'projects operational records in event-time order without inventing record times',
+    () => {
     const entries = buildTimeline({
       shifts: [shift],
       trips: [trip],
@@ -88,6 +90,5 @@ describe('buildTimeline', () => {
       entries.find((entry) => entry.type === 'shift-started')?.recordedAt,
     ).toBeNull()
   })
-
 
 })
