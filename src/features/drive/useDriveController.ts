@@ -111,8 +111,10 @@ export function useDriveController() {
     stateTimer,
     handleStartShift: (event: Parameters<typeof shifts.startShift>[0]) =>
       shifts.startShift(event, workspace.odometer),
-    handleEndShift: (event: Parameters<typeof shifts.endShift>[0]) =>
-      shifts.endShift(event, workspace.endOdometer),
+    handleEndShift: (
+      event: Parameters<typeof shifts.endShift>[0],
+      closePickup = false,
+    ) => shifts.endShift(event, workspace.endOdometer, closePickup),
     handleStartPickupLeg: trips.startPickupLeg,
     handleStartTrip: trips.startTrip,
     handleEndTrip: trips.endTrip,
