@@ -15,21 +15,30 @@ export function captureLocationSnapshot(
     const finish = (value: GeoLocationSnapshot | null) => {
       if (settled) return
       settled = true
-      window.clearTimeout(timeout)
+      clearTimeout(timeout)
       resolve(value)
     }
-    const timeout = window.setTimeout(() => finish(null), timeoutMs)
+    const timeout = setTimeout(() => finish(null), timeoutMs)
     try {
       navigator.geolocation.getCurrentPosition(
-        (position) =>
-          finish({
+        (position) => {
+          const snapshot = {
             latitude: position.coords.latitude,
             longitude: position.coords.longitude,
             accuracyMeters: Number.isFinite(position.coords.accuracy)
               ? position.coords.accuracy
               : null,
             capturedAt: new Date(position.timestamp).toISOString(),
-          }),
+          }
+          const valid =
+            Number.isFinite(snapshot.latitude) &&
+            snapshot.latitude >= -90 &&
+            snapshot.latitude <= 90 &&
+            Number.isFinite(snapshot.longitude) &&
+            snapshot.longitude >= -180 &&
+            snapshot.longitude <= 180
+          finish(valid ? snapshot : null)
+        },
         () => finish(null),
         { enableHighAccuracy: false, maximumAge: 0, timeout: timeoutMs },
       )
