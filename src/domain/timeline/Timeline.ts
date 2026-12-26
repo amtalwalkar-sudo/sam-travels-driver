@@ -99,7 +99,9 @@ export function buildTimeline(
       detail: [
         'Started travelling to the pickup',
         locationDetail(trip.locationSnapshots?.pickup),
-      ].filter(Boolean).join(' · '),
+      ]
+        .filter(Boolean)
+        .join(' · '),
       amount: null,
     })
     if (trip.pickupArrivedAt) {
@@ -124,7 +126,9 @@ export function buildTimeline(
       detail: [
         'Passenger onboard',
         locationDetail(trip.locationSnapshots?.rideStarted),
-      ].filter(Boolean).join(' · '),
+      ]
+        .filter(Boolean)
+        .join(' · '),
       amount: null,
     })
     if (trip.endedAt) {
@@ -138,7 +142,9 @@ export function buildTimeline(
         detail: [
           'Fare entry became pending',
           locationDetail(trip.locationSnapshots?.rideEnded),
-        ].filter(Boolean).join(' · '),
+        ]
+          .filter(Boolean)
+          .join(' · '),
         amount: null,
       })
     }
@@ -195,7 +201,9 @@ export function buildTimeline(
       detail: [
         `Cancellation fee ₹${cancellation.feeAmount.toFixed(2)}`,
         locationDetail(cancellation.location),
-      ].filter(Boolean).join(' · '),
+      ]
+        .filter(Boolean)
+        .join(' · '),
       amount: cancellation.feeAmount,
     })
   }
