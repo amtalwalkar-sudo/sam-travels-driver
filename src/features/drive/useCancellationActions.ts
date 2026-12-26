@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import type { CancellationType } from '../../domain/trip/Cancellation'
 import type { Shift } from '../../domain/shift/Shift'
 import { driverOperations } from '../../app/driverOperations'
+import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
 import {
   cancellationDraftKey,
@@ -70,10 +71,12 @@ export function useCancellationActions(options: Options) {
     const eventAt = new Date().toISOString()
     const recordedAt = new Date().toISOString()
     try {
+      const location = await captureLocationSnapshot()
       const result = await driverOperations.submitCancellation(
         { cancellationType, feeAmount: Number(cancellationFee) },
         eventAt,
         recordedAt,
+        location,
       )
       if (!result.ok) {
         setMessage(
