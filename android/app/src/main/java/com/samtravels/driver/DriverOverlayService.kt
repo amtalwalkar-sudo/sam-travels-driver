@@ -17,13 +17,16 @@ import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
+import android.view.inputmethod.EditorInfo
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.text.InputType
 import androidx.core.app.NotificationCompat
 import java.time.Duration
 import java.time.Instant
@@ -153,7 +156,7 @@ class DriverOverlayService : Service() {
             minimumHeight = dp(SWIPE_BAR_HEIGHT_DP)
             background = stateBackground(currentState(), 0xB8)
             contentDescription = "Full-width swipe bar. Drag the round handle to the right and release to continue."
-            setOnClickListener { openDriverWorkspace() }
+            setOnClickListener { if (currentState() == "fare-pending") showFareForm() else openDriverWorkspace() }
             addView(
                 label,
                 FrameLayout.LayoutParams(
@@ -176,7 +179,7 @@ class DriverOverlayService : Service() {
         val cancel = Button(this).apply {
             text = "CANCEL PICKUP"
             isAllCaps = true
-            setOnClickListener { openDriverWorkspace("cancel-pickup") }
+            setOnClickListener { showCancellationForm() }
             visibility = if (canCancelPickup()) View.VISIBLE else View.GONE
             contentDescription = "Open cancellation entry before Start Ride"
         }
@@ -489,15 +492,217 @@ class DriverOverlayService : Service() {
                         shift.put("stateEnteredAt", now)
                         database.saveTripTransition(shift, trip, UUID.randomUUID().toString())
                     }
-                    "fare-pending" -> {
-                        // Fare entry is deliberately not launched from a swipe:
-                        // keep the driver's current foreground app undisturbed.
-                    }
+                    "fare-pending" -> mainHandler.post { showFareForm() }
                 }
             }.onFailure {
                 android.util.Log.e("DriverOverlay", "Background swipe action failed", it)
             }
         }
+    }
+
+
+    /**
+     * Native forms are application-overlay windows. They do not launch or
+     * foreground MainActivity; the driver's previous app remains underneath.
+     * Successful commits use the same transactional SQLite repository as the
+     * floating workflow. Failed commits leave this form and its draft intact.
+     */
+    private fun showNativeForm(title: String, fields: List<View>, actions: List<View>) {
+        removeFloatingViews()
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(22), dp(28), dp(22), dp(28))
+            background = GradientDrawable().apply {
+                setColor(0xFF17232F.toInt())
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), 0x99FFFFFF.toInt())
+            }
+            isFocusable = true
+            isFocusableInTouchMode = true
+            addView(TextView(this@DriverOverlayService).apply {
+                text = title
+                textSize = 22f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(0xFFFFFFFF.toInt())
+                setPadding(0, 0, 0, dp(18))
+            })
+            fields.forEach { field ->
+                addView(field, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { bottomMargin = dp(10) })
+            }
+            actions.forEach { action ->
+                addView(action, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { topMargin = dp(5) })
+            }
+        }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            } else {
+                WindowManager.LayoutParams.TYPE_PHONE
+            },
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_DIM_BEHIND,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.CENTER
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+            dimAmount = 0.55f
+        }
+        windowManager.addView(panel, params)
+        overlayView = panel
+        panel.requestFocus()
+    }
+
+    private fun formInput(hintText: String): EditText = EditText(this).apply {
+        hint = hintText
+        textSize = 19f
+        setTextColor(0xFFFFFFFF.toInt())
+        setHintTextColor(0xFFB8C3CE.toInt())
+        inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        imeOptions = EditorInfo.IME_ACTION_DONE
+        setPadding(dp(14), dp(12), dp(14), dp(12))
+        background = GradientDrawable().apply {
+            setColor(0xFF263746.toInt())
+            cornerRadius = dp(10).toFloat()
+            setStroke(dp(1), 0x667F9DB5)
+        }
+    }
+
+    private fun formButton(label: String, action: () -> Unit): Button =
+        Button(this).apply {
+            text = label
+            isAllCaps = false
+            setOnClickListener { action() }
+        }
+
+    private fun showFareForm() {
+        val shift = database.getActiveShift() ?: return
+        if (shift.optString("driverState") != "fare-pending") return
+        val tripId = shift.optString("activeTripId")
+        val trip = database.getTripById(tripId) ?: return
+        val fare = formInput("Fare amount (₹) — required")
+        val toll = formInput("Toll (₹) — optional")
+        val parking = formInput("Parking (₹) — optional")
+
+        val save = formButton("SAVE FARE") {
+            val fareValue = fare.text.toString().toDoubleOrNull()
+            val tollValue = toll.text.toString().toDoubleOrNull() ?: 0.0
+            val parkingValue = parking.text.toString().toDoubleOrNull() ?: 0.0
+            if (fareValue == null || !fareValue.isFinite() || fareValue < 0.0) {
+                fare.error = "Enter a valid fare. ₹0 is allowed."
+                return@formButton
+            }
+            if (!tollValue.isFinite() || tollValue < 0.0) {
+                toll.error = "Enter a valid toll amount."
+                return@formButton
+            }
+            if (!parkingValue.isFinite() || parkingValue < 0.0) {
+                parking.error = "Enter a valid parking amount."
+                return@formButton
+            }
+
+            try {
+                val submittedAt = Instant.now().toString()
+                trip.put("status", "completed")
+                    .put("fareAmount", fareValue)
+                    .put("tollAmount", tollValue)
+                    .put("parkingAmount", parkingValue)
+                    .put("fareSubmittedAt", submittedAt)
+                shift.put("driverState", "idle")
+                    .put("stateEnteredAt", submittedAt)
+                    .put("pickupLegStartedAt", submittedAt)
+                    .put("activeTripId", org.json.JSONObject.NULL)
+                database.saveTripTransition(shift, trip, UUID.randomUUID().toString())
+                removeFloatingViews()
+                showOverlay()
+            } catch (error: Exception) {
+                android.util.Log.e("DriverOverlay", "Native fare save failed", error)
+                fare.error = "Save failed. Your entries are still here; please retry."
+            }
+        }
+        showNativeForm(
+            "Trip ended · Enter fare",
+            listOf(fare, toll, parking),
+            listOf(save, formButton("CLOSE — KEEP FARE PENDING") {
+                removeFloatingViews()
+                showOverlay()
+            }),
+        )
+        fare.requestFocus()
+    }
+
+    private fun showCancellationForm() {
+        val shift = database.getActiveShift() ?: return
+        if (shift.optString("driverState") !in setOf("going-to-pickup", "at-pickup")) return
+        var cancellationType = "driver"
+        val driverButton = formButton("✓ Driver cancellation") { cancellationType = "driver" }
+        val passengerButton = formButton("Passenger cancellation") { cancellationType = "passenger" }
+        val fee = formInput("Cancellation fee (₹) — enter 0 if none")
+        val save = formButton("SAVE CANCELLATION") {
+            val feeValue = fee.text.toString().toDoubleOrNull()
+            if (feeValue == null || !feeValue.isFinite() || feeValue < 0.0) {
+                fee.error = "Enter a valid fee. ₹0 is allowed."
+                return@formButton
+            }
+            try {
+                val recordedAt = Instant.now().toString()
+                val pickupStartedAt = shift.optString(
+                    "pickupLegStartedAt",
+                    shift.optString("stateEnteredAt"),
+                )
+                val cancellation = org.json.JSONObject()
+                    .put("id", UUID.randomUUID().toString())
+                    .put("shiftId", shift.getString("id"))
+                    .put("pickupLegStartedAt", pickupStartedAt)
+                    .put(
+                        "pickupArrivedAt",
+                        if (shift.optString("driverState") == "at-pickup") {
+                            shift.getString("stateEnteredAt")
+                        } else {
+                            org.json.JSONObject.NULL
+                        },
+                    )
+                    .put("cancellationType", cancellationType)
+                    .put("feeAmount", feeValue)
+                    .put("eventAt", recordedAt)
+                    .put("recordedAt", recordedAt)
+                    .put("location", org.json.JSONObject.NULL)
+                shift.put("driverState", "idle")
+                    .put("stateEnteredAt", recordedAt)
+                    .put("pickupLegStartedAt", recordedAt)
+                    .put("activeTripId", org.json.JSONObject.NULL)
+                database.saveCancellationTransition(
+                    shift,
+                    cancellation,
+                    UUID.randomUUID().toString(),
+                )
+                removeFloatingViews()
+                showOverlay()
+            } catch (error: Exception) {
+                android.util.Log.e("DriverOverlay", "Native cancellation save failed", error)
+                fee.error = "Save failed. Your entries are still here; please retry."
+            }
+        }
+        showNativeForm(
+            "Cancel pickup",
+            listOf(driverButton, passengerButton, fee),
+            listOf(
+                formButton("NO FEE — SET ₹0") { fee.setText("0") },
+                save,
+                formButton("KEEP PICKUP ACTIVE") {
+                    removeFloatingViews()
+                    showOverlay()
+                },
+            ),
+        )
     }
 
     private fun currentState(): String = runCatching {
