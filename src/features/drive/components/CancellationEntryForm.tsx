@@ -63,15 +63,15 @@ export function CancellationEntryForm(props: Props) {
             {passengerType.label}
           </button>
         </fieldset>
-        <label htmlFor="cancellation-fee">{feeField.label}</label>
+        <label htmlFor={feeField.id}>{feeField.label}</label>
         <input
-          id="cancellation-fee"
+          id={feeField.id}
           autoFocus
           type="number"
           inputMode="decimal"
-          min="0"
-          step="0.01"
-          required
+          min={feeField.min}
+          step={feeField.step}
+          required={feeField.required}
           value={props.feeAmount}
           onChange={(event) => props.setFeeAmount(event.target.value)}
           placeholder={feeField.placeholder}
@@ -82,18 +82,18 @@ export function CancellationEntryForm(props: Props) {
           disabled={props.busy}
           onClick={() => props.setFeeAmount('0')}
         >
-          No fee — ₹0
+          {formContract.cancellation.zeroFeeLabel}
         </button>
-        <span className="form-hint">
-          {formContract.cancellation.help}
-        </span>
+        <span className="form-hint">{formContract.cancellation.help}</span>
         <button
           type="submit"
           disabled={
             props.busy || !props.cancellationType || !props.feeAmount.trim()
           }
         >
-          {props.busy ? formContract.cancellation.busyLabel : formContract.cancellation.submitLabel}
+          {props.busy
+            ? formContract.cancellation.busyLabel
+            : formContract.cancellation.submitLabel}
         </button>
         <button
           type="button"
