@@ -38,6 +38,8 @@ export function useDriveController() {
     setMessage: workspace.setMessage,
   })
   const fares = useFareActions({
+    activeShift: workspace.activeShift,
+    pendingFareTrip: workspace.pendingFareTrip,
     setActiveShift: workspace.setActiveShift,
     setPendingFareTrip: workspace.setPendingFareTrip,
     setMessage: workspace.setMessage,
