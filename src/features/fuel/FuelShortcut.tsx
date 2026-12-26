@@ -25,7 +25,7 @@ function captureLocation(): Promise<FuelLocationSnapshot | null> {
             capturedAt: new Date(position.timestamp).toISOString(),
           }),
         () => resolve(null),
-        { enableHighAccuracy: true, maximumAge: 30_000, timeout: 4_000 },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 1_000 },
       )
     } catch {
       resolve(null)
@@ -37,9 +37,6 @@ export function FuelShortcut() {
   const [open, setOpen] = useState(false)
   const [amountPaid, setAmountPaid] = useState('')
   const [pricePerKg, setPricePerKg] = useState('')
-  const [locationSnapshot, setLocationSnapshot] =
-    useState<FuelLocationSnapshot | null>(null)
-  const locationCaptureSequence = useRef(0)
   const [odometerKm, setOdometerKm] = useState('')
   const [partialTankFill, setPartialTankFill] = useState(false)
   const [latestOdometerKm, setLatestOdometerKm] = useState<number | null>(null)
@@ -70,13 +67,6 @@ export function FuelShortcut() {
   const openFuelForm = useCallback(async () => {
     setMessage('')
     setEventAtLocal(toLocalDateTimeValue(new Date()))
-    setLocationSnapshot(null)
-    const captureSequence = ++locationCaptureSequence.current
-    void captureLocation().then((snapshot) => {
-      if (captureSequence === locationCaptureSequence.current) {
-        setLocationSnapshot(snapshot)
-      }
-    })
     setOpen(true)
     void nativeOverlay.minimize()
     try {
@@ -108,10 +98,8 @@ export function FuelShortcut() {
   }, [openFuelForm])
 
   function clearFuelDraft() {
-    locationCaptureSequence.current += 1
     setAmountPaid('')
     setPricePerKg('')
-    setLocationSnapshot(null)
     setOdometerKm('')
     setPartialTankFill(false)
     setEventAtLocal(toLocalDateTimeValue(new Date()))
@@ -137,13 +125,16 @@ export function FuelShortcut() {
         setMessage('Choose a valid refuelling date and time.')
         return
       }
+      // Capture at the save action, not when the form was opened. GPS is
+      // best-effort and resolves to null after a short timeout or any failure.
+      const location = await captureLocation()
       const result = await driverOperations.recordFuel(
         {
           amountPaid: Number(amountPaid),
           pricePerKg: Number(pricePerKg),
           odometerKm: Number(odometerKm),
           partialTankFill,
-          location: locationSnapshot,
+          location,
         },
         eventTime.toISOString(),
         now,
