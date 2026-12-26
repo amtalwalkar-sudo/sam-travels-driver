@@ -44,10 +44,7 @@ export function EndShiftForm({
         >
           Keep shift active
         </button>
-        <button
-          type="submit"
-          disabled={busy || !value.trim()}
-        >
+        <button type="submit" disabled={busy || !value.trim()}>
           {busy ? 'Saving shift end…' : 'Confirm end shift'}
         </button>
       </div>
