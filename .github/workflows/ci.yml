@@ -31,11 +31,6 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Preview formatter output
-        run: |
-          npx prettier --write src/features/drive/forms/driverFormContract.test.ts src/overlay-engine/commands.test.ts src/overlay-engine/commands.ts src/overlay-engine/entry.ts src/overlay-engine/NativeOverlayDriverStateRepository.ts src/features/drive/useDriveWorkspace.ts
-          git diff -- src/features/drive/forms/driverFormContract.test.ts src/overlay-engine/commands.test.ts src/overlay-engine/commands.ts src/overlay-engine/entry.ts src/overlay-engine/NativeOverlayDriverStateRepository.ts src/features/drive/useDriveWorkspace.ts
-
       - name: Check formatting
         run: npm run format:check
 
