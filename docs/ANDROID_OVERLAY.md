@@ -77,6 +77,7 @@ cancellation history retain pickup-arrival snapshots, and the timeline displays
 available coordinates, accuracy, and capture timestamps. Remaining GPS checks
 are freshness/provider behavior on real Android hardware and verification that
 the migration preserves existing user data.
+
 ## Software and physical acceptance
 
 Software checks must cover command routing, valid/invalid transitions,
@@ -85,6 +86,7 @@ operation. A successful Android compile is not proof of runtime overlay
 behavior.
 
 Physical-device checks are still required for:
+
 - overlay permission prompt/revocation and service lifecycle;
 - full-width swipe gestures, top-edge minimization, bubble docking, and
   translucency;
