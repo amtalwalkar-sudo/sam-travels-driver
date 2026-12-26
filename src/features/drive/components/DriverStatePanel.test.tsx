@@ -40,10 +40,17 @@ describe('DriverStatePanel', () => {
     expect(markup).toContain('data-driver-state="idle"')
   })
 
-  it('shows Going to Pickup with Start Ride and cancellation actions', () => {
+  it('shows Going to Pickup with an arrival-only swipe and no cancellation', () => {
     const markup = renderState('going-to-pickup')
     expect(markup).toContain('Going to Pickup')
-    expect(markup).toContain('Swipe to Start Ride')
+    expect(markup).toContain('Swipe to Arrive at Pickup')
+    expect(markup).not.toContain('Cancel pickup')
+  })
+
+  it('shows At Pickup with Start Trip and Cancel Pickup', () => {
+    const markup = renderState('at-pickup')
+    expect(markup).toContain('At Pickup')
+    expect(markup).toContain('Swipe to Start Trip')
     expect(markup).toContain('Cancel pickup')
   })
 
