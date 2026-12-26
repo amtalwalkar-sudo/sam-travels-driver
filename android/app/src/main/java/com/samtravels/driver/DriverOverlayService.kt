@@ -491,7 +491,7 @@ class DriverOverlayService : Service() {
         private const val CHANNEL_ID = "driver-floating-bar"
         private const val NOTIFICATION_ID = 4102
         private const val STATE_REFRESH_INTERVAL_MS = 1_000L
-        private const val SWIPE_THRESHOLD = 0.62f
+        private const val SWIPE_THRESHOLD = 0.22f
         private const val BUBBLE_WIDTH_DP = 76
         private const val BUBBLE_HEIGHT_DP = 56
     }
