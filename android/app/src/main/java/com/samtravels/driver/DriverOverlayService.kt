@@ -502,7 +502,8 @@ class DriverOverlayService : Service() {
         private const val CHANNEL_ID = "driver-floating-bar"
         private const val NOTIFICATION_ID = 4102
         private const val STATE_REFRESH_INTERVAL_MS = 1_000L
-        private const val SWIPE_ACTIVATION_DP = 64
+        // A fixed dp threshold keeps the swipe usable across narrow and wide phones.
+    private const val SWIPE_ACTIVATION_DP = 64
         private const val BUBBLE_WIDTH_DP = 76
         private const val BUBBLE_HEIGHT_DP = 56
     }
