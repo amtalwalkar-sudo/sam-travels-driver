@@ -91,16 +91,20 @@ describe('complete driver workflow regression', () => {
       '2026-12-25T08:04:59.000Z',
       '2026-12-25T08:05:00.000Z',
     )
-    expect(prematureCancellation).toEqual({ ok: false, reason: 'not-at-pickup' })
+    expect(prematureCancellation).toEqual({
+      ok: false,
+      reason: 'not-at-pickup',
+    })
     const prematureTrip = await engine.startTrip('2026-12-25T08:05:00.000Z')
     expect(prematureTrip).toEqual({ ok: false, reason: 'not-at-pickup' })
-
 
     expect(pickup.ok).toBe(true)
     if (!pickup.ok) return
     expect(pickup.shift.driverState).toBe('going-to-pickup')
 
-    const arrivedForCancellation = await engine.arriveAtPickup('2026-12-25T08:09:00.000Z')
+    const arrivedForCancellation = await engine.arriveAtPickup(
+      '2026-12-25T08:09:00.000Z',
+    )
     expect(arrivedForCancellation.ok).toBe(true)
 
     const cancellation = await engine.submitCancellation(
@@ -112,7 +116,9 @@ describe('complete driver workflow regression', () => {
     expect(cancellation.ok).toBe(true)
     if (!cancellation.ok) return
     expect(cancellation.shift.driverState).toBe('idle')
-    expect(cancellation.cancellation.pickupArrivedAt).toBe('2026-12-25T08:09:00.000Z')
+    expect(cancellation.cancellation.pickupArrivedAt).toBe(
+      '2026-12-25T08:09:00.000Z',
+    )
     expect(cancellation.cancellation.location).toEqual(cancellationLocation)
 
     const nextPickup = await engine.startPickupLeg(
@@ -121,7 +127,9 @@ describe('complete driver workflow regression', () => {
     )
     expect(nextPickup.ok).toBe(true)
     if (!nextPickup.ok) return
-    const arrivedForTrip = await engine.arriveAtPickup('2026-12-25T08:19:00.000Z')
+    const arrivedForTrip = await engine.arriveAtPickup(
+      '2026-12-25T08:19:00.000Z',
+    )
     expect(arrivedForTrip.ok).toBe(true)
     if (!arrivedForTrip.ok) return
     expect(arrivedForTrip.shift.driverState).toBe('at-pickup')
@@ -133,7 +141,9 @@ describe('complete driver workflow regression', () => {
     expect(tripStarted.ok).toBe(true)
     if (!tripStarted.ok) return
     expect(tripStarted.shift.driverState).toBe('passenger-onboard')
-    expect(tripStarted.trip.pickupArrivedAt).toBe('2026-12-25T08:19:00.000Z')
+    expect(tripStarted.trip.pickupArrivedAt).toBe(
+      '2026-12-25T08:19:00.000Z',
+    )
     expect(tripStarted.trip.locationSnapshots).toEqual({
       pickup: pickupLocation,
       rideStarted: rideStartedLocation,
