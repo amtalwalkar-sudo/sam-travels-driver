@@ -73,9 +73,7 @@ export function useDriveController() {
           ) {
             cancellations.openCancellationForm()
           }
-        } else if (result.action === 'open-fuel-entry') {
-          window.dispatchEvent(new Event('sam-travels:open-fuel-entry'))
-        }
+
       } catch {
         // Overlay handoff is optional outside the native Android app.
       }
