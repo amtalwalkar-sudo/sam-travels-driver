@@ -55,13 +55,24 @@ describe('headless overlay command routing', () => {
       }),
       arriveAtPickup: vi.fn().mockResolvedValue({ ok: true, outcome: 'arrived' }),
     })
-    const arrivalResult = await executeOverlayCommand(arriving, { action: 'swipe' }, now)
+    const arrivalResult = await executeOverlayCommand(
+      arriving,
+      { action: 'swipe' },
+      now,
+    )
     expect(arriving.arriveAtPickup).toHaveBeenCalledWith(now)
     expect(arriving.startTrip).not.toHaveBeenCalled()
-    expect(arrivalResult).toEqual({ ok: true, outcome: 'arrived', nextAction: 'refresh-overlay' })
+    expect(arrivalResult).toEqual({
+      ok: true,
+      outcome: 'arrived',
+      nextAction: 'refresh-overlay',
+    })
 
     const atPickup = engineDouble({
-      getActiveShift: vi.fn().mockResolvedValue({ ...activeShift, driverState: 'at-pickup' }),
+      getActiveShift: vi.fn().mockResolvedValue({
+        ...activeShift,
+        driverState: 'at-pickup',
+      }),
     })
     await executeOverlayCommand(atPickup, { action: 'swipe' }, now)
     expect(atPickup.startTrip).toHaveBeenCalledWith(now)
