@@ -1,5 +1,6 @@
 import type { EntityId } from '../shared/EntityId'
 import type { Shift } from '../shift/Shift'
+import type { GeoLocationSnapshot } from '../shared/GeoLocation'
 export type CancellationType = 'driver' | 'passenger'
 export interface Cancellation {
   readonly id: EntityId
@@ -11,6 +12,7 @@ export interface Cancellation {
   readonly feeAmount: number
   readonly eventAt: string
   readonly recordedAt: string
+  readonly location?: GeoLocationSnapshot | null
 }
 export interface CancellationSubmission {
   readonly cancellationType: CancellationType
