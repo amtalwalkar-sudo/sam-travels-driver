@@ -4,6 +4,13 @@ import type { Trip } from '../../domain/trip/Trip'
 import { driverOperations } from '../../app/driverOperations'
 import { restoreDriveWorkspace } from './restoreDriveWorkspace'
 
+export function shouldRefreshDriveWorkspace(
+  activeShift: Shift | null,
+  visibilityState: DocumentVisibilityState,
+): boolean {
+  return activeShift !== null && visibilityState === 'visible'
+}
+
 export function useDriveWorkspace() {
   const [activeShift, setActiveShift] = useState<Shift | null>(null)
   const activeShiftRef = useRef<Shift | null>(null)
@@ -55,8 +62,10 @@ export function useDriveWorkspace() {
       // Avoid restoring the setup screen every second: that would repeatedly
       // overwrite a driver's edited next-shift starting odometer.
       if (
-        activeShiftRef.current !== null &&
-        document.visibilityState === 'visible'
+        shouldRefreshDriveWorkspace(
+          activeShiftRef.current,
+          document.visibilityState,
+        )
       ) {
         restore()
       }
