@@ -1,9 +1,6 @@
 import { DriverOperationsEngine } from '../application/driver-operations/DriverOperationsEngine'
 import { NativeOverlayDriverStateRepository } from './NativeOverlayDriverStateRepository'
-import {
-  executeOverlayCommand,
-  type OverlayCommand,
-} from './commands'
+import { executeOverlayCommand, type OverlayCommand } from './commands'
 
 declare global {
   interface Window {
@@ -40,9 +37,7 @@ window.SamTravelsOverlayEngine = {
         JSON.stringify({
           ok: false,
           reason:
-            error instanceof Error
-              ? error.message
-              : 'driver-operation-failed',
+            error instanceof Error ? error.message : 'driver-operation-failed',
         }),
       )
     }
