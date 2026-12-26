@@ -1,5 +1,6 @@
 import type { FormEvent } from 'react'
 import { ContextualFormSurface } from './ContextualFormSurface'
+import formContract from '../../../../contracts/driver-form-contract.json'
 
 interface Props {
   fareAmount: string
@@ -14,6 +15,10 @@ interface Props {
 }
 
 export function FareEntryForm(props: Props) {
+  const fields = formContract.fare.fields
+  const fareField = fields[0]!
+  const tollField = fields[1]!
+  const parkingField = fields[2]!
   const total =
     Number(props.fareAmount || 0) +
     Number(props.tollAmount || 0) +
@@ -25,16 +30,16 @@ export function FareEntryForm(props: Props) {
       })
     : null
   return (
-    <ContextualFormSurface title="Fare entry">
+    <ContextualFormSurface title={formContract.fare.title}>
       <form
         className="end-shift-form driver-context-form"
         onSubmit={props.onSubmit}
       >
-        <h3>Trip ended · Add fare</h3>
+        <h3>{formContract.fare.heading}</h3>
         {tripEndedTime && (
           <p className="form-context">Trip ended at {tripEndedTime}</p>
         )}
-        <label htmlFor="fare-amount">Fare amount (₹)</label>
+        <label htmlFor="fare-amount">{fareField.label}</label>
         <input
           id="fare-amount"
           autoFocus
@@ -45,9 +50,9 @@ export function FareEntryForm(props: Props) {
           required
           value={props.fareAmount}
           onChange={(event) => props.setFareAmount(event.target.value)}
-          placeholder="Enter fare"
+          placeholder={fareField.placeholder}
         />
-        <label htmlFor="toll-amount">Toll (₹) — optional</label>
+        <label htmlFor="toll-amount">{tollField.label}</label>
         <input
           id="toll-amount"
           type="number"
@@ -56,9 +61,9 @@ export function FareEntryForm(props: Props) {
           step="0.01"
           value={props.tollAmount}
           onChange={(event) => props.setTollAmount(event.target.value)}
-          placeholder="0"
+          placeholder={tollField.placeholder}
         />
-        <label htmlFor="parking-amount">Parking (₹) — optional</label>
+        <label htmlFor="parking-amount">{parkingField.label}</label>
         <input
           id="parking-amount"
           type="number"
@@ -73,11 +78,10 @@ export function FareEntryForm(props: Props) {
           Total: ₹{total.toFixed(2)}
         </output>
         <span className="form-hint">
-          Fare is required. Enter 0 if no fare was collected. Toll and parking
-          can be left blank.
+          {formContract.fare.help}
         </span>
         <button type="submit" disabled={props.busy || !props.fareAmount.trim()}>
-          {props.busy ? 'Saving fare…' : 'Save Fare'}
+          {props.busy ? formContract.fare.busyLabel : formContract.fare.submitLabel}
         </button>
       </form>
     </ContextualFormSurface>
