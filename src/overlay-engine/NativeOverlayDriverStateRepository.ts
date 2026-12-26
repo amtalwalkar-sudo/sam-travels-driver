@@ -85,9 +85,7 @@ export class NativeOverlayDriverStateRepository
   }
 
   async getAllCancellations(): Promise<Cancellation[]> {
-    return read<Cancellation[]>(
-      window.NativeDriverState.getAllCancellations(),
-    )
+    return read<Cancellation[]>(window.NativeDriverState.getAllCancellations())
   }
 
   async getAllFuelEntries(): Promise<FuelEntry[]> {
@@ -103,9 +101,7 @@ export class NativeOverlayDriverStateRepository
   }
 
   async getLatestFuelEntry(): Promise<FuelEntry | null> {
-    return read<FuelEntry | null>(
-      window.NativeDriverState.getLatestFuelEntry(),
-    )
+    return read<FuelEntry | null>(window.NativeDriverState.getLatestFuelEntry())
   }
 
   async saveCorrection(
