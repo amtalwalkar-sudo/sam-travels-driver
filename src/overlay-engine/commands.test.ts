@@ -36,11 +36,21 @@ function engineDouble(overrides: Record<string, unknown> = {}) {
 describe('headless overlay command routing', () => {
   const now = '2026-12-26T08:10:00.000Z'
 
-  it('starts the pickup leg through the engine when Idle', async () => {
+  it('starts the pickup leg and forwards its GPS snapshot when Idle', async () => {
     const engine = engineDouble()
-    const result = await executeOverlayCommand(engine, { action: 'swipe' }, now)
+    const location = {
+      latitude: 19.076,
+      longitude: 72.8777,
+      accuracyMeters: 12,
+      capturedAt: now,
+    }
+    const result = await executeOverlayCommand(
+      engine,
+      { action: 'swipe', location },
+      now,
+    )
 
-    expect(engine.startPickupLeg).toHaveBeenCalledWith(now)
+    expect(engine.startPickupLeg).toHaveBeenCalledWith(now, location)
     expect(result).toEqual({
       ok: true,
       outcome: 'started',
@@ -49,6 +59,12 @@ describe('headless overlay command routing', () => {
   })
 
   it('records pickup arrival before starting a trip', async () => {
+    const location = {
+      latitude: 19.077,
+      longitude: 72.878,
+      accuracyMeters: 10,
+      capturedAt: now,
+    }
     const arriving = engineDouble({
       getActiveShift: vi.fn().mockResolvedValue({
         ...activeShift,
@@ -61,10 +77,10 @@ describe('headless overlay command routing', () => {
     })
     const arrivalResult = await executeOverlayCommand(
       arriving,
-      { action: 'swipe' },
+      { action: 'swipe', location },
       now,
     )
-    expect(arriving.arriveAtPickup).toHaveBeenCalledWith(now)
+    expect(arriving.arriveAtPickup).toHaveBeenCalledWith(now, location)
     expect(arriving.startTrip).not.toHaveBeenCalled()
     expect(arrivalResult).toEqual({
       ok: true,
@@ -78,8 +94,8 @@ describe('headless overlay command routing', () => {
         driverState: 'at-pickup',
       }),
     })
-    await executeOverlayCommand(atPickup, { action: 'swipe' }, now)
-    expect(atPickup.startTrip).toHaveBeenCalledWith(now)
+    await executeOverlayCommand(atPickup, { action: 'swipe', location }, now)
+    expect(atPickup.startTrip).toHaveBeenCalledWith(now, location)
   })
 
   it('ends the passenger trip through the engine', async () => {
@@ -92,7 +108,7 @@ describe('headless overlay command routing', () => {
     })
     const result = await executeOverlayCommand(engine, { action: 'swipe' }, now)
 
-    expect(engine.endTrip).toHaveBeenCalledWith(now)
+    expect(engine.endTrip).toHaveBeenCalledWith(now, undefined)
     expect(result).toEqual({
       ok: true,
       outcome: 'ended',
@@ -125,13 +141,24 @@ describe('headless overlay command routing', () => {
   it('submits cancellation through the engine', async () => {
     const engine = engineDouble()
     const payload = { cancellationType: 'passenger' as const, feeAmount: 0 }
+    const location = {
+      latitude: 19.076,
+      longitude: 72.8777,
+      accuracyMeters: 12,
+      capturedAt: now,
+    }
     await executeOverlayCommand(
       engine,
-      { action: 'submitCancellation', payload },
+      { action: 'submitCancellation', payload, location },
       now,
     )
 
-    expect(engine.submitCancellation).toHaveBeenCalledWith(payload, now, now)
+    expect(engine.submitCancellation).toHaveBeenCalledWith(
+      payload,
+      now,
+      now,
+      location,
+    )
   })
 
   it('returns engine validation failures without trying a native write', async () => {
