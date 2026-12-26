@@ -124,7 +124,7 @@ class DriverOverlayService : Service() {
 
     private fun showOverlay() {
         val bar = TextView(this).apply {
-            text = overlayLabel()
+            text = "⇢  ${overlayLabel()}"
             textSize = 14f
             maxLines = 2
             typeface = Typeface.DEFAULT_BOLD
@@ -141,7 +141,7 @@ class DriverOverlayService : Service() {
             isAllCaps = true
             setOnClickListener { openDriverWorkspace("cancel-pickup") }
             visibility = if (canCancelPickup()) View.VISIBLE else View.GONE
-            contentDescription = "Open cancellation entry from At Pickup"
+            contentDescription = "Open cancellation entry before Start Ride"
         }
 
         val actionRow = LinearLayout(this).apply {
