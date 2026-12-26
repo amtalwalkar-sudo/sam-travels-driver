@@ -572,7 +572,7 @@ class DriverOverlayService : Service() {
         background = GradientDrawable().apply {
             setColor(0xFF263746.toInt())
             cornerRadius = dp(10).toFloat()
-            setStroke(dp(1), 0x667F9DB5)
+            setStroke(dp(1), 0x667F9DB5.toInt())
         }
     }
 
