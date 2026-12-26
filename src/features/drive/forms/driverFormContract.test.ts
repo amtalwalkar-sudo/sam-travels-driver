@@ -18,7 +18,9 @@ describe('shared driver form contract', () => {
     expect(formContract.fare.submitLabel).toBe('Save Fare')
   })
 
-  it('keeps cancellation choices, fee, zero-fee shortcut and actions ordered', () => {
+  it(
+    'keeps cancellation choices, fee, zero-fee shortcut and actions ordered',
+    () => {
     expect(
       formContract.cancellation.types.map((type) => type.value),
     ).toEqual(['driver', 'passenger'])
@@ -27,10 +29,11 @@ describe('shared driver form contract', () => {
     expect(formContract.cancellation.fee.min).toBe(0)
     expect(formContract.cancellation.zeroFeeLabel).toBe('No fee — ₹0')
     expect(formContract.cancellation.submitLabel).toBe('Save cancellation')
-    expect(formContract.cancellation.keepPickupLabel).toBe(
-      'Keep current pickup',
-    )
-  })
+      expect(formContract.cancellation.keepPickupLabel).toBe(
+        'Keep current pickup',
+      )
+    },
+  )
 
   it('requires the amount-first interaction pattern in both renderers', () => {
     expect(formContract.interaction).toEqual({
