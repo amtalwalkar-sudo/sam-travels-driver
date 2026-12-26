@@ -671,15 +671,17 @@ class DriverOverlayService : Service() {
         val shift = database.getActiveShift() ?: return
         if (shift.optString("driverState") !in setOf("going-to-pickup", "at-pickup")) return
         var cancellationType = ""
-        val driverButton = formButton(cancellationTypeLabel("driver")) {
+        lateinit var driverButton: Button
+        lateinit var passengerButton: Button
+        driverButton = formButton(cancellationTypeLabel("driver")) {
             cancellationType = "driver"
-            driverButtonLabel(driverButton = this, selected = true)
+            driverButtonLabel(driverButton, selected = true)
             passengerButtonLabel(passengerButton, selected = false)
         }
-        val passengerButton = formButton(cancellationTypeLabel("passenger")) {
+        passengerButton = formButton(cancellationTypeLabel("passenger")) {
             cancellationType = "passenger"
             driverButtonLabel(driverButton, selected = false)
-            passengerButtonLabel(this, selected = true)
+            passengerButtonLabel(passengerButton, selected = true)
         }
         val fee = formInput(driverFormContract.getJSONObject("cancellation").getJSONObject("fee").getString("hint"))
         val save = formButton(formContractText("cancellation", "submitLabel")) {
