@@ -21,6 +21,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
@@ -38,6 +39,8 @@ class DriverOverlayService : Service() {
     private var overlayView: View? = null
     private var bubbleView: TextView? = null
     private var stateLabel: TextView? = null
+    private var swipeBarView: FrameLayout? = null
+    private var swipeHandle: TextView? = null
     private var cancellationButton: Button? = null
     private lateinit var refreshThread: HandlerThread
     private lateinit var refreshHandler: Handler
@@ -123,18 +126,51 @@ class DriverOverlayService : Service() {
     }
 
     private fun showOverlay() {
-        val bar = TextView(this).apply {
-            text = swipeBarText()
-            textSize = 14f
-            maxLines = 3
-            minHeight = dp(68)
+        val label = TextView(this).apply {
+            text = overlayLabel()
+            textSize = 13f
+            maxLines = 2
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(0xFFFFFFFF.toInt())
             gravity = Gravity.CENTER
-            setPadding(dp(20), dp(14), dp(20), dp(14))
+            setPadding(dp(72), dp(12), dp(20), dp(12))
+        }
+        val handle = TextView(this).apply {
+            text = "›"
+            textSize = 34f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFFFFFFFF.toInt())
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor(0xFF176DA8.toInt())
+                shape = GradientDrawable.OVAL
+                setStroke(dp(1), 0x99FFFFFF.toInt())
+            }
+            contentDescription = "Swipe handle. Drag right to perform the current driver action."
+            elevation = dp(3).toFloat()
+        }
+        val swipeBar = FrameLayout(this).apply {
+            minimumHeight = dp(SWIPE_BAR_HEIGHT_DP)
             background = stateBackground(currentState(), 0xB8)
-            contentDescription = "Full-width Sam Travels swipe bar. Swipe right to perform the current action. Drag vertically; drag above the top edge to minimize."
+            contentDescription = "Full-width swipe bar. Drag the round handle to the right and release to continue."
             setOnClickListener { openDriverWorkspace() }
+            addView(
+                label,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                ),
+            )
+            addView(
+                handle,
+                FrameLayout.LayoutParams(
+                    dp(SWIPE_HANDLE_SIZE_DP),
+                    dp(SWIPE_HANDLE_SIZE_DP),
+                    Gravity.START or Gravity.CENTER_VERTICAL,
+                ).apply {
+                    marginStart = dp(8)
+                },
+            )
         }
 
         val cancel = Button(this).apply {
@@ -166,10 +202,10 @@ class DriverOverlayService : Service() {
                 cornerRadius = dp(16).toFloat()
             }
             addView(
-                bar,
+                swipeBar,
                 LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    dp(SWIPE_BAR_HEIGHT_DP),
                 ),
             )
             addView(
@@ -190,16 +226,20 @@ class DriverOverlayService : Service() {
             y = dp(140)
         }
 
-        attachFullBarGesture(bar, container, params)
+        attachFullBarGesture(swipeBar, handle, label, container, params)
         windowManager.addView(container, params)
         overlayView = container
-        stateLabel = bar
+        stateLabel = label
+        swipeBarView = swipeBar
+        swipeHandle = handle
         cancellationButton = cancel
         startStateRefresh()
     }
 
     private fun attachFullBarGesture(
-        bar: TextView,
+        bar: FrameLayout,
+        handle: TextView,
+        label: TextView,
         windowView: View,
         params: WindowManager.LayoutParams,
     ) {
@@ -224,9 +264,17 @@ class DriverOverlayService : Service() {
                         movedVertically = true
                         params.y = startY + dy.toInt()
                         runCatching { windowManager.updateViewLayout(windowView, params) }
-                    } else if (dx > dp(SWIPE_ACTIVATION_DP) && dx > abs(dy)) {
-                        bar.alpha = 0.82f
-                        bar.text = "RELEASE TO CONTINUE  →\n${overlayLabel()}"
+                    } else if (dx > dp(8) && dx > abs(dy)) {
+                        val maxTranslation =
+                            (resources.displayMetrics.widthPixels - dp(SWIPE_HANDLE_SIZE_DP + 16))
+                                .toFloat()
+                        handle.translationX = dx.coerceIn(0f, maxTranslation)
+                        label.text =
+                            if (dx >= dp(SWIPE_ACTIVATION_DP)) {
+                                "RELEASE TO CONTINUE  →"
+                            } else {
+                                "SWIPE RIGHT TO CONTINUE"
+                            }
                     }
                     true
                 }
@@ -242,13 +290,13 @@ class DriverOverlayService : Service() {
                             abs(dx) < dp(12) &&
                             abs(dy) < dp(12) -> view.performClick()
                     }
-                    bar.alpha = 1f
-                    bar.text = swipeBarText()
+                    handle.animate().translationX(0f).setDuration(120).start()
+                    label.text = overlayLabel()
                     true
                 }
                 MotionEvent.ACTION_CANCEL -> {
-                    bar.alpha = 1f
-                    bar.text = swipeBarText()
+                    handle.animate().translationX(0f).setDuration(120).start()
+                    label.text = overlayLabel()
                     true
                 }
                 else -> true
@@ -256,14 +304,13 @@ class DriverOverlayService : Service() {
         }
     }
 
-    private fun swipeBarText(): String =
-        "SWIPE RIGHT  →\n${overlayLabel()}"
-
     private fun minimizeOverlay() {
         val old = overlayView ?: return
         runCatching { windowManager.removeView(old) }
         overlayView = null
         stateLabel = null
+        swipeBarView = null
+        swipeHandle = null
         cancellationButton = null
         showBubble()
         startStateRefresh()
@@ -350,6 +397,10 @@ class DriverOverlayService : Service() {
         bubbleView?.let { runCatching { windowManager.removeView(it) } }
         overlayView = null
         bubbleView = null
+        stateLabel = null
+        swipeBarView = null
+        swipeHandle = null
+        cancellationButton = null
     }
 
     private fun performCurrentStateAction() {
@@ -434,9 +485,11 @@ class DriverOverlayService : Service() {
                 val state = currentState()
                 mainHandler.post {
                     stateLabel?.let { label ->
-                        if (label.text.toString() != swipeBarText()) label.text = swipeBarText()
-                        label.background = stateBackground(state, 0xB8)
+                        if (label.text.toString() != overlayLabel()) {
+                            label.text = overlayLabel()
+                        }
                     }
+                    swipeBarView?.background = stateBackground(state, 0xB8)
                     cancellationButton?.visibility =
                         if (canCancelPickup()) View.VISIBLE else View.GONE
                     bubbleView?.let { bubble ->
@@ -506,6 +559,8 @@ class DriverOverlayService : Service() {
     private const val SWIPE_ACTIVATION_DP = 64
         private const val BUBBLE_WIDTH_DP = 76
         private const val BUBBLE_HEIGHT_DP = 56
+        private const val SWIPE_BAR_HEIGHT_DP = 72
+        private const val SWIPE_HANDLE_SIZE_DP = 52
     }
 }
 
