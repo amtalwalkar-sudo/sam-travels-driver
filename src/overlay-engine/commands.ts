@@ -57,7 +57,7 @@ export async function executeOverlayCommand(
     case 'passenger-onboard': {
       const result = await engine.endTrip(now)
       return result.ok
-        ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
+        ? { ok: true, outcome: result.outcome, nextAction: 'open-fare-form' }
         : { ok: false, reason: result.reason }
     }
     case 'fare-pending':
