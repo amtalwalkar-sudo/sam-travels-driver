@@ -29,17 +29,12 @@ class DriverOverlayFareFormTest {
         context.stopService(Intent(context, DriverOverlayService::class.java))
         context.deleteDatabase(databaseName)
 
-        val permissionResult = instrumentation.uiAutomation.executeShellCommand(
-            "appops set --user 0 ${context.packageName} SYSTEM_ALERT_WINDOW allow && " +
-                "appops get --user 0 ${context.packageName} SYSTEM_ALERT_WINDOW",
-        )
-        val permissionOutput = android.os.ParcelFileDescriptor.AutoCloseInputStream(
-            permissionResult,
-        ).bufferedReader().use { it.readText() }
+        instrumentation.uiAutomation.executeShellCommand(
+            "cmd appops set --user 0 ${context.packageName} SYSTEM_ALERT_WINDOW allow",
+        ).close()
         assertTrue(
-            "Overlay permission app-op must be allowed; appops returned: $permissionOutput",
-            permissionOutput.contains("allow", ignoreCase = true) &&
-                Settings.canDrawOverlays(context),
+            "Overlay permission must be granted before exercising the native overlay",
+            Settings.canDrawOverlays(context),
         )
 
         val now = Instant.now()
