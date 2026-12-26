@@ -1,11 +1,7 @@
 import type { EntityId } from '../shared/EntityId'
+import type { GeoLocationSnapshot } from '../shared/GeoLocation'
 
-export interface FuelLocationSnapshot {
-  latitude: number
-  longitude: number
-  accuracyMeters: number | null
-  capturedAt: string
-}
+export type FuelLocationSnapshot = GeoLocationSnapshot
 
 export interface FuelEntry {
   id: EntityId
