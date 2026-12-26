@@ -67,6 +67,7 @@ export default function DriveScreen() {
               timer={drive.stateTimer}
               tripBusy={drive.tripBusy}
               onStartPickupLeg={() => void drive.handleStartPickupLeg()}
+              onArriveAtPickup={() => void drive.handleArriveAtPickup()}
               onStartTrip={() => void drive.handleStartTrip()}
               onEndTrip={() => void drive.handleEndTrip()}
               onRequestCancellation={drive.openCancellationForm}
@@ -86,8 +87,7 @@ export default function DriveScreen() {
               />
             )}
 
-            {(activeShift.driverState === 'going-to-pickup' ||
-              activeShift.driverState === 'at-pickup') &&
+            {activeShift.driverState === 'at-pickup' &&
               drive.showCancellationForm && (
                 <CancellationEntryForm
                   cancellationType={drive.cancellationType}
