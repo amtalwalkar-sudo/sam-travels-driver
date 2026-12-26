@@ -6,9 +6,7 @@ import type { Cancellation } from '../../domain/trip/Cancellation'
 import { DriverOperationsEngine } from './DriverOperationsEngine'
 
 describe('complete driver workflow regression', () => {
-  it(
-    'persists Idle → Go to Pickup → Start Ride → End Trip → Fare → Idle',
-    async () => {
+  it('persists Idle → Go to Pickup → Start Ride → End Trip → Fare → Idle', async () => {
     let activeShift: Shift | null = null
     let latestCompletedShift: Shift | null = null
     let savedTrip: Trip | null = null
@@ -177,72 +175,76 @@ describe('complete driver workflow regression', () => {
   it(
     'ends a shift during Going to Pickup only after explicitly recording the pickup cancellation',
     async () => {
-    let activeShift: Shift | null = null
-    let completedShift: Shift | null = null
-    const cancellations: Cancellation[] = []
-    const receipt = {
-      operationId: 'operation-end-pickup-test' as never,
-      committedAt: '2026-12-25T12:00:00.000Z',
-      outcome: 'committed' as const,
-    }
-    const repository = {
-      getActiveShift: vi.fn(async () => activeShift),
-      getLatestCompletedShift: vi.fn(async () => null),
-      saveShift: vi.fn(async (shift: Shift) => {
-        if (shift.status === 'active') activeShift = shift
-        else {
-          activeShift = null
-          completedShift = shift
-        }
-        return receipt
-      }),
-      saveCancellationTransition: vi.fn(
-        async (shift: Shift, cancellation: Cancellation) => {
-          activeShift = shift
-          cancellations.push(cancellation)
+      let activeShift: Shift | null = null
+      let completedShift: Shift | null = null
+      const cancellations: Cancellation[] = []
+      const receipt = {
+        operationId: 'operation-end-pickup-test' as never,
+        committedAt: '2026-12-25T12:00:00.000Z',
+        outcome: 'committed' as const,
+      }
+      const repository = {
+        getActiveShift: vi.fn(async () => activeShift),
+        getLatestCompletedShift: vi.fn(async () => null),
+        saveShift: vi.fn(async (shift: Shift) => {
+          if (shift.status === 'active') activeShift = shift
+          else {
+            activeShift = null
+            completedShift = shift
+          }
           return receipt
-        },
-      ),
-    } as unknown as DriverStateRepository
-    const engine = new DriverOperationsEngine(repository)
+        }),
+        saveCancellationTransition: vi.fn(
+          async (shift: Shift, cancellation: Cancellation) => {
+            activeShift = shift
+            cancellations.push(cancellation)
+            return receipt
+          },
+        ),
+      } as unknown as DriverStateRepository
+      const engine = new DriverOperationsEngine(repository)
 
-    const started = await engine.startShift('2026-12-25T08:00:00.000Z', 12000)
-    expect(started.ok).toBe(true)
-    const pickup = await engine.startPickupLeg(
-      '2026-12-25T08:10:00.000Z',
-      null,
-    )
-    expect(pickup.ok).toBe(true)
+      const started = await engine.startShift(
+        '2026-12-25T08:00:00.000Z',
+        12000,
+      )
+      expect(started.ok).toBe(true)
+      const pickup = await engine.startPickupLeg(
+        '2026-12-25T08:10:00.000Z',
+        null,
+      )
+      expect(pickup.ok).toBe(true)
 
-    const withoutConfirmation = await engine.endShift(
-      '2026-12-25T12:00:00.000Z',
-      12050,
-    )
-    expect(withoutConfirmation).toEqual({
-      ok: false,
-      reason: 'pickup-in-progress',
-    })
-    expect(cancellations).toHaveLength(0)
+      const withoutConfirmation = await engine.endShift(
+        '2026-12-25T12:00:00.000Z',
+        12050,
+      )
+      expect(withoutConfirmation).toEqual({
+        ok: false,
+        reason: 'pickup-in-progress',
+      })
+      expect(cancellations).toHaveLength(0)
 
-    const ended = await engine.endShift(
-      '2026-12-25T12:00:00.000Z',
-      12050,
-      true,
-    )
-    expect(ended.ok).toBe(true)
-    expect(cancellations).toHaveLength(1)
-    expect(cancellations[0]).toMatchObject({
-      cancellationType: 'driver',
-      feeAmount: 0,
-      eventAt: '2026-12-25T12:00:00.000Z',
-      pickupLegStartedAt: '2026-12-25T08:10:00.000Z',
-    })
-    expect(completedShift).toMatchObject({
-      status: 'completed',
-      driverState: 'idle',
-      endOdometerKm: 12050,
-    })
-    expect(activeShift).toBeNull()
-  })
+      const ended = await engine.endShift(
+        '2026-12-25T12:00:00.000Z',
+        12050,
+        true,
+      )
+      expect(ended.ok).toBe(true)
+      expect(cancellations).toHaveLength(1)
+      expect(cancellations[0]).toMatchObject({
+        cancellationType: 'driver',
+        feeAmount: 0,
+        eventAt: '2026-12-25T12:00:00.000Z',
+        pickupLegStartedAt: '2026-12-25T08:10:00.000Z',
+      })
+      expect(completedShift).toMatchObject({
+        status: 'completed',
+        driverState: 'idle',
+        endOdometerKm: 12050,
+      })
+      expect(activeShift).toBeNull()
+    },
+  )
 
 })
