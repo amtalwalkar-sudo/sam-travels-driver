@@ -56,7 +56,7 @@ export type EndShiftResult =
       reason:
         | ShiftValidationError
         | 'shift-not-active'
-        | 'pickup-closed-shift-still-active'
+        | { reason: 'pickup-closed-shift-still-active'; shift: Shift }
     }
 
 export type StartPickupLegResult =
@@ -428,7 +428,11 @@ export class DriverOperationsEngine {
       await this.repository.saveShift(completedShift, createOperationId())
     } catch (error) {
       if (pickupIsActive) {
-        return { ok: false, reason: 'pickup-closed-shift-still-active' }
+        return {
+          ok: false,
+          reason: 'pickup-closed-shift-still-active',
+          shift: shiftToComplete,
+        }
       }
       throw error
     }
