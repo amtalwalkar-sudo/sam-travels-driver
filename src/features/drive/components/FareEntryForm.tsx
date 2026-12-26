@@ -39,49 +39,49 @@ export function FareEntryForm(props: Props) {
         {tripEndedTime && (
           <p className="form-context">Trip ended at {tripEndedTime}</p>
         )}
-        <label htmlFor="fare-amount">{fareField.label}</label>
+        <label htmlFor={fareField.id}>{fareField.label}</label>
         <input
-          id="fare-amount"
+          id={fareField.id}
           autoFocus
           type="number"
           inputMode="decimal"
-          min="0"
-          step="0.01"
-          required
+          min={fareField.min}
+          step={fareField.step}
+          required={fareField.required}
           value={props.fareAmount}
           onChange={(event) => props.setFareAmount(event.target.value)}
           placeholder={fareField.placeholder}
         />
-        <label htmlFor="toll-amount">{tollField.label}</label>
+        <label htmlFor={tollField.id}>{tollField.label}</label>
         <input
-          id="toll-amount"
+          id={tollField.id}
           type="number"
           inputMode="decimal"
-          min="0"
-          step="0.01"
+          min={tollField.min}
+          step={tollField.step}
           value={props.tollAmount}
           onChange={(event) => props.setTollAmount(event.target.value)}
           placeholder={tollField.placeholder}
         />
-        <label htmlFor="parking-amount">{parkingField.label}</label>
+        <label htmlFor={parkingField.id}>{parkingField.label}</label>
         <input
-          id="parking-amount"
+          id={parkingField.id}
           type="number"
           inputMode="decimal"
-          min="0"
-          step="0.01"
+          min={parkingField.min}
+          step={parkingField.step}
           value={props.parkingAmount}
           onChange={(event) => props.setParkingAmount(event.target.value)}
-          placeholder="0"
+          placeholder={parkingField.placeholder}
         />
         <output className="fare-total" aria-live="polite">
           Total: ₹{total.toFixed(2)}
         </output>
-        <span className="form-hint">
-          {formContract.fare.help}
-        </span>
+        <span className="form-hint">{formContract.fare.help}</span>
         <button type="submit" disabled={props.busy || !props.fareAmount.trim()}>
-          {props.busy ? formContract.fare.busyLabel : formContract.fare.submitLabel}
+          {props.busy
+            ? formContract.fare.busyLabel
+            : formContract.fare.submitLabel}
         </button>
       </form>
     </ContextualFormSurface>
