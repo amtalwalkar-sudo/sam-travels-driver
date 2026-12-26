@@ -80,7 +80,7 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       .get(id)
     return requestResult<Cancellation | undefined>(request).then((value) =>
       value
-        ? { ...value, pickupArrivedAt: value.pickupArrivedAt ?? null }
+        ? { ...value, pickupArrivedAt: value.pickupArrivedAt ?? null, location: value.location ?? null }
         : null,
     )
   }
@@ -112,6 +112,7 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
     return (await requestResult<Cancellation[]>(request)).map((value) => ({
       ...value,
       pickupArrivedAt: value.pickupArrivedAt ?? null,
+      location: value.location ?? null,
     }))
   }
 
@@ -831,6 +832,7 @@ function normalizeShift(shift: Shift): Shift {
     driverState?: Shift['driverState']
     stateEnteredAt?: string
     pickupLegStartedAt?: string
+    pickupLocation?: Shift['pickupLocation']
     activeTripId?: Shift['activeTripId']
   }
   return {
@@ -839,6 +841,7 @@ function normalizeShift(shift: Shift): Shift {
     stateEnteredAt: stored.stateEnteredAt ?? stored.startedAt,
     pickupLegStartedAt:
       stored.pickupLegStartedAt ?? stored.stateEnteredAt ?? stored.startedAt,
+    pickupLocation: stored.pickupLocation ?? null,
     activeTripId: stored.activeTripId ?? null,
   }
 }
@@ -885,6 +888,7 @@ function normalizeTrip(trip: Trip): Trip {
     tollAmount?: number | null
     parkingAmount?: number | null
     fareSubmittedAt?: string | null
+    locationSnapshots?: Trip['locationSnapshots']
   }
   return {
     ...stored,
@@ -893,5 +897,10 @@ function normalizeTrip(trip: Trip): Trip {
     parkingAmount: stored.parkingAmount ?? null,
     fareSubmittedAt: stored.fareSubmittedAt ?? null,
     pickupArrivedAt: stored.pickupArrivedAt ?? null,
+    locationSnapshots: stored.locationSnapshots ?? {
+      pickup: null,
+      rideStarted: null,
+      rideEnded: null,
+    },
   }
 }
