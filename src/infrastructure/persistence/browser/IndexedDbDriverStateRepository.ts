@@ -473,22 +473,30 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       shiftRequest.onsuccess = () => {
         const stored = shiftRequest.result as Shift | undefined
         const current = stored ? normalizeShift(stored) : null
+        const validPickupArrival = current
+          ? current.driverState === 'at-pickup'
+            ? cancellation.pickupArrivedAt === current.stateEnteredAt &&
+              Date.parse(cancellation.eventAt) >=
+                Date.parse(current.stateEnteredAt)
+            : current.driverState === 'going-to-pickup' &&
+              cancellation.pickupArrivedAt === null &&
+              Date.parse(cancellation.eventAt) >=
+                Date.parse(current.pickupLegStartedAt)
+          : false
         if (
           !current ||
           current.status !== 'active' ||
-          current.driverState !== 'at-pickup' ||
+          !['going-to-pickup', 'at-pickup'].includes(current.driverState) ||
           current.activeTripId !== null ||
           shift.status !== 'active' ||
-          shift.driverState !== 'going-to-pickup' ||
+          shift.driverState !== 'idle' ||
           shift.activeTripId !== null ||
           shift.pickupLegStartedAt !== cancellation.recordedAt ||
           cancellation.shiftId !== shift.id ||
           cancellation.pickupLegStartedAt !== current.pickupLegStartedAt ||
-          cancellation.pickupArrivedAt !== current.stateEnteredAt ||
+          !validPickupArrival ||
           shift.stateEnteredAt !== cancellation.recordedAt ||
           !Number.isFinite(Date.parse(cancellation.eventAt)) ||
-          Date.parse(cancellation.eventAt) <
-            Date.parse(current.stateEnteredAt) ||
           !Number.isFinite(Date.parse(cancellation.recordedAt)) ||
           Date.parse(cancellation.recordedAt) <
             Date.parse(cancellation.eventAt) ||
@@ -567,7 +575,19 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
         const existing = existingRequest.result as Shift | undefined
         if (shift.status === 'active' && existing) {
           const current = normalizeShift(existing)
-          const isArrivalTransition =
+          const isPickupLegTransition =
+            current.status === 'active' &&
+            current.driverState === 'idle' &&
+            current.activeTripId === null &&
+            shift.driverState === 'going-to-pickup' &&
+            shift.activeTripId === null &&
+            shift.id === current.id &&
+            shift.startedAt === current.startedAt &&
+            shift.startOdometerKm === current.startOdometerKm &&
+            shift.pickupLegStartedAt === shift.stateEnteredAt &&
+            Date.parse(shift.stateEnteredAt) >=
+              Date.parse(current.stateEnteredAt)
+          const isLegacyArrivalTransition =
             current.status === 'active' &&
             current.driverState === 'going-to-pickup' &&
             current.activeTripId === null &&
@@ -579,9 +599,9 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
             shift.pickupLegStartedAt === current.pickupLegStartedAt &&
             Date.parse(shift.stateEnteredAt) >=
               Date.parse(current.stateEnteredAt)
-          if (!isArrivalTransition) {
+          if (!isPickupLegTransition && !isLegacyArrivalTransition) {
             failure = new Error(
-              'Only a valid arrival-at-pickup transition may update an active shift.',
+              'Only a valid pickup workflow transition may update an active shift.',
             )
             transaction.abort()
             return
@@ -592,16 +612,16 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
           if (
             !current ||
             current.status !== 'active' ||
-            current.driverState !== 'going-to-pickup' ||
+            current.driverState !== 'idle' ||
             current.activeTripId !== null ||
             shift.id !== current.id ||
             shift.startedAt !== current.startedAt ||
             shift.startOdometerKm !== current.startOdometerKm ||
-            shift.driverState !== 'going-to-pickup' ||
+            shift.driverState !== 'idle' ||
             shift.activeTripId !== null
           ) {
             failure = new Error(
-              'Only the active shift in Going to Pickup can be completed.',
+              'Only the active shift in Idle can be completed.',
             )
             transaction.abort()
             return
@@ -696,13 +716,21 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
         tripRequest.onsuccess = () => {
           const storedTrip = tripRequest.result as Trip | undefined
           if (trip.status === 'in-progress') {
+            const validPickupArrival =
+              currentShift.driverState === 'at-pickup'
+                ? trip.pickupArrivedAt === currentShift.stateEnteredAt
+                : currentShift.driverState === 'going-to-pickup' &&
+                  trip.pickupArrivedAt === null
             if (
-              currentShift.driverState !== 'at-pickup' ||
+              !['going-to-pickup', 'at-pickup'].includes(
+                currentShift.driverState,
+              ) ||
               currentShift.activeTripId !== null ||
               currentShift.pickupLegStartedAt !== trip.pickupLegStartedAt ||
-              trip.pickupArrivedAt !== currentShift.stateEnteredAt ||
-              Date.parse(trip.pickupArrivedAt ?? '') >
-                Date.parse(trip.passengerStartedAt) ||
+              !validPickupArrival ||
+              (trip.pickupArrivedAt !== null &&
+                Date.parse(trip.pickupArrivedAt) >
+                  Date.parse(trip.passengerStartedAt)) ||
               shift.driverState !== 'passenger-onboard' ||
               shift.activeTripId !== trip.id ||
               storedTrip
@@ -729,7 +757,7 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
             if (
               currentShift.driverState !== 'fare-pending' ||
               currentShift.activeTripId !== trip.id ||
-              shift.driverState !== 'going-to-pickup' ||
+              shift.driverState !== 'idle' ||
               shift.activeTripId !== null ||
               storedTrip?.status !== 'awaiting-fare' ||
               trip.fareAmount === null ||
