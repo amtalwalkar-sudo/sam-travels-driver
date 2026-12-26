@@ -599,7 +599,12 @@ class DriverOverlayService : Service() {
                         gestureMode == GESTURE_VERTICAL && params.y < -dp(28) -> {
                             minimizeOverlay()
                         }
-                        gestureMode == GESTURE_NONE && currentState() == "fare-pending" -> {
+                        abs(dx) <= touchSlop && abs(dy) <= touchSlop &&
+                            currentState() == "fare-pending" -> {
+                            android.util.Log.d(
+                                "DriverOverlay",
+                                "Fare-pending tap received; opening native fare form.",
+                            )
                             openFareFormSafely()
                         }
                         // Taps in other states and incomplete swipes are intentional no-ops.
