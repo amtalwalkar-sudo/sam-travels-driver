@@ -55,7 +55,14 @@ export type EndShiftResult =
 
 export type StartPickupLegResult =
   | { ok: true; shift: Shift; outcome: 'started' }
-  | { ok: false; reason: 'shift-not-active' | 'not-idle' | 'invalid-event-time' | 'event-before-shift' }
+  | {
+      ok: false
+      reason:
+        | 'shift-not-active'
+        | 'not-idle'
+        | 'invalid-event-time'
+        | 'event-before-shift'
+    }
 
 export type ArriveAtPickupResult =
   | { ok: true; shift: Shift; outcome: 'arrived' }
@@ -328,11 +335,16 @@ export class DriverOperationsEngine {
   ): Promise<StartPickupLegResult> {
     const activeShift = await this.repository.getActiveShift()
     if (!activeShift) return { ok: false, reason: 'shift-not-active' }
-    if (activeShift.driverState !== 'idle' || activeShift.activeTripId !== null) {
+    if (
+      activeShift.driverState !== 'idle' ||
+      activeShift.activeTripId !== null
+    ) {
       return { ok: false, reason: 'not-idle' }
     }
     const eventTime = Date.parse(startedAt)
-    if (!Number.isFinite(eventTime)) return { ok: false, reason: 'invalid-event-time' }
+    if (!Number.isFinite(eventTime)) {
+      return { ok: false, reason: 'invalid-event-time' }
+    }
     if (eventTime < Date.parse(activeShift.startedAt)) {
       return { ok: false, reason: 'event-before-shift' }
     }
@@ -415,7 +427,10 @@ export class DriverOperationsEngine {
       shiftId: activeShift.id,
       pickupLegStartedAt:
         activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
-      pickupArrivedAt: activeShift.driverState === 'at-pickup' ? activeShift.stateEnteredAt : null,
+      pickupArrivedAt:
+        activeShift.driverState === 'at-pickup'
+          ? activeShift.stateEnteredAt
+          : null,
       passengerStartedAt,
       endedAt: null,
       status: 'in-progress',
@@ -471,7 +486,10 @@ export class DriverOperationsEngine {
       endedAt,
       status: 'awaiting-fare',
       locationSnapshots: {
-        pickup: activeTrip.locationSnapshots?.pickup ?? activeShift.pickupLocation ?? null,
+        pickup:
+          activeTrip.locationSnapshots?.pickup ??
+          activeShift.pickupLocation ??
+          null,
         rideStarted: activeTrip.locationSnapshots?.rideStarted ?? null,
         rideEnded: rideEndedLocation,
       },
