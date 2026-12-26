@@ -1,11 +1,20 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Shift } from '../../domain/shift/Shift'
 import type { Trip } from '../../domain/trip/Trip'
+import {
+  clearFareDraft,
+  fareDraftKey,
+  getFareDraftStorage,
+  readFareDraft,
+  writeFareDraft,
+} from './fareDraft'
 import { driverOperations } from '../../app/driverOperations'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
 
 interface Options {
+  activeShift: Shift | null
+  pendingFareTrip: Trip | null
   setActiveShift: (shift: Shift | null) => void
   setPendingFareTrip: (trip: Trip | null) => void
   setMessage: (message: string) => void
@@ -23,6 +32,39 @@ export function useFareActions(options: Options) {
   const [tollAmount, setTollAmount] = useState('')
   const [parkingAmount, setParkingAmount] = useState('')
   const [fareBusy, setFareBusy] = useState(false)
+  const key = fareDraftKey(options.activeShift, options.pendingFareTrip)
+  const [loadedDraftKey, setLoadedDraftKey] = useState<
+    string | null | undefined
+  >(undefined)
+
+  useEffect(() => {
+    const draft = readFareDraft(getFareDraftStorage(), key)
+    setFareAmount(draft.fareAmount)
+    setTollAmount(draft.tollAmount)
+    setParkingAmount(draft.parkingAmount)
+    setLoadedDraftKey(key)
+  }, [key])
+
+  useEffect(() => {
+    if (loadedDraftKey !== key || !key) return
+    const saved = writeFareDraft(getFareDraftStorage(), key, {
+      fareAmount,
+      tollAmount,
+      parkingAmount,
+    })
+    if (!saved) {
+      options.setMessage(
+        'Fare draft could not be saved on this device. Keep the form open until it is submitted.',
+      )
+    }
+  }, [
+    fareAmount,
+    tollAmount,
+    parkingAmount,
+    loadedDraftKey,
+    key,
+    options.setMessage,
+  ])
 
   async function submitFare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -50,6 +92,7 @@ export function useFareActions(options: Options) {
         )
         return
       }
+      clearFareDraft(getFareDraftStorage(), key)
       options.setActiveShift(result.shift)
       options.setPendingFareTrip(null)
       setFareAmount('')
