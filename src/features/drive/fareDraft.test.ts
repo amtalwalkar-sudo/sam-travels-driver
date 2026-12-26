@@ -15,7 +15,7 @@ const shift = {
   activeTripId: 'trip-1',
 } as unknown as Shift
 
-const trip = { id: 'trip-1' } as Trip
+const trip = { id: 'trip-1' } as unknown as Trip
 
 function memoryStorage() {
   const values = new Map<string, string>()
@@ -34,7 +34,7 @@ describe('fare draft persistence', () => {
     expect(fareDraftKey({ ...shift, driverState: 'idle' } as Shift, trip)).toBe(
       null,
     )
-    expect(fareDraftKey(shift, { id: 'another-trip' } as Trip)).toBe(null)
+    expect(fareDraftKey(shift, { id: 'another-trip' } as unknown as Trip)).toBe(null)
   })
 
   it('round-trips all fare fields and clears only after a successful save', () => {
