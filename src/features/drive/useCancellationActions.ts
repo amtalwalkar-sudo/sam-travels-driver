@@ -73,10 +73,10 @@ export function useCancellationActions(options: Options) {
     if (!cancellationType || !cancellationFee.trim()) return
     setMessage('')
     setCancellationBusy(true)
-    const eventAt = new Date().toISOString()
-    const recordedAt = new Date().toISOString()
     try {
       const location = await captureLocationSnapshot()
+      const eventAt = new Date().toISOString()
+      const recordedAt = new Date().toISOString()
       const result = await driverOperations.submitCancellation(
         { cancellationType, feeAmount: Number(cancellationFee) },
         eventAt,
