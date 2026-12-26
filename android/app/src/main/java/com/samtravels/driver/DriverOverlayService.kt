@@ -445,7 +445,7 @@ class DriverOverlayService : Service() {
             minimumHeight = dp(SWIPE_BAR_HEIGHT_DP)
             background = stateBackground(currentState(), 0xB8)
             contentDescription = "Full-width swipe bar. Drag the round handle to the right and release to continue."
-            setOnClickListener { if (currentState() == "fare-pending") openFareFormSafely() /* Never launch MainActivity from the floating swipe surface. */ }
+            // Tap handling is performed by the shared gesture listener below.
             addView(
                 label,
                 FrameLayout.LayoutParams(
@@ -599,8 +599,11 @@ class DriverOverlayService : Service() {
                         gestureMode == GESTURE_VERTICAL && params.y < -dp(28) -> {
                             minimizeOverlay()
                         }
-                        // A tap or incomplete swipe is intentionally a no-op.
-                        // It must never launch/foreground the PWA MainActivity.
+                        gestureMode == GESTURE_NONE && currentState() == "fare-pending" -> {
+                            openFareFormSafely()
+                        }
+                        // Taps in other states and incomplete swipes are intentional no-ops.
+                        // They must never launch/foreground the PWA MainActivity.
                     }
                     handle.animate().translationX(0f).setDuration(120).start()
                     label.text = overlayLabel()
