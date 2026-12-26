@@ -116,6 +116,7 @@ export function useDriveController() {
       closePickup = false,
     ) => shifts.endShift(event, workspace.endOdometer, closePickup),
     handleStartPickupLeg: trips.startPickupLeg,
+    handleArriveAtPickup: trips.arriveAtPickup,
     handleStartTrip: trips.startTrip,
     handleEndTrip: trips.endTrip,
     handleSubmitFare: fares.submitFare,
