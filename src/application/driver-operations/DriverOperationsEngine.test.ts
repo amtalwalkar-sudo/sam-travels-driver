@@ -12,7 +12,7 @@ function makeShift(overrides: Partial<Shift> = {}): Shift {
     endedAt: null,
     endOdometerKm: null,
     status: 'active',
-    driverState: 'going-to-pickup',
+    driverState: 'idle',
     stateEnteredAt: '2026-01-01T08:00:00.000Z',
     activeTripId: null,
     ...overrides,
@@ -174,7 +174,7 @@ describe('DriverOperationsEngine', () => {
     expect(store.saveFuelEntry).not.toHaveBeenCalled()
   })
 
-  it('starts a shift in Going to Pickup', async () => {
+  it('starts a shift in Idle', async () => {
     const store = repository()
     const result = await new DriverOperationsEngine(store).startShift(
       '2026-01-01T08:00:00.000Z',
@@ -185,7 +185,7 @@ describe('DriverOperationsEngine', () => {
     expect(store.saveShift).toHaveBeenCalledOnce()
     expect(store.saveShift).toHaveBeenCalledWith(
       expect.objectContaining({
-        driverState: 'going-to-pickup',
+        driverState: 'idle',
         stateEnteredAt: '2026-01-01T08:00:00.000Z',
         pickupLegStartedAt: '2026-01-01T08:00:00.000Z',
         activeTripId: null,
@@ -342,7 +342,7 @@ describe('DriverOperationsEngine', () => {
 
   it('records pickup arrival', async () => {
     const shift = makeShift()
-    const store = repository(shift)
+    const store = repository({ ...shift, driverState: 'going-to-pickup' })
     const result = await new DriverOperationsEngine(store).arriveAtPickup(
       '2026-01-01T08:10:00.000Z',
     )
