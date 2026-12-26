@@ -20,6 +20,7 @@ export interface Trip {
   readonly fareSubmittedAt: string | null
   readonly locationSnapshots?: {
     readonly pickup: GeoLocationSnapshot | null
+    readonly pickupArrived?: GeoLocationSnapshot | null
     readonly rideStarted: GeoLocationSnapshot | null
     readonly rideEnded: GeoLocationSnapshot | null
   } | null
