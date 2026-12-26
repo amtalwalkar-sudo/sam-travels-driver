@@ -224,7 +224,7 @@ class DriverOverlayService : Service() {
         }
     }
 
-    private inner class OverlayEngineRepositoryBridge {
+    inner class OverlayEngineRepositoryBridge {
         @JavascriptInterface fun getActiveShift(): String =
             database.getActiveShift()?.toString() ?: "null"
 
@@ -288,7 +288,7 @@ class DriverOverlayService : Service() {
             database.saveCorrection(org.json.JSONObject(correction), operationId).toString()
     }
 
-    private inner class OverlayEngineCallbackBridge {
+    inner class OverlayEngineCallbackBridge {
         @JavascriptInterface
         fun onEngineReady() {
             mainHandler.post {
