@@ -16,11 +16,11 @@ class DriverStateDatabaseGpsMigrationTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val databaseName = "sam-travels-driver.db"
         context.deleteDatabase(databaseName)
-        val databaseFile = context.getDatabasePath(databaseName)
-        databaseFile.parentFile?.mkdirs()
-
-        val legacyDatabase = SQLiteDatabase.openOrCreateDatabase(
-            databaseFile.absolutePath,
+        // Context.openOrCreateDatabase creates the app's private databases directory
+        // before opening the legacy file. getDatabasePath() alone does not create it.
+        val legacyDatabase = context.openOrCreateDatabase(
+            databaseName,
+            android.content.Context.MODE_PRIVATE,
             null,
         )
         legacyDatabase.execSQL(
