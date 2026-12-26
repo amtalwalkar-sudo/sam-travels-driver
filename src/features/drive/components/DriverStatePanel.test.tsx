@@ -42,7 +42,7 @@ describe('DriverStatePanel', () => {
   it('shows Going to Pickup with Start Ride and cancellation actions', () => {
     const markup = renderState('at-pickup')
     expect(markup).toContain('Going to Pickup')
-    expect(markup).toContain('Swipe to Start Trip')
+    expect(markup).toContain('Swipe to Start Ride')
     expect(markup).toContain('Cancel pickup')
   })
 
