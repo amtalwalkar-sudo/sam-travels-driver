@@ -12,6 +12,26 @@ interface Options {
 export function useTripActions(options: Options) {
   const [tripBusy, setTripBusy] = useState(false)
 
+  async function startPickupLeg() {
+    options.setMessage('')
+    setTripBusy(true)
+    try {
+      const result = await driverOperations.startPickupLeg(new Date().toISOString())
+      if (result.ok) {
+        options.setActiveShift(result.shift)
+        options.setMessage('Pickup leg started.')
+      } else if (result.reason === 'shift-not-active') {
+        options.setMessage('Start a shift before going to pickup.')
+      } else {
+        options.setMessage('Go to Pickup is only available while Idle.')
+      }
+    } catch {
+      options.setMessage('The pickup leg could not be saved. Your shift remains unchanged.')
+    } finally {
+      setTripBusy(false)
+    }
+  }
+
   async function arriveAtPickup() {
     options.setMessage('')
     setTripBusy(true)
@@ -66,7 +86,7 @@ export function useTripActions(options: Options) {
         options.setMessage('The trip start time is invalid.')
       else
         options.setMessage(
-          'Confirm arrival at Pickup before starting the passenger trip.',
+          'Start the ride only while Going to Pickup.',
         )
     } catch {
       options.setMessage(
@@ -107,5 +127,5 @@ export function useTripActions(options: Options) {
     }
   }
 
-  return { tripBusy, arriveAtPickup, startTrip, endTrip }
+  return { tripBusy, startPickupLeg, arriveAtPickup, startTrip, endTrip }
 }
