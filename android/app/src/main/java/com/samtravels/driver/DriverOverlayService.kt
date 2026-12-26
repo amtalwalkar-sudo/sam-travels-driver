@@ -30,6 +30,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.text.InputType
+import android.text.Editable
+import android.text.TextWatcher
 import androidx.core.app.NotificationCompat
 import java.time.Duration
 import java.time.Instant
@@ -813,21 +815,45 @@ class DriverOverlayService : Service() {
         fare.requestFocus()
     }
 
+    private fun cancellationDraftKey(): String {
+        val shift = database.getActiveShift()
+        val shiftId = shift?.optString("id", "unknown") ?: "unknown"
+        val pickupStartedAt = shift?.optString("pickupLegStartedAt", "unknown") ?: "unknown"
+        return "draft:$shiftId:$pickupStartedAt"
+    }
+
     private fun showCancellationForm() {
-        var cancellationType = ""
+        val preferences = getSharedPreferences("driver-cancellation-drafts", MODE_PRIVATE)
+        val draftKey = cancellationDraftKey()
+        var cancellationType = preferences.getString("$draftKey:type", "") ?: ""
         lateinit var driverButton: Button
         lateinit var passengerButton: Button
         driverButton = formButton(cancellationTypeLabel("driver")) {
             cancellationType = "driver"
+            preferences.edit().putString("$draftKey:type", cancellationType).apply()
             driverButtonLabel(driverButton, selected = true)
             passengerButtonLabel(passengerButton, selected = false)
         }
         passengerButton = formButton(cancellationTypeLabel("passenger")) {
             cancellationType = "passenger"
+            preferences.edit().putString("$draftKey:type", cancellationType).apply()
             driverButtonLabel(driverButton, selected = false)
             passengerButtonLabel(passengerButton, selected = true)
         }
-        val fee = formInput(driverFormContract.getJSONObject("cancellation").getJSONObject("fee").getString("hint"))
+        if (cancellationType == "driver") {
+            driverButtonLabel(driverButton, selected = true)
+        } else if (cancellationType == "passenger") {
+            passengerButtonLabel(passengerButton, selected = true)
+        }
+        val fee = formInput(formFieldHint("cancellation", "fee"))
+        fee.setText(preferences.getString("$draftKey:fee", "") ?: "")
+        fee.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) {
+                preferences.edit().putString("$draftKey:fee", value?.toString() ?: "").apply()
+            }
+            override fun afterTextChanged(value: Editable?) = Unit
+        })
         val save = formButton(formContractText("cancellation", "submitLabel")) {
             if (cancellationType.isBlank()) {
                 fee.error = "Choose who cancelled first."
@@ -846,6 +872,10 @@ class DriverOverlayService : Service() {
                     ),
             ) { result ->
                 if (result.optBoolean("ok")) {
+                    preferences.edit()
+                        .remove("$draftKey:type")
+                        .remove("$draftKey:fee")
+                        .apply()
                     removeFloatingViews()
                     showOverlay()
                 } else {
