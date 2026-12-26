@@ -49,10 +49,7 @@ export function validateTripStart(
   passengerStartedAt: string,
 ): TripValidationError | null {
   if (shift.status !== 'active') return 'shift-not-active'
-  if (
-    shift.driverState !== 'at-pickup' ||
-    shift.activeTripId !== null
-  ) {
+  if (shift.driverState !== 'at-pickup' || shift.activeTripId !== null) {
     return 'not-at-pickup'
   }
   if (!Number.isFinite(Date.parse(passengerStartedAt))) {
