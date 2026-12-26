@@ -51,7 +51,13 @@ export type StartShiftResult =
 
 export type EndShiftResult =
   | { ok: true; shift: Shift; outcome: 'ended' }
-  | { ok: false; reason: ShiftValidationError | 'shift-not-active' }
+  | {
+      ok: false
+      reason:
+        | ShiftValidationError
+        | 'shift-not-active'
+        | 'pickup-closed-shift-still-active'
+    }
 
 export type StartPickupLegResult =
   | { ok: true; shift: Shift; outcome: 'started' }
@@ -362,20 +368,70 @@ export class DriverOperationsEngine {
   async endShift(
     endedAt: string,
     endOdometerKm: number,
+    closePickup = false,
   ): Promise<EndShiftResult> {
     const activeShift = await this.repository.getActiveShift()
     if (!activeShift) return { ok: false, reason: 'shift-not-active' }
 
-    const validation = validateShiftEnd(activeShift, endedAt, endOdometerKm)
+    const validation = validateShiftEnd(
+      activeShift,
+      endedAt,
+      endOdometerKm,
+      closePickup,
+    )
     if (validation) return { ok: false, reason: validation }
 
+    let shiftToComplete = activeShift
+    const pickupIsActive = ['going-to-pickup', 'at-pickup'].includes(
+      activeShift.driverState,
+    )
+    if (pickupIsActive) {
+      // Explicitly close the unfinished pickup as a zero-fee driver cancellation.
+      // This is committed first; if shift completion subsequently fails, the
+      // active shift safely remains in Idle and can be ended again.
+      const cancellation: Cancellation = {
+        id: createEntityId(),
+        shiftId: activeShift.id,
+        pickupLegStartedAt:
+          activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
+        pickupArrivedAt:
+          activeShift.driverState === 'at-pickup'
+            ? activeShift.stateEnteredAt
+            : null,
+        cancellationType: 'driver',
+        feeAmount: 0,
+        eventAt: endedAt,
+        recordedAt: endedAt,
+        location: null,
+      }
+      shiftToComplete = {
+        ...activeShift,
+        driverState: 'idle',
+        stateEnteredAt: endedAt,
+        pickupLegStartedAt: endedAt,
+        activeTripId: null,
+      }
+      await this.repository.saveCancellationTransition(
+        shiftToComplete,
+        cancellation,
+        createOperationId(),
+      )
+    }
+
     const completedShift: Shift = {
-      ...activeShift,
+      ...shiftToComplete,
       endedAt,
       endOdometerKm,
       status: 'completed',
     }
-    await this.repository.saveShift(completedShift, createOperationId())
+    try {
+      await this.repository.saveShift(completedShift, createOperationId())
+    } catch (error) {
+      if (pickupIsActive) {
+        return { ok: false, reason: 'pickup-closed-shift-still-active' }
+      }
+      throw error
+    }
     return { ok: true, shift: completedShift, outcome: 'ended' }
   }
 
