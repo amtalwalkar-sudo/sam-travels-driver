@@ -86,6 +86,16 @@ describe('complete driver workflow regression', () => {
       '2026-12-25T08:05:00.000Z',
       pickupLocation,
     )
+    const prematureCancellation = await engine.submitCancellation(
+      { cancellationType: 'driver', feeAmount: 0 },
+      '2026-12-25T08:04:59.000Z',
+      '2026-12-25T08:05:00.000Z',
+    )
+    expect(prematureCancellation).toEqual({ ok: false, reason: 'not-at-pickup' })
+    const prematureTrip = await engine.startTrip('2026-12-25T08:05:00.000Z')
+    expect(prematureTrip).toEqual({ ok: false, reason: 'not-at-pickup' })
+
+
     expect(pickup.ok).toBe(true)
     if (!pickup.ok) return
     expect(pickup.shift.driverState).toBe('going-to-pickup')
