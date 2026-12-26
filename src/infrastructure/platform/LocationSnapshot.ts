@@ -21,14 +21,15 @@ export function captureLocationSnapshot(
     const timeout = window.setTimeout(() => finish(null), timeoutMs)
     try {
       navigator.geolocation.getCurrentPosition(
-        (position) => finish({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-          accuracyMeters: Number.isFinite(position.coords.accuracy)
-            ? position.coords.accuracy
-            : null,
-          capturedAt: new Date(position.timestamp).toISOString(),
-        }),
+        (position) =>
+          finish({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            accuracyMeters: Number.isFinite(position.coords.accuracy)
+              ? position.coords.accuracy
+              : null,
+            capturedAt: new Date(position.timestamp).toISOString(),
+          }),
         () => finish(null),
         { enableHighAccuracy: false, maximumAge: 0, timeout: timeoutMs },
       )
