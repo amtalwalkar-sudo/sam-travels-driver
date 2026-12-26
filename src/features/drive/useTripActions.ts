@@ -41,36 +41,6 @@ export function useTripActions(options: Options) {
     }
   }
 
-  async function arriveAtPickup() {
-    options.setMessage('')
-    setTripBusy(true)
-    try {
-      const result = await driverOperations.arriveAtPickup(
-        new Date().toISOString(),
-      )
-      if (result.ok) {
-        options.setActiveShift(result.shift)
-        options.setMessage('Arrival at pickup saved.')
-      } else if (result.reason === 'shift-not-active') {
-        options.setMessage('There is no active shift.')
-      } else if (result.reason === 'event-before-state') {
-        options.setMessage(
-          'Arrival time cannot precede the current pickup leg.',
-        )
-      } else {
-        options.setMessage(
-          'Arrival can only be confirmed while Going to Pickup.',
-        )
-      }
-    } catch {
-      options.setMessage(
-        'Arrival could not be saved. Your current state is unchanged.',
-      )
-    } finally {
-      setTripBusy(false)
-    }
-  }
-
   async function startTrip() {
     options.setMessage('')
     setTripBusy(true)
@@ -144,5 +114,5 @@ export function useTripActions(options: Options) {
     }
   }
 
-  return { tripBusy, startPickupLeg, arriveAtPickup, startTrip, endTrip }
+  return { tripBusy, startPickupLeg, startTrip, endTrip }
 }
