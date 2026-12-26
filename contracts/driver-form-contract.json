@@ -10,7 +10,7 @@
     "heading": "Trip ended · Add fare",
     "fields": [
       {
-        "id": "fareAmount",
+        "id": "fare-amount",
         "label": "Fare amount (₹)",
         "hint": "Fare amount (₹) — required",
         "placeholder": "Enter fare",
@@ -19,7 +19,7 @@
         "step": 0.01
       },
       {
-        "id": "tollAmount",
+        "id": "toll-amount",
         "label": "Toll (₹) — optional",
         "hint": "Toll (₹) — optional",
         "placeholder": "0",
@@ -28,7 +28,7 @@
         "step": 0.01
       },
       {
-        "id": "parkingAmount",
+        "id": "parking-amount",
         "label": "Parking (₹) — optional",
         "hint": "Parking (₹) — optional",
         "placeholder": "0",
@@ -57,7 +57,7 @@
       }
     ],
     "fee": {
-      "id": "feeAmount",
+      "id": "cancellation-fee",
       "label": "Cancellation fee (₹)",
       "hint": "Cancellation fee (₹) — enter 0 if none",
       "placeholder": "Enter fee received",
