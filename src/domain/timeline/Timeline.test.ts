@@ -110,6 +110,28 @@ describe('buildTimeline', () => {
       recordedAt: fuel.recordedAt,
       detail: expect.stringContaining('Partial tank fill'),
     })
+    expect(entries.find((entry) => entry.type === 'fuel')?.detail).toContain(
+      'GPS snapshot unavailable',
+    )
+
+    const fuelWithLocation = {
+      ...fuel,
+      location: {
+        latitude: 19.076,
+        longitude: 72.8777,
+        accuracyMeters: 12,
+        capturedAt: '2026-12-26T08:00:02.000Z',
+      },
+    }
+    const locatedFuel = buildTimeline({
+      shifts: [shift],
+      trips: [],
+      cancellations: [],
+      fuelEntries: [fuelWithLocation],
+    }).find((entry) => entry.type === 'fuel')
+    expect(locatedFuel?.detail).toContain(
+      'captured 2026-12-26T08:00:02.000Z',
+    )
     expect(
       entries.find((entry) => entry.id === 'pickup-leg-started:trip-1')?.detail,
     ).toContain('GPS 19.07600, 72.87770')
