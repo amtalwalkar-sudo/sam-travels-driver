@@ -27,6 +27,7 @@ internal class DriverStateDatabase(context: Context) :
                 driver_state TEXT NOT NULL CHECK(driver_state IN ('idle', 'going-to-pickup', 'at-pickup', 'passenger-onboard', 'fare-pending')),
                 state_entered_at TEXT NOT NULL,
                 pickup_leg_started_at TEXT NOT NULL,
+                pickup_location_json TEXT,
                 active_trip_id TEXT
             )""".trimIndent()
         )
@@ -133,10 +134,31 @@ internal class DriverStateDatabase(context: Context) :
             db.execSQL("DROP TABLE shifts_v9")
             db.execSQL("CREATE UNIQUE INDEX one_active_shift ON shifts(status) WHERE status = 'active'")
         }
+        if (oldVersion < 11) {
+            if (!hasColumn(db, "shifts", "pickup_location_json")) {
+                db.execSQL("ALTER TABLE shifts ADD COLUMN pickup_location_json TEXT")
+            }
+            if (!hasColumn(db, "trips", "location_snapshots_json")) {
+                db.execSQL("ALTER TABLE trips ADD COLUMN location_snapshots_json TEXT")
+            }
+            if (!hasColumn(db, "cancellations", "location_json")) {
+                db.execSQL("ALTER TABLE cancellations ADD COLUMN location_json TEXT")
+            }
+        }
         if (newVersion > DATABASE_VERSION) {
             throw IllegalStateException("Database version $newVersion is newer than this app supports.")
         }
     }
+
+    private fun hasColumn(db: SQLiteDatabase, table: String, column: String): Boolean =
+        db.rawQuery("PRAGMA table_info($table)", null).use { cursor ->
+            val nameIndex = cursor.getColumnIndexOrThrow("name")
+            var found = false
+            while (cursor.moveToNext()) {
+                if (cursor.getString(nameIndex) == column) found = true
+            }
+            found
+        }
 
     private fun createTripsTable(db: SQLiteDatabase) {
         db.execSQL(
@@ -151,7 +173,8 @@ internal class DriverStateDatabase(context: Context) :
                 fare_amount REAL CHECK(fare_amount IS NULL OR fare_amount >= 0),
                 toll_amount REAL CHECK(toll_amount IS NULL OR toll_amount >= 0),
                 parking_amount REAL CHECK(parking_amount IS NULL OR parking_amount >= 0),
-                fare_submitted_at TEXT
+                fare_submitted_at TEXT,
+                location_snapshots_json TEXT
             )""".trimIndent()
         )
     }
@@ -166,7 +189,8 @@ internal class DriverStateDatabase(context: Context) :
                 cancellation_type TEXT NOT NULL CHECK(cancellation_type IN ('driver', 'passenger')),
                 fee_amount REAL NOT NULL CHECK(fee_amount >= 0),
                 event_at TEXT NOT NULL,
-                recorded_at TEXT NOT NULL
+                recorded_at TEXT NOT NULL,
+                location_json TEXT
             )""".trimIndent()
         )
     }
@@ -647,6 +671,8 @@ internal class DriverStateDatabase(context: Context) :
                 if (pickupArrivedAt == null) putNull("pickup_arrived_at") else put("pickup_arrived_at", pickupArrivedAt)
                 put("cancellation_type", cancellationType); put("fee_amount", feeAmount)
                 put("event_at", eventAt.toString()); put("recorded_at", recordedAt.toString())
+                val location = cancellation.optJSONObject("location")
+                if (location == null) putNull("location_json") else put("location_json", location.toString())
             }
             check(db.insertOrThrow("cancellations", null, values) != -1L) { "Cancellation could not be saved." }
             val committedAt = Instant.now().toString()
@@ -994,6 +1020,9 @@ internal class DriverStateDatabase(context: Context) :
             put("driver_state", shift.getString("driverState"))
             put("state_entered_at", shift.getString("stateEnteredAt"))
             put("pickup_leg_started_at", shift.optString("pickupLegStartedAt", shift.getString("stateEnteredAt")))
+            val pickupLocation = shift.optJSONObject("pickupLocation")
+            if (pickupLocation == null) putNull("pickup_location_json")
+            else put("pickup_location_json", pickupLocation.toString())
             val activeTripId = shift.optString("activeTripId").takeIf { it.isNotBlank() && it != "null" }
             if (activeTripId == null) putNull("active_trip_id") else put("active_trip_id", activeTripId)
         }
@@ -1004,6 +1033,9 @@ internal class DriverStateDatabase(context: Context) :
         put("id", trip.getString("id"))
         put("shift_id", trip.getString("shiftId"))
         put("pickup_leg_started_at", trip.getString("pickupLegStartedAt"))
+        val locationSnapshots = trip.optJSONObject("locationSnapshots")
+        if (locationSnapshots == null) putNull("location_snapshots_json")
+        else put("location_snapshots_json", locationSnapshots.toString())
         put("passenger_started_at", trip.getString("passengerStartedAt"))
         val endedAt = trip.optString("endedAt").takeIf { it.isNotBlank() && it != "null" }
         if (endedAt == null) putNull("ended_at") else put("ended_at", endedAt)
@@ -1044,6 +1076,7 @@ internal class DriverStateDatabase(context: Context) :
         .put("feeAmount", getDouble(getColumnIndexOrThrow("fee_amount")))
         .put("eventAt", getString(getColumnIndexOrThrow("event_at")))
         .put("recordedAt", getString(getColumnIndexOrThrow("recorded_at")))
+        .put("location", getString(getColumnIndexOrThrow("location_json"))?.let { JSONObject(it) } ?: JSONObject.NULL)
 
     private fun android.database.Cursor.toShiftJson(): JSONObject = JSONObject()
         .put("id", getString(getColumnIndexOrThrow("id")))
@@ -1055,6 +1088,7 @@ internal class DriverStateDatabase(context: Context) :
         .put("driverState", getString(getColumnIndexOrThrow("driver_state")))
         .put("stateEnteredAt", getString(getColumnIndexOrThrow("state_entered_at")))
         .put("pickupLegStartedAt", getString(getColumnIndexOrThrow("pickup_leg_started_at")))
+        .put("pickupLocation", getString(getColumnIndexOrThrow("pickup_location_json"))?.let { JSONObject(it) } ?: JSONObject.NULL)
         .put("activeTripId", getString(getColumnIndexOrThrow("active_trip_id")) ?: JSONObject.NULL)
 
     private fun android.database.Cursor.toTripJson(): JSONObject = JSONObject()
@@ -1069,6 +1103,7 @@ internal class DriverStateDatabase(context: Context) :
         .put("tollAmount", if (isNull(getColumnIndexOrThrow("toll_amount"))) JSONObject.NULL else getDouble(getColumnIndexOrThrow("toll_amount")))
         .put("parkingAmount", if (isNull(getColumnIndexOrThrow("parking_amount"))) JSONObject.NULL else getDouble(getColumnIndexOrThrow("parking_amount")))
         .put("fareSubmittedAt", getString(getColumnIndexOrThrow("fare_submitted_at")) ?: JSONObject.NULL)
+        .put("locationSnapshots", getString(getColumnIndexOrThrow("location_snapshots_json"))?.let { JSONObject(it) } ?: JSONObject.NULL)
 
     private fun sha256(value: String): String = MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray(Charsets.UTF_8))
@@ -1076,7 +1111,7 @@ internal class DriverStateDatabase(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "sam-travels-driver.db"
-        private const val DATABASE_VERSION = 10
+        private const val DATABASE_VERSION = 11
         private val DRIVER_STATES = setOf("idle", "going-to-pickup", "at-pickup", "passenger-onboard", "fare-pending")
     }
 }
