@@ -2,9 +2,7 @@ import { useState } from 'react'
 import type { Shift } from '../../domain/shift/Shift'
 import type { Trip } from '../../domain/trip/Trip'
 import { driverOperations } from '../../app/driverOperations'
-import {
-  captureLocationSnapshot,
-} from '../../infrastructure/platform/LocationSnapshot'
+import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
 
 interface Options {
   setActiveShift: (shift: Shift | null) => void
