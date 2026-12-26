@@ -364,6 +364,7 @@ export class DriverOperationsEngine {
       stateEnteredAt: startedAt,
       pickupLegStartedAt: startedAt,
       pickupLocation,
+      pickupArrivalLocation: null,
     }
     await this.repository.saveShift(updatedShift, createOperationId())
     return { ok: true, shift: updatedShift, outcome: 'started' }
