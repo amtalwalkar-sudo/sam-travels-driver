@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Shift } from '../../domain/shift/Shift'
 import type { Trip } from '../../domain/trip/Trip'
 import { driverOperations } from '../../app/driverOperations'
@@ -6,6 +6,8 @@ import { restoreDriveWorkspace } from './restoreDriveWorkspace'
 
 export function useDriveWorkspace() {
   const [activeShift, setActiveShift] = useState<Shift | null>(null)
+  const activeShiftRef = useRef<Shift | null>(null)
+  activeShiftRef.current = activeShift
   const [pendingFareTrip, setPendingFareTrip] = useState<Trip | null>(null)
   const [previousShift, setPreviousShift] = useState<Shift | null>(null)
   const [odometer, setOdometer] = useState('')
@@ -49,7 +51,15 @@ export function useDriveWorkspace() {
     // Focus/visibility events do not fire when a floating overlay changes
     // state, so reconcile the workspace periodically while the PWA is visible.
     const refreshTimer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') restore()
+      // The overlay can only change workflow state during an active shift.
+      // Avoid restoring the setup screen every second: that would repeatedly
+      // overwrite a driver's edited next-shift starting odometer.
+      if (
+        activeShiftRef.current !== null &&
+        document.visibilityState === 'visible'
+      ) {
+        restore()
+      }
     }, 1000)
 
     return () => {
