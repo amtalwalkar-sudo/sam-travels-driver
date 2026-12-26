@@ -5,7 +5,9 @@ import type { Trip } from '../../domain/trip/Trip'
 import { DriverOperationsEngine } from './DriverOperationsEngine'
 
 describe('complete driver workflow regression', () => {
-  it('persists Idle → Go to Pickup → Start Ride → End Trip → Fare → Idle', async () => {
+  it(
+    'persists Idle → Go to Pickup → Start Ride → End Trip → Fare → Idle',
+    async () => {
     let activeShift: Shift | null = null
     let latestCompletedShift: Shift | null = null
     let savedTrip: Trip | null = null
@@ -120,6 +122,7 @@ describe('complete driver workflow regression', () => {
     expect(repository.saveShift).toHaveBeenCalledTimes(4)
     expect(repository.saveTripTransition).toHaveBeenCalledTimes(3)
     expect(repository.saveCancellationTransition).toHaveBeenCalledOnce()
-    expect(savedCancellations).toHaveLength(1)
-  })
+      expect(savedCancellations).toHaveLength(1)
+    },
+  )
 })
