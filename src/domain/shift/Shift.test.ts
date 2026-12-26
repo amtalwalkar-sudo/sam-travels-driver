@@ -77,7 +77,9 @@ describe('shift validation', () => {
     ).toBe('pickup-in-progress')
   })
 
-  it('allows shift closure at pickup only with explicit cancellation confirmation', () => {
+  it(
+    'allows shift closure at pickup only with explicit cancellation confirmation',
+    () => {
     const atPickup = activeShift({
       driverState: 'at-pickup',
       stateEnteredAt: '2026-12-25T08:05:00.000Z',
@@ -94,9 +96,12 @@ describe('shift validation', () => {
         true,
       ),
     ).toBeNull()
-  })
+    },
+  )
 
-  it('requires explicit confirmation to close an unfinished pickup when ending a shift', () => {
+  it(
+    'requires explicit confirmation to close an unfinished pickup when ending a shift',
+    () => {
     const goingToPickup = activeShift({
       driverState: 'going-to-pickup',
       pickupLegStartedAt: '2026-12-25T08:00:00.000Z',
@@ -112,7 +117,8 @@ describe('shift validation', () => {
         true,
       ),
     ).toBeNull()
-  })
+    },
+  )
 
   it('does not allow a shift to end while fare entry is pending', () => {
     expect(
