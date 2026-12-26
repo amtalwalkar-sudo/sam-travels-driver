@@ -53,7 +53,7 @@ export function useCancellationActions(options: Options) {
   }, [cancellationType, cancellationFee, loadedDraftKey, key, setMessage])
 
   function openCancellationForm() {
-    if (activeShift?.driverState === 'at-pickup') {
+    if (activeShift?.driverState === 'going-to-pickup' || activeShift?.driverState === 'at-pickup') {
       setShowCancellationForm(true)
     }
   }
@@ -78,7 +78,7 @@ export function useCancellationActions(options: Options) {
       if (!result.ok) {
         setMessage(
           result.reason === 'not-at-pickup'
-            ? 'Cancellation is only available while At Pickup, before a passenger trip starts.'
+            ? 'Cancellation is only available before the passenger ride starts.'
             : result.reason === 'shift-not-active'
               ? 'There is no active shift.'
               : 'Please check the cancellation type, fee and event time.',
