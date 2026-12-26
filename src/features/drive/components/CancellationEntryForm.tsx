@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react'
 import type { CancellationType } from '../../../domain/trip/Cancellation'
-import { ContextualFormSurface } from './ContextualFormSurface'
 import formContract from '../../../../contracts/driver-form-contract.json'
+import { ContextualFormSurface } from './ContextualFormSurface'
 
 interface Props {
   cancellationType: CancellationType | ''
