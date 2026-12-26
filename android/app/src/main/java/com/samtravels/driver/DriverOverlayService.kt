@@ -40,7 +40,6 @@ class DriverOverlayService : Service() {
     private var bubbleView: TextView? = null
     private var stateLabel: TextView? = null
     private var swipeBarView: FrameLayout? = null
-    private var swipeHandle: TextView? = null
     private var cancellationButton: Button? = null
     private lateinit var refreshThread: HandlerThread
     private lateinit var refreshHandler: Handler
@@ -231,7 +230,6 @@ class DriverOverlayService : Service() {
         overlayView = container
         stateLabel = label
         swipeBarView = swipeBar
-        swipeHandle = handle
         cancellationButton = cancel
         startStateRefresh()
     }
@@ -310,7 +308,6 @@ class DriverOverlayService : Service() {
         overlayView = null
         stateLabel = null
         swipeBarView = null
-        swipeHandle = null
         cancellationButton = null
         showBubble()
         startStateRefresh()
@@ -480,7 +477,6 @@ class DriverOverlayService : Service() {
         refreshRunnable?.let { refreshHandler.removeCallbacks(it) }
         val refresh = object : Runnable {
             override fun run() {
-                val updatedLabel = overlayLabel()
                 val updatedTimer = currentTimer()
                 val state = currentState()
                 mainHandler.post {
