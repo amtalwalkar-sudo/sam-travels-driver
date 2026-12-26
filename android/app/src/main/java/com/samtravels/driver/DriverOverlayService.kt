@@ -40,6 +40,32 @@ import kotlin.math.abs
 class DriverOverlayService : Service() {
     private lateinit var windowManager: WindowManager
     private lateinit var database: DriverStateDatabase
+    private val driverFormContract: org.json.JSONObject by lazy {
+        applicationContext.assets.open("driver-form-contract.json").bufferedReader().use {
+            org.json.JSONObject(it.readText())
+        }
+    }
+
+    private fun formFieldHint(section: String, fieldId: String): String {
+        val fields = driverFormContract.getJSONObject(section).getJSONArray("fields")
+        for (index in 0 until fields.length()) {
+            val field = fields.getJSONObject(index)
+            if (field.getString("id") == fieldId) return field.getString("hint")
+        }
+        throw IllegalStateException("Missing $section form field contract: $fieldId")
+    }
+
+    private fun formContractText(section: String, key: String): String =
+        driverFormContract.getJSONObject(section).getString(key)
+
+    private fun cancellationTypeLabel(value: String): String {
+        val types = driverFormContract.getJSONObject("cancellation").getJSONArray("types")
+        for (index in 0 until types.length()) {
+            val type = types.getJSONObject(index)
+            if (type.getString("value") == value) return type.getString("label")
+        }
+        throw IllegalStateException("Missing cancellation type contract: $value")
+    }
     private var overlayView: View? = null
     private var bubbleView: TextView? = null
     private var stateLabel: TextView? = null
@@ -590,11 +616,11 @@ class DriverOverlayService : Service() {
         if (shift.optString("driverState") != "fare-pending") return
         val tripId = shift.optString("activeTripId")
         val trip = database.getTripById(tripId) ?: return
-        val fare = formInput("Fare amount (₹) — required")
-        val toll = formInput("Toll (₹) — optional")
-        val parking = formInput("Parking (₹) — optional")
+        val fare = formInput(formFieldHint("fare", "fareAmount"))
+        val toll = formInput(formFieldHint("fare", "tollAmount"))
+        val parking = formInput(formFieldHint("fare", "parkingAmount"))
 
-        val save = formButton("SAVE FARE") {
+        val save = formButton(formContractText("fare", "submitLabel")) {
             val fareValue = fare.text.toString().toDoubleOrNull()
             val tollValue = toll.text.toString().toDoubleOrNull() ?: 0.0
             val parkingValue = parking.text.toString().toDoubleOrNull() ?: 0.0
@@ -631,9 +657,9 @@ class DriverOverlayService : Service() {
             }
         }
         showNativeForm(
-            "Trip ended · Enter fare",
+            formContractText("fare", "heading"),
             listOf(fare, toll, parking),
-            listOf(save, formButton("CLOSE — KEEP FARE PENDING") {
+            listOf(save, formButton(formContractText("fare", "closeLabel")) {
                 removeFloatingViews()
                 showOverlay()
             }),
@@ -645,10 +671,10 @@ class DriverOverlayService : Service() {
         val shift = database.getActiveShift() ?: return
         if (shift.optString("driverState") !in setOf("going-to-pickup", "at-pickup")) return
         var cancellationType = "driver"
-        val driverButton = formButton("✓ Driver cancellation") { cancellationType = "driver" }
-        val passengerButton = formButton("Passenger cancellation") { cancellationType = "passenger" }
-        val fee = formInput("Cancellation fee (₹) — enter 0 if none")
-        val save = formButton("SAVE CANCELLATION") {
+        val driverButton = formButton("✓ " + cancellationTypeLabel("driver")) { cancellationType = "driver" }
+        val passengerButton = formButton(cancellationTypeLabel("passenger")) { cancellationType = "passenger" }
+        val fee = formInput(driverFormContract.getJSONObject("cancellation").getJSONObject("fee").getString("hint"))
+        val save = formButton(formContractText("cancellation", "submitLabel")) {
             val feeValue = fee.text.toString().toDoubleOrNull()
             if (feeValue == null || !feeValue.isFinite() || feeValue < 0.0) {
                 fee.error = "Enter a valid fee. ₹0 is allowed."
@@ -694,12 +720,12 @@ class DriverOverlayService : Service() {
             }
         }
         showNativeForm(
-            "Cancel pickup",
+            formContractText("cancellation", "heading"),
             listOf(driverButton, passengerButton, fee),
             listOf(
-                formButton("NO FEE — SET ₹0") { fee.setText("0") },
+                formButton(formContractText("cancellation", "zeroFeeLabel")) { fee.setText("0") },
                 save,
-                formButton("KEEP PICKUP ACTIVE") {
+                formButton(formContractText("cancellation", "keepPickupLabel")) {
                     removeFloatingViews()
                     showOverlay()
                 },
