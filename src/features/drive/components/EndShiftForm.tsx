@@ -5,6 +5,9 @@ interface Props {
   value: string
   onChange: (value: string) => void
   busy: boolean
+  pickupInProgress: boolean
+  closePickupConfirmed: boolean
+  onClosePickupConfirmedChange: (confirmed: boolean) => void
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   onCancel: () => void
 }
@@ -14,6 +17,9 @@ export function EndShiftForm({
   value,
   onChange,
   busy,
+  pickupInProgress,
+  closePickupConfirmed,
+  onClosePickupConfirmedChange,
   onSubmit,
   onCancel,
 }: Props) {
@@ -35,6 +41,21 @@ export function EndShiftForm({
         Your starting reading is {startOdometerKm.toLocaleString()} km. The
         closing reading cannot be lower.
       </span>
+      {pickupInProgress && (
+        <label className="end-shift-pickup-confirmation">
+          <input
+            type="checkbox"
+            checked={closePickupConfirmed}
+            onChange={(event) =>
+              onClosePickupConfirmedChange(event.target.checked)
+            }
+          />
+          <span>
+            I confirm: cancel and record the unfinished pickup (driver
+            cancellation, ₹0 fee) before ending this shift.
+          </span>
+        </label>
+      )}
       <div className="end-shift-actions">
         <button
           type="button"
@@ -44,7 +65,12 @@ export function EndShiftForm({
         >
           Keep shift active
         </button>
-        <button type="submit" disabled={busy || !value.trim()}>
+        <button
+          type="submit"
+          disabled={
+            busy || !value.trim() || (pickupInProgress && !closePickupConfirmed)
+          }
+        >
           {busy ? 'Saving shift end…' : 'Confirm end shift'}
         </button>
       </div>
