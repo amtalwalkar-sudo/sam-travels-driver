@@ -1,6 +1,7 @@
 import type { EntityId } from '../shared/EntityId'
 import type { Shift } from '../shift/Shift'
 import type { GeoLocationSnapshot } from '../shared/GeoLocation'
+import formContract from '../../../contracts/driver-form-contract.json'
 
 export type TripStatus = 'in-progress' | 'awaiting-fare' | 'completed'
 
@@ -89,13 +90,25 @@ export function validateFareSubmission(
   submittedAt: string,
 ): FareValidationError | null {
   if (trip.status !== 'awaiting-fare') return 'trip-not-awaiting-fare'
-  if (!Number.isFinite(fare.fareAmount) || fare.fareAmount < 0) {
+  const fareMinimum =
+    formContract.fare.fields.find((field) => field.id === 'fare-amount')?.min ??
+    0
+  const tollMinimum =
+    formContract.fare.fields.find((field) => field.id === 'toll-amount')?.min ??
+    0
+  const parkingMinimum =
+    formContract.fare.fields.find((field) => field.id === 'parking-amount')
+      ?.min ?? 0
+  if (!Number.isFinite(fare.fareAmount) || fare.fareAmount < fareMinimum) {
     return 'invalid-fare-amount'
   }
-  if (!Number.isFinite(fare.tollAmount) || fare.tollAmount < 0) {
+  if (!Number.isFinite(fare.tollAmount) || fare.tollAmount < tollMinimum) {
     return 'invalid-toll-amount'
   }
-  if (!Number.isFinite(fare.parkingAmount) || fare.parkingAmount < 0) {
+  if (
+    !Number.isFinite(fare.parkingAmount) ||
+    fare.parkingAmount < parkingMinimum
+  ) {
     return 'invalid-parking-amount'
   }
   if (!Number.isFinite(Date.parse(submittedAt))) return 'invalid-fare-time'
