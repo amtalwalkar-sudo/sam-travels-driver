@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: signed-android-release
@@ -104,10 +104,34 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon -PandroidVersionCode="$ANDROID_VERSION_CODE" -PandroidVersionName="$ANDROID_VERSION_NAME" assembleRelease
 
-      - name: Upload signed release APK
+      - name: Verify signed APK
+        run: |
+          APK_PATH="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK_PATH"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK_PATH"
+
+      - name: Upload signed release APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: sam-travels-driver-release-${{ github.run_number }}
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish stable APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_PATH: android/app/build/outputs/apk/release/app-release.apk
+          RELEASE_TAG: sam-travels-v${{ github.run_number }}
+          RELEASE_TITLE: Sam Travels Driver Edition 1.0.${{ github.run_number }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$APK_PATH#sam-travels.apk" --clobber
+            gh release edit "$RELEASE_TAG" --title "$RELEASE_TITLE" --latest
+          else
+            gh release create "$RELEASE_TAG" "$APK_PATH#sam-travels.apk" \
+              --title "$RELEASE_TITLE" \
+              --notes "Signed Sam Travels Driver Edition APK built from $GITHUB_SHA." \
+              --target "$GITHUB_SHA" \
+              --latest
+          fi
