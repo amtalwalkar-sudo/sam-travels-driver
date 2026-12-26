@@ -175,9 +175,7 @@ describe('complete driver workflow regression', () => {
     expect(tripStarted.ok).toBe(true)
     if (!tripStarted.ok) return
     expect(tripStarted.shift.driverState).toBe('passenger-onboard')
-    expect(tripStarted.trip.pickupArrivedAt).toBe(
-      '2026-12-25T08:19:00.000Z',
-    )
+    expect(tripStarted.trip.pickupArrivedAt).toBe('2026-12-25T08:19:00.000Z')
     expect(tripStarted.trip.locationSnapshots).toEqual({
       pickup: pickupLocation,
       pickupArrived: pickupArrivalLocation,
