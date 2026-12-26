@@ -67,7 +67,10 @@ export function useDriveController() {
             await trips.endTrip()
           }
         } else if (result.action === 'cancel-pickup') {
-          if (workspace.activeShift?.driverState === 'going-to-pickup' || workspace.activeShift?.driverState === 'at-pickup') {
+          if (
+            workspace.activeShift?.driverState === 'going-to-pickup' ||
+            workspace.activeShift?.driverState === 'at-pickup'
+          ) {
             cancellations.openCancellationForm()
           }
         } else if (result.action === 'open-fuel-entry') {
