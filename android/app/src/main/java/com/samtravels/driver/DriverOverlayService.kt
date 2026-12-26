@@ -845,7 +845,7 @@ class DriverOverlayService : Service() {
         } else if (cancellationType == "passenger") {
             passengerButtonLabel(passengerButton, selected = true)
         }
-        val fee = formInput(formFieldHint("cancellation", "fee"))
+        val fee = formInput(formFieldHint("cancellation", "cancellation-fee"))
         fee.setText(preferences.getString("$draftKey:fee", "") ?: "")
         fee.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) = Unit
