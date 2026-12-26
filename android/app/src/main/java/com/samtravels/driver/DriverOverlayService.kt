@@ -328,33 +328,42 @@ class DriverOverlayService : Service() {
      * app Activity. Missing permission/provider/fix returns null and never
      * blocks the driver's operational command.
      */
-    private fun bestEffortLocationSnapshot(): org.json.JSONObject? = runCatching {
-        val fineGranted = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
-        val coarseGranted = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
-        if (!fineGranted && !coarseGranted) return null
-
-        val manager = getSystemService(LOCATION_SERVICE) as LocationManager
-        val now = System.currentTimeMillis()
-        val location = manager.getProviders(true)
-            .mapNotNull { provider ->
-                runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
+    /**
+     * Read a recent cached fix without waiting for GPS hardware or opening the
+     * app Activity. Missing permission/provider/fix returns null and never
+     * blocks the driver's operational command.
+     */
+    private fun bestEffortLocationSnapshot(): org.json.JSONObject? {
+        return runCatching {
+            val fineGranted = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+            val coarseGranted = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+            if (!fineGranted && !coarseGranted) {
+                null
+            } else {
+                val manager = getSystemService(LOCATION_SERVICE) as LocationManager
+                val now = System.currentTimeMillis()
+                val location = manager.getProviders(true)
+                    .mapNotNull { provider ->
+                        runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
+                    }
+                    .filter { now - it.time in 0L..120_000L }
+                    .maxByOrNull { it.time }
+                location?.let {
+                    org.json.JSONObject()
+                        .put("latitude", it.latitude)
+                        .put("longitude", it.longitude)
+                        .put(
+                            "accuracyMeters",
+                            if (it.hasAccuracy()) it.accuracy.toDouble()
+                            else org.json.JSONObject.NULL,
+                        )
+                        .put("capturedAt", Instant.ofEpochMilli(it.time).toString())
+                }
             }
-            .filter { now - it.time in 0L..120_000L }
-            .maxByOrNull { it.time }
-            ?: return null
-
-        org.json.JSONObject()
-            .put("latitude", location.latitude)
-            .put("longitude", location.longitude)
-            .put(
-                "accuracyMeters",
-                if (location.hasAccuracy()) location.accuracy.toDouble()
-                else org.json.JSONObject.NULL,
-            )
-            .put("capturedAt", Instant.ofEpochMilli(location.time).toString())
-    }.getOrNull()
+        }.getOrNull()
+    }
 
     private fun requestEngineCommand(
         command: org.json.JSONObject,
