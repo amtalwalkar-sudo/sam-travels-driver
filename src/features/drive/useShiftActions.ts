@@ -101,8 +101,9 @@ export function useShiftActions(options: Options) {
           options.setMessage(
             'The unfinished pickup was recorded as cancelled, but the shift is still active. Confirm the closing odometer and end the shift again.',
           )
+        } else {
+          options.setMessage('Enter a valid closing odometer reading.')
         }
-        else options.setMessage('Enter a valid closing odometer reading.')
         return
       }
       options.setActiveShift(null)
