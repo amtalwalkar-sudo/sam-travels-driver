@@ -1,32 +1,33 @@
 import type { Shift } from '../../../domain/shift/Shift'
 import { GoingToPickupScreen } from '../screens/GoingToPickupScreen'
-import { AtPickupScreen } from '../screens/AtPickupScreen'
+import { IdleScreen } from '../screens/IdleScreen'
 import { PassengerTripScreen } from '../screens/PassengerTripScreen'
 
 interface Props {
   shift: Shift
   timer: string
   tripBusy: boolean
-  onArriveAtPickup: () => void
+  onStartPickupLeg: () => void
   onStartTrip: () => void
   onEndTrip: () => void
   onRequestCancellation: () => void
 }
 
-/** Routes the authoritative domain state to its own dedicated task screen. */
+/** One visible task and one primary swipe action for the current driver state. */
 export function DriverStatePanel(props: Props) {
   switch (props.shift.driverState) {
-    case 'going-to-pickup':
+    case 'idle':
       return (
-        <GoingToPickupScreen
+        <IdleScreen
           timer={props.timer}
           busy={props.tripBusy}
-          onArriveAtPickup={props.onArriveAtPickup}
+          onStartPickupLeg={props.onStartPickupLeg}
         />
       )
+    case 'going-to-pickup':
     case 'at-pickup':
       return (
-        <AtPickupScreen
+        <GoingToPickupScreen
           timer={props.timer}
           busy={props.tripBusy}
           onStartTrip={props.onStartTrip}
