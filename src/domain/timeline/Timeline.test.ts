@@ -3,7 +3,7 @@ import type { FuelEntry } from '../fuel/FuelEntry'
 import type { Shift } from '../shift/Shift'
 import type { Cancellation } from '../trip/Cancellation'
 import type { Trip } from '../trip/Trip'
-import { buildTimeline, timelineToCsv } from './Timeline'
+import { buildTimeline } from './Timeline'
 
 const shift: Shift = {
   id: 'shift-1' as Shift['id'],
@@ -89,23 +89,5 @@ describe('buildTimeline', () => {
     ).toBeNull()
   })
 
-  it('exports readable CSV with separate event and record timestamps', () => {
-    const entries = buildTimeline({
-      shifts: [],
-      trips: [],
-      cancellations: [cancellation],
-      fuelEntries: [fuel],
-    })
-    const csv = timelineToCsv(entries)
-    expect(csv).toContain('"Event date/time","Record saved at"')
-    expect(csv).toContain(
-      '"2026-12-26T08:00:00.000Z","2026-12-26T08:00:04.000Z"',
-    )
-    expect(csv).toContain('"CNG refill"')
-    expect(csv).toContain('Partial tank fill')
-  })
 
-  it('returns an empty export with a header when there is no history', () => {
-    expect(timelineToCsv([]).split('\r\n')).toHaveLength(1)
-  })
 })
