@@ -5,13 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && npm run build:overlay-engine",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "build:overlay-engine": "vite build --config vite.overlay-engine.config.ts"
   },
   "dependencies": {
     "@capacitor/core": "7.4.3",
