@@ -114,6 +114,9 @@ describe('buildTimeline', () => {
       entries.find((entry) => entry.id === 'pickup-leg-started:trip-1')?.detail,
     ).toContain('GPS 19.07600, 72.87770')
     expect(
+      entries.find((entry) => entry.id === 'pickup-leg-started:trip-1')?.detail,
+    ).toContain('captured 2026-12-26T06:00:00.000Z')
+    expect(
       entries.find((entry) => entry.type === 'trip-started')?.detail,
     ).toContain('GPS 19.08000, 72.88000')
     expect(
