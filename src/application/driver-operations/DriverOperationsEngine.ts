@@ -16,6 +16,7 @@ import {
 import type { Shift, ShiftValidationError } from '../../domain/shift/Shift'
 import { validateShiftEnd, validateShiftStart } from '../../domain/shift/Shift'
 import { createEntityId } from '../../domain/shared/EntityId'
+import type { GeoLocationSnapshot } from '../../domain/shared/GeoLocation'
 import type {
   FareSubmission,
   Trip,
@@ -321,7 +322,10 @@ export class DriverOperationsEngine {
     return { ok: true, shift, outcome: 'started' }
   }
 
-  async startPickupLeg(startedAt: string): Promise<StartPickupLegResult> {
+  async startPickupLeg(
+    startedAt: string,
+    pickupLocation: GeoLocationSnapshot | null = null,
+  ): Promise<StartPickupLegResult> {
     const activeShift = await this.repository.getActiveShift()
     if (!activeShift) return { ok: false, reason: 'shift-not-active' }
     if (activeShift.driverState !== 'idle' || activeShift.activeTripId !== null) {
@@ -337,6 +341,7 @@ export class DriverOperationsEngine {
       driverState: 'going-to-pickup',
       stateEnteredAt: startedAt,
       pickupLegStartedAt: startedAt,
+      pickupLocation,
     }
     await this.repository.saveShift(updatedShift, createOperationId())
     return { ok: true, shift: updatedShift, outcome: 'started' }
@@ -389,7 +394,10 @@ export class DriverOperationsEngine {
     return { ok: true, shift: updatedShift, outcome: 'arrived' }
   }
 
-  async startTrip(passengerStartedAt: string): Promise<StartTripResult> {
+  async startTrip(
+    passengerStartedAt: string,
+    rideStartedLocation: GeoLocationSnapshot | null = null,
+  ): Promise<StartTripResult> {
     const activeShift = await this.repository.getActiveShift()
     if (!activeShift) return { ok: false, reason: 'shift-not-active' }
     if (activeShift.driverState === 'passenger-onboard') {
@@ -415,6 +423,11 @@ export class DriverOperationsEngine {
       tollAmount: null,
       parkingAmount: null,
       fareSubmittedAt: null,
+      locationSnapshots: {
+        pickup: activeShift.pickupLocation ?? null,
+        rideStarted: rideStartedLocation,
+        rideEnded: null,
+      },
     }
     const updatedShift: Shift = {
       ...activeShift,
@@ -432,7 +445,10 @@ export class DriverOperationsEngine {
     return { ok: true, shift: updatedShift, trip, outcome: 'started' }
   }
 
-  async endTrip(endedAt: string): Promise<EndTripResult> {
+  async endTrip(
+    endedAt: string,
+    rideEndedLocation: GeoLocationSnapshot | null = null,
+  ): Promise<EndTripResult> {
     const activeShift = await this.repository.getActiveShift()
     if (!activeShift) return { ok: false, reason: 'shift-not-active' }
     if (
@@ -454,6 +470,11 @@ export class DriverOperationsEngine {
       ...activeTrip,
       endedAt,
       status: 'awaiting-fare',
+      locationSnapshots: {
+        pickup: activeTrip.locationSnapshots?.pickup ?? activeShift.pickupLocation ?? null,
+        rideStarted: activeTrip.locationSnapshots?.rideStarted ?? null,
+        rideEnded: rideEndedLocation,
+      },
     }
     const updatedShift: Shift = {
       ...activeShift,
@@ -472,6 +493,7 @@ export class DriverOperationsEngine {
     submission: CancellationSubmission,
     eventAt: string,
     recordedAt: string,
+    location: GeoLocationSnapshot | null = null,
   ): Promise<SubmitCancellationResult> {
     const activeShift = await this.repository.getActiveShift()
     if (!activeShift) return { ok: false, reason: 'shift-not-active' }
@@ -492,6 +514,7 @@ export class DriverOperationsEngine {
       feeAmount: submission.feeAmount,
       eventAt,
       recordedAt,
+      location,
     }
     const updatedShift: Shift = {
       ...activeShift,
