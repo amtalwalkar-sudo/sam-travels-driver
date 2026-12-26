@@ -1,11 +1,16 @@
 import type { DriverOperationsEngine } from '../application/driver-operations/DriverOperationsEngine'
 import type { CancellationSubmission } from '../domain/trip/Cancellation'
 import type { FareSubmission } from '../domain/trip/Trip'
+import type { GeoLocationSnapshot } from '../domain/shared/GeoLocation'
 
 export type OverlayCommand =
-  | { action: 'swipe' }
+  | { action: 'swipe'; location?: GeoLocationSnapshot | null }
   | { action: 'submitFare'; payload: FareSubmission }
-  | { action: 'submitCancellation'; payload: CancellationSubmission }
+  | {
+      action: 'submitCancellation'
+      payload: CancellationSubmission
+      location?: GeoLocationSnapshot | null
+    }
 
 export type OverlayCommandResult = {
   ok: boolean
@@ -31,7 +36,7 @@ export async function executeOverlayCommand(
   }
 
   if (command.action === 'submitCancellation') {
-    const result = await engine.submitCancellation(command.payload, now, now)
+    const result = await engine.submitCancellation(command.payload, now, now, command.location ?? null)
     return result.ok
       ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
       : { ok: false, reason: result.reason }
@@ -42,25 +47,25 @@ export async function executeOverlayCommand(
 
   switch (shift.driverState) {
     case 'idle': {
-      const result = await engine.startPickupLeg(now)
+      const result = await engine.startPickupLeg(now, command.location ?? null)
       return result.ok
         ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
         : { ok: false, reason: result.reason }
     }
     case 'going-to-pickup': {
-      const result = await engine.arriveAtPickup(now)
+      const result = await engine.arriveAtPickup(now, command.location ?? null)
       return result.ok
         ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
         : { ok: false, reason: result.reason }
     }
     case 'at-pickup': {
-      const result = await engine.startTrip(now)
+      const result = await engine.startTrip(now, command.location ?? null)
       return result.ok
         ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
         : { ok: false, reason: result.reason }
     }
     case 'passenger-onboard': {
-      const result = await engine.endTrip(now)
+      const result = await engine.endTrip(now, command.location ?? null)
       return result.ok
         ? { ok: true, outcome: result.outcome, nextAction: 'open-fare-form' }
         : { ok: false, reason: result.reason }
