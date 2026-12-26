@@ -343,8 +343,8 @@ class DriverOverlayService : Service() {
 
     private fun performCurrentStateAction() {
         when (currentState()) {
-            "going-to-pickup" -> openDriverWorkspace("arrive-at-pickup")
-            "at-pickup" -> openDriverWorkspace("start-trip")
+            "idle" -> openDriverWorkspace("go-to-pickup")
+            "going-to-pickup", "at-pickup" -> openDriverWorkspace("start-trip")
             "passenger-onboard" -> openDriverWorkspace("end-trip")
             "fare-pending" -> openDriverWorkspace("open-fare-entry")
             else -> openDriverWorkspace()
@@ -366,8 +366,9 @@ class DriverOverlayService : Service() {
 
         val state = shift.optString("driverState", "going-to-pickup")
         val stateLabel = when (state) {
-            "going-to-pickup" -> "GOING TO PICKUP  ·  SWIPE → ARRIVED AT PICKUP"
-            "at-pickup" -> "AT PICKUP  ·  SWIPE → START TRIP"
+            "idle" -> "IDLE  ·  SWIPE → GO TO PICKUP"
+            "going-to-pickup" -> "GOING TO PICKUP  ·  SWIPE → START RIDE"
+            "at-pickup" -> "GOING TO PICKUP  ·  SWIPE → START RIDE"
             "passenger-onboard" -> "PASSENGER TRIP  ·  SWIPE → END TRIP"
             "fare-pending" -> "FARE ENTRY REQUIRED  ·  TAP TO OPEN FORM"
             else -> "DRIVER STATE"
@@ -391,6 +392,7 @@ class DriverOverlayService : Service() {
 
     private fun stateBackground(state: String, alpha: Int): GradientDrawable {
         val colour = when (state) {
+            "idle" -> 0xCC354657.toInt()
             "going-to-pickup" -> 0xCC124F7D.toInt()
             "at-pickup" -> 0xCC79521A.toInt()
             "passenger-onboard" -> 0xCC1B6246.toInt()
@@ -440,8 +442,8 @@ class DriverOverlayService : Service() {
 
     private fun canCancelPickup(): Boolean = runCatching {
         val shift = database.getActiveShift()
-        shift != null && shift.optString("driverState") == "at-pickup"
-    }.getOrDefault(false)
+        shift != null && shift.optString("driverState", "idle") in setOf("going-to-pickup", "at-pickup")
+    }.getOrDefault(false).getOrDefault(false)
 
     private fun openDriverWorkspace(action: String? = null) {
         if (
