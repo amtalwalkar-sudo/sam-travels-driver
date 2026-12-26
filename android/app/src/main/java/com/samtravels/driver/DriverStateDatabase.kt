@@ -28,6 +28,9 @@ internal class DriverStateDatabase(context: Context) :
                 state_entered_at TEXT NOT NULL,
                 pickup_leg_started_at TEXT NOT NULL,
                 pickup_location_json TEXT,
+                pickup_arrival_location_json TEXT,
+                start_location_json TEXT,
+                end_location_json TEXT,
                 active_trip_id TEXT
             )""".trimIndent()
         )
@@ -143,6 +146,17 @@ internal class DriverStateDatabase(context: Context) :
             }
             if (!hasColumn(db, "cancellations", "location_json")) {
                 db.execSQL("ALTER TABLE cancellations ADD COLUMN location_json TEXT")
+            }
+        }
+        if (oldVersion < 12) {
+            if (!hasColumn(db, "shifts", "pickup_arrival_location_json")) {
+                db.execSQL("ALTER TABLE shifts ADD COLUMN pickup_arrival_location_json TEXT")
+            }
+            if (!hasColumn(db, "shifts", "start_location_json")) {
+                db.execSQL("ALTER TABLE shifts ADD COLUMN start_location_json TEXT")
+            }
+            if (!hasColumn(db, "shifts", "end_location_json")) {
+                db.execSQL("ALTER TABLE shifts ADD COLUMN end_location_json TEXT")
             }
         }
         if (newVersion > DATABASE_VERSION) {
@@ -734,6 +748,9 @@ internal class DriverStateDatabase(context: Context) :
             .put("stateEnteredAt", stateEnteredAt)
             .put("pickupLegStartedAt", pickupLegStartedAt)
             .put("pickupLocation", shift.optJSONObject("pickupLocation") ?: JSONObject.NULL)
+            .put("pickupArrivalLocation", shift.optJSONObject("pickupArrivalLocation") ?: JSONObject.NULL)
+            .put("startLocation", shift.optJSONObject("startLocation") ?: JSONObject.NULL)
+            .put("endLocation", shift.optJSONObject("endLocation") ?: JSONObject.NULL)
             .put("activeTripId", activeTripId ?: JSONObject.NULL)
             .toString()
         val digest = sha256(canonical)
@@ -1024,6 +1041,15 @@ internal class DriverStateDatabase(context: Context) :
             val pickupLocation = shift.optJSONObject("pickupLocation")
             if (pickupLocation == null) putNull("pickup_location_json")
             else put("pickup_location_json", pickupLocation.toString())
+            val pickupArrivalLocation = shift.optJSONObject("pickupArrivalLocation")
+            if (pickupArrivalLocation == null) putNull("pickup_arrival_location_json")
+            else put("pickup_arrival_location_json", pickupArrivalLocation.toString())
+            val startLocation = shift.optJSONObject("startLocation")
+            if (startLocation == null) putNull("start_location_json")
+            else put("start_location_json", startLocation.toString())
+            val endLocation = shift.optJSONObject("endLocation")
+            if (endLocation == null) putNull("end_location_json")
+            else put("end_location_json", endLocation.toString())
             val activeTripId = shift.optString("activeTripId").takeIf { it.isNotBlank() && it != "null" }
             if (activeTripId == null) putNull("active_trip_id") else put("active_trip_id", activeTripId)
         }
@@ -1092,6 +1118,9 @@ internal class DriverStateDatabase(context: Context) :
         .put("stateEnteredAt", getString(getColumnIndexOrThrow("state_entered_at")))
         .put("pickupLegStartedAt", getString(getColumnIndexOrThrow("pickup_leg_started_at")))
         .put("pickupLocation", getString(getColumnIndexOrThrow("pickup_location_json"))?.let { JSONObject(it) } ?: JSONObject.NULL)
+        .put("pickupArrivalLocation", getString(getColumnIndexOrThrow("pickup_arrival_location_json"))?.let { JSONObject(it) } ?: JSONObject.NULL)
+        .put("startLocation", getString(getColumnIndexOrThrow("start_location_json"))?.let { JSONObject(it) } ?: JSONObject.NULL)
+        .put("endLocation", getString(getColumnIndexOrThrow("end_location_json"))?.let { JSONObject(it) } ?: JSONObject.NULL)
         .put("activeTripId", getString(getColumnIndexOrThrow("active_trip_id")) ?: JSONObject.NULL)
 
     private fun android.database.Cursor.toTripJson(): JSONObject = JSONObject()
@@ -1114,7 +1143,7 @@ internal class DriverStateDatabase(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "sam-travels-driver.db"
-        private const val DATABASE_VERSION = 11
+        private const val DATABASE_VERSION = 12
         private val DRIVER_STATES = setOf("idle", "going-to-pickup", "at-pickup", "passenger-onboard", "fare-pending")
     }
 }
