@@ -20,9 +20,11 @@ export default function DriveScreen() {
   const { activeShift, previousShift } = drive
   const previousOdometer = previousShift?.endOdometerKm
   const [showEndShiftForm, setShowEndShiftForm] = useState(false)
+  const [closePickupConfirmed, setClosePickupConfirmed] = useState(false)
 
   useEffect(() => {
     setShowEndShiftForm(false)
+    setClosePickupConfirmed(false)
   }, [activeShift?.id, activeShift?.driverState])
 
   useEffect(() => {
@@ -103,14 +105,19 @@ export default function DriveScreen() {
                 />
               )}
 
-            {activeShift.driverState === 'idle' && (
+            {['idle', 'going-to-pickup', 'at-pickup'].includes(
+              activeShift.driverState,
+            ) && (
               <details className="driver-utility-disclosure shift-options">
                 <summary>Shift options</summary>
                 {!showEndShiftForm ? (
                   <button
                     className="end-shift-trigger"
                     type="button"
-                    onClick={() => setShowEndShiftForm(true)}
+                    onClick={() => {
+                      setClosePickupConfirmed(false)
+                      setShowEndShiftForm(true)
+                    }}
                   >
                     End shift
                   </button>
@@ -120,7 +127,14 @@ export default function DriveScreen() {
                     value={drive.endOdometer}
                     onChange={drive.setEndOdometer}
                     busy={drive.ending}
-                    onSubmit={drive.handleEndShift}
+                    pickupInProgress={['going-to-pickup', 'at-pickup'].includes(
+                      activeShift.driverState,
+                    )}
+                    closePickupConfirmed={closePickupConfirmed}
+                    onClosePickupConfirmedChange={setClosePickupConfirmed}
+                    onSubmit={(event) =>
+                      drive.handleEndShift(event, closePickupConfirmed)
+                    }
                     onCancel={() => setShowEndShiftForm(false)}
                   />
                 )}
