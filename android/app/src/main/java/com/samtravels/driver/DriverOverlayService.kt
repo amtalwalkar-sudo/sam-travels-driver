@@ -46,13 +46,38 @@ class DriverOverlayService : Service() {
         }
     }
 
-    private fun formFieldHint(section: String, fieldId: String): String {
-        val fields = driverFormContract.getJSONObject(section).getJSONArray("fields")
+    private fun formFieldDefinition(section: String, fieldId: String): org.json.JSONObject {
+        val form = driverFormContract.getJSONObject(section)
+        if (section == "cancellation" && form.getJSONObject("fee").getString("id") == fieldId) {
+            return form.getJSONObject("fee")
+        }
+        val fields = form.getJSONArray("fields")
         for (index in 0 until fields.length()) {
             val field = fields.getJSONObject(index)
-            if (field.getString("id") == fieldId) return field.getString("hint")
+            if (field.getString("id") == fieldId) return field
         }
         throw IllegalStateException("Missing $section form field contract: $fieldId")
+    }
+
+    private fun formFieldHint(section: String, fieldId: String): String =
+        formFieldDefinition(section, fieldId).getString("hint")
+
+    /** Apply the same required/minimum rules declared for both form renderers. */
+    private fun readFormAmount(section: String, fieldId: String, input: EditText): Double? {
+        val definition = formFieldDefinition(section, fieldId)
+        val raw = input.text.toString().trim()
+        if (raw.isEmpty()) {
+            if (!definition.getBoolean("required")) return 0.0
+            input.error = "Enter ${definition.getString("label").lowercase()}."
+            return null
+        }
+        val value = raw.toDoubleOrNull()
+        val minimum = definition.getDouble("min")
+        if (value == null || !value.isFinite() || value < minimum) {
+            input.error = "Enter a valid ${definition.getString("label").lowercase()}."
+            return null
+        }
+        return value
     }
 
     private fun formContractText(section: String, key: String): String =
@@ -621,21 +646,12 @@ class DriverOverlayService : Service() {
         val parking = formInput(formFieldHint("fare", "parkingAmount"))
 
         val save = formButton(formContractText("fare", "submitLabel")) {
-            val fareValue = fare.text.toString().toDoubleOrNull()
-            val tollValue = toll.text.toString().toDoubleOrNull() ?: 0.0
-            val parkingValue = parking.text.toString().toDoubleOrNull() ?: 0.0
-            if (fareValue == null || !fareValue.isFinite() || fareValue < 0.0) {
-                fare.error = "Enter a valid fare. ₹0 is allowed."
-                return@formButton
-            }
-            if (!tollValue.isFinite() || tollValue < 0.0) {
-                toll.error = "Enter a valid toll amount."
-                return@formButton
-            }
-            if (!parkingValue.isFinite() || parkingValue < 0.0) {
-                parking.error = "Enter a valid parking amount."
-                return@formButton
-            }
+            val fareValue = readFormAmount("fare", "fareAmount", fare)
+                ?: return@formButton
+            val tollValue = readFormAmount("fare", "tollAmount", toll)
+                ?: return@formButton
+            val parkingValue = readFormAmount("fare", "parkingAmount", parking)
+                ?: return@formButton
 
             try {
                 val submittedAt = Instant.now().toString()
@@ -689,11 +705,8 @@ class DriverOverlayService : Service() {
                 fee.error = "Choose who cancelled first."
                 return@formButton
             }
-            val feeValue = fee.text.toString().toDoubleOrNull()
-            if (feeValue == null || !feeValue.isFinite() || feeValue < 0.0) {
-                fee.error = "Enter a valid fee. ₹0 is allowed."
-                return@formButton
-            }
+            val feeValue = readFormAmount("cancellation", "feeAmount", fee)
+                ?: return@formButton
             try {
                 val recordedAt = Instant.now().toString()
                 val pickupStartedAt = shift.optString(
