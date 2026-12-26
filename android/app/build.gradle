@@ -5,6 +5,12 @@ apply plugin: 'kotlin-android'
 
 android {
     namespace "com.samtravels.driver"
+    sourceSets {
+        main {
+            // Shared by the PWA and native overlay renderers.
+            assets.srcDir("$rootDir/../contracts")
+        }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
