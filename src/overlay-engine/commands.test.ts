@@ -98,6 +98,20 @@ describe('headless overlay command routing', () => {
     expect(atPickup.startTrip).toHaveBeenCalledWith(now, location)
   })
 
+  it('keeps arrival available when GPS is unavailable', async () => {
+    const engine = engineDouble({
+      getActiveShift: vi.fn().mockResolvedValue({
+        ...activeShift,
+        driverState: 'going-to-pickup',
+      }),
+    })
+
+    const result = await executeOverlayCommand(engine, { action: 'swipe' }, now)
+
+    expect(engine.arriveAtPickup).toHaveBeenCalledWith(now, null)
+    expect(result).toMatchObject({ ok: true, outcome: 'arrived' })
+  })
+
   it('ends the passenger trip through the engine', async () => {
     const engine = engineDouble({
       getActiveShift: vi.fn().mockResolvedValue({
