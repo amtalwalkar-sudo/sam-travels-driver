@@ -43,17 +43,25 @@ export function useTripActions(options: Options) {
     options.setMessage('')
     setTripBusy(true)
     try {
-      const result = await driverOperations.arriveAtPickup(new Date().toISOString())
+      const result = await driverOperations.arriveAtPickup(
+        new Date().toISOString(),
+      )
       if (result.ok) {
         options.setActiveShift(result.shift)
-        options.setMessage('Arrived at pickup. Start the trip when the passenger boards.')
+        options.setMessage(
+          'Arrived at pickup. Start the trip when the passenger boards.',
+        )
       } else if (result.reason === 'shift-not-active') {
         options.setMessage('There is no active shift.')
       } else {
-        options.setMessage('Arrival can only be recorded while Going to Pickup.')
+        options.setMessage(
+          'Arrival can only be recorded while Going to Pickup.',
+        )
       }
     } catch {
-      options.setMessage('Arrival could not be saved. Your current state is unchanged.')
+      options.setMessage(
+        'Arrival could not be saved. Your current state is unchanged.',
+      )
     } finally {
       setTripBusy(false)
     }
