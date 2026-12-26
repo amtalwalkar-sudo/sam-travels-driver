@@ -9,6 +9,9 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'capacitor.config.ts'
+      - 'src/application/driver-operations/**'
+      - 'src/overlay-engine/**'
+      - 'vite.overlay-engine.config.ts'
   pull_request:
     branches: [main, 'workflow/**', 'feature/**']
     paths:
