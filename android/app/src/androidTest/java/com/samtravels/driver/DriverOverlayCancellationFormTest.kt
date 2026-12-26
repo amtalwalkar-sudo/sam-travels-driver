@@ -109,8 +109,8 @@ class DriverOverlayCancellationFormTest {
                 5_000,
             )
             assertNotNull("The cancellation fee input should be visible", feeInput)
-            feeInput!!.setText("0")
-            device.pressBack()
+            feeInput!!.click()
+            feeInput.setText("0")
 
             val saveButton = device.wait(
                 Until.findObject(By.text("Save cancellation")),
