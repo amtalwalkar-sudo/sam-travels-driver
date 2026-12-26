@@ -450,7 +450,7 @@ class DriverOverlayService : Service() {
         if (
             action == "cancel-pickup" ||
             action == "end-trip" ||
-            action == "open-fare-entry" ||
+            action == "open-fare-entry"
         ) {
             if (overlayView != null) minimizeOverlay()
         }
