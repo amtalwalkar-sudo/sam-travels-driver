@@ -24,7 +24,9 @@ export interface TimelineEntry {
   readonly id: string
   readonly type: TimelineEventType
   readonly eventAt: string
-  /** Null where the original record did not retain a separate commit timestamp. */
+  /**
+   * Null where the original record did not retain a separate commit timestamp.
+   */
   readonly recordedAt: string | null
   readonly shiftId: string | null
   readonly title: string
@@ -67,7 +69,9 @@ export function buildTimeline(
         recordedAt: null,
         shiftId: shift.id,
         title: 'Shift ended',
-        detail: `Closing odometer: ${shift.endOdometerKm?.toLocaleString() ?? '—'} km`,
+        detail: `Closing odometer: ${
+          shift.endOdometerKm?.toLocaleString() ?? '—'
+        } km`,
         amount: null,
       })
     }
@@ -198,4 +202,3 @@ export function buildTimeline(
     return eventOrder || left.id.localeCompare(right.id)
   })
 }
-
