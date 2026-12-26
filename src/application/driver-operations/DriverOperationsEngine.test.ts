@@ -241,7 +241,7 @@ describe('DriverOperationsEngine', () => {
     expect(store.saveShift).not.toHaveBeenCalled()
   })
 
-  it('does not start a trip before arrival at pickup', async () => {
+  it('does not start a trip while Idle', async () => {
     const store = repository(makeShift())
     const result = await new DriverOperationsEngine(store).startTrip(
       '2026-01-01T08:20:00.000Z',
@@ -250,7 +250,7 @@ describe('DriverOperationsEngine', () => {
     expect(store.saveTripTransition).not.toHaveBeenCalled()
   })
 
-  it('does not record cancellation before arrival at pickup', async () => {
+  it('does not record cancellation while Idle', async () => {
     const store = repository(makeShift())
     const result = await new DriverOperationsEngine(store).submitCancellation(
       { cancellationType: 'driver', feeAmount: 0 },
