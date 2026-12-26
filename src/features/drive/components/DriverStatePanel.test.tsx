@@ -21,7 +21,7 @@ function renderState(driverState: Shift['driverState']) {
       shift={{ ...baseShift, driverState }}
       timer="00:12:34"
       tripBusy={false}
-      onArriveAtPickup={() => undefined}
+      onStartPickupLeg={() => undefined}
       onStartTrip={() => undefined}
       onEndTrip={() => undefined}
       onRequestCancellation={() => undefined}
@@ -30,19 +30,18 @@ function renderState(driverState: Shift['driverState']) {
 }
 
 describe('DriverStatePanel', () => {
-  it('shows Going to Pickup immediately after shift start', () => {
-    const markup = renderState('going-to-pickup')
-    expect(markup).toContain('Going to Pickup')
-    expect(markup).toContain('on your way to the next pickup')
+  it('shows Idle immediately after shift start', () => {
+    const markup = renderState('idle')
+    expect(markup).toContain('Idle')
+    expect(markup).toContain('Swipe to Go to Pickup')
     expect(markup).toContain('00:12:34')
-    expect(markup).toContain('Arrived at Pickup')
     expect(markup).not.toContain('Cancel pickup')
-    expect(markup).toContain('data-driver-state="going-to-pickup"')
+    expect(markup).toContain('data-driver-state="idle"')
   })
 
-  it('shows At Pickup with Start Trip and cancellation actions', () => {
+  it('shows Going to Pickup with Start Ride and cancellation actions', () => {
     const markup = renderState('at-pickup')
-    expect(markup).toContain('At Pickup')
+    expect(markup).toContain('Going to Pickup')
     expect(markup).toContain('Swipe to Start Trip')
     expect(markup).toContain('Cancel pickup')
   })
