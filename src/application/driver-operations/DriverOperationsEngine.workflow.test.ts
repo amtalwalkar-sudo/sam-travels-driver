@@ -6,7 +6,9 @@ import type { Cancellation } from '../../domain/trip/Cancellation'
 import { DriverOperationsEngine } from './DriverOperationsEngine'
 
 describe('complete driver workflow regression', () => {
-  it('persists Idle → Go to Pickup → Start Ride → End Trip → Fare → Idle', async () => {
+  it(
+    'persists Idle → Go to Pickup → Start Ride → End Trip → Fare → Idle',
+    async () => {
     let activeShift: Shift | null = null
     let latestCompletedShift: Shift | null = null
     let savedTrip: Trip | null = null
@@ -171,7 +173,10 @@ describe('complete driver workflow regression', () => {
     expect(repository.saveCancellationTransition).toHaveBeenCalledOnce()
     expect(savedCancellations).toHaveLength(1)
   })
-  it('ends a shift during Going to Pickup only after explicitly recording the pickup cancellation', async () => {
+  
+  it(
+    'ends a shift during Going to Pickup only after explicitly recording the pickup cancellation',
+    async () => {
     let activeShift: Shift | null = null
     let completedShift: Shift | null = null
     const cancellations: Cancellation[] = []
