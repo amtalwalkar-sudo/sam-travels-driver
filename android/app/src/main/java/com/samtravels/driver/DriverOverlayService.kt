@@ -445,7 +445,7 @@ class DriverOverlayService : Service() {
             minimumHeight = dp(SWIPE_BAR_HEIGHT_DP)
             background = stateBackground(currentState(), 0xB8)
             contentDescription = "Full-width swipe bar. Drag the round handle to the right and release to continue."
-            setOnClickListener { if (currentState() == "fare-pending") showFareForm() /* Never launch MainActivity from the floating swipe surface. */ }
+            setOnClickListener { if (currentState() == "fare-pending") openFareFormSafely() /* Never launch MainActivity from the floating swipe surface. */ }
             addView(
                 label,
                 FrameLayout.LayoutParams(
@@ -734,7 +734,7 @@ class DriverOverlayService : Service() {
                 return@requestEngineCommand
             }
             when (result.optString("nextAction")) {
-                "open-fare-form" -> showFareForm()
+                "open-fare-form" -> openFareFormSafely()
                 else -> {
                     stateLabel?.text = overlayLabel()
                     swipeBarView?.background = stateBackground(currentState(), 0xB8)
@@ -824,6 +824,27 @@ class DriverOverlayService : Service() {
             isAllCaps = false
             setOnClickListener { action() }
         }
+
+    /** A form-window failure must not terminate the foreground overlay service. */
+    private fun openFareFormSafely() {
+        try {
+            showFareForm()
+        } catch (error: Exception) {
+            android.util.Log.e(
+                "DriverOverlay",
+                "Unable to open fare form; restoring overlay.",
+                error,
+            )
+            runCatching { removeFloatingViews() }
+            runCatching { showOverlay() }.onFailure { restoreError ->
+                android.util.Log.e(
+                    "DriverOverlay",
+                    "Unable to restore overlay after fare form failure.",
+                    restoreError,
+                )
+            }
+        }
+    }
 
     private fun showFareForm() {
         val fare = formInput(formFieldHint("fare", "fare-amount"))
