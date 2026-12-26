@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react'
-import { ContextualFormSurface } from './ContextualFormSurface'
 import formContract from '../../../../contracts/driver-form-contract.json'
+import { ContextualFormSurface } from './ContextualFormSurface'
 
 interface Props {
   fareAmount: string
