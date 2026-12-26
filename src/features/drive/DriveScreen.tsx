@@ -64,9 +64,10 @@ export default function DriveScreen() {
               shift={activeShift}
               timer={drive.stateTimer}
               tripBusy={drive.tripBusy}
-              onArriveAtPickup={() => void drive.handleArriveAtPickup()}
+              onStartPickupLeg={() => void drive.handleStartPickupLeg()}
               onStartTrip={() => void drive.handleStartTrip()}
               onEndTrip={() => void drive.handleEndTrip()}
+              onStartTrip={() => void drive.handleStartTrip()}
               onRequestCancellation={drive.openCancellationForm}
             />
 
@@ -84,7 +85,7 @@ export default function DriveScreen() {
               />
             )}
 
-            {activeShift.driverState === 'at-pickup' &&
+            {(activeShift.driverState === 'going-to-pickup' || activeShift.driverState === 'at-pickup') &&
               drive.showCancellationForm && (
                 <CancellationEntryForm
                   cancellationType={drive.cancellationType}
@@ -94,11 +95,11 @@ export default function DriveScreen() {
                   busy={drive.cancellationBusy}
                   onSubmit={drive.handleSubmitCancellation}
                   onCancel={drive.closeCancellationForm}
-                  arrivedAt={activeShift.stateEnteredAt}
+                  arrivedAt={activeShift.driverState === 'at-pickup' ? activeShift.stateEnteredAt : undefined}
                 />
               )}
 
-            {activeShift.driverState === 'going-to-pickup' && (
+            {activeShift.driverState === 'idle' && (
               <details className="driver-utility-disclosure shift-options">
                 <summary>Shift options</summary>
                 {!showEndShiftForm ? (
