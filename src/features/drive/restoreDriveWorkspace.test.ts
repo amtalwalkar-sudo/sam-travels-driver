@@ -64,6 +64,20 @@ describe('restoreDriveWorkspace', () => {
     expect(operations.getLatestCompletedShift).not.toHaveBeenCalled()
   })
 
+  it('clears a stale fare form after the overlay has completed the trip', async () => {
+    const state = stateSink()
+    const operations = {
+      getActiveShift: vi.fn(async () => activeShift),
+      getActiveTrip: vi.fn(async () => null),
+      getLatestCompletedShift: vi.fn(async () => null),
+    }
+
+    await restoreDriveWorkspace(operations, state)
+
+    expect(state.setPendingFareTrip).toHaveBeenCalledWith(null)
+    expect(operations.getActiveTrip).not.toHaveBeenCalled()
+  })
+
   it('restores the fare-pending trip together with its active shift', async () => {
     const state = stateSink()
     const operations = {
