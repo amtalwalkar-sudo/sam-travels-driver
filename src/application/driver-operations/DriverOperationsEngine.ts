@@ -53,10 +53,12 @@ export type EndShiftResult =
   | { ok: true; shift: Shift; outcome: 'ended' }
   | {
       ok: false
-      reason:
-        | ShiftValidationError
-        | 'shift-not-active'
-        | { reason: 'pickup-closed-shift-still-active'; shift: Shift }
+      reason: ShiftValidationError | 'shift-not-active'
+    }
+  | {
+      ok: false
+      reason: 'pickup-closed-shift-still-active'
+      shift: Shift
     }
 
 export type StartPickupLegResult =
