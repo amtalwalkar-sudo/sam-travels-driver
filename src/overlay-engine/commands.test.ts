@@ -67,11 +67,7 @@ describe('headless overlay command routing', () => {
         activeTripId: 'trip-1',
       }),
     })
-    const result = await executeOverlayCommand(
-      engine,
-      { action: 'swipe' },
-      now,
-    )
+    const result = await executeOverlayCommand(engine, { action: 'swipe' }, now)
 
     expect(engine.endTrip).toHaveBeenCalledWith(now)
     expect(result).toEqual({
