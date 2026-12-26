@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Shift } from '../../domain/shift/Shift'
 import type { Trip } from '../../domain/trip/Trip'
 import { driverOperations } from '../../app/driverOperations'
+import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
 
 interface Options {
   setActiveShift: (shift: Shift | null) => void
@@ -16,7 +17,8 @@ export function useTripActions(options: Options) {
     options.setMessage('')
     setTripBusy(true)
     try {
-      const result = await driverOperations.startPickupLeg(new Date().toISOString())
+      const location = await captureLocationSnapshot()
+      const result = await driverOperations.startPickupLeg(new Date().toISOString(), location)
       if (result.ok) {
         options.setActiveShift(result.shift)
         options.setMessage('Pickup leg started.')
@@ -66,7 +68,8 @@ export function useTripActions(options: Options) {
     options.setMessage('')
     setTripBusy(true)
     try {
-      const result = await driverOperations.startTrip(new Date().toISOString())
+      const location = await captureLocationSnapshot()
+      const result = await driverOperations.startTrip(new Date().toISOString(), location)
       if (result.ok) {
         options.setActiveShift(result.shift)
         options.setMessage('Passenger trip started.')
@@ -101,7 +104,8 @@ export function useTripActions(options: Options) {
     options.setMessage('')
     setTripBusy(true)
     try {
-      const result = await driverOperations.endTrip(new Date().toISOString())
+      const location = await captureLocationSnapshot()
+      const result = await driverOperations.endTrip(new Date().toISOString(), location)
       if (result.ok) {
         options.setActiveShift(result.shift)
         options.setPendingFareTrip(result.trip)
