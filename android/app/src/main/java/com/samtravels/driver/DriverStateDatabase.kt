@@ -756,7 +756,16 @@ internal class DriverStateDatabase(context: Context) :
         require(tripStatus in setOf("in-progress", "awaiting-fare", "completed")) {
             "Unsupported trip transition."
         }
-        require(activeTripId == tripId) { "Shift does not reference this trip." }
+        require(
+            if (tripStatus == "completed") activeTripId == null
+            else activeTripId == tripId,
+        ) {
+            if (tripStatus == "completed") {
+                "A completed fare must clear the active trip reference."
+            } else {
+                "Shift does not reference this trip."
+            }
+        }
         require(pickupLegStartedAt <= passengerStartedAt) {
             "Passenger boarding cannot precede the pickup leg."
         }
