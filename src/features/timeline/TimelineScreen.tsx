@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { driverOperations } from '../../app/driverOperations'
-import { buildTimeline, timelineToCsv } from '../../domain/timeline/Timeline'
+import { buildTimeline } from '../../domain/timeline/Timeline'
 import { applyCorrections } from '../../domain/corrections/Correction'
 import type {
   CorrectionField,
@@ -25,19 +25,6 @@ function formatEventTime(value: string): string {
   })
 }
 
-function downloadCsv(entries: readonly TimelineEntry[]) {
-  const blob = new Blob(['\\uFEFF', timelineToCsv(entries)], {
-    type: 'text/csv;charset=utf-8',
-  })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = `sam-travels-timeline-${new Date().toISOString().slice(0, 10)}.csv`
-  document.body.append(anchor)
-  anchor.click()
-  anchor.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
 
 interface SelectedCorrectionTarget {
   targetType: CorrectionTargetType
@@ -56,7 +43,7 @@ const correctionErrorMessages: Record<string, string> = {
   'correction-field-not-supported': 'That field cannot be corrected.',
   'correction-target-not-found': 'The original record could not be found.',
   'correction-stale-value':
-    'This record changed. Refresh the timeline and try again.',
+    'This record has changed. Reopen the correction form and try again.',
   'correction-persistence-failed':
     'The correction could not be saved on this device. Your original record is unchanged.',
 }
@@ -94,8 +81,19 @@ export default function TimelineScreen() {
       .finally(() => {
         if (mounted) setLoading(false)
       })
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') {
+        setRefreshVersion((version) => version + 1)
+      }
+    }
+    const interval = window.setInterval(refreshWhenVisible, 15000)
+    window.addEventListener('focus', refreshWhenVisible)
+    document.addEventListener('visibilitychange', refreshWhenVisible)
     return () => {
       mounted = false
+      window.clearInterval(interval)
+      window.removeEventListener('focus', refreshWhenVisible)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
     }
   }, [refreshVersion])
 
@@ -224,24 +222,7 @@ export default function TimelineScreen() {
               CNG refills saved on this device.
             </p>
           </div>
-          <div className="timeline-actions">
-            <button
-              className="timeline-refresh"
-              type="button"
-              onClick={() => setRefreshVersion((version) => version + 1)}
-              disabled={loading}
-            >
-              Refresh
-            </button>
-            <button
-              className="timeline-export"
-              type="button"
-              onClick={() => downloadCsv(entries)}
-              disabled={loading || entries.length === 0}
-            >
-              Export CSV
-            </button>
-          </div>
+
         </header>
 
         {loading && (
