@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { calculateFuelQuantity } from '../../domain/fuel/FuelEntry'
 import type { FuelLocationSnapshot } from '../../domain/fuel/FuelEntry'
