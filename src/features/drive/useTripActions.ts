@@ -94,7 +94,7 @@ export function useTripActions(options: Options) {
       } else if (result.reason === 'invalid-event-time') {
         options.setMessage('The trip start time is invalid.')
       } else {
-        options.setMessage('Start the ride only while Going to Pickup.')
+        options.setMessage('Start the ride only while At Pickup.')
       }
     } catch {
       options.setMessage(
