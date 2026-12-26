@@ -72,8 +72,12 @@ export function validateShiftEnd(
     shift.driverState !== 'idle' &&
     shift.driverState !== 'going-to-pickup' &&
     shift.driverState !== 'at-pickup'
-  ) return 'pickup-in-progress'
-  if (shift.driverState !== 'idle' && !closePickup) return 'pickup-in-progress'
+  ) {
+    return 'pickup-in-progress'
+  }
+  if (shift.driverState !== 'idle' && !closePickup) {
+    return 'pickup-in-progress'
+  }
   if (shift.activeTripId) return 'trip-in-progress'
   if (!Number.isFinite(Date.parse(endedAt))) return 'invalid-end-time'
   if (Date.parse(endedAt) < Date.parse(shift.startedAt)) {
