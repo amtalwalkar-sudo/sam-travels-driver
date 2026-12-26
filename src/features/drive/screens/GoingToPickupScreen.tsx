@@ -26,7 +26,9 @@ export function GoingToPickupScreen({
       <p className="driver-state-guidance">
         Swipe when the passenger boards and the ride is ready to begin.
       </p>
-      <span className="state-timer" aria-label="Pickup journey timer">{timer}</span>
+      <span className="state-timer" aria-label="Pickup journey timer">
+        {timer}
+      </span>
       <SwipeAction
         label={busy ? 'Starting ride…' : 'Swipe to Start Ride'}
         disabled={busy}
