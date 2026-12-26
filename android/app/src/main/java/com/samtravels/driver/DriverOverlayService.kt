@@ -21,6 +21,9 @@ import android.view.inputmethod.EditorInfo
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -31,6 +34,7 @@ import androidx.core.app.NotificationCompat
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
 /**
@@ -40,6 +44,11 @@ import kotlin.math.abs
 class DriverOverlayService : Service() {
     private lateinit var windowManager: WindowManager
     private lateinit var database: DriverStateDatabase
+    private lateinit var overlayEngineWebView: WebView
+    @Volatile private var overlayEngineReady = false
+    private val pendingEngineCommands = ConcurrentHashMap<String, String>()
+    private val pendingEngineCallbacks =
+        ConcurrentHashMap<String, (org.json.JSONObject) -> Unit>()
     private val driverFormContract: org.json.JSONObject by lazy {
         applicationContext.assets.open("driver-form-contract.json").bufferedReader().use {
             org.json.JSONObject(it.readText())
@@ -104,6 +113,7 @@ class DriverOverlayService : Service() {
     override fun onCreate() {
         super.onCreate()
         database = DriverStateDatabase(applicationContext)
+        initializeOverlayEngine()
         DriverOverlayServiceState.isRunning = true
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         refreshThread = HandlerThread("driver-overlay-state").apply { start() }
@@ -133,6 +143,14 @@ class DriverOverlayService : Service() {
         removeFloatingViews()
         refreshRunnable?.let { refreshHandler.removeCallbacks(it) }
         if (::refreshThread.isInitialized) refreshThread.quitSafely()
+        if (::overlayEngineWebView.isInitialized) {
+            overlayEngineWebView.removeJavascriptInterface("NativeDriverState")
+            overlayEngineWebView.removeJavascriptInterface("NativeOverlayBridge")
+            overlayEngineWebView.stopLoading()
+            overlayEngineWebView.destroy()
+        }
+        pendingEngineCallbacks.clear()
+        pendingEngineCommands.clear()
         if (::database.isInitialized) database.close()
         DriverOverlayServiceState.isRunning = false
         super.onDestroy()
@@ -177,6 +195,155 @@ class DriverOverlayService : Service() {
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
+    }
+
+    /**
+     * The overlay owns a tiny, UI-less WebView that runs the exact compiled
+     * TypeScript DriverOperationsEngine. It never creates or foregrounds the
+     * Capacitor MainActivity. All repository calls go to the same SQLite DB.
+     */
+    private fun initializeOverlayEngine() {
+        overlayEngineWebView = WebView(applicationContext).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = false
+            settings.allowFileAccess = true
+            settings.allowContentAccess = false
+            addJavascriptInterface(OverlayEngineRepositoryBridge(), "NativeDriverState")
+            addJavascriptInterface(OverlayEngineCallbackBridge(), "NativeOverlayBridge")
+            webViewClient = object : WebViewClient() {
+                override fun onPageFinished(view: WebView, url: String) {
+                    android.util.Log.d("DriverOverlay", "Headless TypeScript engine page loaded")
+                }
+            }
+            loadUrl("file:///android_asset/overlay-engine/index.html")
+        }
+    }
+
+    private inner class OverlayEngineRepositoryBridge {
+        @JavascriptInterface fun getActiveShift(): String =
+            database.getActiveShift()?.toString() ?: "null"
+
+        @JavascriptInterface fun getLatestCompletedShift(): String =
+            database.getLatestCompletedShift()?.toString() ?: "null"
+
+        @JavascriptInterface fun getShiftById(id: String): String =
+            database.getShiftById(id)?.toString() ?: "null"
+
+        @JavascriptInterface fun getTripById(id: String): String =
+            database.getTripById(id)?.toString() ?: "null"
+
+        @JavascriptInterface fun getCancellationById(id: String): String =
+            database.getCancellationById(id)?.toString() ?: "null"
+
+        @JavascriptInterface fun getAllShifts(): String =
+            org.json.JSONArray().apply { database.getAllShifts().forEach { put(it) } }.toString()
+
+        @JavascriptInterface fun getAllTrips(): String =
+            org.json.JSONArray().apply { database.getAllTrips().forEach { put(it) } }.toString()
+
+        @JavascriptInterface fun getAllCancellations(): String =
+            org.json.JSONArray().apply { database.getAllCancellations().forEach { put(it) } }.toString()
+
+        @JavascriptInterface fun getAllFuelEntries(): String =
+            org.json.JSONArray().apply { database.getAllFuelEntries().forEach { put(it) } }.toString()
+
+        @JavascriptInterface fun getAllCorrections(): String =
+            org.json.JSONArray().apply { database.getAllCorrections().forEach { put(it) } }.toString()
+
+        @JavascriptInterface fun getLatestFuelEntry(): String =
+            database.getLatestFuelEntry()?.toString() ?: "null"
+
+        @JavascriptInterface fun saveShift(shift: String, operationId: String): String =
+            database.saveShift(org.json.JSONObject(shift), operationId).toString()
+
+        @JavascriptInterface fun saveTripTransition(
+            shift: String,
+            trip: String,
+            operationId: String,
+        ): String = database.saveTripTransition(
+            org.json.JSONObject(shift),
+            org.json.JSONObject(trip),
+            operationId,
+        ).toString()
+
+        @JavascriptInterface fun saveCancellationTransition(
+            shift: String,
+            cancellation: String,
+            operationId: String,
+        ): String = database.saveCancellationTransition(
+            org.json.JSONObject(shift),
+            org.json.JSONObject(cancellation),
+            operationId,
+        ).toString()
+
+        @JavascriptInterface fun saveFuelEntry(entry: String, operationId: String): String =
+            database.saveFuelEntry(org.json.JSONObject(entry), operationId).toString()
+
+        @JavascriptInterface fun saveCorrection(correction: String, operationId: String): String =
+            database.saveCorrection(org.json.JSONObject(correction), operationId).toString()
+    }
+
+    private inner class OverlayEngineCallbackBridge {
+        @JavascriptInterface
+        fun onEngineReady() {
+            mainHandler.post {
+                overlayEngineReady = true
+                pendingEngineCommands.toMap().forEach { (requestId, commandJson) ->
+                    if (pendingEngineCommands.remove(requestId) != null) {
+                        evaluateOverlayEngine(requestId, commandJson)
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun onEngineResult(requestId: String, resultJson: String) {
+            mainHandler.post {
+                val callback = pendingEngineCallbacks.remove(requestId) ?: return@post
+                runCatching { org.json.JSONObject(resultJson) }
+                    .onSuccess(callback)
+                    .onFailure {
+                        callback(
+                            org.json.JSONObject()
+                                .put("ok", false)
+                                .put("reason", "invalid-engine-response"),
+                        )
+                    }
+            }
+        }
+    }
+
+    private fun requestEngineCommand(
+        command: org.json.JSONObject,
+        onResult: (org.json.JSONObject) -> Unit,
+    ) {
+        val requestId = UUID.randomUUID().toString()
+        val commandJson = command.toString()
+        pendingEngineCallbacks[requestId] = onResult
+        mainHandler.post {
+            if (!::overlayEngineWebView.isInitialized) {
+                pendingEngineCallbacks.remove(requestId)
+                onResult(
+                    org.json.JSONObject()
+                        .put("ok", false)
+                        .put("reason", "operations-engine-unavailable"),
+                )
+            } else if (overlayEngineReady) {
+                evaluateOverlayEngine(requestId, commandJson)
+            } else {
+                pendingEngineCommands[requestId] = commandJson
+            }
+        }
+    }
+
+    private fun evaluateOverlayEngine(requestId: String, commandJson: String) {
+        if (!overlayEngineReady || !::overlayEngineWebView.isInitialized) return
+        val script =
+            "window.SamTravelsOverlayEngine.execute(" +
+                org.json.JSONObject.quote(requestId) + "," +
+                org.json.JSONObject.quote(commandJson) +
+                ")"
+        overlayEngineWebView.evaluateJavascript(script, null)
     }
 
     private fun showOverlay() {
@@ -487,72 +654,23 @@ class DriverOverlayService : Service() {
      * app remains in the foreground while the floating control updates.
      */
     private fun performCurrentStateAction() {
-        refreshHandler.post {
-            runCatching {
-                val now = Instant.now().toString()
-                val shift = database.getActiveShift()
-                    ?: throw IllegalStateException("There is no active shift.")
-                when (shift.optString("driverState", "idle")) {
-                    "idle" -> {
-                        shift.put("driverState", "going-to-pickup")
-                        shift.put("stateEnteredAt", now)
-                        shift.put("pickupLegStartedAt", now)
-                        database.saveShift(shift, UUID.randomUUID().toString())
-                    }
-                    "going-to-pickup", "at-pickup" -> {
-                        val tripId = UUID.randomUUID().toString()
-                        val pickupStartedAt = shift.optString(
-                            "pickupLegStartedAt",
-                            shift.optString("stateEnteredAt"),
-                        )
-                        val arrivedAt = if (shift.optString("driverState") == "at-pickup") {
-                            shift.optString("stateEnteredAt")
-                        } else null
-                        val trip = org.json.JSONObject()
-                            .put("id", tripId)
-                            .put("shiftId", shift.getString("id"))
-                            .put("pickupLegStartedAt", pickupStartedAt)
-                            .put("pickupArrivedAt", arrivedAt ?: org.json.JSONObject.NULL)
-                            .put("passengerStartedAt", now)
-                            .put("endedAt", org.json.JSONObject.NULL)
-                            .put("status", "in-progress")
-                            .put("fareAmount", org.json.JSONObject.NULL)
-                            .put("tollAmount", org.json.JSONObject.NULL)
-                            .put("parkingAmount", org.json.JSONObject.NULL)
-                            .put("fareSubmittedAt", org.json.JSONObject.NULL)
-                            .put("locationSnapshots", org.json.JSONObject()
-                                .put("pickup", shift.optJSONObject("pickupLocation") ?: org.json.JSONObject.NULL)
-                                .put("rideStarted", org.json.JSONObject.NULL)
-                                .put("rideEnded", org.json.JSONObject.NULL))
-                        shift.put("driverState", "passenger-onboard")
-                        shift.put("stateEnteredAt", now)
-                        shift.put("pickupLegStartedAt", pickupStartedAt)
-                        shift.put("activeTripId", tripId)
-                        database.saveTripTransition(shift, trip, UUID.randomUUID().toString())
-                    }
-                    "passenger-onboard" -> {
-                        val tripId = shift.optString("activeTripId")
-                        require(tripId.isNotBlank()) { "The active trip reference is missing." }
-                        val trip = database.getTripById(tripId)
-                            ?: throw IllegalStateException("The active trip record is missing.")
-                        trip.put("endedAt", now)
-                        trip.put("status", "awaiting-fare")
-                        val snapshots = trip.optJSONObject("locationSnapshots")
-                            ?: org.json.JSONObject()
-                        snapshots.put("rideEnded", org.json.JSONObject.NULL)
-                        trip.put("locationSnapshots", snapshots)
-                        shift.put("driverState", "fare-pending")
-                        shift.put("stateEnteredAt", now)
-                        database.saveTripTransition(shift, trip, UUID.randomUUID().toString())
-                    }
-                    "fare-pending" -> mainHandler.post { showFareForm() }
+        requestEngineCommand(org.json.JSONObject().put("action", "swipe")) { result ->
+            if (!result.optBoolean("ok")) {
+                android.util.Log.w(
+                    "DriverOverlay",
+                    "DriverOperationsEngine rejected swipe: ${result.optString("reason")}",
+                )
+                return@requestEngineCommand
+            }
+            when (result.optString("nextAction")) {
+                "open-fare-form" -> showFareForm()
+                else -> {
+                    stateLabel?.text = overlayLabel()
+                    swipeBarView?.background = stateBackground(currentState(), 0xB8)
                 }
-            }.onFailure {
-                android.util.Log.e("DriverOverlay", "Background swipe action failed", it)
             }
         }
     }
-
 
     /**
      * Native forms are application-overlay windows. They do not launch or
@@ -637,10 +755,6 @@ class DriverOverlayService : Service() {
         }
 
     private fun showFareForm() {
-        val shift = database.getActiveShift() ?: return
-        if (shift.optString("driverState") != "fare-pending") return
-        val tripId = shift.optString("activeTripId")
-        val trip = database.getTripById(tripId) ?: return
         val fare = formInput(formFieldHint("fare", "fare-amount"))
         val toll = formInput(formFieldHint("fare", "toll-amount"))
         val parking = formInput(formFieldHint("fare", "parking-amount"))
@@ -653,23 +767,23 @@ class DriverOverlayService : Service() {
             val parkingValue = readFormAmount("fare", "parking-amount", parking)
                 ?: return@formButton
 
-            try {
-                val submittedAt = Instant.now().toString()
-                trip.put("status", "completed")
-                    .put("fareAmount", fareValue)
-                    .put("tollAmount", tollValue)
-                    .put("parkingAmount", parkingValue)
-                    .put("fareSubmittedAt", submittedAt)
-                shift.put("driverState", "idle")
-                    .put("stateEnteredAt", submittedAt)
-                    .put("pickupLegStartedAt", submittedAt)
-                    .put("activeTripId", org.json.JSONObject.NULL)
-                database.saveTripTransition(shift, trip, UUID.randomUUID().toString())
-                removeFloatingViews()
-                showOverlay()
-            } catch (error: Exception) {
-                android.util.Log.e("DriverOverlay", "Native fare save failed", error)
-                fare.error = "Save failed. Your entries are still here; please retry."
+            requestEngineCommand(
+                org.json.JSONObject()
+                    .put("action", "submitFare")
+                    .put(
+                        "payload",
+                        org.json.JSONObject()
+                            .put("fareAmount", fareValue)
+                            .put("tollAmount", tollValue)
+                            .put("parkingAmount", parkingValue),
+                    ),
+            ) { result ->
+                if (result.optBoolean("ok")) {
+                    removeFloatingViews()
+                    showOverlay()
+                } else {
+                    fare.error = "Could not save: ${result.optString("reason")}. Your entries are still here; retry."
+                }
             }
         }
         showNativeForm(
@@ -684,8 +798,6 @@ class DriverOverlayService : Service() {
     }
 
     private fun showCancellationForm() {
-        val shift = database.getActiveShift() ?: return
-        if (shift.optString("driverState") !in setOf("going-to-pickup", "at-pickup")) return
         var cancellationType = ""
         lateinit var driverButton: Button
         lateinit var passengerButton: Button
@@ -707,43 +819,22 @@ class DriverOverlayService : Service() {
             }
             val feeValue = readFormAmount("cancellation", "cancellation-fee", fee)
                 ?: return@formButton
-            try {
-                val recordedAt = Instant.now().toString()
-                val pickupStartedAt = shift.optString(
-                    "pickupLegStartedAt",
-                    shift.optString("stateEnteredAt"),
-                )
-                val cancellation = org.json.JSONObject()
-                    .put("id", UUID.randomUUID().toString())
-                    .put("shiftId", shift.getString("id"))
-                    .put("pickupLegStartedAt", pickupStartedAt)
+            requestEngineCommand(
+                org.json.JSONObject()
+                    .put("action", "submitCancellation")
                     .put(
-                        "pickupArrivedAt",
-                        if (shift.optString("driverState") == "at-pickup") {
-                            shift.getString("stateEnteredAt")
-                        } else {
-                            org.json.JSONObject.NULL
-                        },
-                    )
-                    .put("cancellationType", cancellationType)
-                    .put("feeAmount", feeValue)
-                    .put("eventAt", recordedAt)
-                    .put("recordedAt", recordedAt)
-                    .put("location", org.json.JSONObject.NULL)
-                shift.put("driverState", "idle")
-                    .put("stateEnteredAt", recordedAt)
-                    .put("pickupLegStartedAt", recordedAt)
-                    .put("activeTripId", org.json.JSONObject.NULL)
-                database.saveCancellationTransition(
-                    shift,
-                    cancellation,
-                    UUID.randomUUID().toString(),
-                )
-                removeFloatingViews()
-                showOverlay()
-            } catch (error: Exception) {
-                android.util.Log.e("DriverOverlay", "Native cancellation save failed", error)
-                fee.error = "Save failed. Your entries are still here; please retry."
+                        "payload",
+                        org.json.JSONObject()
+                            .put("cancellationType", cancellationType)
+                            .put("feeAmount", feeValue),
+                    ),
+            ) { result ->
+                if (result.optBoolean("ok")) {
+                    removeFloatingViews()
+                    showOverlay()
+                } else {
+                    fee.error = "Could not save: ${result.optString("reason")}. Your entries are still here; retry."
+                }
             }
         }
         showNativeForm(
