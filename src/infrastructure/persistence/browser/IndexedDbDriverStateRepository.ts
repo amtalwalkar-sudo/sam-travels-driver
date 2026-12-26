@@ -7,9 +7,7 @@ import type { Shift } from '../../../domain/shift/Shift'
 import type { Trip } from '../../../domain/trip/Trip'
 import type { Cancellation } from '../../../domain/trip/Cancellation'
 import type { FuelEntry } from '../../../domain/fuel/FuelEntry'
-import type {
-  OperationalCorrection,
-} from '../../../domain/corrections/Correction'
+import type { OperationalCorrection } from '../../../domain/corrections/Correction'
 import { applyCorrections } from '../../../domain/corrections/Correction'
 
 interface StoredOperation {
