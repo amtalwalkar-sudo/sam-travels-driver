@@ -20,7 +20,9 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'capacitor.config.ts'
-      - '.github/workflows/android-ci.yml'
+      - 'src/application/driver-operations/**'
+      - 'src/overlay-engine/**'
+      - 'vite.overlay-engine.config.ts'
 
 permissions:
   contents: read
@@ -59,6 +61,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: ''
 
       - name: Build Android debug APK
         working-directory: android
