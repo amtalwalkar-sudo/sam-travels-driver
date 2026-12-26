@@ -67,9 +67,18 @@ describe('headless overlay command routing', () => {
         activeTripId: 'trip-1',
       }),
     })
-    await executeOverlayCommand(engine, { action: 'swipe' }, now)
+    const result = await executeOverlayCommand(
+      engine,
+      { action: 'swipe' },
+      now,
+    )
 
     expect(engine.endTrip).toHaveBeenCalledWith(now)
+    expect(result).toEqual({
+      ok: true,
+      outcome: 'ended',
+      nextAction: 'open-fare-form',
+    })
   })
 
   it('opens fare entry without writing state when fare is pending', async () => {
