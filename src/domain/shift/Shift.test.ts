@@ -77,16 +77,22 @@ describe('shift validation', () => {
     ).toBe('pickup-in-progress')
   })
 
-  it('does not allow a shift to end while going to pickup', () => {
+  it('requires explicit confirmation to close an unfinished pickup when ending a shift', () => {
+    const goingToPickup = activeShift({
+      driverState: 'going-to-pickup',
+      pickupLegStartedAt: '2026-12-25T08:00:00.000Z',
+    })
+    expect(
+      validateShiftEnd(goingToPickup, '2026-12-25T12:00:00.000Z', 12100),
+    ).toBe('pickup-in-progress')
     expect(
       validateShiftEnd(
-        activeShift({
-          driverState: 'going-to-pickup',
-        }),
+        goingToPickup,
         '2026-12-25T12:00:00.000Z',
         12100,
+        true,
       ),
-    ).toBe('pickup-in-progress')
+    ).toBeNull()
   })
 
   it('does not allow a shift to end while fare entry is pending', () => {
