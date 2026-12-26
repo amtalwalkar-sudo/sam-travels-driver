@@ -20,7 +20,9 @@ export function IdleScreen({ timer, busy, onStartPickupLeg }: Props) {
       <p className="driver-state-guidance">
         Shift is active. Start the next pickup when you are ready.
       </p>
-      <span className="state-timer" aria-label="Idle timer">{timer}</span>
+      <span className="state-timer" aria-label="Idle timer">
+        {timer}
+      </span>
       <SwipeAction
         label={busy ? 'Starting pickup…' : 'Swipe to Go to Pickup'}
         disabled={busy}
