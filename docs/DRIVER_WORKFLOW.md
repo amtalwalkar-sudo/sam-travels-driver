@@ -232,7 +232,7 @@ The PWA and overlay may have different presentation code, but must not duplicate
 - Start Trip begins only when the passenger has boarded; its timer ends at End Trip.
 - Cancellation is available only from At Pickup, records selected cancellation type and required fee, and returns to a fresh Going to Pickup state.
 - End Trip records destination/time, requires fare, allows optional toll and parking, and returns to Going to Pickup.
-- Shift end is unavailable during an active passenger ride and is available in Going to Pickup only after required work is resolved.
+- Go Offline / End Shift is unavailable in every non-Idle state, including Going to Pickup, At Pickup, Passenger Trip, and Fare Pending.
 - Closing odometer is mandatory and checked against the starting odometer.
 - Shift timestamps are stored but no shift timer is displayed.
 - Every meaningful transition attempts a GPS snapshot without blocking the workflow.
