@@ -442,15 +442,15 @@ class DriverOverlayService : Service() {
 
     private fun canCancelPickup(): Boolean = runCatching {
         val shift = database.getActiveShift()
-        shift != null && shift.optString("driverState", "idle") in setOf("going-to-pickup", "at-pickup")
-    }.getOrDefault(false).getOrDefault(false)
+        shift != null &&
+            shift.optString("driverState", "idle") in setOf("going-to-pickup", "at-pickup")
+    }.getOrDefault(false)
 
     private fun openDriverWorkspace(action: String? = null) {
         if (
             action == "cancel-pickup" ||
             action == "end-trip" ||
             action == "open-fare-entry" ||
-            action == "open-fuel-entry"
         ) {
             if (overlayView != null) minimizeOverlay()
         }
