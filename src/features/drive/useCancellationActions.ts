@@ -3,7 +3,9 @@ import type { FormEvent } from 'react'
 import type { CancellationType } from '../../domain/trip/Cancellation'
 import type { Shift } from '../../domain/shift/Shift'
 import { driverOperations } from '../../app/driverOperations'
-import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
+import {
+  captureLocationSnapshot,
+} from '../../infrastructure/platform/LocationSnapshot'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
 import {
   cancellationDraftKey,
@@ -54,7 +56,10 @@ export function useCancellationActions(options: Options) {
   }, [cancellationType, cancellationFee, loadedDraftKey, key, setMessage])
 
   function openCancellationForm() {
-    if (activeShift?.driverState === 'going-to-pickup' || activeShift?.driverState === 'at-pickup') {
+    if (
+      activeShift?.driverState === 'going-to-pickup' ||
+      activeShift?.driverState === 'at-pickup'
+    ) {
       setShowCancellationForm(true)
     }
   }
