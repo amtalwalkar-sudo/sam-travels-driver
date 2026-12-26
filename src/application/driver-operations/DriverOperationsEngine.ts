@@ -52,6 +52,10 @@ export type EndShiftResult =
   | { ok: true; shift: Shift; outcome: 'ended' }
   | { ok: false; reason: ShiftValidationError | 'shift-not-active' }
 
+export type StartPickupLegResult =
+  | { ok: true; shift: Shift; outcome: 'started' }
+  | { ok: false; reason: 'shift-not-active' | 'not-idle' | 'invalid-event-time' | 'event-before-shift' }
+
 export type ArriveAtPickupResult =
   | { ok: true; shift: Shift; outcome: 'arrived' }
   | {
@@ -308,13 +312,34 @@ export class DriverOperationsEngine {
       endedAt: null,
       endOdometerKm: null,
       status: 'active',
-      driverState: 'going-to-pickup',
+      driverState: 'idle',
       stateEnteredAt: startedAt,
       pickupLegStartedAt: startedAt,
       activeTripId: null,
     }
     await this.repository.saveShift(shift, createOperationId())
     return { ok: true, shift, outcome: 'started' }
+  }
+
+  async startPickupLeg(startedAt: string): Promise<StartPickupLegResult> {
+    const activeShift = await this.repository.getActiveShift()
+    if (!activeShift) return { ok: false, reason: 'shift-not-active' }
+    if (activeShift.driverState !== 'idle' || activeShift.activeTripId !== null) {
+      return { ok: false, reason: 'not-idle' }
+    }
+    const eventTime = Date.parse(startedAt)
+    if (!Number.isFinite(eventTime)) return { ok: false, reason: 'invalid-event-time' }
+    if (eventTime < Date.parse(activeShift.startedAt)) {
+      return { ok: false, reason: 'event-before-shift' }
+    }
+    const updatedShift: Shift = {
+      ...activeShift,
+      driverState: 'going-to-pickup',
+      stateEnteredAt: startedAt,
+      pickupLegStartedAt: startedAt,
+    }
+    await this.repository.saveShift(updatedShift, createOperationId())
+    return { ok: true, shift: updatedShift, outcome: 'started' }
   }
 
   async endShift(
@@ -470,7 +495,7 @@ export class DriverOperationsEngine {
     }
     const updatedShift: Shift = {
       ...activeShift,
-      driverState: 'going-to-pickup',
+      driverState: 'idle',
       stateEnteredAt: recordedAt,
       pickupLegStartedAt: recordedAt,
       activeTripId: null,
@@ -513,7 +538,7 @@ export class DriverOperationsEngine {
     }
     const updatedShift: Shift = {
       ...activeShift,
-      driverState: 'going-to-pickup',
+      driverState: 'idle',
       stateEnteredAt: submittedAt,
       pickupLegStartedAt: submittedAt,
       activeTripId: null,
