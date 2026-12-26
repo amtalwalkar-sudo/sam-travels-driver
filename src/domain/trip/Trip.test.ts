@@ -40,13 +40,22 @@ describe('trip validation', () => {
     )
   })
 
-  it('rejects starting a trip outside At Pickup', () => {
+  it('rejects starting a trip while Idle', () => {
     expect(
       validateTripStart(
-        { ...shift, driverState: 'going-to-pickup' },
+        { ...shift, driverState: 'idle' },
         '2026-12-25T05:00:00.000Z',
       ),
     ).toBe('not-at-pickup')
+  })
+
+  it('accepts starting a trip directly from Going to Pickup', () => {
+    expect(
+      validateTripStart(
+        { ...shift, driverState: 'going-to-pickup', stateEnteredAt: '2026-12-25T04:00:00.000Z' },
+        '2026-12-25T04:20:00.000Z',
+      ),
+    ).toBeNull()
   })
 
   it('accepts a valid trip end', () => {
