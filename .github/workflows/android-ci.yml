@@ -20,8 +20,8 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'capacitor.config.ts'
-      - 'src/application/driver-operations/**'
-      - 'src/overlay-engine/**'
+      - 'src/**'
+      - 'contracts/**'
       - 'vite.overlay-engine.config.ts'
 
 permissions:
