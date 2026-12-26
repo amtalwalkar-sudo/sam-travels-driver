@@ -468,7 +468,7 @@ class DriverOverlayService : Service() {
         val cancel = Button(this).apply {
             text = "CANCEL PICKUP"
             isAllCaps = true
-            setOnClickListener { showCancellationForm() }
+            setOnClickListener { openCancellationFormSafely() }
             visibility = if (canCancelPickup()) View.VISIBLE else View.GONE
             contentDescription = "Open cancellation entry before Start Ride"
         }
@@ -873,6 +873,31 @@ class DriverOverlayService : Service() {
         val shiftId = shift?.optString("id", "unknown") ?: "unknown"
         val pickupStartedAt = shift?.optString("pickupLegStartedAt", "unknown") ?: "unknown"
         return "draft:$shiftId:$pickupStartedAt"
+    }
+
+    /**
+     * A WindowManager failure while opening a full-screen form must not crash
+     * the foreground service (and therefore the whole Sam Travels process).
+     * Keep the operational state untouched and restore the compact overlay.
+     */
+    private fun openCancellationFormSafely() {
+        try {
+            showCancellationForm()
+        } catch (error: Exception) {
+            android.util.Log.e(
+                "DriverOverlay",
+                "Unable to open cancellation form; restoring overlay.",
+                error,
+            )
+            runCatching { removeFloatingViews() }
+            runCatching { showOverlay() }.onFailure { restoreError ->
+                android.util.Log.e(
+                    "DriverOverlay",
+                    "Unable to restore overlay after cancellation form failure.",
+                    restoreError,
+                )
+            }
+        }
     }
 
     private fun showCancellationForm() {
