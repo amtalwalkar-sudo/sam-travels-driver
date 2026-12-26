@@ -71,7 +71,10 @@ export function buildTimeline(
       recordedAt: null,
       shiftId: shift.id,
       title: 'Shift started',
-      detail: `Starting odometer: ${shift.startOdometerKm.toLocaleString()} km`,
+      detail: [
+        `Starting odometer: ${shift.startOdometerKm.toLocaleString()} km`,
+        locationDetail(shift.startLocation),
+      ].join(' · '),
       amount: null,
     })
     if (shift.endedAt) {
@@ -82,9 +85,10 @@ export function buildTimeline(
         recordedAt: null,
         shiftId: shift.id,
         title: 'Shift ended',
-        detail: `Closing odometer: ${
-          shift.endOdometerKm?.toLocaleString() ?? '—'
-        } km`,
+        detail: [
+          `Closing odometer: ${shift.endOdometerKm?.toLocaleString() ?? '—'} km`,
+          locationDetail(shift.endLocation),
+        ].join(' · '),
         amount: null,
       })
     }
@@ -114,7 +118,10 @@ export function buildTimeline(
         recordedAt: null,
         shiftId: trip.shiftId,
         title: 'Arrived at pickup',
-        detail: 'Pickup waiting period started',
+        detail: [
+          'Pickup waiting period started',
+          locationDetail(trip.locationSnapshots?.pickupArrived),
+        ].join(' · '),
         amount: null,
       })
     }
@@ -187,7 +194,10 @@ export function buildTimeline(
         recordedAt: null,
         shiftId: cancellation.shiftId,
         title: 'Arrived at pickup',
-        detail: 'Pickup waiting period started',
+        detail: [
+          'Pickup waiting period started',
+          locationDetail(cancellation.pickupArrivalLocation),
+        ].join(' · '),
         amount: null,
       })
     }
