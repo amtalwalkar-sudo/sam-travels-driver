@@ -33,7 +33,7 @@ This register captures decisions that future implementation must preserve. New p
 - The PWA is the control centre for shift start and shift end. The native overlay is the companion interface during an active shift.
 - First-ever shift: driver manually enters and deliberately confirms the starting odometer.
 - Later shifts: prefill the previous shift's closing odometer, keep the reference visible, and require deliberate verification. Editing the value clears confirmation. A reading below the previous closing reading is rejected.
-- Shift end is allowed only from Going to Pickup after unresolved trip/fare/cancellation work is cleared. Closing odometer is mandatory, displayed against the starting reading, and cannot be lower.
+- Go Offline and End Shift are the same action and are allowed only from Idle after any pickup/trip/fare/cancellation work is resolved. Closing odometer is mandatory, displayed against the starting reading, and cannot be lower.
 - Shift is never automatically ended because of app closure, process death, reboot, loss of connectivity, or crossing the operational-day boundary.
 - Driver-facing workflow uses distinct screens: Going to Pickup → At Pickup → Passenger Trip, with Fare Entry and Cancellation Entry as contextual form surfaces.
 - Going to Pickup swipe means Arrived at Pickup. It must not start the passenger trip.
