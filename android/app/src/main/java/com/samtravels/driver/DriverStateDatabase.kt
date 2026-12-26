@@ -158,6 +158,9 @@ internal class DriverStateDatabase(context: Context) :
             if (!hasColumn(db, "shifts", "end_location_json")) {
                 db.execSQL("ALTER TABLE shifts ADD COLUMN end_location_json TEXT")
             }
+            if (!hasColumn(db, "cancellations", "pickup_arrival_location_json")) {
+                db.execSQL("ALTER TABLE cancellations ADD COLUMN pickup_arrival_location_json TEXT")
+            }
         }
         if (newVersion > DATABASE_VERSION) {
             throw IllegalStateException("Database version $newVersion is newer than this app supports.")
@@ -204,7 +207,8 @@ internal class DriverStateDatabase(context: Context) :
                 fee_amount REAL NOT NULL CHECK(fee_amount >= 0),
                 event_at TEXT NOT NULL,
                 recorded_at TEXT NOT NULL,
-                location_json TEXT
+                location_json TEXT,
+                pickup_arrival_location_json TEXT
             )""".trimIndent()
         )
     }
@@ -687,6 +691,9 @@ internal class DriverStateDatabase(context: Context) :
                 put("event_at", eventAt.toString()); put("recorded_at", recordedAt.toString())
                 val location = cancellation.optJSONObject("location")
                 if (location == null) putNull("location_json") else put("location_json", location.toString())
+                val pickupArrivalLocation = cancellation.optJSONObject("pickupArrivalLocation")
+                if (pickupArrivalLocation == null) putNull("pickup_arrival_location_json")
+                else put("pickup_arrival_location_json", pickupArrivalLocation.toString())
             }
             check(db.insertOrThrow("cancellations", null, values) != -1L) { "Cancellation could not be saved." }
             val committedAt = Instant.now().toString()
@@ -1106,6 +1113,7 @@ internal class DriverStateDatabase(context: Context) :
         .put("eventAt", getString(getColumnIndexOrThrow("event_at")))
         .put("recordedAt", getString(getColumnIndexOrThrow("recorded_at")))
         .put("location", getString(getColumnIndexOrThrow("location_json"))?.let { JSONObject(it) } ?: JSONObject.NULL)
+        .put("pickupArrivalLocation", getString(getColumnIndexOrThrow("pickup_arrival_location_json"))?.let { JSONObject(it) } ?: JSONObject.NULL)
 
     private fun android.database.Cursor.toShiftJson(): JSONObject = JSONObject()
         .put("id", getString(getColumnIndexOrThrow("id")))
