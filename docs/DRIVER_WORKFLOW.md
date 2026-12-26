@@ -110,7 +110,7 @@ Cancellation submission atomically stores the cancellation and the next-pickup s
 ## 4. Shift end in the PWA
 
 - Shift end is initiated only from the PWA, not from the overlay.
-- Shift end is available from Idle, Going to Pickup, or At Pickup when no passenger trip or fare is active. If a pickup attempt is open, the driver must explicitly confirm closing it; the engine records a zero-fee driver cancellation rather than silently discarding the attempt. The driver can also choose Go Offline while in Going to Pickup without starting a passenger trip.
+- **Go Offline and End Shift are the same action.** This action is available only from Idle. It is unavailable during Going to Pickup, At Pickup, a passenger trip, or pending fare/cancellation entry. The driver must complete or cancel the pickup and return to Idle first; the app never silently closes an unfinished pickup.
 - The driver enters the closing odometer. The starting odometer is shown as a sanity-check reference.
 - Closing odometer is mandatory and must not be lower than the shift starting odometer. Additional consistency checks may compare it with known odometer entries, without silently changing user data.
 - The driver confirms End Shift. The closing odometer and shift-end timestamp are committed locally.
@@ -324,7 +324,7 @@ Design for a driver who has just ended a ride and may be entering values with on
 
 ### 12.3 Ending a shift — closing odometer
 
-- End Shift is initiated from the PWA while the driver is in a state where shift end is allowed.
+- Go Offline / End Shift is one action, initiated from the PWA only while the driver is in Idle.
 - The end-shift screen must display the shift's starting odometer prominently as a sanity-check reference.
 - The driver enters the current closing odometer. The reference starting reading remains visible while entering it.
 - Validate that the closing reading is numeric, finite, non-negative, and not lower than the shift's starting odometer. Also apply the prior-odometer continuity checks where relevant; never silently rewrite a reading.
@@ -347,6 +347,7 @@ Design for a driver who has just ended a ride and may be entering values with on
 - Later shifts prefill the previous closing odometer, visibly show the reference, and require explicit confirmation.
 - Editing a prefilled reading clears any prior confirmation; a changed value must be rechecked.
 - A reading lower than the previous closing value cannot start a shift.
+- Go Offline / End Shift is unavailable in every state except Idle.
 - End Shift displays the starting odometer while the driver enters the closing reading.
 - Closing odometer validation and local persistence must succeed before the shift is considered closed or the overlay is stopped.
 - Persistence failure leaves the shift active and preserves the entered closing reading.
