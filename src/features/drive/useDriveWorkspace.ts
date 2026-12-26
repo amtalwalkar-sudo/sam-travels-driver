@@ -44,9 +44,17 @@ export function useDriveWorkspace() {
     }
     window.addEventListener('focus', refreshWhenForegrounded)
     document.addEventListener('visibilitychange', refreshWhenForegrounded)
+    // The Android overlay writes directly through the same SQLite-backed
+    // operations engine while this WebView can remain visible underneath it.
+    // Focus/visibility events do not fire when a floating overlay changes
+    // state, so reconcile the workspace periodically while the PWA is visible.
+    const refreshTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') restore()
+    }, 1000)
 
     return () => {
       mounted = false
+      window.clearInterval(refreshTimer)
       window.removeEventListener('focus', refreshWhenForegrounded)
       document.removeEventListener('visibilitychange', refreshWhenForegrounded)
     }
