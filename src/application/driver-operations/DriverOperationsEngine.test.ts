@@ -340,6 +340,23 @@ describe('DriverOperationsEngine', () => {
     expect(store.saveShift).not.toHaveBeenCalled()
   })
 
+  it('starts a pickup leg from Idle', async () => {
+    const store = repository(makeShift())
+    const result = await new DriverOperationsEngine(store).startPickupLeg(
+      '2026-01-01T08:05:00.000Z',
+    )
+    expect(result).toMatchObject({
+      ok: true,
+      outcome: 'started',
+      shift: {
+        driverState: 'going-to-pickup',
+        stateEnteredAt: '2026-01-01T08:05:00.000Z',
+        pickupLegStartedAt: '2026-01-01T08:05:00.000Z',
+      },
+    })
+    expect(store.saveShift).toHaveBeenCalledOnce()
+  })
+
   it('records pickup arrival', async () => {
     const shift = makeShift()
     const store = repository({ ...shift, driverState: 'going-to-pickup' })
@@ -483,7 +500,7 @@ describe('DriverOperationsEngine', () => {
     expect(result.ok).toBe(true)
     expect(store.saveTripTransition).toHaveBeenCalledWith(
       expect.objectContaining({
-        driverState: 'going-to-pickup',
+        driverState: 'idle',
         stateEnteredAt: '2026-01-01T09:02:00.000Z',
         activeTripId: null,
       }),
@@ -521,7 +538,7 @@ describe('DriverOperationsEngine', () => {
     expect(store.saveTripTransition).not.toHaveBeenCalled()
   })
 
-  it('records cancellation and resets pickup timer', async () => {
+  it('records cancellation and returns the driver to Idle', async () => {
     const store = repository(
       makeShift({
         driverState: 'at-pickup',
@@ -545,7 +562,7 @@ describe('DriverOperationsEngine', () => {
       recordedAt: '2026-01-01T08:15:02.000Z',
     })
     expect(result.shift).toMatchObject({
-      driverState: 'going-to-pickup',
+      driverState: 'idle',
       stateEnteredAt: '2026-01-01T08:15:02.000Z',
       activeTripId: null,
     })
