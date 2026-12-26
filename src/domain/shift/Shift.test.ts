@@ -82,10 +82,7 @@ describe('shift validation', () => {
       validateShiftEnd(activeShift(), '2026-12-25T12:00:00.000Z', 12100),
     ).toBeNull()
 
-    for (const driverState of [
-      'going-to-pickup',
-      'at-pickup',
-    ] as const) {
+    for (const driverState of ['going-to-pickup', 'at-pickup'] as const) {
       expect(
         validateShiftEnd(
           activeShift({ driverState }),
