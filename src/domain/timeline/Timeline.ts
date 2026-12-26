@@ -199,29 +199,3 @@ export function buildTimeline(
   })
 }
 
-function csvCell(value: string): string {
-  const safe = /^[=+@-]/.test(value) ? `'${value}` : value
-  return `"${safe.replaceAll('"', '""')}"`
-}
-
-export function timelineToCsv(entries: readonly TimelineEntry[]): string {
-  const header = [
-    'Event date/time',
-    'Record saved at',
-    'Event',
-    'Details',
-    'Amount (INR)',
-    'Shift ID',
-    'Record ID',
-  ]
-  const rows = entries.map((entry) => [
-    entry.eventAt,
-    entry.recordedAt ?? '',
-    entry.title,
-    entry.detail,
-    entry.amount === null ? '' : entry.amount.toFixed(2),
-    entry.shiftId ?? '',
-    entry.id,
-  ])
-  return [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')
-}
