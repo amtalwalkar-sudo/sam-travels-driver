@@ -80,7 +80,11 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       .get(id)
     return requestResult<Cancellation | undefined>(request).then((value) =>
       value
-        ? { ...value, pickupArrivedAt: value.pickupArrivedAt ?? null, location: value.location ?? null }
+        ? {
+            ...value,
+            pickupArrivedAt: value.pickupArrivedAt ?? null,
+            location: value.location ?? null,
+          }
         : null,
     )
   }
