@@ -44,7 +44,7 @@ export interface TimelineSource {
 
 function locationDetail(
   location: GeoLocationSnapshot | null | undefined,
-): string | null {
+): string {
   if (!location) return 'GPS snapshot unavailable'
   const coordinates = `GPS ${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}`
   const accuracy =
