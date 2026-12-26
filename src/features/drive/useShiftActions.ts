@@ -66,6 +66,7 @@ export function useShiftActions(options: Options) {
   async function endShift(
     event: FormEvent<HTMLFormElement>,
     endOdometer: string,
+    closePickup = false,
   ) {
     event.preventDefault()
     options.setMessage('')
@@ -74,6 +75,7 @@ export function useShiftActions(options: Options) {
       const result = await driverOperations.endShift(
         new Date().toISOString(),
         Number(endOdometer),
+        closePickup,
       )
       if (!result.ok) {
         if (result.reason === 'shift-not-active')
@@ -94,6 +96,10 @@ export function useShiftActions(options: Options) {
           )
         else if (result.reason === 'fare-pending')
           options.setMessage('Submit the pending fare before ending the shift.')
+        else if (result.reason === 'pickup-closed-shift-still-active')
+          options.setMessage(
+            'The unfinished pickup was recorded as cancelled, but the shift is still active. Confirm the closing odometer and end the shift again.',
+          )
         else options.setMessage('Enter a valid closing odometer reading.')
         return
       }
