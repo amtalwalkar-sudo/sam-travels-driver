@@ -37,6 +37,7 @@ export function FareEntryForm(props: Props) {
         <label htmlFor="fare-amount">Fare amount (₹)</label>
         <input
           id="fare-amount"
+          autoFocus
           type="number"
           inputMode="decimal"
           min="0"
