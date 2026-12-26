@@ -49,7 +49,7 @@ describe('trip validation', () => {
     ).toBe('not-at-pickup')
   })
 
-  it('accepts starting a trip directly from Going to Pickup', () => {
+  it('rejects starting a trip before the driver records arrival at pickup', () => {
     expect(
       validateTripStart(
         {
@@ -59,7 +59,7 @@ describe('trip validation', () => {
         },
         '2026-12-25T04:20:00.000Z',
       ),
-    ).toBeNull()
+    ).toBe('not-at-pickup')
   })
 
   it('accepts a valid trip end', () => {
