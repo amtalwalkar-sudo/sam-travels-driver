@@ -108,7 +108,7 @@ const fuel: FuelEntry = {
 }
 
 describe('buildTimeline', () => {
-  it('projects operational records in event-time order without inventing record times', () => {
+  it('projects records in event-time order without inventing record times', () => {
     const entries = buildTimeline({
       shifts: [shift],
       trips: [trip],
@@ -169,9 +169,12 @@ describe('buildTimeline', () => {
     expect(
       entries.find((entry) => entry.type === 'shift-ended')?.detail,
     ).toContain('captured 2026-12-26T10:00:01.000Z')
-    expect(
-      entries.find((entry) => entry.id === 'pickup-arrived:cancellation:cancel-1')?.detail,
-    ).toContain('captured 2026-12-26T07:03:00.000Z')
+    const cancellationArrival = entries.find(
+      (entry) => entry.id === 'pickup-arrived:cancellation:cancel-1',
+    )
+    expect(cancellationArrival?.detail).toContain(
+      'captured 2026-12-26T07:03:00.000Z',
+    )
     expect(
       entries.find((entry) => entry.type === 'trip-started')?.detail,
     ).toContain('GPS 19.08000, 72.88000')
