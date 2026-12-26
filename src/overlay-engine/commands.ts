@@ -31,11 +31,7 @@ export async function executeOverlayCommand(
   }
 
   if (command.action === 'submitCancellation') {
-    const result = await engine.submitCancellation(
-      command.payload,
-      now,
-      now,
-    )
+    const result = await engine.submitCancellation(command.payload, now, now)
     return result.ok
       ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
       : { ok: false, reason: result.reason }
