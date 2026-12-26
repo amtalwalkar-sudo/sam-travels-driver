@@ -803,24 +803,6 @@ class DriverOverlayService : Service() {
             shift.optString("driverState", "idle") in setOf("going-to-pickup", "at-pickup")
     }.getOrDefault(false)
 
-    private fun openDriverWorkspace(action: String? = null) {
-        if (
-            action == "cancel-pickup" ||
-            action == "end-trip" ||
-            action == "open-fare-entry"
-        ) {
-            if (overlayView != null) minimizeOverlay()
-        }
-        val intent = Intent(this, MainActivity::class.java).apply {
-            addFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                    Intent.FLAG_ACTIVITY_SINGLE_TOP,
-            )
-            if (action != null) putExtra(EXTRA_OVERLAY_ACTION, action)
-        }
-        startActivity(intent)
-    }
 
     private fun overlayLayoutParams(width: Int, height: Int): WindowManager.LayoutParams =
         WindowManager.LayoutParams(
