@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Capacitor } from '@capacitor/core'
 import type { Shift } from '../../domain/shift/Shift'
 import { driverOperations } from '../../app/driverOperations'
+import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
 
 interface Options {
   setActiveShift: (shift: Shift | null) => void
@@ -27,9 +28,12 @@ export function useShiftActions(options: Options) {
     options.setMessage('')
     setSaving(true)
     try {
+      const startedAt = new Date().toISOString()
+      const startLocation = await captureLocationSnapshot().catch(() => null)
       const result = await driverOperations.startShift(
-        new Date().toISOString(),
+        startedAt,
         Number(odometer),
+        startLocation,
       )
       if (result.ok) {
         options.setActiveShift(result.shift)
@@ -72,10 +76,13 @@ export function useShiftActions(options: Options) {
     options.setMessage('')
     setEnding(true)
     try {
+      const endedAt = new Date().toISOString()
+      const endLocation = await captureLocationSnapshot().catch(() => null)
       const result = await driverOperations.endShift(
-        new Date().toISOString(),
+        endedAt,
         Number(endOdometer),
         closePickup,
+        endLocation,
       )
       if (!result.ok) {
         if (result.reason === 'shift-not-active')
