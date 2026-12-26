@@ -48,13 +48,16 @@ describe('headless overlay command routing', () => {
     })
   })
 
-  it('records arrival at pickup before allowing the passenger trip to start', async () => {
+  it('records pickup arrival before starting a trip', async () => {
     const arriving = engineDouble({
       getActiveShift: vi.fn().mockResolvedValue({
         ...activeShift,
         driverState: 'going-to-pickup',
       }),
-      arriveAtPickup: vi.fn().mockResolvedValue({ ok: true, outcome: 'arrived' }),
+      arriveAtPickup: vi.fn().mockResolvedValue({
+        ok: true,
+        outcome: 'arrived',
+      }),
     })
     const arrivalResult = await executeOverlayCommand(
       arriving,
