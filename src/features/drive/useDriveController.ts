@@ -73,7 +73,7 @@ export function useDriveController() {
           ) {
             cancellations.openCancellationForm()
           }
-
+        }
       } catch {
         // Overlay handoff is optional outside the native Android app.
       }
