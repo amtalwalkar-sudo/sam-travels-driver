@@ -670,11 +670,23 @@ class DriverOverlayService : Service() {
     private fun showCancellationForm() {
         val shift = database.getActiveShift() ?: return
         if (shift.optString("driverState") !in setOf("going-to-pickup", "at-pickup")) return
-        var cancellationType = "driver"
-        val driverButton = formButton("✓ " + cancellationTypeLabel("driver")) { cancellationType = "driver" }
-        val passengerButton = formButton(cancellationTypeLabel("passenger")) { cancellationType = "passenger" }
+        var cancellationType = ""
+        val driverButton = formButton(cancellationTypeLabel("driver")) {
+            cancellationType = "driver"
+            driverButtonLabel(driverButton = this, selected = true)
+            passengerButtonLabel(passengerButton, selected = false)
+        }
+        val passengerButton = formButton(cancellationTypeLabel("passenger")) {
+            cancellationType = "passenger"
+            driverButtonLabel(driverButton, selected = false)
+            passengerButtonLabel(this, selected = true)
+        }
         val fee = formInput(driverFormContract.getJSONObject("cancellation").getJSONObject("fee").getString("hint"))
         val save = formButton(formContractText("cancellation", "submitLabel")) {
+            if (cancellationType.isBlank()) {
+                fee.error = "Choose who cancelled first."
+                return@formButton
+            }
             val feeValue = fee.text.toString().toDoubleOrNull()
             if (feeValue == null || !feeValue.isFinite() || feeValue < 0.0) {
                 fee.error = "Enter a valid fee. ₹0 is allowed."
@@ -731,6 +743,15 @@ class DriverOverlayService : Service() {
                 },
             ),
         )
+        fee.requestFocus()
+    }
+
+    private fun driverButtonLabel(driverButton: Button, selected: Boolean) {
+        driverButton.text = (if (selected) "✓ " else "") + cancellationTypeLabel("driver")
+    }
+
+    private fun passengerButtonLabel(passengerButton: Button, selected: Boolean) {
+        passengerButton.text = (if (selected) "✓ " else "") + cancellationTypeLabel("passenger")
     }
 
     private fun currentState(): String = runCatching {
