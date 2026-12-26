@@ -62,19 +62,21 @@ in browser storage for the same workflow.
 
 ## GPS and offline guarantees
 
-GPS is best-effort and must never block an operational save. The target behavior
-is one timestamped snapshot at each applicable event (pickup leg start, pickup
-arrival, passenger trip start/end, cancellation, fuel, and shift start/end where
-supported), with an explicit unavailable value when the provider or permission
-is unavailable. No continuous tracking is required. Offline operation and local
-persistence must work without network access.
+GPS is best-effort and must never block an operational save. The PWA requests
+one-shot snapshots at shift start/end, pickup-leg start, pickup arrival,
+passenger trip start/end, cancellation, and fuel save. The Android overlay reads
+a recent cached Android LocationManager fix (no older than two minutes) for
+swipe and cancellation commands; it does not wait for a fresh hardware fix. If
+permission or a usable fix is unavailable, the engine receives null and still
+commits the operational action. No continuous tracking or network access is
+required.
 
-The overlay's current headless command path does not yet prove that all of these
-snapshots are captured and persisted. In particular, pickup-arrival and
-shift-boundary snapshots, and Android overlay GPS capture, remain software
-release blockers until their data model, persistence mapping, and tests are
-verified.
-
+Shift start/end and pickup-arrival snapshots are represented in the domain
+records and Android SQLite schema, including a versioned migration. Trip and
+cancellation history retain pickup-arrival snapshots, and the timeline displays
+available coordinates, accuracy, and capture timestamps. Remaining GPS checks
+are freshness/provider behavior on real Android hardware and verification that
+the migration preserves existing user data.
 ## Software and physical acceptance
 
 Software checks must cover command routing, valid/invalid transitions,
