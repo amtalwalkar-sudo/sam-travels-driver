@@ -25,7 +25,6 @@ function formatEventTime(value: string): string {
   })
 }
 
-
 interface SelectedCorrectionTarget {
   targetType: CorrectionTargetType
   targetId: EntityId
@@ -222,7 +221,6 @@ export default function TimelineScreen() {
               CNG refills saved on this device.
             </p>
           </div>
-
         </header>
 
         {loading && (
