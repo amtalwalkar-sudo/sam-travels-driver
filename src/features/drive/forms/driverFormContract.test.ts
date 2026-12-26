@@ -4,9 +4,9 @@ import formContract from '../../../../contracts/driver-form-contract.json'
 describe('shared driver form contract', () => {
   it('keeps fare controls in the same muscle-memory order', () => {
     expect(formContract.fare.fields.map((field) => field.id)).toEqual([
-      'fareAmount',
-      'tollAmount',
-      'parkingAmount',
+      'fare-amount',
+      'toll-amount',
+      'parking-amount',
     ])
     expect(formContract.fare.fields[0]?.required).toBe(true)
     expect(
@@ -22,7 +22,7 @@ describe('shared driver form contract', () => {
     expect(
       formContract.cancellation.types.map((type) => type.value),
     ).toEqual(['driver', 'passenger'])
-    expect(formContract.cancellation.fee.id).toBe('feeAmount')
+    expect(formContract.cancellation.fee.id).toBe('cancellation-fee')
     expect(formContract.cancellation.fee.required).toBe(true)
     expect(formContract.cancellation.fee.min).toBe(0)
     expect(formContract.cancellation.zeroFeeLabel).toBe('No fee — ₹0')
