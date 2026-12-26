@@ -239,7 +239,7 @@ describe('complete driver workflow regression', () => {
     expect(savedCancellations).toHaveLength(1)
   })
 
-  it('requires pickup closure confirmation before shift end', async () => {
+  it('blocks shift end until a pickup is explicitly resolved and the driver returns to Idle', async () => {
     let activeShift: Shift | null = null
     let completedShift: Shift | null = null
     const cancellations: Cancellation[] = []
@@ -274,25 +274,31 @@ describe('complete driver workflow regression', () => {
     const pickup = await engine.startPickupLeg('2026-12-25T08:10:00.000Z', null)
     expect(pickup.ok).toBe(true)
 
-    const withoutConfirmation = await engine.endShift(
-      '2026-12-25T12:00:00.000Z',
-      12050,
-    )
-    expect(withoutConfirmation).toEqual({
+    expect(await engine.endShift('2026-12-25T12:00:00.000Z', 12050)).toEqual({
       ok: false,
       reason: 'pickup-in-progress',
     })
     expect(cancellations).toHaveLength(0)
 
-    const ended = await engine.endShift('2026-12-25T12:00:00.000Z', 12050, true)
+    const arrived = await engine.arriveAtPickup('2026-12-25T08:20:00.000Z')
+    expect(arrived.ok).toBe(true)
+    expect(await engine.endShift('2026-12-25T12:00:00.000Z', 12050)).toEqual({
+      ok: false,
+      reason: 'pickup-in-progress',
+    })
+    expect(cancellations).toHaveLength(0)
+
+    const cancelled = await engine.submitCancellation(
+      { cancellationType: 'driver', feeAmount: 0 },
+      '2026-12-25T08:25:00.000Z',
+      '2026-12-25T08:25:00.000Z',
+    )
+    expect(cancelled.ok).toBe(true)
+    expect(cancelled.ok && cancelled.shift.driverState).toBe('idle')
+
+    const ended = await engine.endShift('2026-12-25T12:00:00.000Z', 12050)
     expect(ended.ok).toBe(true)
     expect(cancellations).toHaveLength(1)
-    expect(cancellations[0]).toMatchObject({
-      cancellationType: 'driver',
-      feeAmount: 0,
-      eventAt: '2026-12-25T12:00:00.000Z',
-      pickupLegStartedAt: '2026-12-25T08:10:00.000Z',
-    })
     expect(completedShift).toMatchObject({
       status: 'completed',
       driverState: 'idle',
