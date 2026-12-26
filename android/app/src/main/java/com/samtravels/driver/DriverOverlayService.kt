@@ -27,6 +27,7 @@ import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import java.time.Duration
 import java.time.Instant
+import java.util.UUID
 import kotlin.math.abs
 
 /**
@@ -423,13 +424,79 @@ class DriverOverlayService : Service() {
         cancellationButton = null
     }
 
+    /**
+     * Execute the two in-motion swipe transitions in the foreground service.
+     * The database transition methods are the same transactional persistence
+     * boundary used by the PWA repository; no Activity is launched, so another
+     * app remains in the foreground while the floating control updates.
+     */
     private fun performCurrentStateAction() {
-        when (currentState()) {
-            "idle" -> openDriverWorkspace("go-to-pickup")
-            "going-to-pickup", "at-pickup" -> openDriverWorkspace("start-trip")
-            "passenger-onboard" -> openDriverWorkspace("end-trip")
-            "fare-pending" -> openDriverWorkspace("open-fare-entry")
-            else -> openDriverWorkspace()
+        refreshHandler.post {
+            runCatching {
+                val now = Instant.now().toString()
+                val shift = database.getActiveShift()
+                    ?: throw IllegalStateException("There is no active shift.")
+                when (shift.optString("driverState", "idle")) {
+                    "idle" -> {
+                        shift.put("driverState", "going-to-pickup")
+                        shift.put("stateEnteredAt", now)
+                        shift.put("pickupLegStartedAt", now)
+                        database.saveShift(shift, UUID.randomUUID().toString())
+                    }
+                    "going-to-pickup", "at-pickup" -> {
+                        val tripId = UUID.randomUUID().toString()
+                        val pickupStartedAt = shift.optString(
+                            "pickupLegStartedAt",
+                            shift.optString("stateEnteredAt"),
+                        )
+                        val arrivedAt = if (shift.optString("driverState") == "at-pickup") {
+                            shift.optString("stateEnteredAt")
+                        } else null
+                        val trip = org.json.JSONObject()
+                            .put("id", tripId)
+                            .put("shiftId", shift.getString("id"))
+                            .put("pickupLegStartedAt", pickupStartedAt)
+                            .put("pickupArrivedAt", arrivedAt ?: org.json.JSONObject.NULL)
+                            .put("passengerStartedAt", now)
+                            .put("endedAt", org.json.JSONObject.NULL)
+                            .put("status", "in-progress")
+                            .put("fareAmount", org.json.JSONObject.NULL)
+                            .put("tollAmount", org.json.JSONObject.NULL)
+                            .put("parkingAmount", org.json.JSONObject.NULL)
+                            .put("fareSubmittedAt", org.json.JSONObject.NULL)
+                            .put("locationSnapshots", org.json.JSONObject()
+                                .put("pickup", shift.optJSONObject("pickupLocation") ?: org.json.JSONObject.NULL)
+                                .put("rideStarted", org.json.JSONObject.NULL)
+                                .put("rideEnded", org.json.JSONObject.NULL))
+                        shift.put("driverState", "passenger-onboard")
+                        shift.put("stateEnteredAt", now)
+                        shift.put("pickupLegStartedAt", pickupStartedAt)
+                        shift.put("activeTripId", tripId)
+                        database.saveTripTransition(shift, trip, UUID.randomUUID().toString())
+                    }
+                    "passenger-onboard" -> {
+                        val tripId = shift.optString("activeTripId")
+                        require(tripId.isNotBlank()) { "The active trip reference is missing." }
+                        val trip = database.getTripById(tripId)
+                            ?: throw IllegalStateException("The active trip record is missing.")
+                        trip.put("endedAt", now)
+                        trip.put("status", "awaiting-fare")
+                        val snapshots = trip.optJSONObject("locationSnapshots")
+                            ?: org.json.JSONObject()
+                        snapshots.put("rideEnded", org.json.JSONObject.NULL)
+                        trip.put("locationSnapshots", snapshots)
+                        shift.put("driverState", "fare-pending")
+                        shift.put("stateEnteredAt", now)
+                        database.saveTripTransition(shift, trip, UUID.randomUUID().toString())
+                    }
+                    "fare-pending" -> {
+                        // Fare entry is deliberately not launched from a swipe:
+                        // keep the driver's current foreground app undisturbed.
+                    }
+                }
+            }.onFailure {
+                android.util.Log.e("DriverOverlay", "Background swipe action failed", it)
+            }
         }
     }
 
