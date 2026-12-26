@@ -31,12 +31,10 @@ describe('fare draft persistence', () => {
     expect(fareDraftKey(shift, trip)).toBe(
       'sam-travels:fare-draft:shift-1:trip-1',
     )
-    expect(
-      fareDraftKey({ ...shift, driverState: 'idle' } as Shift, trip),
-    ).toBe(null)
-    expect(
-      fareDraftKey(shift, { id: 'another-trip' } as unknown as Trip),
-    ).toBe(null)
+    const inactiveShift = { ...shift, driverState: 'idle' } as Shift
+    const anotherTrip = { id: 'another-trip' } as unknown as Trip
+    expect(fareDraftKey(inactiveShift, trip)).toBeNull()
+    expect(fareDraftKey(shift, anotherTrip)).toBeNull()
   })
 
   it('round-trips fare fields and clears after a successful save', () => {
