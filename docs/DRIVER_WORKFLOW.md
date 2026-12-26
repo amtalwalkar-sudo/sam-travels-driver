@@ -156,13 +156,17 @@ The exact visual appearance, dimensions, animation, swipe distance, and haptic f
 
 ## 7. GPS snapshots and reverse geocoding
 
-Capture a GPS snapshot at each meaningful state transition:
+Capture a best-effort GPS snapshot at each meaningful event:
 
-- Shift start / initial Going to Pickup departure.
-- At Pickup to Start Trip (passenger boarding/pickup point).
+- Shift start and shift end.
+- Idle to Going to Pickup (pickup-leg departure).
+- Going to Pickup to At Pickup (arrival at the passenger pickup point).
+- At Pickup to Passenger Trip (passenger boarding).
 - End Trip (passenger destination).
 - Cancellation at pickup.
-- Entry into the next Going to Pickup leg after a completed trip or cancellation, where a distinct transition snapshot is available.
+- Entry into the next Going to Pickup leg after a completed trip or cancellation.
+
+If a location fix is unavailable, preserve the event and record the GPS snapshot as unavailable.
 
 A snapshot should include:
 
