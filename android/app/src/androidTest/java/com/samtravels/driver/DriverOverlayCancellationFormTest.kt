@@ -30,10 +30,17 @@ class DriverOverlayCancellationFormTest {
         context.deleteDatabase(databaseName)
 
         val permissionResult = instrumentation.uiAutomation.executeShellCommand(
-            "appops set ${context.packageName} SYSTEM_ALERT_WINDOW allow",
+            "appops set --user 0 ${context.packageName} SYSTEM_ALERT_WINDOW allow && " +
+                "appops get --user 0 ${context.packageName} SYSTEM_ALERT_WINDOW",
         )
-        permissionResult.close()
-        assertTrue("Overlay permission must be granted in the emulator", Settings.canDrawOverlays(context))
+        val permissionOutput = android.os.ParcelFileDescriptor.AutoCloseInputStream(
+            permissionResult,
+        ).bufferedReader().use { it.readText() }
+        assertTrue(
+            "Overlay permission app-op must be allowed; appops returned: $permissionOutput",
+            permissionOutput.contains("allow", ignoreCase = true) &&
+                Settings.canDrawOverlays(context),
+        )
 
         val startedAt = Instant.now().minusSeconds(600).toString()
         val pickupStartedAt = Instant.now().minusSeconds(300).toString()
