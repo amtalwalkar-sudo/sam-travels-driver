@@ -108,7 +108,7 @@ describe('headless overlay command routing', () => {
     })
     const result = await executeOverlayCommand(engine, { action: 'swipe' }, now)
 
-    expect(engine.endTrip).toHaveBeenCalledWith(now, undefined)
+    expect(engine.endTrip).toHaveBeenCalledWith(now, null)
     expect(result).toEqual({
       ok: true,
       outcome: 'ended',
