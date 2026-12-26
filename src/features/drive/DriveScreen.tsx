@@ -67,7 +67,6 @@ export default function DriveScreen() {
               onStartPickupLeg={() => void drive.handleStartPickupLeg()}
               onStartTrip={() => void drive.handleStartTrip()}
               onEndTrip={() => void drive.handleEndTrip()}
-              onStartTrip={() => void drive.handleStartTrip()}
               onRequestCancellation={drive.openCancellationForm}
             />
 
