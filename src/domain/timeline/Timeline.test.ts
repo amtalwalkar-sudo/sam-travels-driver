@@ -113,7 +113,7 @@ describe('buildTimeline', () => {
       detail: expect.stringContaining('Partial tank fill'),
     })
     expect(
-      entries.find((entry) => entry.type === 'pickup-leg-started')?.detail,
+      entries.find((entry) => entry.id === 'pickup-leg-started:trip-1')?.detail,
     ).toContain('GPS 19.07600, 72.87770')
     expect(
       entries.find((entry) => entry.type === 'trip-started')?.detail,
