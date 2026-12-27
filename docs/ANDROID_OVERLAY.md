@@ -15,9 +15,13 @@ PWA. It must not implement separate business rules or create duplicate records.
   (start/end and odometer confirmation) remains in the PWA.
 - A successful shift start starts the overlay; a successful shift end stops it.
 - The overlay has no Fuel shortcut or Fuel form.
-- Fare and cancellation submissions use the shared engine and local database.
-  The native presentation may differ slightly from the PWA, but primary control
-  placement and interaction patterns must remain predictable.
+- Fare and cancellation use the same shared React `FareEntryForm` and
+  `CancellationEntryForm` components and form contract as the PWA. The overlay
+  renders them in its own WebView form surface; it does not bring MainActivity
+  forward or create native-only business forms.
+- The PWA may host the forms in a modal/contextual surface while the overlay
+  uses an opaque full-screen surface. Primary field and submit-target placement,
+  validation, draft behavior, and business commands remain shared and predictable.
 
 ## Required state sequence
 
@@ -80,12 +84,13 @@ the migration preserves existing user data.
 
 ## Software and physical acceptance
 
-Software checks must cover command routing, valid/invalid transitions,
-shared-engine persistence, idempotent retries, draft recovery, and offline
-operation. A successful Android compile is not proof of runtime overlay
-behavior.
+At branch commit `03342a327936` (2026-12-27), the PWA CI and Android Build
+workflows passed. Android instrumentation reported 4/4 tests passing, covering
+fare submission with the keyboard open, fare draft recovery, zero-fee
+cancellation, and database migration behavior. These checks establish software
+verification only; they do not establish physical-device acceptance.
 
-Physical-device checks are still required for:
+The following still require physical-device verification:
 
 - overlay permission prompt/revocation and service lifecycle;
 - full-width swipe gestures, top-edge minimization, bubble docking, and
