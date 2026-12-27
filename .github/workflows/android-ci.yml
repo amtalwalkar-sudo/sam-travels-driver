@@ -2,7 +2,7 @@ name: Android Build
 
 on:
   push:
-    branches: [main, 'platform/android-native-shell', 'feature/**']
+    branches: [main, 'platform/android-native-shell']
     paths:
       - 'android/**'
       - '.github/workflows/android-ci.yml'
@@ -30,7 +30,7 @@ permissions:
 concurrency:
   # A branch push and its pull-request event share one queue. This prevents
   # duplicate emulator jobs from downloading the same Gradle graph at once.
-  group: android-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
+  group: android-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
