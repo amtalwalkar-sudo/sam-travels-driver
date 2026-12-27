@@ -47,29 +47,36 @@ export function formatBusinessDateTimeInput(value: Date = new Date()): string {
  * Android device's currently selected timezone.
  */
 export function parseBusinessDateTimeInput(value: string): Date | null {
-  const match =
-    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/.exec(
-      value,
-    )
-  if (!match) return null
+  const [dateValue, timeValue, extraValue] = value.split('T')
+  if (!dateValue || !timeValue || extraValue !== undefined) return null
 
-  const [
-    ,
-    yearText,
-    monthText,
-    dayText,
-    hourText,
-    minuteText,
-    secondText = '0',
-    millisecondText = '0',
-  ] = match
-  const year = Number(yearText)
-  const month = Number(monthText)
-  const day = Number(dayText)
-  const hour = Number(hourText)
-  const minute = Number(minuteText)
-  const second = Number(secondText)
-  const millisecond = Number(millisecondText.padEnd(3, '0'))
+  const dateParts = dateValue.split('-')
+  const timeParts = timeValue.split(':')
+  const secondParts = (timeParts[2] ?? '0').split('.')
+  const numericParts = [
+    ...dateParts,
+    ...timeParts.slice(0, 2),
+    ...secondParts,
+  ]
+  const isDigits = (part: string) =>
+    part.length > 0 &&
+    [...part].every((character) => character >= '0' && character <= '9')
+
+  if (
+    dateParts.length !== 3 ||
+    timeParts.length < 2 ||
+    timeParts.length > 3 ||
+    secondParts.length > 2 ||
+    (secondParts[1]?.length ?? 0) > 3 ||
+    !numericParts.every(isDigits)
+  ) {
+    return null
+  }
+
+  const [year, month, day] = dateParts.map(Number)
+  const [hour, minute] = timeParts.map(Number)
+  const second = Number(secondParts[0])
+  const millisecond = Number((secondParts[1] ?? '').padEnd(3, '0') || '0')
 
   if (
     month < 1 ||
