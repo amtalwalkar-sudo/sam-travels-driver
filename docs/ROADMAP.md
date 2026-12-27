@@ -136,3 +136,16 @@ Clear Data/reinstall recovery is deliberately not part of the current build. Unt
 - Never ask the user to uninstall the existing app or clear app data to test an update.
 - Never claim a backup, restore, security flow, or integration is complete without an end-to-end test.
 - Keep the first release operationally small; future capabilities must not destabilize the offline driver workflow.
+
+## Mandatory stage-close documentation gate
+
+At the completion of every defined delivery/stage, and **before starting the next one**:
+
+1. Update [Implementation Execution Plan](./IMPLEMENTATION_EXECUTION_PLAN.md) with the stage's verified completion status, evidence, deferred work, and approved deviations.
+2. Update this roadmap's checkpoint and completion markers to match the actual branch state.
+3. Update relevant supporting documentation affected by the work (such as architecture, persistence, test, lifecycle, or release docs). Do not edit unrelated docs or create redundant documentation.
+4. Record the exact completion commit SHA, tests actually run, GitHub Actions run IDs/conclusions, and remaining process-death, reboot, or physical-device proof. Keep these evidence types separate.
+5. Review and commit the documentation updates, then verify required CI for the resulting documentation commit before proceeding.
+6. If the stage is partial, mark it partial and keep the next stage blocked.
+
+This is a mandatory stage-boundary gate, not a documentation commit after every small task within an active stage. Passing code tests alone does not close a stage; its documentation must also be accurate, committed, and verified before the next stage begins.
