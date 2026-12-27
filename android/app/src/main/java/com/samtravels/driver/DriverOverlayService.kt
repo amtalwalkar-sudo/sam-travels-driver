@@ -84,14 +84,14 @@ class DriverOverlayService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        val hasActiveShift = try {
-            database.getActiveShift() != null
+        val activeShift = try {
+            database.getActiveShift()
         } catch (error: Exception) {
             LocalDiagnostics.record(applicationContext, "overlay.start.database_read_failed", error)
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(hasActiveShift, true)) {
+        if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(activeShift, true)) {
             removeFloatingViews()
             stopSelf(startId)
             return START_NOT_STICKY
