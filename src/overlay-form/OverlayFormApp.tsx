@@ -37,9 +37,11 @@ function readInitialState(): InitialState {
     // The static fallback below keeps the form renderable for diagnostics.
   }
   return {
-    formType: new URLSearchParams(window.location.search).get('overlayForm') === 'cancellation'
-      ? 'cancellation'
-      : 'fare',
+    formType:
+      new URLSearchParams(window.location.search).get('overlayForm') ===
+      'cancellation'
+        ? 'cancellation'
+        : 'fare',
   }
 }
 
@@ -78,9 +80,10 @@ export function OverlayFormApp() {
     if (busy) return
     setError('')
     setBusy(true)
-    const payload = initial.formType === 'fare'
-      ? { fareAmount, tollAmount, parkingAmount }
-      : { cancellationType, feeAmount }
+    const payload =
+      initial.formType === 'fare'
+        ? { fareAmount, tollAmount, parkingAmount }
+        : { cancellationType, feeAmount }
     if (!window.NativeDriverForm) {
       setBusy(false)
       setError('The native form connection is unavailable.')
@@ -133,7 +136,11 @@ export function OverlayFormApp() {
         onSubmit={submit}
         onClose={() => window.NativeDriverForm?.close()}
       />
-      {error && <p className="operation-message" role="alert">{error}</p>}
+      {error && (
+        <p className="operation-message" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   )
 }
