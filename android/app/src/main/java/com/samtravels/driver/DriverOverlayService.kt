@@ -66,13 +66,13 @@ class DriverOverlayService : Service() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var refreshRunnable: Runnable? = null
     private var refreshFailureLogged = false
+    private var foregroundStarted = false
 
     override fun onCreate() {
         super.onCreate()
         ClockIntegrityMonitor.inspect(applicationContext)
         database = DriverStateDatabase(applicationContext)
         initializeOverlayEngine()
-        DriverOverlayServiceState.isRunning = true
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         refreshThread = HandlerThread("driver-overlay-state").apply { start() }
         refreshHandler = Handler(refreshThread.looper)
@@ -96,7 +96,11 @@ class DriverOverlayService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        startAsForeground()
+        if (!foregroundStarted) {
+            startAsForeground()
+            foregroundStarted = true
+        }
+        DriverOverlayServiceState.isRunning = true
         if (intent?.action == ACTION_MINIMIZE) {
             if (overlayView != null) minimizeOverlay()
             return START_STICKY
@@ -124,6 +128,7 @@ class DriverOverlayService : Service() {
         pendingEngineCommands.clear()
         if (::database.isInitialized) database.close()
         DriverOverlayServiceState.isRunning = false
+        foregroundStarted = false
         super.onDestroy()
     }
 
@@ -436,6 +441,22 @@ class DriverOverlayService : Service() {
     }
 
     private fun showOverlay() {
+        // Service start intents may be delivered repeatedly. Never create a
+        // second window for the same service instance, and re-check persisted
+        // state immediately before publishing a new overlay.
+        if (overlayView != null) return
+        if (!Settings.canDrawOverlays(this)) {
+            LocalDiagnostics.record(applicationContext, "overlay.show.permission_unavailable")
+            return
+        }
+        val activeShift = runCatching { database.getActiveShift() }.getOrElse {
+            LocalDiagnostics.record(applicationContext, "overlay.show.database_read_failed", it)
+            return
+        }
+        if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(activeShift, true)) {
+            LocalDiagnostics.record(applicationContext, "overlay.show.stale_state_rejected")
+            return
+        }
         val label = TextView(this).apply {
             text = overlayLabel()
             textSize = 13f
