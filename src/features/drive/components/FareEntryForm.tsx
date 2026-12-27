@@ -12,6 +12,7 @@ interface Props {
   busy: boolean
   tripEndedAt?: string | null
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  onClose?: () => void
 }
 
 export function FareEntryForm(props: Props) {
@@ -83,6 +84,16 @@ export function FareEntryForm(props: Props) {
             ? formContract.fare.busyLabel
             : formContract.fare.submitLabel}
         </button>
+        {props.onClose && (
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={props.busy}
+            onClick={props.onClose}
+          >
+            {formContract.fare.closeLabel}
+          </button>
+        )}
       </form>
     </ContextualFormSurface>
   )
