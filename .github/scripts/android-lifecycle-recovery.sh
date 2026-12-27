@@ -25,7 +25,7 @@ if [ -z "$APP_PID" ] || ! adb shell dumpsys activity services com.samtravels.dri
   exit 1
 fi
 
-adb shell kill -9 "$APP_PID"
+adb shell run-as com.samtravels.driver kill -9 "$APP_PID"
 RECOVERED_PID=""
 for attempt in $(seq 1 60); do
   RECOVERED_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
