@@ -335,3 +335,16 @@ The user approved the following execution rule:
 This plan stays frozen until the user explicitly changes it. New ideas are evaluated against the mission, acceptance criteria, and stop rules above; they are not added automatically.
 
 PR #42 remains **open, draft, and unmerged** throughout implementation and physical acceptance.
+
+## Mandatory stage-close documentation gate
+
+A stage is not complete merely because its code and tests pass. Before any work begins on the next delivery or phase, complete this documentation gate:
+
+1. Update this execution plan's stage status and evidence, including what was completed, what was deliberately deferred, and any approved deviations.
+2. Update `docs/ROADMAP.md` so its current checkpoint, completed/incomplete items, and next authorized stage match the verified repository state.
+3. Update the relevant supporting documents affected by the completed stage (for example, architecture, persistence, testing, lifecycle, or release documentation). Change only documents whose facts or instructions were affected; do not create duplicate documentation for its own sake.
+4. Record the exact completion commit SHA, relevant test commands/results, exact GitHub Actions run IDs and conclusions, and any remaining proof that belongs to a later stage. Distinguish automated, host/process-lifecycle, and physical-device evidence.
+5. Inspect the documentation diff for accuracy and consistency with the implementation. Do not mark a stage complete or claim evidence that has not been verified.
+6. Commit the documentation update before starting the next stage. If required CI for the documentation commit is still running or fails, wait/fix it before proceeding.
+
+If a stage is only partially complete, document it as partial and do not advance the roadmap checkpoint. This gate applies after every defined stage/delivery and any separately gated substage that the plan explicitly treats as a completion boundary. It does not require a documentation-only commit after every small task within an active stage.
