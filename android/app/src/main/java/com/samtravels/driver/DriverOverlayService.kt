@@ -78,7 +78,19 @@ class DriverOverlayService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!Settings.canDrawOverlays(this)) {
-            stopSelf()
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        val hasActiveShift = try {
+            database.getActiveShift() != null
+        } catch (error: Exception) {
+            android.util.Log.e("DriverOverlay", "Unable to verify persisted driver state; overlay will not show stale state.", error)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(hasActiveShift, true)) {
+            removeFloatingViews()
+            stopSelf(startId)
             return START_NOT_STICKY
         }
         startAsForeground()
@@ -1115,8 +1127,22 @@ class DriverOverlayService : Service() {
         refreshRunnable?.let { refreshHandler.removeCallbacks(it) }
         val refresh = object : Runnable {
             override fun run() {
+                val activeShift = try {
+                    database.getActiveShift()
+                } catch (error: Exception) {
+                    android.util.Log.e("DriverOverlay", "Unable to refresh overlay from local state.", error)
+                    refreshHandler.postDelayed(this, STATE_REFRESH_INTERVAL_MS)
+                    return
+                }
+                if (activeShift == null) {
+                    mainHandler.post {
+                        removeFloatingViews()
+                        stopSelf()
+                    }
+                    return
+                }
                 val updatedTimer = currentTimer()
-                val state = currentState()
+                val state = activeShift.optString("driverState", "idle")
                 mainHandler.post {
                     stateLabel?.let { label ->
                         if (label.text.toString() != overlayLabel()) {
