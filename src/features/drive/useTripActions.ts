@@ -3,6 +3,7 @@ import type { Shift } from '../../domain/shift/Shift'
 import type { Trip } from '../../domain/trip/Trip'
 import { driverOperations } from '../../app/driverOperations'
 import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
+import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
 
 interface Options {
   setActiveShift: (shift: Shift | null) => void
@@ -19,7 +20,7 @@ export function useTripActions(options: Options) {
     try {
       const location = await captureLocationSnapshot()
       const result = await driverOperations.startPickupLeg(
-        new Date().toISOString(),
+        formatBusinessTimestamp(),
         location,
       )
       if (result.ok) {
@@ -43,7 +44,7 @@ export function useTripActions(options: Options) {
     options.setMessage('')
     setTripBusy(true)
     try {
-      const arrivedAt = new Date().toISOString()
+      const arrivedAt = formatBusinessTimestamp()
       const location = await captureLocationSnapshot().catch(() => null)
       const result = await driverOperations.arriveAtPickup(arrivedAt, location)
       if (result.ok) {
@@ -73,7 +74,7 @@ export function useTripActions(options: Options) {
     try {
       const location = await captureLocationSnapshot()
       const result = await driverOperations.startTrip(
-        new Date().toISOString(),
+        formatBusinessTimestamp(),
         location,
       )
       if (result.ok) {
@@ -111,7 +112,7 @@ export function useTripActions(options: Options) {
     try {
       const location = await captureLocationSnapshot()
       const result = await driverOperations.endTrip(
-        new Date().toISOString(),
+        formatBusinessTimestamp(),
         location,
       )
       if (result.ok) {
