@@ -10,7 +10,7 @@ adb shell am instrument -w -r -e class com.samtravels.driver.DriverLifecycleRece
 # Instrumentation teardown force-stops its target package. Start the service
 # afterwards, outside instrumentation, so process death exercises Android's
 # normal sticky-service lifecycle rather than instrumentation teardown.
-adb shell run-as com.samtravels.driver am start-foreground-service -n com.samtravels.driver/.DriverOverlayService
+adb shell run-as com.samtravels.driver am start-foreground-service --user 0 -n com.samtravels.driver/.DriverOverlayService
 
 APP_PID=""
 for attempt in $(seq 1 60); do
