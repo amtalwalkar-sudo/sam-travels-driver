@@ -30,6 +30,7 @@ export function FareEntryForm(props: Props) {
         minute: '2-digit',
       })
     : null
+
   return (
     <ContextualFormSurface title={formContract.fare.title}>
       <form
@@ -38,61 +39,64 @@ export function FareEntryForm(props: Props) {
       >
         <div className="driver-form-fields">
           <h3>{formContract.fare.heading}</h3>
-        {tripEndedTime && (
-          <p className="form-context">Trip ended at {tripEndedTime}</p>
-        )}
-        <label htmlFor={fareField.id}>{fareField.label}</label>
-        <input
-          id={fareField.id}
-          autoFocus
-          type="number"
-          inputMode="decimal"
-          min={fareField.min}
-          step={fareField.step}
-          required={fareField.required}
-          value={props.fareAmount}
-          onChange={(event) => props.setFareAmount(event.target.value)}
-          placeholder={fareField.placeholder}
-        />
-        <label htmlFor={tollField.id}>{tollField.label}</label>
-        <input
-          id={tollField.id}
-          type="number"
-          inputMode="decimal"
-          min={tollField.min}
-          step={tollField.step}
-          value={props.tollAmount}
-          onChange={(event) => props.setTollAmount(event.target.value)}
-          placeholder={tollField.placeholder}
-        />
-        <label htmlFor={parkingField.id}>{parkingField.label}</label>
-        <input
-          id={parkingField.id}
-          type="number"
-          inputMode="decimal"
-          min={parkingField.min}
-          step={parkingField.step}
-          value={props.parkingAmount}
-          onChange={(event) => props.setParkingAmount(event.target.value)}
-          placeholder={parkingField.placeholder}
-        />
-        <output className="fare-total" aria-live="polite">
-          Total: ₹{total.toFixed(2)}
-        </output>
+          {tripEndedTime && (
+            <p className="form-context">Trip ended at {tripEndedTime}</p>
+          )}
+          <label htmlFor={fareField.id}>{fareField.label}</label>
+          <input
+            id={fareField.id}
+            autoFocus
+            type="number"
+            inputMode="decimal"
+            min={fareField.min}
+            step={fareField.step}
+            required={fareField.required}
+            value={props.fareAmount}
+            onChange={(event) => props.setFareAmount(event.target.value)}
+            placeholder={fareField.placeholder}
+          />
+          <label htmlFor={tollField.id}>{tollField.label}</label>
+          <input
+            id={tollField.id}
+            type="number"
+            inputMode="decimal"
+            min={tollField.min}
+            step={tollField.step}
+            value={props.tollAmount}
+            onChange={(event) => props.setTollAmount(event.target.value)}
+            placeholder={tollField.placeholder}
+          />
+          <label htmlFor={parkingField.id}>{parkingField.label}</label>
+          <input
+            id={parkingField.id}
+            type="number"
+            inputMode="decimal"
+            min={parkingField.min}
+            step={parkingField.step}
+            value={props.parkingAmount}
+            onChange={(event) => props.setParkingAmount(event.target.value)}
+            placeholder={parkingField.placeholder}
+          />
+          <output className="fare-total" aria-live="polite">
+            Total: ₹{total.toFixed(2)}
+          </output>
           <span className="form-hint">{formContract.fare.help}</span>
         </div>
         <div className="driver-form-actions">
           {props.onClose && (
+            <button
+              type="button"
+              className="secondary-button"
+              disabled={props.busy}
+              onClick={props.onClose}
+            >
+              {formContract.fare.closeLabel}
+            </button>
+          )}
           <button
-            type="button"
-            className="secondary-button"
-            disabled={props.busy}
-            onClick={props.onClose}
+            type="submit"
+            disabled={props.busy || !props.fareAmount.trim()}
           >
-            {formContract.fare.closeLabel}
-          </button>
-        )}
-          <button type="submit" disabled={props.busy || !props.fareAmount.trim()}>
             {props.busy
               ? formContract.fare.busyLabel
               : formContract.fare.submitLabel}
