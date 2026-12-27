@@ -11,11 +11,6 @@ import { driverOperations } from '../../app/driverOperations'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
 import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
 
-function toLocalDateTimeValue(value: Date): string {
-  const local = new Date(value.getTime() - value.getTimezoneOffset() * 60_000)
-  return local.toISOString().slice(0, 16)
-}
-
 export function FuelShortcut() {
   const [open, setOpen] = useState(false)
   const [amountPaid, setAmountPaid] = useState('')
