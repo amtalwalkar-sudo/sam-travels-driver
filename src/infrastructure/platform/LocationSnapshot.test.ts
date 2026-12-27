@@ -26,7 +26,7 @@ describe('captureLocationSnapshot', () => {
       latitude: 19.076,
       longitude: 72.8777,
       accuracyMeters: 12,
-      capturedAt: '2026-12-26T06:00:00.000Z',
+      capturedAt: '2026-12-26T11:30:00.000+05:30',
     })
     expect(getCurrentPosition).toHaveBeenCalledOnce()
     expect(getCurrentPosition).toHaveBeenCalledWith(
