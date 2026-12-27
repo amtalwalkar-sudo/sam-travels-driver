@@ -89,6 +89,35 @@ class DriverStateDatabaseGpsMigrationTest {
         assertEquals("passenger", cancellations.first().getString("cancellationType"))
         assertTrue(cancellations.first().isNull("pickupArrivalLocation"))
 
+        val operationsTable = upgradedDatabase.writableDatabase.rawQuery(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'operations'",
+            null,
+        ).use { cursor -> cursor.moveToFirst() }
+        assertTrue("Upgraded databases must contain the operation receipt table.", operationsTable)
+
+        val operationColumns = upgradedDatabase.writableDatabase.rawQuery(
+            "PRAGMA table_info(operations)",
+            null,
+        ).use { cursor ->
+            buildSet {
+                val nameIndex = cursor.getColumnIndexOrThrow("name")
+                while (cursor.moveToNext()) add(cursor.getString(nameIndex))
+            }
+        }
+        assertTrue(operationColumns.containsAll(setOf("operation_id", "payload_sha256", "committed_at")))
+
+        upgradedDatabase.writableDatabase.execSQL(
+            "INSERT INTO operations (operation_id, payload_sha256, committed_at) VALUES (?, ?, ?)",
+            arrayOf("migration-receipt", "test-digest", "2026-12-27T00:00:00Z"),
+        )
+        val duplicateReceiptRejected = runCatching {
+            upgradedDatabase.writableDatabase.execSQL(
+                "INSERT INTO operations (operation_id, payload_sha256, committed_at) VALUES (?, ?, ?)",
+                arrayOf("migration-receipt", "test-digest", "2026-12-27T00:00:01Z"),
+            )
+        }.isFailure
+        assertTrue("Operation IDs must remain unique after an upgrade.", duplicateReceiptRejected)
+
         upgradedDatabase.close()
         context.deleteDatabase(databaseName)
     }
