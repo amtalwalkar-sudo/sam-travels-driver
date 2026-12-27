@@ -69,6 +69,7 @@ class DriverOverlayService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        ClockIntegrityMonitor.inspect(applicationContext)
         database = DriverStateDatabase(applicationContext)
         initializeOverlayEngine()
         DriverOverlayServiceState.isRunning = true
