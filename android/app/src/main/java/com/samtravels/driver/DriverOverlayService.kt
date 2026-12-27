@@ -854,7 +854,7 @@ class DriverOverlayService : Service() {
             } else {
                 WindowManager.LayoutParams.TYPE_PHONE
             },
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            0,
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.CENTER
