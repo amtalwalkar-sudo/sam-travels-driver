@@ -13,6 +13,7 @@ internal object ClockIntegrityMonitor {
     private const val KEY_WALL = "last_wall_millis"
     private const val KEY_ELAPSED = "last_elapsed_millis"
     private const val KEY_LAST_INSPECT = "last_inspect_elapsed_millis"
+    private const val KEY_DEVICE_TIME_ZONE = "last_device_time_zone"
     private const val INSPECTION_INTERVAL_MILLIS = 60_000L
     private const val BUSINESS_TIME_ZONE = "Asia/Kolkata"
 
@@ -50,14 +51,23 @@ internal object ClockIntegrityMonitor {
                 }
             }
 
-            if (TimeZone.getDefault().id != BUSINESS_TIME_ZONE) {
-                LocalDiagnostics.record(context, "clock.device_timezone_differs_from_business_timezone")
+            val deviceTimeZone = TimeZone.getDefault().id
+            val previousDeviceTimeZone = prefs.getString(KEY_DEVICE_TIME_ZONE, null)
+            if (
+                deviceTimeZone != BUSINESS_TIME_ZONE &&
+                deviceTimeZone != previousDeviceTimeZone
+            ) {
+                LocalDiagnostics.record(
+                    context,
+                    "clock.device_timezone_differs_from_business_timezone",
+                )
             }
 
             prefs.edit()
                 .putLong(KEY_WALL, wallNow)
                 .putLong(KEY_ELAPSED, elapsedNow)
                 .putLong(KEY_LAST_INSPECT, elapsedNow)
+                .putString(KEY_DEVICE_TIME_ZONE, deviceTimeZone)
                 .apply()
         }.onFailure {
             // Diagnostics must never interfere with application startup.
