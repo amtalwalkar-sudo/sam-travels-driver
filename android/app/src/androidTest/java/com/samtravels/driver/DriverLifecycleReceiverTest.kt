@@ -127,15 +127,16 @@ class DriverLifecycleReceiverTest {
 
     @Test
     fun keepForegroundServiceAliveForExternalProcessDeathCheck() {
-        // The preceding receiver-recovery test has already created the committed
-        // active-shift fixture and started the real foreground service. Do not
-        // issue a second startForegroundService() here: a duplicate start can
-        // re-enter onStartCommand while Android is still reconciling the service,
-        // and can trigger ForegroundServiceDidNotStartInTimeException if the
-        // service immediately exits because its prerequisites are unavailable.
-        // The host script verifies the existing service with dumpsys, then kills
-        // the target app process while this instrumentation keeps the emulator
-        // test session alive.
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        // The preceding receiver test seeds the committed active-shift fixture.
+        // Start the service from the target app process immediately before the
+        // host kills that process. This makes the process-death test independent
+        // of whether Android retained a service across instrumentation sessions.
+        context.startForegroundService(Intent(context, DriverOverlayService::class.java))
+        assertTrue(
+            "The foreground service must be running before the host kills its process.",
+            awaitServiceRunning(expected = true),
+        )
         SystemClock.sleep(180_000L)
     }
 
