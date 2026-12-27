@@ -20,6 +20,7 @@ class DriverLifecycleReceiver : BroadcastReceiver() {
         ) return
 
         val appContext = context.applicationContext
+        ClockIntegrityMonitor.inspect(appContext)
         val hasActiveShift = try {
             val database = DriverStateDatabase(appContext)
             try {
