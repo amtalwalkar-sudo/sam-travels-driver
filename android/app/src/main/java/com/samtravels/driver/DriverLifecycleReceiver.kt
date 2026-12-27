@@ -35,6 +35,14 @@ class DriverLifecycleReceiver : BroadcastReceiver() {
             null
         }
         val overlayPermission = Settings.canDrawOverlays(appContext)
+        Log.i(
+            TAG,
+            "Recovery prerequisites: overlayPermission=$overlayPermission, " +
+                "activeShiftPresent=${activeShift != null}, " +
+                "shiftStatus=${activeShift?.optString("status")}, " +
+                "driverState=${activeShift?.optString("driverState")}, " +
+                "hasActiveTrip=${activeShift?.optString("activeTripId")?.let { it.isNotBlank() && it != "null" } == true}",
+        )
         if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(activeShift, overlayPermission)) {
             Log.i(TAG, "Overlay recovery not required: no eligible active shift or overlay permission.")
             return
