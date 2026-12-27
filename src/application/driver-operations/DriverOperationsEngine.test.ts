@@ -129,7 +129,7 @@ describe('DriverOperationsEngine', () => {
       latitude: 19.076,
       longitude: 72.8777,
       accuracyMeters: 8,
-      capturedAt: '2026-01-01T09:00:00.000+05:30',
+      capturedAt: '2026-01-01T14:00:00.000+05:30',
     }
 
     const result = await new DriverOperationsEngine(store).recordFuel(
@@ -140,8 +140,8 @@ describe('DriverOperationsEngine', () => {
         odometerKm: 12025,
         partialTankFill: false,
       },
-      '2026-01-01T09:00:00.000+05:30',
-      '2026-01-01T09:00:02.000+05:30',
+      '2026-01-01T14:00:00.000+05:30',
+      '2026-01-01T14:00:02.000+05:30',
     )
 
     expect(result).toMatchObject({
