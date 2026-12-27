@@ -965,7 +965,7 @@ internal class DriverStateDatabase(context: Context) :
                 require(
                     existingState[1] in setOf("going-to-pickup", "at-pickup") &&
                         existingState[2] == null &&
-                        existingState[3] == shiftPickupLegStartedAt.toString() &&
+                        existingState[3]?.let(BusinessTime::parse) == shiftPickupLegStartedAt &&
                         existingTripStatus == null,
                 ) { "A trip cannot start from the current state." }
             } else if (tripStatus == "awaiting-fare") {
