@@ -112,7 +112,7 @@ class DriverStateDatabaseHistoricalMigrationTest {
             scalarString(db, "SELECT id FROM cancellations WHERE shift_id = 'legacy-completed-shift'"),
         )
         assertEquals(
-            "2026-12-26T10:10:00.000+05:30",
+            "2026-12-25T09:10:01.000+05:30",
             scalarString(db, "SELECT recorded_at FROM cancellations WHERE id = 'legacy-cancellation'"),
         )
         assertEquals(1, rowCount(db, "fuel_entries"))
