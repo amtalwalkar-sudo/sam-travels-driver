@@ -31,7 +31,7 @@ class DriverLifecycleReceiver : BroadcastReceiver() {
         } catch (error: Exception) {
             LocalDiagnostics.record(appContext, "lifecycle.recovery.database_read_failed", error)
             Log.e(TAG, "Could not inspect local driver state during lifecycle recovery.", error)
-            false
+            null
         }
         val overlayPermission = Settings.canDrawOverlays(appContext)
         if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(activeShift, overlayPermission)) {
