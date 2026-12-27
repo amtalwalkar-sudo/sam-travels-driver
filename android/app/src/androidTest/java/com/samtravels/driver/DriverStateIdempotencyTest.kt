@@ -320,6 +320,153 @@ class DriverStateIdempotencyTest {
         }
     }
 
+    @Test
+    fun replayingTripAndFuelCorrectionsPreservesReceiptsHistoryAndSourceRecords() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "sam-travels-driver.db"
+        context.stopService(android.content.Intent(context, DriverOverlayService::class.java))
+        context.deleteDatabase(databaseName)
+        val database = DriverStateDatabase(context)
+        try {
+            val shiftId = "correction-replay-shift"
+            val tripId = "correction-replay-trip"
+            val fareAt = "2026-12-27T09:40:00.000+05:30"
+            val shift = activeShift(shiftId, "idle", fareAt)
+            val trip = JSONObject()
+                .put("id", tripId)
+                .put("shiftId", shiftId)
+                .put("pickupLegStartedAt", "2026-12-27T09:10:00.000+05:30")
+                .put("pickupArrivedAt", "2026-12-27T09:20:00.000+05:30")
+                .put("passengerStartedAt", "2026-12-27T09:25:00.000+05:30")
+                .put("endedAt", "2026-12-27T09:35:00.000+05:30")
+                .put("status", "completed")
+                .put("fareAmount", 500.0)
+                .put("tollAmount", 20.0)
+                .put("parkingAmount", 10.0)
+                .put("fareSubmittedAt", fareAt)
+                .put("locationSnapshots", JSONObject())
+            database.saveTripTransition(shift, trip, "correction-replay-trip-seed")
+
+            val fuel = JSONObject()
+                .put("id", "correction-replay-fuel")
+                .put("shiftId", JSONObject.NULL)
+                .put("fuelType", "cng")
+                .put("quantityKg", 5.0)
+                .put("pricePerKg", 78.0)
+                .put("totalAmount", 390.0)
+                .put("odometerKm", 12010.0)
+                .put("partialTankFill", false)
+                .put("eventAt", "2026-12-27T09:45:00.000+05:30")
+                .put("recordedAt", "2026-12-27T09:46:00.000+05:30")
+                .put("location", JSONObject.NULL)
+            database.saveFuelEntry(fuel, "correction-replay-fuel-seed")
+
+            fun correction(
+                id: String,
+                targetType: String,
+                targetId: String,
+                field: String,
+                previous: Double,
+                corrected: Double,
+                at: String,
+            ) = JSONObject()
+                .put("id", id)
+                .put("targetType", targetType)
+                .put("targetId", targetId)
+                .put("field", field)
+                .put("previousValue", previous)
+                .put("correctedValue", corrected)
+                .put("reason", "Verified source receipt")
+                .put("recordedAt", at)
+
+            val cases = listOf(
+                Triple(
+                    correction("trip-fare-correction", "trip", tripId, "fareAmount", 500.0, 550.0, "2026-12-27T09:50:00.000+05:30"),
+                    "trip-fare-correction-command",
+                    "fareAmount",
+                ),
+                Triple(
+                    correction("trip-toll-correction", "trip", tripId, "tollAmount", 20.0, 25.0, "2026-12-27T09:51:00.000+05:30"),
+                    "trip-toll-correction-command",
+                    "tollAmount",
+                ),
+                Triple(
+                    correction("trip-parking-correction", "trip", tripId, "parkingAmount", 10.0, 15.0, "2026-12-27T09:52:00.000+05:30"),
+                    "trip-parking-correction-command",
+                    "parkingAmount",
+                ),
+                Triple(
+                    correction("fuel-price-correction", "fuel", fuel.getString("id"), "pricePerKg", 78.0, 80.0, "2026-12-27T09:53:00.000+05:30"),
+                    "fuel-price-correction-command",
+                    "pricePerKg",
+                ),
+                Triple(
+                    correction("fuel-total-correction", "fuel", fuel.getString("id"), "totalAmount", 390.0, 400.0, "2026-12-27T09:54:00.000+05:30"),
+                    "fuel-total-correction-command",
+                    "totalAmount",
+                ),
+                Triple(
+                    correction("fuel-odometer-correction", "fuel", fuel.getString("id"), "odometerKm", 12010.0, 12012.0, "2026-12-27T09:55:00.000+05:30"),
+                    "fuel-odometer-correction-command",
+                    "odometerKm",
+                ),
+            )
+
+            cases.forEach { (payload, commandId, field) ->
+                val first = database.saveCorrection(payload, commandId)
+                val replay = database.saveCorrection(JSONObject(payload.toString()), commandId)
+                assertEquals("committed", first.getString("outcome"))
+                assertEquals("already-committed", replay.getString("outcome"))
+                assertEquals(first.getString("committedAt"), replay.getString("committedAt"))
+
+                val conflicting = JSONObject(payload.toString())
+                    .put("correctedValue", payload.getDouble("correctedValue") + 1.0)
+                assertThrows(IllegalArgumentException::class.java) {
+                    database.saveCorrection(conflicting, commandId)
+                }
+                assertEquals(field, database.getAllCorrections().last { it.getString("id") == payload.getString("id") }.getString("field"))
+            }
+
+            val corrections = database.getAllCorrections()
+            assertEquals(6, corrections.size)
+            assertEquals(
+                listOf("fareAmount", "tollAmount", "parkingAmount", "pricePerKg", "totalAmount", "odometerKm"),
+                corrections.map { it.getString("field") },
+            )
+            assertEquals(8, operationCount(database))
+            assertEquals(500.0, database.getTripById(tripId)?.getDouble("fareAmount") ?: -1.0, 0.0)
+            assertEquals(20.0, database.getTripById(tripId)?.getDouble("tollAmount") ?: -1.0, 0.0)
+            assertEquals(10.0, database.getTripById(tripId)?.getDouble("parkingAmount") ?: -1.0, 0.0)
+            val persistedFuel = database.getAllFuelEntries().single { it.getString("id") == fuel.getString("id") }
+            assertEquals(78.0, persistedFuel.getDouble("pricePerKg"), 0.0)
+            assertEquals(390.0, persistedFuel.getDouble("totalAmount"), 0.0)
+            assertEquals(12010.0, persistedFuel.getDouble("odometerKm"), 0.0)
+            assertEquals(5.0, persistedFuel.getDouble("quantityKg"), 0.0)
+
+            val staleTripCorrection = correction(
+                "stale-trip-fare-correction", "trip", tripId, "fareAmount",
+                500.0, 575.0, "2026-12-27T09:56:00.000+05:30",
+            )
+            val staleTrip = assertThrows(IllegalArgumentException::class.java) {
+                database.saveCorrection(staleTripCorrection, "stale-trip-correction-command")
+            }
+            assertEquals("correction-stale-value", staleTrip.message)
+            val staleFuelCorrection = correction(
+                "stale-fuel-price-correction", "fuel", fuel.getString("id"), "pricePerKg",
+                78.0, 82.0, "2026-12-27T09:57:00.000+05:30",
+            )
+            val staleFuel = assertThrows(IllegalArgumentException::class.java) {
+                database.saveCorrection(staleFuelCorrection, "stale-fuel-correction-command")
+            }
+            assertEquals("correction-stale-value", staleFuel.message)
+            assertEquals(6, database.getAllCorrections().size)
+            assertEquals(8, operationCount(database))
+        } finally {
+            database.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
     private fun activeShift(id: String, state: String, enteredAt: String) = JSONObject()
         .put("id", id)
         .put("startedAt", startedAt)
