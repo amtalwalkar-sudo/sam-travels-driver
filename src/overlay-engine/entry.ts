@@ -1,4 +1,5 @@
 import { DriverOperationsEngine } from '../application/driver-operations/DriverOperationsEngine'
+import { formatBusinessTimestamp } from '../domain/shared/BusinessTime'
 import { NativeOverlayDriverStateRepository } from './NativeOverlayDriverStateRepository'
 import { executeOverlayCommand, type OverlayCommand } from './commands'
 
@@ -25,7 +26,7 @@ window.SamTravelsOverlayEngine = {
       const result = await executeOverlayCommand(
         engine,
         command,
-        new Date().toISOString(),
+        formatBusinessTimestamp(),
       )
       window.NativeOverlayBridge.onEngineResult(
         requestId,
