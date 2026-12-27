@@ -33,7 +33,11 @@ internal object ClockIntegrityMonitor {
                     result.rebootDetected ->
                         LocalDiagnostics.record(context, "clock.baseline_reset_after_reboot")
                     result.clockChanged ->
-                        LocalDiagnostics.record(context, "clock.wall_clock_adjustment_detected")
+                        LocalDiagnostics.record(
+                            context,
+                            "clock.wall_clock_adjustment_detected",
+                            metrics = mapOf("driftMillis" to result.driftMillis),
+                        )
                 }
             }
 
