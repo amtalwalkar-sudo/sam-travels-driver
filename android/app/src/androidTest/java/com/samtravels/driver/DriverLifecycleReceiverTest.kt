@@ -1,7 +1,6 @@
 package com.samtravels.driver
 
 import android.content.Intent
-import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONObject
@@ -82,6 +81,11 @@ class DriverLifecycleReceiverTest {
         } finally {
             database.close()
         }
+
+        // The dedicated host lifecycle scenario uses this test only to seed a
+        // durable active shift. Instrumentation is allowed to exit before the
+        // host launches a normal app Activity and kills the service process.
+        if (preserveFixture) return
 
         try {
             val receiver = DriverLifecycleReceiver()
