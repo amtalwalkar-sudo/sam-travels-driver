@@ -2,7 +2,8 @@ name: Android Build
 
 on:
   push:
-    branches: [main, 'platform/android-native-shell']
+    branches: [main, 'platform/android-native-shell', 'feature/driver-acceptance-final']
+  workflow_dispatch:
     paths:
       - 'android/**'
       - '.github/workflows/android-ci.yml'
