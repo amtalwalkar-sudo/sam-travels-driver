@@ -98,23 +98,22 @@ CI green means automated software checks passed. It does not mean physical Andro
 
 ## Phase 5 — Installation readiness, resilience, and diagnostics
 
-- [ ] Distinguish first launch, normal launch, app update, reinstall, and backup restoration.
+- [ ] Distinguish first launch, normal launch, and in-place app update; reinstall/cloud restoration belongs to the deferred cloud-backup phase.
 - [ ] Validate essential app prerequisites at startup; keep nonessential permissions optional and non-blocking.
 - [ ] Verify offline operation for shift, trip, fare, cancellation, fuel, timeline, and drafts.
 - [ ] Verify transaction recovery, uncertain-commit handling, storage-full/write-failure behavior, and database integrity.
-- [ ] Verify app process death, device restart, timer restoration, and active-work recovery.
+- [ ] Verify app process death, device restart, in-place update, timer restoration, and active-work recovery from the existing SQLite database.
 - [ ] Provide useful diagnostics without exposing secrets or sensitive data.
 
-## Phase 6 — Automatic local state preservation and recovery
+## Phase 6 — Cloud backup and disaster recovery (deferred)
 
-- [ ] Add Android SAF folder selection and durable persisted URI-permission handling.
-- [ ] Add a transactionally durable preservation outbox/sequence to the authoritative SQLite database; every business operation and its preservation task commit atomically.
-- [ ] Implement automatic append-only, checksummed vault records and periodic consistent snapshots; no daily schedule or cloud dependency.
-- [ ] Implement startup integrity inspection and automatic staged recovery only when the primary SQLite database is missing or invalid; never replace a healthy newer database.
-- [ ] Implement encrypted vault storage with a recovery key that remains usable after app data clearing; finalize the recovery credential UX before shipping.
-- [ ] Make preservation asynchronous and non-blocking; retain/retry pending tasks if the SAF folder is unavailable.
-- [ ] Test duplicate replay, interrupted commits, kill points between SQLite commit and vault write, corrupted/incomplete generations, schema incompatibility, storage-full and URI-revocation cases.
-- [ ] Physically verify process death, reboot, app update, Clear Data, and reinstall behavior on the actual Android device. Clear Data must never be used as a test prerequisite on the user's existing installation.
+- [ ] Design cloud backup and restore after the current offline-first driver workflow is stable.
+- [ ] Define backup frequency, retention, encryption/key management, account/device identity, and conflict handling before implementation.
+- [ ] Restore the latest compatible cloud-backed state after Clear Data or reinstall, with a simple and safe onboarding experience.
+- [ ] Keep cloud backup optional for normal operations; shift, trip, fare, cancellation, fuel, timeline, and drafts must continue to work offline.
+- [ ] Do not implement local SAF recovery folders, a local recovery vault, preservation outbox, or a manual local restore flow as an interim solution.
+
+Clear Data/reinstall recovery is deliberately not part of the current build. Until cloud backup is implemented, clearing app data or uninstalling can permanently remove app-private data.
 
 ## Phase 7 — Security and release acceptance
 
