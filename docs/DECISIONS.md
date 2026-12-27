@@ -71,22 +71,9 @@ This file records decisions that affect product behavior or architecture. New de
 - Do not introduce SAF-based local recovery or manual folder selection. Clear Data, uninstall/reinstall, factory reset, and device loss remain outside local-only recovery guarantees until cloud backup is implemented.
 - Distributable Android builds must use a stable, protected signing key and increasing version codes. Do not place a private signing key in the public repository.
 
-### Confirmed driver workflow (2026-12-25)
+### Confirmed driver workflow (superseded by the current specification)
 
-- The PWA is the control centre for shift start/end. The native Android overlay appears only after a successful PWA shift start and closes after a successful PWA shift end.
-- Starting odometer is mandatory. From the second shift onward, prefill the previous shift's closing odometer, but require the driver to explicitly confirm or edit it before starting.
-- Closing odometer is mandatory. Show the starting odometer as a sanity-check reference and reject a closing value below the starting value.
-- The driver has three operational states: Going to Pickup, Start Trip (passenger onboard / ride in progress), and the End Trip completion action. State timers display HH:MM:SS.
-- Going to Pickup measures the journey from the garage at shift start or from the previous completed/cancelled attempt to the next pickup.
-- Start Trip begins only when the passenger has boarded. Its timer measures the passenger ride until End Trip.
-- Cancellation is available from Going to Pickup after reaching pickup and before the passenger ride starts. The driver selects Driver Cancellation or Passenger Cancellation and enters a required cancellation fee; zero is allowed. Successful cancellation returns to Going to Pickup with a fresh timer.
-- End Trip records the ride end and opens a fare form. Fare is mandatory; toll and parking are optional. Successful local submission returns to Going to Pickup with a fresh timer.
-- Shift end is PWA-only and is allowed only in Going to Pickup after required work is resolved. It is prohibited during a passenger ride.
-- Each operational state timer derives from persisted state-entry timestamps and continues through minimize/reopen/process recreation. Shift start/end timestamps are recorded, but no shift timer is displayed.
-- The overlay supports an Uber-style swipe bar in both PWA and Android. It can be dragged to dock left/right; dragging beyond the top screen edge minimizes it into an edge bubble. The bubble displays the current state timer and tapping it restores the overlay.
-- Capture a non-blocking GPS snapshot at meaningful state transitions, including shift/initial leg start, pickup/start, trip end, and cancellation. Save coordinates and metadata locally immediately.
-- Reverse geocode saved coordinates to locality and state when connectivity is available. Offline work is held in a durable, connectivity-aware queue with bounded retries/backoff; no continuous GPS polling, repeated wakeups, or battery-draining polling. Geocoding failure never blocks or rolls back an operational event.
-- The detailed workflow, transitions, timer semantics, GPS policy, offline/recovery rules, and acceptance checks are maintained in [DRIVER_WORKFLOW.md](./DRIVER_WORKFLOW.md).
+The authoritative workflow, including the distinct Going to Pickup, At Pickup, Passenger Trip, Fare Entry, and Cancellation Entry screens, is maintained in [DRIVER_WORKFLOW.md](./DRIVER_WORKFLOW.md). The current shift-end rule is exact Idle only; Going to Pickup is not eligible. Cancellation is available only from At Pickup before the passenger trip starts. All business timestamps use Asia/Kolkata (IST, UTC+05:30). This current specification supersedes the older 2026-12-25 summary above; do not use the older state or shift-end wording.
 
 ### Future financial design
 
