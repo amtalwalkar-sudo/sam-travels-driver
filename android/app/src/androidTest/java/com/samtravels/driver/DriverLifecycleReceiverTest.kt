@@ -125,6 +125,20 @@ class DriverLifecycleReceiverTest {
         }
     }
 
+    @Test
+    fun keepForegroundServiceAliveForExternalProcessDeathCheck() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val intent = Intent(context, DriverOverlayService::class.java)
+        context.startForegroundService(intent)
+        assertTrue(
+            "The app process must start the foreground service before the host kills it.",
+            awaitServiceRunning(expected = true),
+        )
+        // The host CI script observes the service and kills this process externally.
+        // Keep instrumentation alive so Android does not tear down the process naturally.
+        SystemClock.sleep(180_000L)
+    }
+
     private fun awaitServiceRunning(expected: Boolean): Boolean {
         val deadline = SystemClock.elapsedRealtime() + 10_000L
         while (SystemClock.elapsedRealtime() < deadline) {
