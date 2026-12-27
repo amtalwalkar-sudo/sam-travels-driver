@@ -10,7 +10,6 @@ function toLocalDateTimeValue(value: Date): string {
   return local.toISOString().slice(0, 16)
 }
 
-
 export function FuelShortcut() {
   const [open, setOpen] = useState(false)
   const [amountPaid, setAmountPaid] = useState('')
