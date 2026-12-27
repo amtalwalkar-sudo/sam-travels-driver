@@ -119,6 +119,47 @@ describe('DriverOperationsEngine', () => {
     expect(store.saveTripTransition).not.toHaveBeenCalled()
   })
 
+  it('attaches the save-time GPS snapshot without mutating the active trip workflow', async () => {
+    const shift = makeShift({
+      driverState: 'passenger-onboard',
+      activeTripId: 'trip-1' as never,
+    })
+    const store = repository(shift)
+    const location = {
+      latitude: 19.076,
+      longitude: 72.8777,
+      accuracyMeters: 8,
+      capturedAt: '2026-01-01T09:00:00.000+05:30',
+    }
+
+    const result = await new DriverOperationsEngine(store).recordFuel(
+      {
+        amountPaid: 314,
+        pricePerKg: 78.5,
+        location,
+        odometerKm: 12025,
+        partialTankFill: false,
+      },
+      '2026-01-01T09:00:00.000+05:30',
+      '2026-01-01T09:00:02.000+05:30',
+    )
+
+    expect(result).toMatchObject({
+      ok: true,
+      entry: {
+        quantityKg: 4,
+        location,
+        shiftId: shift.id,
+      },
+    })
+    expect(store.saveFuelEntry).toHaveBeenCalledWith(
+      expect.objectContaining({ location, shiftId: shift.id }),
+      expect.any(String),
+    )
+    expect(store.saveShift).not.toHaveBeenCalled()
+    expect(store.saveTripTransition).not.toHaveBeenCalled()
+  })
+
   it('rejects fuel odometer readings below the latest saved fuel entry', async () => {
     const store = repository(makeShift())
     vi.mocked(store.getLatestFuelEntry).mockResolvedValue({

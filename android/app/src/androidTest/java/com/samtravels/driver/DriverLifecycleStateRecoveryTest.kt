@@ -38,7 +38,7 @@ class DriverLifecycleStateRecoveryTest {
             assertEquals(expectedTripId, restored?.optString("activeTripId")?.takeUnless { it == "null" || it.isBlank() })
             assertTrue(
                 "The overlay recovery policy must accept the persisted $expectedState state.",
-                DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(restored, true),
+                DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(restored?.toRecoveryState(), true),
             )
         }
 
