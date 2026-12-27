@@ -124,11 +124,12 @@ class DriverOverlayFareFormTest {
             assertNotNull("The fare-pending floating bar should appear", farePrompt)
             farePrompt!!.click()
 
-            val saveAction = device.wait(
-                Until.findObject(By.text("Save Fare")),
+            val sharedFormWebView = device.wait(
+                Until.findObject(By.clazz(WebView::class.java)),
                 10_000,
             )
-            assertNotNull("Tapping the fare-pending bar should open the native fare form", saveAction)
+            assertNotNull("The overlay form must use the shared React WebView renderer", sharedFormWebView)
+
             val sharedFormWebView = device.wait(
                 Until.findObject(By.clazz(WebView::class.java)),
                 5_000,
