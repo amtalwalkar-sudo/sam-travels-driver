@@ -26,15 +26,13 @@ The local database on the device is the primary source of truth. A business oper
 
 Geocoding and future integrations are secondary. Their failure must never roll back, block, or invalidate a locally committed driver operation. There is no live cloud database and no cloud dependency for daily driver work.
 
-## Automatic local preservation and recovery
+## Automatic recovery and deferred disaster recovery
 
-Sam Travels uses continuous automatic state preservation, not a driver-managed backup-and-restore workflow. Android SQLite remains the sole authoritative live database. A user-selected SAF folder is an independent recovery vault only; it is not a second live database. A durable preservation outbox is committed atomically with each business operation, then replayed automatically into append-only verified vault records and periodic full snapshots. The vault is never on the critical path for a driver transaction.
+For Android, the local SQLite database is the sole authoritative operational store. After process death, app crash, phone reboot, or an in-place app update, the app must reopen that database and automatically resume the latest committed shift/trip state, timers, odometer context, drafts, and history. Correctness must not depend on the Android process remaining alive.
 
-On every launch, use a healthy SQLite database immediately and automatically reconcile pending vault work. If the primary database is missing or fails integrity/schema validation, automatically validate and recover the newest compatible vault generation through a staged database. Never overwrite a healthy newer primary with an older vault generation. Process death, reboot, and app update must resume the latest committed active shift/trip state, timers, odometer context, and drafts without driver intervention.
+Clear Data and uninstall/reinstall recovery are explicitly out of scope for the current build. Do not add an app-independent SAF folder, local recovery vault, preservation outbox, second database, recovery PIN/passphrase, or manual restore workflow. These would add complexity without solving the later cross-device/disaster-recovery need.
 
-If SAF access is unavailable, continue using healthy SQLite and retain pending preservation work. Clear Data/reinstall recovery is conditional: Android may revoke the SAF URI grant, in which case the driver may need to reselect the existing folder, after which recovery proceeds automatically. Factory reset and device loss are not covered by local-only storage. Recovery data must be encrypted using a key design that remains recoverable after app data is cleared; an Android Keystore-only key is insufficient. The recovery credential design must be approved before shipping this capability.
-
-See [Automatic Local State Preservation and Recovery](./LOCAL_STATE_RECOVERY.md) for ordering, lifecycle, failure policy, and acceptance criteria.
+Cloud backup and restoration will be designed as a later phase. Until then, clearing app data or uninstalling can permanently remove the app's private local database. Do not ask the driver to clear data or uninstall as a test step.
 
 ## Verification requirements
 
