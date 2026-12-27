@@ -65,6 +65,7 @@ class DriverOverlayService : Service() {
     private lateinit var refreshHandler: Handler
     private val mainHandler = Handler(Looper.getMainLooper())
     private var refreshRunnable: Runnable? = null
+    private var refreshFailureLogged = false
 
     override fun onCreate() {
         super.onCreate()
@@ -78,13 +79,14 @@ class DriverOverlayService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!Settings.canDrawOverlays(this)) {
+            LocalDiagnostics.record(applicationContext, "overlay.permission.unavailable")
             stopSelf(startId)
             return START_NOT_STICKY
         }
         val hasActiveShift = try {
             database.getActiveShift() != null
         } catch (error: Exception) {
-            android.util.Log.e("DriverOverlay", "Unable to verify persisted driver state; overlay will not show stale state.", error)
+            LocalDiagnostics.record(applicationContext, "overlay.start.database_read_failed", error)
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -1130,7 +1132,10 @@ class DriverOverlayService : Service() {
                 val activeShift = try {
                     database.getActiveShift()
                 } catch (error: Exception) {
-                    android.util.Log.e("DriverOverlay", "Unable to refresh overlay from local state.", error)
+                    if (!refreshFailureLogged) {
+                        LocalDiagnostics.record(applicationContext, "overlay.refresh.database_read_failed", error)
+                        refreshFailureLogged = true
+                    }
                     refreshHandler.postDelayed(this, STATE_REFRESH_INTERVAL_MS)
                     return
                 }

@@ -266,6 +266,18 @@ internal class DriverStateDatabase(context: Context) :
         )
     }
 
+    /** Lightweight, on-demand SQLite health information for a support report. */
+    fun getHealthSummary(): String {
+        val db = readableDatabase
+        fun pragma(sql: String): String = db.rawQuery(sql, null).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else "no-result"
+        }
+        return "integrity=${pragma("PRAGMA quick_check(1)")}; " +
+            "journal_mode=${pragma("PRAGMA journal_mode")}; " +
+            "synchronous=${pragma("PRAGMA synchronous")}; " +
+            "schema_version=$DATABASE_VERSION"
+    }
+
     fun getActiveShift(): JSONObject? = readableDatabase.rawQuery(
         "SELECT * FROM shifts WHERE status = 'active' LIMIT 1",
         null,
@@ -1151,7 +1163,7 @@ internal class DriverStateDatabase(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "sam-travels-driver.db"
-        private const val DATABASE_VERSION = 12
+        internal const val DATABASE_VERSION = 12
         private val DRIVER_STATES = setOf("idle", "going-to-pickup", "at-pickup", "passenger-onboard", "fare-pending")
     }
 }

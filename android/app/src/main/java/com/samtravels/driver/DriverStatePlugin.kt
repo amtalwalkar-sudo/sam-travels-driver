@@ -1,5 +1,6 @@
 package com.samtravels.driver
 
+import android.content.Intent
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
@@ -213,10 +214,31 @@ class DriverStatePlugin : Plugin() {
         }
     }
 
+    @PluginMethod
+    fun shareDiagnostics(call: PluginCall) {
+        runSafely(call) {
+            val databaseHealth = try {
+                database.getHealthSummary()
+            } catch (error: Exception) {
+                LocalDiagnostics.record(context, "database.health_check.failed", error)
+                "unavailable (${error.javaClass.simpleName})"
+            }
+            val report = LocalDiagnostics.createReport(context, databaseHealth)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, "Sam Travels diagnostic report")
+                putExtra(Intent.EXTRA_TEXT, report)
+            }
+            activity.startActivity(Intent.createChooser(intent, "Share Sam Travels diagnostics"))
+            call.resolve()
+        }
+    }
+
     private inline fun runSafely(call: PluginCall, action: () -> Unit) {
         try {
             action()
         } catch (error: Exception) {
+            LocalDiagnostics.record(context, "native.persistence.command.failed", error)
             call.reject(error.message ?: "Local persistence failed.", "PERSISTENCE_FAILED", error)
         }
     }

@@ -28,6 +28,7 @@ class DriverLifecycleReceiver : BroadcastReceiver() {
                 database.close()
             }
         } catch (error: Exception) {
+            LocalDiagnostics.record(appContext, "lifecycle.recovery.database_read_failed", error)
             Log.e(TAG, "Could not inspect local driver state during lifecycle recovery.", error)
             false
         }
@@ -46,6 +47,7 @@ class DriverLifecycleReceiver : BroadcastReceiver() {
         } catch (error: Exception) {
             // Android/OEM background-start restrictions are not allowed to affect
             // the committed shift. The next app launch can reconcile the overlay.
+            LocalDiagnostics.record(appContext, "lifecycle.recovery.service_start_rejected", error)
             Log.e(TAG, "Android did not permit automatic overlay restoration.", error)
         }
     }
