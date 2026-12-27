@@ -11,6 +11,7 @@ import {
 } from './fareDraft'
 import { driverOperations } from '../../app/driverOperations'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
+import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
 
 interface Options {
   activeShift: Shift | null
@@ -78,7 +79,7 @@ export function useFareActions(options: Options) {
           tollAmount: tollAmount.trim() ? Number(tollAmount) : 0,
           parkingAmount: parkingAmount.trim() ? Number(parkingAmount) : 0,
         },
-        new Date().toISOString(),
+        formatBusinessTimestamp(),
       )
       if (!result.ok) {
         options.setMessage(
