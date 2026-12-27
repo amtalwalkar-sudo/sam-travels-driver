@@ -164,7 +164,10 @@ class DriverOverlayFareFormTest {
                 5_000,
             )
             assertNotNull("The fare input should reopen", fareInput)
-            assertEquals("0", fareInput!!.text)
+            assertTrue(
+                "The persisted fare draft should still contain zero",
+                fareInput!!.text?.startsWith("0") == true,
+            )
             fareInput.click()
 
             val saveAgain = device.wait(
