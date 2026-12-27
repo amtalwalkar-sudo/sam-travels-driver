@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: signed-android-release
@@ -117,21 +117,3 @@ jobs:
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
-
-      - name: Publish stable APK download
-        env:
-          GH_TOKEN: ${{ github.token }}
-          APK_PATH: android/app/build/outputs/apk/release/app-release.apk
-          RELEASE_TAG: sam-travels-v${{ github.run_number }}
-          RELEASE_TITLE: Sam Travels Driver Edition 1.0.${{ github.run_number }}
-        run: |
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" "$APK_PATH#sam-travels.apk" --clobber
-            gh release edit "$RELEASE_TAG" --title "$RELEASE_TITLE" --latest
-          else
-            gh release create "$RELEASE_TAG" "$APK_PATH#sam-travels.apk" \
-              --title "$RELEASE_TITLE" \
-              --notes "Signed Sam Travels Driver Edition APK built from $GITHUB_SHA." \
-              --target "$GITHUB_SHA" \
-              --latest
-          fi

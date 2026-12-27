@@ -138,7 +138,7 @@ jobs:
           script: |
             adb shell settings put global package_verifier_enable 0
             adb shell settings put global verifier_verify_adb_installs 0
-            cd android && ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+            cd android && ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             adb install -r -t android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell cmd appops set --user 0 com.samtravels.driver SYSTEM_ALERT_WINDOW allow
