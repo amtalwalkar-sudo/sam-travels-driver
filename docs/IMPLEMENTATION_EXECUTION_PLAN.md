@@ -37,6 +37,7 @@ Use the largest cohesive implementation slices that can be reviewed and tested a
 Architectural extraction is allowed during Delivery 1 **only when it directly enables a demonstrated persistence/recovery fix or makes that exact behavior testable**.
 
 Before extracting code, state:
+
 1. The concrete persistence/recovery defect or untestable boundary.
 2. Why the current boundary prevents a reliable fix or proof.
 3. The smallest extraction that removes that obstacle.
@@ -107,6 +108,7 @@ Fare and cancellation drafts currently use the `driver-fare-drafts` and `driver-
 A database close/reopen test or an in-process service restart is not proof of process death.
 
 Use a host-controlled, two-phase Android test:
+
 1. Launch the app and create a real fare or cancellation draft in the real app-private storage.
 2. Terminate the application process without clearing app data.
 3. Relaunch the app in a new process.
@@ -119,6 +121,7 @@ Reuse the existing lifecycle host harness only after verifying that it truly cro
 ### Delivery 1 exit gate
 
 Delivery 1 is complete only when:
+
 - Transaction rollback and idempotency cases pass.
 - Historical migration fixtures and upgrade assertions pass.
 - Fare and cancellation drafts survive the real process-death scenario.
@@ -152,12 +155,14 @@ A class-size reduction by itself is not a reason to extract.
 ### Work package 2B — Persistence bridge boundaries
 
 Compare the actual method names, payload schemas, errors, receipts, and return values of:
+
 - `src/infrastructure/persistence/native/NativeDriverStateRepository.ts`
 - `src/overlay-engine/NativeOverlayDriverStateRepository.ts`
 - `android/app/src/main/java/com/samtravels/driver/DriverStatePlugin.kt`
 - The overlay JavaScript-interface bridge.
 
 Then:
+
 - Preserve one application-facing repository contract.
 - Share only behavior that is demonstrably identical (command mapping, receipt/error interpretation, validation common to both transports).
 - Keep Capacitor and overlay JavaScript-interface transport adapters separate where their mechanics differ.
@@ -169,6 +174,7 @@ Then:
 The overlay service currently owns lifecycle, WindowManager, gestures, WebView/forms, draft handling, state display/timers, and command dispatch.
 
 Extract only the responsibilities that can be independently owned and tested:
+
 - Window placement/add/remove and docking.
 - Gesture recognition and drag/swipe state.
 - Form lifecycle and submission coordination.
@@ -207,6 +213,7 @@ Prove complete driver operations across normal, offline, permission, retry, life
 ### Work package 3A — Fuel and GPS
 
 Test the real fuel operation end to end:
+
 - Correct quantity/amount calculations and rounding.
 - Partial tank fill and full-to-full interval behavior.
 - Manual odometer validation and active workflow preservation.
@@ -221,6 +228,7 @@ Keep GPS point-in-time and best-effort. Do not add continuous tracking.
 ### Work package 3B — Overlay and lifecycle
 
 Verify:
+
 - Swipe/drag/dock/minimize/restore behavior.
 - Fare and cancellation form open, close, dismiss, validation, failure, retry, and success paths.
 - Keyboard/IME interaction and form value preservation.
@@ -271,6 +279,7 @@ Do not introduce a message broker or cross-process event infrastructure for an i
 Automated CI and emulator tests do not prove physical-device behavior.
 
 On the actual Android phone, verify and record:
+
 - Install/update path without clearing app data.
 - Start shift, pickup, trip, fare, cancellation, end shift, and odometer flow.
 - Fare/cancellation form layout, keyboard, focus, gestures, and save-failure behavior.
@@ -285,6 +294,7 @@ Never claim a physical check was completed unless it was actually performed on a
 ## 7. Required verification and reporting protocol
 
 For every delivery:
+
 1. Record the exact starting branch and commit.
 2. Inspect relevant production code and existing tests before editing.
 3. Make one cohesive change set tied to the delivery exit criteria.
@@ -300,6 +310,7 @@ Never infer green CI from a queued, in-progress, skipped, cancelled, or older-SH
 ## 8. Scope-change and stop rules
 
 Stop and ask the user before proceeding if:
+
 - A requirement would change an accepted driver workflow or visible form behavior.
 - A fix requires a new database, cloud dependency, data-loss risk, or destructive migration.
 - The proposed abstraction cannot be justified by a current defect or test boundary.
@@ -308,6 +319,7 @@ Stop and ask the user before proceeding if:
 - The work requires expanding into cloud backup, multi-driver/fleet, continuous GPS, financial intelligence, or another deferred feature.
 
 When a test fails:
+
 - Identify whether the failure is a product defect, test setup defect, environment issue, or flaky synchronization.
 - Fix the underlying cause.
 - Do not hide it with sleeps, broad retries, relaxed assertions, or test deletion. A bounded retry is acceptable only when it addresses a demonstrated transient UI synchronization boundary and still asserts the final committed result.
