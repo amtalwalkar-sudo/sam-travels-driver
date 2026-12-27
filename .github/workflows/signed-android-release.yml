@@ -196,17 +196,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -no-snapshot-save
           working-directory: ${{ github.workspace }}
           script: |
-            PREVIOUS_APK="android/app/build/outputs/apk/release/sam-travels-v16.apk"
-            CURRENT_APK="android/app/build/outputs/apk/release/app-release.apk"
-            pwd
-            ls -l "$PREVIOUS_APK" "$CURRENT_APK"
-            test -s "$PREVIOUS_APK"
-            test -s "$CURRENT_APK"
-            adb install "$PREVIOUS_APK"
-            adb install -r "$CURRENT_APK"
-            INSTALLED_VERSION_CODE="$(adb shell dumpsys package com.samtravels.driver | grep -m1 -o 'versionCode=[0-9]*' | cut -d= -f2 | tr -d '\r')"
-            test "$INSTALLED_VERSION_CODE" -eq "$CURRENT_VERSION_CODE"
-            echo "PackageManager accepted the signed in-place update from version $PREVIOUS_VERSION_CODE to $CURRENT_VERSION_CODE."
+            set -eu; PREVIOUS_APK="android/app/build/outputs/apk/release/sam-travels-v16.apk"; CURRENT_APK="android/app/build/outputs/apk/release/app-release.apk"; AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"; test -s "$PREVIOUS_APK"; test -s "$CURRENT_APK"; PREVIOUS_VERSION_CODE="$("$AAPT" dump badging "$PREVIOUS_APK" | sed -n "1s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p")"; CURRENT_VERSION_CODE="$("$AAPT" dump badging "$CURRENT_APK" | sed -n "1s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p")"; adb install "$PREVIOUS_APK"; adb install -r "$CURRENT_APK"; INSTALLED_VERSION_CODE="$(adb shell dumpsys package com.samtravels.driver | grep -m1 -o 'versionCode=[0-9]*' | cut -d= -f2 | tr -d '\r')"; test "$INSTALLED_VERSION_CODE" -eq "$CURRENT_VERSION_CODE"; echo "PackageManager accepted the signed in-place update from version $PREVIOUS_VERSION_CODE to $CURRENT_VERSION_CODE."
 
       - name: Upload signed release APK artifact
         uses: actions/upload-artifact@v4
