@@ -84,11 +84,12 @@ class DriverOverlayCancellationFormTest {
             assertNotNull("The At Pickup overlay action should appear", cancelButton)
             cancelButton!!.click()
 
-            val formHeading = device.wait(
-                Until.findObject(By.text("Cancel pickup")),
+            val sharedFormWebView = device.wait(
+                Until.findObject(By.clazz(WebView::class.java)),
                 10_000,
             )
-            assertNotNull("The native cancellation form should open without terminating the app", formHeading)
+            assertNotNull("The overlay form must use the shared React WebView renderer", sharedFormWebView)
+
             val sharedFormWebView = device.wait(
                 Until.findObject(By.clazz(WebView::class.java)),
                 5_000,
