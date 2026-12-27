@@ -149,7 +149,6 @@ jobs:
             # adb may exit zero even when AndroidJUnitRunner reports failed tests.
             sh -c 'set +e; TEST_OUTPUT="$(adb shell am instrument -w -r com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner 2>&1)"; TEST_EXIT=$?; set -e; printf "%s\\n" "$TEST_OUTPUT"; if [ "$TEST_EXIT" -ne 0 ] || printf "%s" "$TEST_OUTPUT" | grep -Eq "FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed" || ! printf "%s" "$TEST_OUTPUT" | grep -Eq "OK \\([0-9]+ tests?\\)"; then echo "Android instrumentation tests failed or did not report a complete passing summary."; adb logcat -d -s DriverOverlay:V AndroidRuntime:E WindowManager:E; exit 1; fi'
 
-            # Seed a committed active trip and leave the foreground service alive.
-            # Then kill the app process (not force-stop) to exercise START_STICKY.
-            adb shell am instrument -w -r -e class com.samtravels.driver.DriverLifecycleReceiverTest#bootAndPackageReplacementRestoreOverlayFromCommittedActiveShift -e preserveRecoveryFixture true com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner
+            # The lifecycle script seeds a committed active trip, starts the real
+            # receiver recovery path, then kills that same app process (not force-stop).
             sh .github/scripts/android-lifecycle-recovery.sh
