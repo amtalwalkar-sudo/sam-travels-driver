@@ -152,8 +152,10 @@ export class NativeDriverStateRepository implements DriverStateRepository {
   }
 }
 
-
-/** Opens Android's native share sheet with a privacy-filtered local diagnostic report. */
+/**
+ * Opens Android's native share sheet with a privacy-filtered local diagnostic
+ * report.
+ */
 export async function shareNativeDiagnosticsReport(): Promise<void> {
   await driverState.shareDiagnostics()
 }
