@@ -87,6 +87,17 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  signed-release-artifact:
+    name: Signed APK and update compatibility gate
+    if: >-
+      github.ref == 'refs/heads/feature/driver-acceptance-final' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs:
+      - debug-apk
+      - database-migration-tests
+    uses: ./.github/workflows/signed-android-release.yml
+    secrets: inherit
+
   database-migration-tests:
     name: Android database migration tests
     runs-on: ubuntu-24.04

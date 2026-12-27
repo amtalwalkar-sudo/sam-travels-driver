@@ -1,14 +1,22 @@
 name: Signed Android Release
 
 on:
-  workflow_dispatch:
-  workflow_run:
-    workflows:
-      - Android Build
-    types:
-      - completed
-    branches:
-      - feature/driver-acceptance-final
+  workflow_call:
+    secrets:
+      ANDROID_KEYSTORE_BASE64_1:
+        required: true
+      ANDROID_KEYSTORE_BASE64_2:
+        required: true
+      ANDROID_KEYSTORE_BASE64_3:
+        required: true
+      ANDROID_KEYSTORE_BASE64_4:
+        required: true
+      ANDROID_KEYSTORE_PASSWORD:
+        required: true
+      ANDROID_KEY_ALIAS:
+        required: true
+      ANDROID_KEY_PASSWORD:
+        required: true
 
 permissions:
   contents: read
@@ -21,15 +29,12 @@ jobs:
   release:
     name: Build permanently signed Android APK
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.conclusion == 'success')
+      github.ref == 'refs/heads/feature/driver-acceptance-final' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Verify signing secrets are configured
         env:
