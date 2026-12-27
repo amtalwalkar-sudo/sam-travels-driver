@@ -8,9 +8,9 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 
 ## Current delivery checkpoint — 2026-12-27
 
-Current branch: `feature/driver-acceptance-final`  
-Current commit: `03342a327936a5ec93e7937181da659a42f2431d`  
-Pull request: [#42 — Revise driver workflow and resolve Android/PWA acceptance blockers](https://github.com/amtalwalkar-sudo/sam-travels-driver/pull/42) — open, not merged.
+- Branch: `feature/driver-acceptance-final`
+- Commit: `03342a327936a5ec93e7937181da659a42f2431d`
+- Pull request: [#42 — Revise driver workflow and resolve Android/PWA acceptance blockers](https://github.com/amtalwalkar-sudo/sam-travels-driver/pull/42) — open, not merged.
 
 ### Software verification on the current commit
 
