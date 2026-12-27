@@ -26,6 +26,9 @@ import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import android.webkit.WebChromeClient
+import android.webkit.ConsoleMessage
+import androidx.webkit.WebViewAssetLoader
 import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.FrameLayout
@@ -777,10 +780,16 @@ class DriverOverlayService : Service() {
                 .put("arrivedAt", shift.optString("stateEnteredAt", ""))
         }
 
+        val assetLoader = WebViewAssetLoader.Builder()
+            .addPathHandler(
+                "/assets/",
+                WebViewAssetLoader.AssetsPathHandler(applicationContext),
+            )
+            .build()
         val formWebView = WebView(applicationContext).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
-            settings.allowFileAccess = true
+            settings.allowFileAccess = false
             settings.allowContentAccess = false
             isFocusable = true
             isFocusableInTouchMode = true
@@ -792,10 +801,16 @@ class DriverOverlayService : Service() {
                 "NativeDriverForm",
             )
             webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(
+                    view: WebView,
+                    request: android.webkit.WebResourceRequest,
+                ): android.webkit.WebResourceResponse? =
+                    assetLoader.shouldInterceptRequest(request.url)
+
                 override fun shouldOverrideUrlLoading(
                     view: WebView,
                     request: android.webkit.WebResourceRequest,
-                ): Boolean = !request.url.toString().startsWith("file:///android_asset/public/")
+                ): Boolean = request.url.host != "appassets.androidplatform.net"
 
                 override fun onReceivedError(
                     view: WebView,
@@ -820,7 +835,16 @@ class DriverOverlayService : Service() {
                     }, 180)
                 }
             }
-            loadUrl("file:///android_asset/public/index.html?overlayForm=$formType")
+            webChromeClient = object : WebChromeClient() {
+                override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                    android.util.Log.d(
+                        "DriverOverlay",
+                        "Shared form JS: ${message.message()} (${message.sourceId()}:${message.lineNumber()})",
+                    )
+                    return true
+                }
+            }
+            loadUrl("https://appassets.androidplatform.net/assets/public/index.html?overlayForm=$formType")
         }
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
