@@ -24,7 +24,8 @@ export function CancellationEntryForm(props: Props) {
         className="end-shift-form driver-context-form"
         onSubmit={props.onSubmit}
       >
-        <h3>{formContract.cancellation.heading}</h3>
+        <div className="driver-form-fields">
+          <h3>{formContract.cancellation.heading}</h3>
         {props.arrivedAt && (
           <p className="form-context">
             Arrived at{' '}
@@ -84,8 +85,10 @@ export function CancellationEntryForm(props: Props) {
         >
           {formContract.cancellation.zeroFeeLabel}
         </button>
-        <span className="form-hint">{formContract.cancellation.help}</span>
-        <button
+          <span className="form-hint">{formContract.cancellation.help}</span>
+        </div>
+        <div className="driver-form-actions">
+          <button
           type="button"
           className="secondary-button"
           disabled={props.busy}
@@ -93,16 +96,17 @@ export function CancellationEntryForm(props: Props) {
         >
           {formContract.cancellation.keepPickupLabel}
         </button>
-        <button
-          type="submit"
-          disabled={
-            props.busy || !props.cancellationType || !props.feeAmount.trim()
-          }
-        >
-          {props.busy
-            ? formContract.cancellation.busyLabel
-            : formContract.cancellation.submitLabel}
-        </button>
+          <button
+            type="submit"
+            disabled={
+              props.busy || !props.cancellationType || !props.feeAmount.trim()
+            }
+          >
+            {props.busy
+              ? formContract.cancellation.busyLabel
+              : formContract.cancellation.submitLabel}
+          </button>
+        </div>
       </form>
     </ContextualFormSurface>
   )
