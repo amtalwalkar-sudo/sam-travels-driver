@@ -330,22 +330,57 @@ class DriverStateIdempotencyTest {
         try {
             val shiftId = "correction-replay-shift"
             val tripId = "correction-replay-trip"
+            val pickupAt = "2026-12-27T09:10:00.000+05:30"
+            val arrivalAt = "2026-12-27T09:20:00.000+05:30"
+            val boardedAt = "2026-12-27T09:25:00.000+05:30"
+            val endedAt = "2026-12-27T09:35:00.000+05:30"
             val fareAt = "2026-12-27T09:40:00.000+05:30"
-            val shift = activeShift(shiftId, "idle", fareAt)
+
+            database.saveShift(activeShift(shiftId, "idle", startedAt), "correction-replay-idle")
+            database.saveShift(
+                activeShift(shiftId, "going-to-pickup", pickupAt).put("pickupLegStartedAt", pickupAt),
+                "correction-replay-pickup",
+            )
+            database.saveShift(
+                activeShift(shiftId, "at-pickup", arrivalAt).put("pickupLegStartedAt", pickupAt),
+                "correction-replay-arrival",
+            )
+
             val trip = JSONObject()
                 .put("id", tripId)
                 .put("shiftId", shiftId)
-                .put("pickupLegStartedAt", "2026-12-27T09:10:00.000+05:30")
-                .put("pickupArrivedAt", "2026-12-27T09:20:00.000+05:30")
-                .put("passengerStartedAt", "2026-12-27T09:25:00.000+05:30")
-                .put("endedAt", "2026-12-27T09:35:00.000+05:30")
+                .put("pickupLegStartedAt", pickupAt)
+                .put("pickupArrivedAt", arrivalAt)
+                .put("passengerStartedAt", boardedAt)
+                .put("endedAt", JSONObject.NULL)
+                .put("status", "in-progress")
+                .put("fareAmount", JSONObject.NULL)
+                .put("tollAmount", JSONObject.NULL)
+                .put("parkingAmount", JSONObject.NULL)
+                .put("fareSubmittedAt", JSONObject.NULL)
+                .put("locationSnapshots", JSONObject())
+            val onboardShift = activeShift(shiftId, "passenger-onboard", boardedAt)
+                .put("pickupLegStartedAt", pickupAt)
+                .put("activeTripId", tripId)
+            database.saveTripTransition(onboardShift, trip, "correction-replay-trip-start")
+
+            val endedTrip = JSONObject(trip.toString())
+                .put("endedAt", endedAt)
+                .put("status", "awaiting-fare")
+            val pendingShift = activeShift(shiftId, "fare-pending", endedAt)
+                .put("pickupLegStartedAt", pickupAt)
+                .put("activeTripId", tripId)
+            database.saveTripTransition(pendingShift, endedTrip, "correction-replay-trip-end")
+
+            val completedTrip = JSONObject(endedTrip.toString())
                 .put("status", "completed")
                 .put("fareAmount", 500.0)
                 .put("tollAmount", 20.0)
                 .put("parkingAmount", 10.0)
                 .put("fareSubmittedAt", fareAt)
-                .put("locationSnapshots", JSONObject())
-            database.saveTripTransition(shift, trip, "correction-replay-trip-seed")
+            val idleShift = activeShift(shiftId, "idle", fareAt)
+                .put("pickupLegStartedAt", fareAt)
+            database.saveTripTransition(idleShift, completedTrip, "correction-replay-fare-submit")
 
             val fuel = JSONObject()
                 .put("id", "correction-replay-fuel")
@@ -433,7 +468,7 @@ class DriverStateIdempotencyTest {
                 listOf("fareAmount", "tollAmount", "parkingAmount", "pricePerKg", "totalAmount", "odometerKm"),
                 corrections.map { it.getString("field") },
             )
-            assertEquals(8, operationCount(database))
+            assertEquals(13, operationCount(database))
             assertEquals(500.0, database.getTripById(tripId)?.getDouble("fareAmount") ?: -1.0, 0.0)
             assertEquals(20.0, database.getTripById(tripId)?.getDouble("tollAmount") ?: -1.0, 0.0)
             assertEquals(10.0, database.getTripById(tripId)?.getDouble("parkingAmount") ?: -1.0, 0.0)
@@ -460,7 +495,7 @@ class DriverStateIdempotencyTest {
             }
             assertEquals("correction-stale-value", staleFuel.message)
             assertEquals(6, database.getAllCorrections().size)
-            assertEquals(8, operationCount(database))
+            assertEquals(13, operationCount(database))
         } finally {
             database.close()
             context.deleteDatabase(databaseName)
