@@ -70,15 +70,18 @@ This register captures decisions that future implementation must preserve. New p
 - If a form is dismissed without saving, restore the swipe bar when safe. If saving fails, keep the form and its values and leave the bubble visible.
 - Physical Android testing is required for drag thresholds, docking, top-edge minimization, translucency, keyboard/IME, service lifecycle, and PWA/overlay synchronization.
 
-## 7. Backup and recovery
+## 7. Automatic local state preservation and recovery
 
-- One central Backup and Recovery Engine owns backup scheduling, task queue/retries, encrypted backup/restore, PIN-based recovery, integrity/compatibility checks, verified generations, fresh-install recovery, staged restore, and diagnostics.
-- It protects the complete application dataset, not just selected operational tables.
-- Daily automatic backup is the default, with appropriate important-change triggers and offline queuing.
-- Dropbox is the initial external backup target. Core app operations remain independent of Dropbox availability.
-- Recovery uses a six-digit PIN. Do not store the PIN. Use a random data-encryption key protected by a PIN-derived wrapping key, with authenticated encryption and a versioned manifest/integrity checks.
-- Support multiple verified generations. Restore must be staged and validated before replacing the active database; preserve the previous usable database if validation fails.
-- Fresh-install recovery must be tested end-to-end. Never ask the user to uninstall or clear existing data as a routine test.
+- Sam Travels must continuously preserve the latest valid committed operational state and resume it automatically after process death, reboot, crash, or app update. This is not a driver-managed backup/restore workflow.
+- Android SQLite remains the only authoritative live database. The PWA and overlay share it; the recovery vault is not a second live database.
+- Option A is selected: use a user-selected app-independent folder through Android SAF as an automatically maintained local recovery vault.
+- Every business transaction commits its record, idempotency receipt, and durable preservation-outbox item atomically. A retryable writer maintains append-only checksummed records and periodic consistent snapshots outside the transaction path.
+- Startup uses a healthy SQLite database immediately. It consults the vault only if the primary database is missing or invalid, validates the newest compatible generation, and stages recovery before switching. Never replace a healthy newer database with an older generation.
+- Vault access/write failure never blocks a committed driver operation; pending preservation work remains durable and is retried.
+- SAF URI permission may be revoked by Clear Data/reinstall; folder reselection may be necessary. Factory reset, device loss, and deletion of the selected folder are not covered by local-only storage.
+- Vault contents must be encrypted with a key that remains recoverable after app data clearing. Do not rely solely on Android Keystore. The recovery credential/key UX must be finalized before shipping.
+- No cloud dependency, Dropbox transfer, daily schedule, manual Backup Now, or manual generation selection is part of daily operation.
+- Test commit crash boundaries, replay/idempotency, corrupt/incomplete generations, schema incompatibility, storage-full and URI-revocation cases, app update, process death, reboot, Clear Data, and reinstall. Physical acceptance is a separate gate.
 
 ## 8. GPS and external integrations
 
