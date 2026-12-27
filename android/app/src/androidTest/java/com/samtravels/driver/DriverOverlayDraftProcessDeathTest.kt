@@ -307,7 +307,7 @@ class DriverOverlayDraftProcessDeathTest {
         context.getSharedPreferences("driver-cancellation-drafts", 0).edit().clear().commit()
         val database = DriverStateDatabase(context)
         try {
-            val pickupInstant = Instant.parse(PICKUP_STARTED_AT)
+            val pickupInstant = java.time.OffsetDateTime.parse(PICKUP_STARTED_AT).toInstant()
             val startedAt = pickupInstant.minusSeconds(900).toString()
             val pickupAt = PICKUP_STARTED_AT
             val arrivedAt = pickupInstant.plusSeconds(120).toString()
