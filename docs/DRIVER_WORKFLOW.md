@@ -2,7 +2,7 @@
 
 Status: confirmed product workflow
 Scope: first-release single-driver, single-vehicle workflow
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 This document is the product reference for shift, trip, overlay, timer, and event-location behavior. Detailed screen styling and gesture thresholds may be refined later without changing the business rules below.
 
@@ -50,7 +50,7 @@ Available action:
 
 - Swipe **Arrived at Pickup** only after reaching the pickup. This records arrival and enters At Pickup; it does not start the passenger trip.
 
-The pickup-leg timer begins when this state is entered. After a completed trip or submitted cancellation, a fresh Going to Pickup state and timer begin for the next pickup journey. Go Offline / End Shift is available only after the driver returns to Idle.
+The pickup-leg timer begins when this state is entered. After a completed trip or submitted cancellation, a fresh Going to Pickup state and timer begin for the next pickup journey. End Shift is not available in Going to Pickup; the driver must resolve the pickup workflow and return to the domain Idle state first.
 
 ### At Pickup
 
@@ -110,7 +110,7 @@ Cancellation submission atomically stores the cancellation and the next-pickup s
 ## 4. Shift end in the PWA
 
 - Shift end is initiated only from the PWA, not from the overlay.
-- **Go Offline and End Shift are the same action.** This action is available only from Idle. It is unavailable during Going to Pickup, At Pickup, a passenger trip, or pending fare/cancellation entry. The driver must complete or cancel the pickup and return to Idle first; the app never silently closes an unfinished pickup.
+- **Go Offline and End Shift are the same action.** This action is available only from the domain Idle state. It is unavailable during Going to Pickup, At Pickup, a passenger trip, or pending fare/cancellation entry. The driver must complete or cancel the pickup and return to Idle first; the app never silently closes an unfinished pickup.
 - The driver enters the closing odometer. The starting odometer is shown as a sanity-check reference.
 - Closing odometer is mandatory and must not be lower than the shift starting odometer. Additional consistency checks may compare it with known odometer entries, without silently changing user data.
 - The driver confirms End Shift. The closing odometer and shift-end timestamp are committed locally.
@@ -289,7 +289,7 @@ Design for a driver who has just ended a ride and may be entering values with on
 - Use high-contrast text and restrained navy/graphite, neutral surfaces, and blue action accents. Avoid dense cards, unnecessary gradients, small icons, and excessive animation.
 - Keep the screen stable while the keyboard opens. The submit action must be anchored in the visible, keyboard-safe viewport, accounting for Android edge-to-edge/system navigation and safe-area insets. Test with the actual Android numeric keyboard and smallest supported viewport, not just desktop browser screenshots.
 - Do not claim "no scrolling" based only on CSS intent: add viewport/keyboard layout tests and verify on a physical Android device. If the keyboard leaves insufficient height, compact the header and gaps and let only the form content area adjust; the submit control must remain visible.
-- The same task layout and business behavior must be used in browser and Android WebView. Native overlay may use a compact presentation but must hand off to the same form and engine rather than duplicating form logic or records.
+- The same shared React form components, field contract, validation behavior, and business commands must be used in the browser and Android overlay. The two surfaces may use different presentation containers (PWA modal/contextual surface versus the overlay's own WebView form surface), but primary field and submit-target placement must remain predictable. Neither surface may duplicate form logic or records.
 
 ### 11.5 Updated acceptance checks
 
@@ -361,7 +361,7 @@ Design for a driver who has just ended a ride and may be entering values with on
 - The bar can be dragged vertically. Dragging it above the upper screen edge minimizes it into a timer bubble.
 - The bubble displays the current state's timer and state colour. It can be dragged and docked against either the left or right screen edge; tapping it restores the full-width bar.
 - The overlay offers only actions valid for the authoritative current state. Going to Pickup swipe records arrival; At Pickup swipe starts the trip; Passenger Trip swipe ends the trip; Cancel Pickup is available only at At Pickup. All commands use the headless shared TypeScript Driver Operations Engine and the same local SQLite repository; they must not foreground MainActivity.
-- Fare Entry and Cancellation Entry are launched directly from the overlay workflow. For these forms, the full-width bar collapses to the timer bubble and the same shared PWA form surface takes the foreground in an opaque, keyboard-aware full-screen presentation. This preserves one form implementation and one persistence path rather than introducing separate native-only business forms.
+- Fare Entry and Cancellation Entry are launched directly from the overlay workflow. The full-width bar yields to the overlay's own opaque, keyboard-aware form surface, which renders the same shared React FareEntryForm and CancellationEntryForm components used by the PWA. The overlay does not foreground MainActivity or create native-only business forms. This preserves one form implementation, one validation contract, and one persistence path.
 - After a form commits, the native bridge requests expansion of the existing overlay service. The timer bubble is replaced by the full-width swipe bar, which reads the latest committed state from the shared local database. This is a presentation-only restoration; it does not create another business transition or record.
 - The bubble remains visible while a form is open or a save is pending/failed. A failed save keeps the form and its values available for retry. Overlay expansion failure must never turn a successful database commit into a failed business operation.
 - Dismissing a form without saving should restore the full-width bar when the native overlay is still running and no other form remains active.
