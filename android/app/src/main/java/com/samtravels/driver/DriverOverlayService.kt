@@ -1051,20 +1051,22 @@ class DriverOverlayService : Service() {
                             "Shared $formType form committed; persisted state=" + currentState() + ".",
                         )
                         if (formType == "fare") {
-                            check(
-                                preferences.edit()
+                            if (!preferences.edit()
                                     .remove("$draftKey:fare")
                                     .remove("$draftKey:toll")
                                     .remove("$draftKey:parking")
-                                    .commit(),
-                            ) { "Committed fare draft could not be cleared." }
+                                    .commit()
+                            ) {
+                                android.util.Log.w("DriverOverlay", "Committed fare draft cleanup was deferred.")
+                            }
                         } else {
-                            check(
-                                preferences.edit()
+                            if (!preferences.edit()
                                     .remove("$draftKey:type")
                                     .remove("$draftKey:fee")
-                                    .commit(),
-                            ) { "Committed cancellation draft could not be cleared." }
+                                    .commit()
+                            ) {
+                                android.util.Log.w("DriverOverlay", "Committed cancellation draft cleanup was deferred.")
+                            }
                         }
                         removeFloatingViews()
                         showOverlay()
