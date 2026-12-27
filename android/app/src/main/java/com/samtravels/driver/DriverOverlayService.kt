@@ -114,7 +114,9 @@ class DriverOverlayService : Service() {
             else if (overlayView == null) showOverlay()
             return START_STICKY
         }
-        if (overlayView == null && bubbleView == null) showOverlay()
+        if (DriverOverlayWindowPolicy.shouldCreateSwipeBar(overlayView != null, bubbleView != null)) {
+            showOverlay()
+        }
         return START_STICKY
     }
 
@@ -448,7 +450,7 @@ class DriverOverlayService : Service() {
         // Service start intents may be delivered repeatedly. Never create a
         // second window for the same service instance, and re-check persisted
         // state immediately before publishing a new overlay.
-        if (overlayView != null) return
+        if (!DriverOverlayWindowPolicy.shouldCreateSwipeBar(overlayView != null, bubbleView != null)) return
         if (!Settings.canDrawOverlays(this)) {
             LocalDiagnostics.record(applicationContext, "overlay.show.permission_unavailable")
             return
@@ -1164,6 +1166,14 @@ class DriverOverlayService : Service() {
                     return
                 }
                 if (activeShift == null) {
+                    mainHandler.post {
+                        removeFloatingViews()
+                        stopSelf()
+                    }
+                    return
+                }
+                if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(activeShift, true)) {
+                    LocalDiagnostics.record(applicationContext, "overlay.refresh.invalid_persisted_state")
                     mainHandler.post {
                         removeFloatingViews()
                         stopSelf()
