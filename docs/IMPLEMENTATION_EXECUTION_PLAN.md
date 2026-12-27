@@ -1,0 +1,337 @@
+# Frozen implementation execution plan
+
+Status: **FROZEN — execution contract**
+Applies to: `feature/driver-acceptance-final`, PR #42
+Baseline reviewed: `46c5374ca3aae1d1de6bd9bffaa567ea78c6caf5` (2026-12-27)
+Scope: reliability and maintainability of the existing single-driver application. This plan does not authorize new product features or changes to the accepted driver workflow.
+
+This document is the implementation authority for the work described here. If an implementation idea is not required by a listed acceptance criterion, it is not part of this plan unless the user explicitly approves a change.
+
+## 1. Mission
+
+Make the existing driver application dependable under normal operation and failure/recovery conditions, then simplify its internal dependencies without changing what the driver sees or how the accepted workflow behaves.
+
+The work has three engineering deliveries followed by physical Android acceptance:
+
+1. Persistence and recovery foundation.
+2. Architecture uncoupling, protected by the reliability tests from Delivery 1.
+3. End-to-end fuel/GPS/overlay reliability and release integrity.
+4. Physical-device acceptance (a separate proof stage, not implied by CI).
+
+Use the largest cohesive implementation slices that can be reviewed and tested as one unit. Do not split work into artificial tiny batches, but do not combine unrelated changes merely to increase batch size.
+
+## 2. Non-negotiable rules
+
+### 2.1 Preserve product behavior
+
+- The accepted driver workflow is frozen. Preserve its state transitions, action availability, forms, fields, focus, layout, gestures, timers, and submission behavior.
+- The `DriverOperationsEngine` remains the single business authority. Do not fork, replace, or duplicate its transition/business rules.
+- PWA and Android overlay remain presentation surfaces over the same operational state and application-facing contracts.
+- A persistence failure must not advance the workflow, close a form, clear entered values, or report success.
+- A successful business action requires a confirmed durable local commit.
+- SQLite remains the sole authoritative Android operational database. Do not add a second database, SAF recovery vault, local restore PIN, or manual restore path.
+- Clear Data and uninstall/reinstall recovery remain deferred to a future cloud-backup phase. Never ask the user to clear app data or uninstall for testing.
+
+### 2.2 The extraction rule (critical scope guard)
+
+Architectural extraction is allowed during Delivery 1 **only when it directly enables a demonstrated persistence/recovery fix or makes that exact behavior testable**.
+
+Before extracting code, state:
+1. The concrete persistence/recovery defect or untestable boundary.
+2. Why the current boundary prevents a reliable fix or proof.
+3. The smallest extraction that removes that obstacle.
+4. The regression tests that prove behavior is unchanged.
+
+If those four points cannot be answered, defer the extraction to Delivery 2 or do not do it.
+
+Do not refactor unrelated code because a file is already open. Do not split classes merely because they are large. Do not introduce abstractions for hypothetical future requirements.
+
+### 2.3 Keep the system deliberately small
+
+Do not introduce microservices, message brokers, full event sourcing, a second live database, cloud sync, multi-driver/fleet support, continuous GPS tracking, predictive features, financial intelligence, or speculative plugin frameworks as part of this plan.
+
+Do not replace working infrastructure merely to use a preferred pattern. Reuse the existing SQLite database, operation receipts/idempotency model, repository contracts, application engine, and test infrastructure wherever they satisfy the requirement.
+
+## 3. Delivery 1 — Persistence and recovery foundation
+
+### Objective
+
+Prove and close the real gaps in durable writes, retries, database upgrades, draft preservation, and restoration. Keep the existing architecture in place unless a narrowly scoped extraction is necessary under Section 2.2.
+
+### Work package 1A — Establish the reliability test baseline
+
+Inspect the current implementation and tests before adding new mechanisms. Reuse existing test fixtures and helpers.
+
+Cover these invariants:
+
+- A business record and its operation receipt commit atomically.
+- A failed transaction leaves no partial business records or receipts.
+- Repeating the same operation ID returns the prior committed outcome and does not create duplicate records.
+- A failure or uncertain result is never presented as success.
+- A retry does not replay a committed action or advance the workflow twice.
+- The active workflow remains unchanged after a failed write.
+- Corrections preserve original records and apply only through the existing supported correction rules.
+- PWA and overlay observe the same committed operational state.
+
+Extend existing tests where possible; do not create duplicate test frameworks for the same boundary.
+
+### Work package 1B — Android SQLite migrations
+
+The current Android database implementation is in `android/app/src/main/java/com/samtravels/driver/DriverStateDatabase.kt`; the current schema version is 13.
+
+- Inspect the actual migration code and historical schema definitions before writing fixtures.
+- Add real upgrade-path tests for representative supported historical versions, including v8→v13 and v12→v13 where those versions are supported by the migration chain.
+- Fixtures must represent the historical schema, not a newly created current-version database with a renamed version number.
+- Seed representative business records and operation receipts before upgrade.
+- Verify all supported records, identifiers, timestamps, relationships, corrections, and operation receipts survive migration.
+- Verify migration is safe to reopen and does not duplicate data.
+- Exercise migration failure/rollback behavior where the database API permits it.
+- Keep migrations additive and preserve the current database identity. Do not change schema version or production migration code without a demonstrated requirement.
+
+The existing fresh-database/idempotency test is not evidence of a historical migration. Report fresh-schema and historical-upgrade coverage separately.
+
+### Work package 1C — Draft persistence and recovery
+
+Fare and cancellation drafts currently use the `driver-fare-drafts` and `driver-cancellation-drafts` stores in the Android overlay service.
+
+- Inspect current draft formats, lifecycle, association fields, and clearing conditions.
+- Ensure drafts are associated with the correct active shift/trip/pickup context.
+- Preserve drafts after failed or uncertain commits.
+- Clear a draft only after the corresponding business write is confirmed committed.
+- Handle malformed, stale, or wrong-context drafts safely without attaching them to another trip.
+- Keep PWA draft behavior consistent with the existing `fareDraft` and `cancellationDraft` feature logic.
+- Extract a focused draft-store class only if doing so directly enables correct persistence, context validation, or process-death testing. Do not refactor the entire overlay service in this delivery.
+
+### Work package 1D — Prove real process-death recovery
+
+A database close/reopen test or an in-process service restart is not proof of process death.
+
+Use a host-controlled, two-phase Android test:
+1. Launch the app and create a real fare or cancellation draft in the real app-private storage.
+2. Terminate the application process without clearing app data.
+3. Relaunch the app in a new process.
+4. Verify the original draft values and the correct active driver context are restored.
+5. Submit once and verify exactly one business operation and one durable receipt exist.
+6. Repeat for the other draft type and relevant active workflow state.
+
+Reuse the existing lifecycle host harness only after verifying that it truly crosses a process boundary. If it does not, repair or replace only the harness needed to establish that proof. Do not label an in-process test as process-death coverage.
+
+### Delivery 1 exit gate
+
+Delivery 1 is complete only when:
+- Transaction rollback and idempotency cases pass.
+- Historical migration fixtures and upgrade assertions pass.
+- Fare and cancellation drafts survive the real process-death scenario.
+- Active committed driver state is restored without replaying a committed action.
+- Existing driver workflow and form regression tests pass unchanged.
+- Required TypeScript and Android CI workflows complete successfully on the exact delivery commit.
+
+No unrelated architecture cleanup is an exit criterion.
+
+## 4. Delivery 2 — Architecture uncoupling, behavior preserved
+
+### Objective
+
+Reduce real coupling in the database, persistence bridges, overlay service, and fuel feature. The reliability tests from Delivery 1 become mandatory regression protection.
+
+This delivery is not a rewrite. Retain the same business engine, database, commands, persisted data, user-visible workflow, and platform behavior.
+
+### Work package 2A — Database responsibility boundaries
+
+Only after Delivery 1 proves the existing database behavior:
+
+- Identify cohesive responsibilities currently mixed into `DriverStateDatabase.kt` (schema/migrations, transaction coordination, operation receipts, record mapping, query/read paths, integrity checks).
+- Extract only boundaries that have independent responsibilities and can be tested without exposing SQLite implementation details.
+- Keep the existing database facade/API as the stable entry point during extraction.
+- Keep transaction ownership explicit. A transaction spanning multiple tables must remain one transaction on the same database connection.
+- Do not create multiple database helpers/connections that weaken atomicity.
+- Do not change schema or data representation just to make extraction easier.
+
+A class-size reduction by itself is not a reason to extract.
+
+### Work package 2B — Persistence bridge boundaries
+
+Compare the actual method names, payload schemas, errors, receipts, and return values of:
+- `src/infrastructure/persistence/native/NativeDriverStateRepository.ts`
+- `src/overlay-engine/NativeOverlayDriverStateRepository.ts`
+- `android/app/src/main/java/com/samtravels/driver/DriverStatePlugin.kt`
+- The overlay JavaScript-interface bridge.
+
+Then:
+- Preserve one application-facing repository contract.
+- Share only behavior that is demonstrably identical (command mapping, receipt/error interpretation, validation common to both transports).
+- Keep Capacitor and overlay JavaScript-interface transport adapters separate where their mechanics differ.
+- Preserve compatibility with the existing SQLite coordinator and operation IDs.
+- Do not force a shared `BridgeDriverStateRepository` if the transports do not have a clean common contract. The abstraction is optional; correctness and clarity are mandatory.
+
+### Work package 2C — Overlay service responsibility boundaries
+
+The overlay service currently owns lifecycle, WindowManager, gestures, WebView/forms, draft handling, state display/timers, and command dispatch.
+
+Extract only the responsibilities that can be independently owned and tested:
+- Window placement/add/remove and docking.
+- Gesture recognition and drag/swipe state.
+- Form lifecycle and submission coordination.
+- State/timer presentation.
+- Draft storage (only if not already extracted in Delivery 1).
+
+Keep `DriverOverlayService.kt` as the lifecycle/composition coordinator. Preserve foreground-service behavior, restart policy, manifest declarations, overlay permissions, WebView ownership, and all accepted gestures/forms. Do not redesign the UI or change gesture thresholds as part of structural extraction.
+
+### Work package 2D — Fuel feature boundaries
+
+`src/features/fuel/FuelShortcut.tsx` currently crosses presentation, operations, location capture, and overlay behavior.
+
+- Keep fuel calculation and business validation in the existing domain/application engine.
+- Separate form presentation from orchestration where this reduces direct infrastructure imports.
+- Put location capture behind a narrow capability/provider boundary only if that makes GPS failure handling and tests independent of the form.
+- Let the caller/orchestrator own overlay minimize/restore behavior; the fuel form should not directly own unrelated overlay lifecycle.
+- Preserve the existing fuel fields, calculation rules, offline save, active shift/trip state, and UI behavior.
+- Do not introduce a generic dependency-injection framework for this one feature.
+
+### Delivery 2 exit gate
+
+- All Delivery 1 persistence and recovery tests remain green.
+- Existing PWA and Android workflow/form tests pass.
+- No duplicate business rules or second source of state has been introduced.
+- Database transaction boundaries and operation receipt semantics are unchanged.
+- Both persistence transports still use the same Android SQLite database.
+- Extracted units have focused tests at their real boundaries.
+- Required CI workflows complete successfully on the exact delivery commit.
+
+## 5. Delivery 3 — End-to-end operational reliability and release integrity
+
+### Objective
+
+Prove complete driver operations across normal, offline, permission, retry, lifecycle, and release/update conditions.
+
+### Work package 3A — Fuel and GPS
+
+Test the real fuel operation end to end:
+- Correct quantity/amount calculations and rounding.
+- Partial tank fill and full-to-full interval behavior.
+- Manual odometer validation and active workflow preservation.
+- Offline local save and durable receipt.
+- GPS available, permission denied, provider unavailable, timeout, stale timestamp, and malformed location result.
+- GPS failure never blocks or rolls back a valid fuel save.
+- Retried/duplicate fuel submission creates one record.
+- GPS timestamps are parsed as instants; equivalent offset representations are not treated as different events.
+
+Keep GPS point-in-time and best-effort. Do not add continuous tracking.
+
+### Work package 3B — Overlay and lifecycle
+
+Verify:
+- Swipe/drag/dock/minimize/restore behavior.
+- Fare and cancellation form open, close, dismiss, validation, failure, retry, and success paths.
+- Keyboard/IME interaction and form value preservation.
+- Overlay bubble/service lifecycle and state restoration.
+- App process death, service recreation, device reboot, and in-place app update recovery.
+- Overlay operation does not unexpectedly foreground MainActivity.
+- Timers derive from persisted timestamps and do not depend on process lifetime.
+
+Automated tests should cover deterministic behavior. Physical-device-only behavior must remain explicitly marked as pending until tested on the actual phone.
+
+### Work package 3C — State synchronization and polling
+
+The current one-second polling in `src/features/drive/useDriveWorkspace.ts` may compensate for overlay writes occurring outside the main WebView.
+
+- Do not remove polling at the start of this work.
+- First inspect all write paths and event delivery lifecycle.
+- If a native post-commit notification is the simplest reliable mechanism, publish only after the SQLite transaction commits.
+- Deliver the event to the main WebView and update the relevant application state.
+- Test events from both main app and overlay writes.
+- Test listener registration/removal, app foregrounding, service restart, event loss, and stale/out-of-order notifications.
+- Keep startup/foreground reconciliation as a fallback so a missed event cannot leave the UI permanently stale.
+- Remove or reduce polling only after the notification path and fallback are proven. If the simpler reliable choice is to retain polling, retain it and document why.
+
+Do not introduce a message broker or cross-process event infrastructure for an in-process app unless actual process boundaries require it.
+
+### Work package 3D — Release integrity
+
+- Build the intended release APK using the repository's actual signing configuration.
+- Keep signing secrets out of source control and chat.
+- Verify APK signature and package/version metadata.
+- Verify versionCode/versionName upgrade compatibility.
+- Verify an in-place upgrade preserves the existing app-private SQLite database and active workflow.
+- Verify migrations run on upgrade without duplicate records or lost drafts.
+- Do not use uninstall or Clear Data as the normal upgrade test.
+- Report signing/build verification separately from physical-device installation and update verification.
+
+### Delivery 3 exit gate
+
+- Fuel/GPS automated scenarios pass.
+- Overlay lifecycle and synchronization regressions pass.
+- Polling is removed only if the replacement has demonstrated equivalent or better correctness; otherwise it remains.
+- Release APK build/signature/version checks pass.
+- In-place upgrade and database-preservation evidence is recorded.
+- Required CI workflows complete successfully on the exact delivery commit.
+
+## 6. Physical Android acceptance — separate final proof
+
+Automated CI and emulator tests do not prove physical-device behavior.
+
+On the actual Android phone, verify and record:
+- Install/update path without clearing app data.
+- Start shift, pickup, trip, fare, cancellation, end shift, and odometer flow.
+- Fare/cancellation form layout, keyboard, focus, gestures, and save-failure behavior.
+- Overlay use over other apps, docking, minimizing, restoring, and service behavior.
+- Fuel calculations, save, GPS permission/provider behavior, and active workflow preservation.
+- Process termination and relaunch.
+- Device reboot and recovery.
+- In-place APK update and preservation of existing data.
+
+Never claim a physical check was completed unless it was actually performed on a physical device. The user performs the physical-phone acceptance; report the exact checks still outstanding.
+
+## 7. Required verification and reporting protocol
+
+For every delivery:
+1. Record the exact starting branch and commit.
+2. Inspect relevant production code and existing tests before editing.
+3. Make one cohesive change set tied to the delivery exit criteria.
+4. Run focused tests first, then the full applicable TypeScript and Android test/build suite.
+5. Push/commit to `feature/driver-acceptance-final` and verify the resulting exact head SHA.
+6. Inspect GitHub Actions runs for that exact SHA.
+7. Treat a workflow as green only when it is `completed` with conclusion `success`.
+8. Fix failures before starting the next delivery.
+9. Report changed files, behavior changed (if any), behavior deliberately unchanged, tests run, exact CI run IDs/conclusions, and remaining device-only proof.
+
+Never infer green CI from a queued, in-progress, skipped, cancelled, or older-SHA run. Never describe emulator coverage as physical-device acceptance.
+
+## 8. Scope-change and stop rules
+
+Stop and ask the user before proceeding if:
+- A requirement would change an accepted driver workflow or visible form behavior.
+- A fix requires a new database, cloud dependency, data-loss risk, or destructive migration.
+- The proposed abstraction cannot be justified by a current defect or test boundary.
+- A test can pass only by weakening an existing workflow assertion.
+- A production change would make a committed operation ambiguous or non-idempotent.
+- The work requires expanding into cloud backup, multi-driver/fleet, continuous GPS, financial intelligence, or another deferred feature.
+
+When a test fails:
+- Identify whether the failure is a product defect, test setup defect, environment issue, or flaky synchronization.
+- Fix the underlying cause.
+- Do not hide it with sleeps, broad retries, relaxed assertions, or test deletion. A bounded retry is acceptable only when it addresses a demonstrated transient UI synchronization boundary and still asserts the final committed result.
+
+When an extraction is proposed, apply Section 2.2. If it does not directly serve the current delivery's acceptance criteria, defer it.
+
+## 9. Deferred scope (not authorized by this plan)
+
+- Cloud backup and restore, including Clear Data/reinstall recovery.
+- Multi-driver, multi-vehicle, and fleet management.
+- Continuous GPS tracking or trip-by-trip location history.
+- Cloud sync and external integrations.
+- Advanced analytics, predictive learning, and recommendations.
+- Financial intelligence or other unrelated product modules.
+- UI redesign or changes to the accepted driver workflow.
+
+These items require a separate explicit decision and plan.
+
+## 10. Frozen decision
+
+The user approved the following execution rule:
+
+> Architectural extraction may happen during Delivery 1 only when it directly helps solve or test a demonstrated persistence problem. Do not refactor unrelated code just because it is already being touched.
+
+This plan stays frozen until the user explicitly changes it. New ideas are evaluated against the mission, acceptance criteria, and stop rules above; they are not added automatically.
+
+PR #42 remains **open, draft, and unmerged** throughout implementation and physical acceptance.
