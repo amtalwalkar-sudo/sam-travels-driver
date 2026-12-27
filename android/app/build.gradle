@@ -8,7 +8,7 @@ android {
     sourceSets {
         main {
             // Shared by the PWA and native overlay renderers.
-            assets.srcDir("$rootDir/../../contracts")
+            assets.srcDir("$projectDir/../../contracts")
         }
     }
     compileOptions {
