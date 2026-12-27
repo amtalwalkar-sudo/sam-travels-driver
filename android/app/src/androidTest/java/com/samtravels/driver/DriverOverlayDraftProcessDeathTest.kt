@@ -152,7 +152,17 @@ class DriverOverlayDraftProcessDeathTest {
             5_000,
         )
         assertNotNull("The cancellation fee input must be visible", feeInput)
-        feeInput!!.setText("45.00")
+        // Focusing a WebView accessibility node can invalidate its UiObject2
+        // handle. Reacquire the input after focus before sending text so the
+        // real React onChange handler persists the fee through the native bridge.
+        feeInput!!.click()
+        val focusedFeeInput = device.wait(
+            Until.findObject(By.clazz(EditText::class.java)),
+            5_000,
+        )
+        assertNotNull("The focused cancellation fee input must remain visible", focusedFeeInput)
+        focusedFeeInput!!.setText("45.00")
+        assertEquals("The cancellation fee must be present in the real form input", "45.00", focusedFeeInput.text?.toString())
         device.pressBack()
 
         val preferences = context.getSharedPreferences("driver-cancellation-drafts", 0)
