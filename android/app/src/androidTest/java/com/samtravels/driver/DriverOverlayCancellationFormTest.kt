@@ -90,11 +90,11 @@ class DriverOverlayCancellationFormTest {
             )
             assertNotNull("The overlay form must use the shared React WebView renderer", sharedFormWebView)
 
-            val sharedFormWebView = device.wait(
-                Until.findObject(By.clazz(WebView::class.java)),
-                5_000,
+            val formHeading = device.wait(
+                Until.findObject(By.text("Cancel pickup")),
+                10_000,
             )
-            assertNotNull("The overlay form must use the shared React WebView renderer", sharedFormWebView)
+            assertNotNull("The shared cancellation form should be visible", formHeading)
 
             val driverChoice = device.wait(
                 Until.findObject(By.text("Driver cancellation")),
