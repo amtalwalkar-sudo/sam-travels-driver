@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { CancellationType } from '../domain/trip/Cancellation'
 import { FareEntryForm } from '../features/drive/components/FareEntryForm'
-import {
-  CancellationEntryForm,
-} from '../features/drive/components/CancellationEntryForm'
+import { CancellationEntryForm } from '../features/drive/components/CancellationEntryForm'
 
 interface NativeDriverFormBridge {
   getInitialState: () => string
