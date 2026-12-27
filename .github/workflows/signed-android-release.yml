@@ -2,6 +2,13 @@ name: Signed Android Release
 
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - Android Build
+    types:
+      - completed
+    branches:
+      - feature/driver-acceptance-final
 
 permissions:
   contents: read
@@ -13,10 +20,16 @@ concurrency:
 jobs:
   release:
     name: Build permanently signed Android APK
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Verify signing secrets are configured
         env:
