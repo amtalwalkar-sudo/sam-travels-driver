@@ -12,17 +12,16 @@ A focused, offline-first driver operations app for Sam Travels. The initial prod
 
 ## Initial workflow
 
-1. Start a shift with an odometer reading.
-2. Record and manage trip lifecycle events.
-3. Submit fares and cancellations safely, with duplicate prevention.
-4. Record fuel and odometer details.
-5. Review a chronological timeline and history.
-6. End a shift with validation and a summary.
-7. Correct records safely with traceability and export data.
+1. Start a shift with a deliberately confirmed starting odometer.
+2. Follow Going to Pickup → At Pickup → Passenger Trip.
+3. Submit fare or cancellation through the contextual form.
+4. Record CNG fuel and odometer details.
+5. Review the chronological operational timeline and correct eligible records.
+6. End a shift from Idle with a validated closing odometer.
 
 ## Android overlay
 
-The Android app includes a compact, draggable, Uber-style swipe bar for trip events. It can expand to the fare form and collapse after submission. It shares the same application rules, validation, workflow state, and persistence as the PWA; it must not create a parallel trip or fare system.
+The Android app includes a full-width, draggable, state-aware swipe bar and a minimizable timer bubble. Fare and cancellation use the same shared React form components and Driver Operations Engine as the PWA; the overlay renders those components in its own form surface rather than creating separate business forms or rules. The overlay has no Fuel shortcut.
 
 Android background execution is subject to operating-system and device-vendor limits. The app must therefore persist business state durably and restore active work after process death or device restart rather than relying on continuous process execution.
 
@@ -47,14 +46,18 @@ The UI must not access storage directly or own business calculations. Domain log
 - Separate business timeline history from technical operation diagnostics.
 - Preserve the previous usable database if migration or restore validation fails.
 - Keep GPS snapshots optional and non-blocking; location failure must not invalidate a valid business transaction.
-- Provide human-readable export and verified backup/recovery.
+- Keep business records local-first and provide traceable corrections; backup/recovery remains a separately gated capability.
 
 ## Deliberately deferred
 
 Financial intelligence, fleet/multi-driver support, continuous GPS tracking, cloud sync, predictive analytics, and recommendations are future capabilities—not part of the initial implementation. The operational workflow must remain independent so these can be added later without rewriting it.
 
-## Development
+## Current verification checkpoint — 2026-12-27
 
-The repository will establish a pinned, reproducible TypeScript/React/Vite/Capacitor toolchain, automated tests, browser build, and Android build through GitHub Actions. Implementation and release gates must verify the actual PWA/native integration and recovery behavior; a successful compile alone is not proof that the overlay works.
+- Latest reviewed branch commit: `03342a327936`.
+- PWA CI and Android Build workflows passed on that exact commit.
+- Android instrumentation reported 4/4 tests passing, including fare submission with the keyboard open, fare draft recovery, zero-fee cancellation, and database migration coverage.
+- These are software/CI results only. Physical Android acceptance of overlay gestures/lifecycle, shift ending/recovery, GPS, and fuel behavior is still outstanding.
+- PR #42 remains open. A green CI run is not a release-readiness or physical-device claim.
 
-See the repository issues and implementation documentation as they are added for the current delivery plan.
+See [the delivery roadmap](./docs/ROADMAP.md), [decision register](./docs/DECISION_REGISTER.md), and [driver workflow](./docs/DRIVER_WORKFLOW.md) for authoritative behavior and remaining gates.
