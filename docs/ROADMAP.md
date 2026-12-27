@@ -10,15 +10,13 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 
 Branch: `feature/driver-acceptance-final`
 
-Application commit covered by the verification below: `03342a327936a5ec93e7937181da659a42f2431d`
+Application commit at this checkpoint: `640378a12df4c55fda768736a9d514326c551769`
 
 Pull request: [#42 — Revise driver workflow and resolve Android/PWA acceptance blockers](https://github.com/amtalwalkar-sudo/sam-travels-driver/pull/42) — open, not merged.
 
 ### Software verification on the current commit
 
-PWA CI passed on commit `03342a327936`: formatting, TypeScript, lint, unit tests, and production PWA build.
-
-Android Build passed on the same commit, including debug APK build and Android emulator instrumentation. Android instrumentation reported 4/4 tests passing. Coverage includes fare submission while the keyboard is open (including ₹0), fare draft recovery after close/reopen, zero-fee cancellation submission, and database migration preservation.
+PWA CI passed on commit `640378a12df4` (run 52049023881). Android Build passed on the same commit (run 52049023909). Both runs completed successfully. This confirms automated checks for this commit; it does not verify the new local recovery vault, which is not implemented yet.
 
 Fare and cancellation share the same React form components and form contract in PWA and overlay. The overlay hosts the shared components in its own WebView form surface; it does not open MainActivity to show the form. Fare/cancellation drafts are persisted and restored; a successful commit returns the workflow to Going to Pickup.
 
@@ -107,17 +105,16 @@ CI green means automated software checks passed. It does not mean physical Andro
 - [ ] Verify app process death, device restart, timer restoration, and active-work recovery.
 - [ ] Provide useful diagnostics without exposing secrets or sensitive data.
 
-## Phase 6 — Backup and recovery
+## Phase 6 — Automatic local state preservation and recovery
 
-- [ ] Implement one central Backup and Recovery Engine for the complete application dataset.
-- [ ] Schedule daily encrypted backups by default and appropriate important-change backups.
-- [ ] Queue backup work offline with bounded retries; backup failure must never block operational records.
-- [ ] Integrate encrypted Dropbox backup and restore.
-- [ ] Implement six-digit PIN-based recovery without storing the PIN or exposing encryption secrets.
-- [ ] Support multiple verified backup generations, integrity and compatibility checks, and fresh-install recovery.
-- [ ] Restore through a safe staged process that preserves the previous usable database if validation fails.
-- [ ] Provide backup health, history, and diagnostics.
-- [ ] Physically verify backup, fresh-install restore, and recovery without risking the existing app data.
+- [ ] Add Android SAF folder selection and durable persisted URI-permission handling.
+- [ ] Add a transactionally durable preservation outbox/sequence to the authoritative SQLite database; every business operation and its preservation task commit atomically.
+- [ ] Implement automatic append-only, checksummed vault records and periodic consistent snapshots; no daily schedule or cloud dependency.
+- [ ] Implement startup integrity inspection and automatic staged recovery only when the primary SQLite database is missing or invalid; never replace a healthy newer database.
+- [ ] Implement encrypted vault storage with a recovery key that remains usable after app data clearing; finalize the recovery credential UX before shipping.
+- [ ] Make preservation asynchronous and non-blocking; retain/retry pending tasks if the SAF folder is unavailable.
+- [ ] Test duplicate replay, interrupted commits, kill points between SQLite commit and vault write, corrupted/incomplete generations, schema incompatibility, storage-full and URI-revocation cases.
+- [ ] Physically verify process death, reboot, app update, Clear Data, and reinstall behavior on the actual Android device. Clear Data must never be used as a test prerequisite on the user's existing installation.
 
 ## Phase 7 — Security and release acceptance
 
