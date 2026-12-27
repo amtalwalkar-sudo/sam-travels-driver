@@ -150,8 +150,21 @@ jobs:
             # Seed a committed active trip and leave the foreground service alive.
             # Then kill the app process (not force-stop) to exercise START_STICKY.
             adb shell am instrument -w -r -e class com.samtravels.driver.DriverLifecycleReceiverTest -e preserveRecoveryFixture true com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner
-            APP_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
-            test -n "$APP_PID" || { echo "Could not find the driver app process before process-death test."; exit 1; }
+            APP_PID=""
+            # Instrumentation shutdown can briefly tear down the target process.
+            # Give Android's sticky-service restart a chance before the explicit kill.
+            for attempt in $(seq 1 30); do
+              APP_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
+              if [ -n "$APP_PID" ] && adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then break; fi
+              sleep 1
+            done
+            test -n "$APP_PID" && adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService" || {
+              echo "Overlay service process was not present after receiver test."
+              adb shell ps -A | grep "com.samtravels.driver" || true
+              adb shell dumpsys activity services com.samtravels.driver || true
+              adb logcat -d -s DriverOverlay:V DriverLifecycle:V AndroidRuntime:E
+              exit 1
+            }
             adb shell kill -9 "$APP_PID"
             RECOVERED_PID=""
             for attempt in $(seq 1 60); do RECOVERED_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"; if [ -n "$RECOVERED_PID" ] && [ "$RECOVERED_PID" != "$APP_PID" ] && adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then break; fi; sleep 1; done
