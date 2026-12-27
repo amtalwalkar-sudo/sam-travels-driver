@@ -47,9 +47,22 @@ export function formatBusinessDateTimeInput(value: Date = new Date()): string {
  * Android device's currently selected timezone.
  */
 export function parseBusinessDateTimeInput(value: string): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/.exec(value)
+  const match =
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/.exec(
+      value,
+    )
   if (!match) return null
-  const [, yearText, monthText, dayText, hourText, minuteText, secondText = '0', millisecondText = '0'] = match
+
+  const [
+    ,
+    yearText,
+    monthText,
+    dayText,
+    hourText,
+    minuteText,
+    secondText = '0',
+    millisecondText = '0',
+  ] = match
   const year = Number(yearText)
   const month = Number(monthText)
   const day = Number(dayText)
@@ -57,14 +70,32 @@ export function parseBusinessDateTimeInput(value: string): Date | null {
   const minute = Number(minuteText)
   const second = Number(secondText)
   const millisecond = Number(millisecondText.padEnd(3, '0'))
-  if (
-    month < 1 || month > 12 || day < 1 || day > 31 ||
-    hour > 23 || minute > 59 || second > 59
-  ) return null
 
-  const instant = new Date(Date.UTC(
-    year, month - 1, day, hour - 5, minute - 30, second, millisecond,
-  ))
-  if (formatBusinessDateTimeInput(instant) !== value.slice(0, 16)) return null
+  if (
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > 31 ||
+    hour > 23 ||
+    minute > 59 ||
+    second > 59
+  ) {
+    return null
+  }
+
+  const instant = new Date(
+    Date.UTC(
+      year,
+      month - 1,
+      day,
+      hour - 5,
+      minute - 30,
+      second,
+      millisecond,
+    ),
+  )
+  if (formatBusinessDateTimeInput(instant) !== value.slice(0, 16)) {
+    return null
+  }
   return instant
 }
