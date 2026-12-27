@@ -9,6 +9,7 @@ This is a required operating procedure, not optional advice. Before every code, 
 ## 1. Pre-change gate — no edit before all checks pass
 
 ### 1.1 Verify repository state
+
 - Read the current PR #42 metadata and verify it is open, draft, and unmerged.
 - Verify the target branch is exactly `feature/driver-acceptance-final`.
 - Read the current branch HEAD SHA. Do not rely on a remembered or previously reported SHA.
@@ -17,12 +18,14 @@ This is a required operating procedure, not optional advice. Before every code, 
 - If the branch, PR state, or head differs unexpectedly, stop and report the discrepancy before editing.
 
 ### 1.2 Re-read the controlling decisions
+
 - Read `docs/IMPLEMENTATION_EXECUTION_PLAN.md`.
 - Read this contract.
 - Read the relevant current roadmap/decision/workflow documents when the proposed change touches their subject.
 - The frozen plan controls scope. A new idea, convenience, preferred pattern, or opportunity noticed while editing does not authorize extra work.
 
 ### 1.3 Inspect the actual implementation
+
 - Read the current production implementation and directly related tests at the verified branch head.
 - Trace the real call path, persistence boundary, transaction/receipt behavior, lifecycle, and platform boundary relevant to the issue.
 - Inspect existing fixtures/helpers and reuse them where appropriate.
@@ -30,7 +33,9 @@ This is a required operating procedure, not optional advice. Before every code, 
 - If required evidence cannot be obtained, do not guess. Stop and ask or report the blocker.
 
 ### 1.4 Write a change justification before editing
+
 For the proposed change, identify:
+
 1. The exact defect, missing proof, or frozen acceptance criterion being addressed.
 2. The observable evidence that demonstrates the gap.
 3. The smallest cohesive set of files and behavior needed.
@@ -53,9 +58,11 @@ Every changed file must have a direct reason tied to the current delivery's acce
 - Make the largest cohesive change that can be reviewed and tested as one unit; do not bundle unrelated work merely to make a batch larger.
 
 ### Delivery 1 extraction exception
+
 During Delivery 1, architectural extraction is allowed only when it directly enables a demonstrated persistence/recovery fix or makes that exact behavior testable.
 
 Before any such extraction, explicitly answer all four questions:
+
 1. What concrete persistence/recovery defect or untestable boundary exists?
 2. Why does the current boundary prevent a reliable fix or proof?
 3. What is the smallest extraction that removes that obstacle?
@@ -94,6 +101,7 @@ If a check is unavailable or still running, report it as pending. If it fails, d
 ## 5. Truthful reporting requirements
 
 Every implementation report must state:
+
 - Starting branch and exact starting SHA.
 - Exact problem and acceptance criterion addressed.
 - Changed files and the reason each changed.
@@ -105,6 +113,7 @@ Every implementation report must state:
 - What remains unverified, especially process-death, reboot, physical-device, signing, and in-place-update checks.
 
 Never claim:
+
 - A file was changed unless the write/commit was confirmed.
 - Tests passed unless they were actually run and passed.
 - CI is green based on an older SHA, an in-progress run, or a partial set of checks.
@@ -114,6 +123,7 @@ Never claim:
 ## 6. Mandatory stop-and-ask conditions
 
 Stop and ask the user before proceeding when:
+
 - A change alters an accepted driver workflow or visible form behavior.
 - The frozen plan does not authorize the requested work.
 - A new database, cloud service, destructive migration, data deletion, or loss of recovery compatibility is proposed.
