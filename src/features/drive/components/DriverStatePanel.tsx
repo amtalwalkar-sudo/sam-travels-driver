@@ -13,6 +13,7 @@ interface Props {
   onStartTrip: () => void
   onEndTrip: () => void
   onRequestCancellation: () => void
+  onOpenFareForm?: () => void
 }
 
 /** One visible task and one primary swipe action for the current driver state. */
@@ -52,6 +53,19 @@ export function DriverStatePanel(props: Props) {
         />
       )
     case 'fare-pending':
-      return null
+      return props.onOpenFareForm ? (
+        <section className="driver-state-panel fare-pending-panel" data-driver-state="fare-pending">
+          <p className="eyebrow">FARE ENTRY REQUIRED</p>
+          <strong>Trip completed</strong>
+          <span>Enter the fare to continue to the next pickup.</span>
+          <button
+            className="swipe-action"
+            type="button"
+            onClick={props.onOpenFareForm}
+          >
+            Enter fare
+          </button>
+        </section>
+      ) : null
   }
 }
