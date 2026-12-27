@@ -34,6 +34,23 @@ Clear Data and uninstall/reinstall recovery are explicitly out of scope for the 
 
 Cloud backup and restoration will be designed as a later phase. Until then, clearing app data or uninstalling can permanently remove the app's private local database. Do not ask the driver to clear data or uninstall as a test step.
 
+## Workflow protection boundary
+
+Persistence and recovery are supporting infrastructure. They must never redefine, reorder, or independently interpret the accepted driver workflow.
+
+- The Driver Operations Engine remains the sole authority for state transitions, validation, timers, and business rules. PWA and overlay are presentation surfaces over that same engine; neither may implement its own transition rules.
+- Persistence adapters accept already validated engine commands and durably commit their effects. They do not decide which driver action is available or which state should follow a submission.
+- Recovery is passive during normal operation. It runs during startup/recreation, restores only the latest committed state, and must not overwrite newer live state or replay a committed action.
+- A persistence failure must leave the current workflow active and preserve the driver's entered form/draft values. A fare or cancellation form closes and the workflow advances only after its transaction is confirmed committed.
+- A timestamp's textual offset is representation, not identity. Comparisons use parsed instants, never raw-string equality between equivalent timestamps such as an IST offset and its UTC-normalized form.
+- Do not change fare/cancellation fields, form layout, focus behavior, overlay interaction, or accepted transition semantics as a side effect of a persistence/recovery change.
+
+## Required regression gate for persistence changes
+
+Before accepting a persistence or recovery change, run the existing driver workflow and form regressions as well as storage tests. At minimum, verify: Idle → Going to Pickup → At Pickup → Passenger Trip Active → Fare Pending → Idle; zero-fare submission; zero-fee cancellation; draft retention after a failed write/overlay close; overlay interaction without foregrounding the main activity; duplicate-submit idempotency; transaction rollback; and restoration after database reopen for each committed active state. A failure in a workflow/form regression blocks the persistence change; do not weaken the assertion or redesign the workflow to make the storage test pass.
+
+The acceptance outcome must distinguish automated CI, physical-phone verification, and release readiness. Green CI alone is not physical-device verification.
+
 ## Verification requirements
 
 Tests must prove that core commands do not call network services, duplicate operation IDs do not duplicate records, and the PWA and native overlay observe the same committed state. Platform-specific persistence tests must cover interrupted transactions, migration failure, quota/storage errors where applicable, and restoration after process recreation.
