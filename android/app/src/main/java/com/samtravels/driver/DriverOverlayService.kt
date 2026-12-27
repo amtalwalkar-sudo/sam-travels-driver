@@ -797,6 +797,19 @@ class DriverOverlayService : Service() {
                     request: android.webkit.WebResourceRequest,
                 ): Boolean = !request.url.toString().startsWith("file:///android_asset/public/")
 
+                override fun onReceivedError(
+                    view: WebView,
+                    request: android.webkit.WebResourceRequest,
+                    error: android.webkit.WebResourceError,
+                ) {
+                    if (request.isForMainFrame) {
+                        android.util.Log.e(
+                            "DriverOverlay",
+                            "Shared form page failed to load: ${request.url} - ${error.description}",
+                        )
+                    }
+                }
+
                 override fun onPageFinished(view: WebView, url: String) {
                     android.util.Log.i("DriverOverlay", "Shared form page loaded: $url")
                     view.requestFocus()
