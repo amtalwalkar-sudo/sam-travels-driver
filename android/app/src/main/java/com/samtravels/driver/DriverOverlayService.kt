@@ -1120,10 +1120,25 @@ class DriverOverlayService : Service() {
         val shift = runCatching { database.getActiveShift() }.getOrNull()
             ?: return "--:--"
         val enteredAt = shift.optString("stateEnteredAt", shift.optString("startedAt"))
-        val elapsedSeconds = runCatching {
-            Duration.between(Instant.parse(enteredAt), Instant.now()).seconds.coerceAtLeast(0)
-        }.getOrDefault(0)
-        return formatDuration(elapsedSeconds)
+        return formatDuration(elapsedSecondsFor(enteredAt))
+    }
+
+    /**
+     * Recover elapsed time from the saved event timestamp once, then use the
+     * monotonic Android clock so network time corrections cannot jump a timer.
+     */
+    @Synchronized
+    private fun elapsedSecondsFor(enteredAt: String): Long {
+        if (timerStateEnteredAt != enteredAt || timerElapsedBaselineRealtime == 0L) {
+            timerElapsedBaselineSeconds = runCatching {
+                Duration.between(Instant.parse(enteredAt), Instant.now()).seconds.coerceAtLeast(0)
+            }.getOrDefault(0L)
+            timerStateEnteredAt = enteredAt
+            timerElapsedBaselineRealtime = SystemClock.elapsedRealtime()
+        }
+        val monotonicDelta = (SystemClock.elapsedRealtime() - timerElapsedBaselineRealtime)
+            .coerceAtLeast(0L)
+        return timerElapsedBaselineSeconds + monotonicDelta / 1000L
     }
 
     private fun stateBackground(state: String, alpha: Int): GradientDrawable {
