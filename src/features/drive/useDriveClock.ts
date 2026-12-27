@@ -33,7 +33,8 @@ export function useDriveClock(stateEnteredAt?: string): string {
     setElapsedMilliseconds(recoveredElapsed)
     const interval = window.setInterval(() => {
       setElapsedMilliseconds(
-        recoveredElapsed + Math.max(0, window.performance.now() - monotonicStart),
+        recoveredElapsed +
+          Math.max(0, window.performance.now() - monotonicStart),
       )
     }, 1000)
     return () => window.clearInterval(interval)
