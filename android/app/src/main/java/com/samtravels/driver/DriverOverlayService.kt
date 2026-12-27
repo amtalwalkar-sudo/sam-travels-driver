@@ -31,6 +31,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.text.InputType
 import android.text.Editable
@@ -759,10 +760,31 @@ class DriverOverlayService : Service() {
      */
     private fun showNativeForm(title: String, fields: List<View>, actions: List<View>) {
         removeFloatingViews()
+
+        // Keep primary actions pinned above the keyboard. Only the field area
+        // scrolls when the available height is reduced by the IME.
+        val fieldContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            fields.forEach { field ->
+                addView(field, LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                ).apply { bottomMargin = dp(8) })
+            }
+        }
+        val fieldScroll = ScrollView(this).apply {
+            isFillViewport = true
+            isFocusable = false
+            isFocusableInTouchMode = false
+            addView(fieldContent, ScrollView.LayoutParams(
+                ScrollView.LayoutParams.MATCH_PARENT,
+                ScrollView.LayoutParams.WRAP_CONTENT,
+            ))
+        }
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(22), dp(28), dp(22), dp(28))
+            setPadding(dp(22), dp(20), dp(22), dp(16))
             background = GradientDrawable().apply {
                 setColor(0xFF17232F.toInt())
                 cornerRadius = dp(18).toFloat()
@@ -775,19 +797,21 @@ class DriverOverlayService : Service() {
                 textSize = 22f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(0xFFFFFFFF.toInt())
-                setPadding(0, 0, 0, dp(18))
-            })
-            fields.forEach { field ->
-                addView(field, LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply { bottomMargin = dp(10) })
-            }
+                setPadding(0, 0, 0, dp(10))
+            }, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ))
+            addView(fieldScroll, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f,
+            ))
             actions.forEach { action ->
                 addView(action, LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply { topMargin = dp(5) })
+                ).apply { topMargin = dp(3) })
             }
         }
         val params = WindowManager.LayoutParams(
