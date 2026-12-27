@@ -11,12 +11,13 @@ describe('shared native overlay form entry', () => {
     vi.stubGlobal('window', {
       location: { search: '?overlayForm=fare' },
       NativeDriverForm: {
-        getInitialState: () => JSON.stringify({
-          formType: 'fare',
-          fareAmount: '0',
-          tollAmount: '',
-          parkingAmount: '',
-        }),
+        getInitialState: () =>
+          JSON.stringify({
+            formType: 'fare',
+            fareAmount: '0',
+            tollAmount: '',
+            parkingAmount: '',
+          }),
         persistDraft: vi.fn(),
         submit: vi.fn(),
         close: vi.fn(),
@@ -34,11 +35,12 @@ describe('shared native overlay form entry', () => {
     vi.stubGlobal('window', {
       location: { search: '?overlayForm=cancellation' },
       NativeDriverForm: {
-        getInitialState: () => JSON.stringify({
-          formType: 'cancellation',
-          cancellationType: 'passenger',
-          feeAmount: '0',
-        }),
+        getInitialState: () =>
+          JSON.stringify({
+            formType: 'cancellation',
+            cancellationType: 'passenger',
+            feeAmount: '0',
+          }),
         persistDraft: vi.fn(),
         submit: vi.fn(),
         close: vi.fn(),
