@@ -2,27 +2,38 @@
 
 Status: active delivery plan for the first-release, single-driver / single-vehicle product.
 Authority: [Decision register](./DECISION_REGISTER.md) records durable product and architecture decisions; [Driver workflow](./DRIVER_WORKFLOW.md) is the detailed workflow contract.
-Updated: 2026-12-26.
+Updated: 2026-12-27.
 
 Implementation is delivered in dependency-ordered, testable vertical slices. A checkbox means the implementation exists in the current reviewed branch; it does not mean physical-device acceptance, security acceptance, or release readiness unless explicitly stated.
 
-## Current delivery checkpoint
+## Current delivery checkpoint — 2026-12-27
 
-- [x] PR #34 contains the original cancellation workflow and earlier fare/overlay reliability fixes.
-- [x] PR #35 contains the five-step driver flow, explicit At Pickup persistence, odometer confirmation, the 04:00 operational-date helper, shared PWA/native overlay handoff, and startup permission setup.
-- [x] Overlay lifecycle reconciliation runs on workspace restoration and app foreground/focus, serializes competing start/stop requests, and respects revoked permission without blocking the shift.
-- [x] PWA Fuel shortcut and native overlay FUEL action open the same shared CNG entry form without changing the current shift, trip, driver state, or timer.
-- [x] Fuel records persist locally in IndexedDB and Android SQLite with additive schema migrations, idempotent writes, event/record timestamps, odometer validation, and the Partial Tank Fill flag.
-- [x] Full-to-full CNG mileage interval foundation accumulates partial refills without treating them as boundaries.
-- [x] PR #36 corrects CNG entry to odometer + price/kg + refill amount, calculates quantity automatically, and captures an optional point-in-time GPS snapshot; PWA and Android CI passed.
-- [x] Timeline read model projects existing shifts, pickup arrivals, trips, fares, cancellations, and fuel records from local source-of-truth storage; CSV export keeps event time separate from recorded time where available.
-- [x] PR #38 adds append-only corrections with atomic IndexedDB v5→v6 and SQLite v8→v9 persistence, Driver Operations Engine validation, correction entry UI, corrected Timeline projections, and CSV audit events.
-- [x] PWA CI passed on PR #38 head `3be3ad99945cc9ab67aae3eec6e607c973db582b` (run 51867003312); Android debug APK passed on the same functional code at ancestor `c3e8687101d8bdf1a6f70196e95feed16272c7d2` (run 51866518507).
-- [x] PWA CI passed on PR #35 head `c0d0f376e64582782f41d0c906d29481c8315482` (run 51852867630: formatting, typecheck, lint, unit tests, and PWA build).
-- [x] Android debug APK build passed on the same head (run 51852873508).
-- [ ] Complete physical Android acceptance, including safe in-place upgrade from the existing app data and Fuel shortcut/form restoration in every driver state.
-- [ ] Reconcile stacked branch ancestry before integration; PR #35 is currently two commits behind the updated #34 base.
-- [ ] Integrate the stacked PRs and rerun all required gates on the final merge candidate. Do not merge before physical acceptance.
+Current branch: `feature/driver-acceptance-final`  
+Current commit: `03342a327936a5ec93e7937181da659a42f2431d`  
+Pull request: [#42 — Revise driver workflow and resolve Android/PWA acceptance blockers](https://github.com/amtalwalkar-sudo/sam-travels-driver/pull/42) — open, not merged.
+
+### Software verification on the current commit
+
+- [x] PWA CI passed on commit `03342a327936`: formatting, TypeScript, lint, unit tests, and production PWA build.
+- [x] Android Build passed on the same commit, including debug APK build and Android emulator instrumentation.
+- [x] Android instrumentation: 4/4 tests passed. Coverage includes fare submission while the keyboard is open (including ₹0), fare draft recovery after close/reopen, zero-fee cancellation submission, and database migration preservation.
+- [x] Fare and cancellation share the same React form components and form contract in PWA and overlay. The overlay hosts the shared components in its own WebView form surface; it does not open MainActivity to show the form.
+- [x] Fare/cancellation drafts are persisted and restored; a successful commit returns the workflow to Going to Pickup.
+- [x] End Shift behavior is intentionally unchanged: it is available only in domain Idle and is rejected in Going to Pickup, At Pickup, Passenger Trip, Fare Pending, and Cancellation Pending.
+
+Verified runs:
+- [PWA CI — run 52042252201](https://github.com/amtalwalkar-sudo/sam-travels-driver/actions/runs/52042252201)
+- [Android Build — run 52042252210](https://github.com/amtalwalkar-sudo/sam-travels-driver/actions/runs/52042252210)
+
+### Still not physically verified on the current build
+
+- [ ] Native overlay gesture feel, bubble docking/restoration, and operation without foregrounding MainActivity.
+- [ ] Shift ending and active-work recovery on the physical phone.
+- [ ] Real-device GPS permission/provider behavior and visible snapshot timestamps.
+- [ ] Fuel entry, GPS capture, keyboard behavior, and preservation of the active workflow state.
+- [ ] In-place update/data preservation and process/service recreation.
+
+CI green means automated software checks passed. It does not mean physical Android acceptance passed or that the release is ready. Do not ask the user to uninstall the app or clear its data. Keep PR #42 open until the remaining acceptance gates are addressed and the user has completed the required physical checks.
 
 ## Phase 1 — Product and architecture foundation
 
@@ -39,7 +50,7 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 - [x] First shift uses a manually entered, deliberately confirmed starting odometer.
 - [x] Later shifts prefill the previous closing odometer, visibly show the reference, and require explicit confirmation; editing resets confirmation.
 - [x] Reject a starting odometer below the previous closing reading.
-- [x] Go Offline / End Shift is available only from Idle after required work is resolved.
+- [x] Go Offline / End Shift is available only from domain Idle after required work is resolved; Going to Pickup is explicitly not eligible.
 - [x] Closing odometer is mandatory, shown against the start reading, and cannot be lower.
 - [x] Implement distinct Going to Pickup, At Pickup, and Passenger Trip screens.
 - [x] Arrival at pickup is a separate persisted transition; it does not start the passenger trip.
@@ -55,7 +66,7 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 - [x] Full-width state-aware swipe bar with timer and state colours.
 - [x] Vertical repositioning, top-edge minimization, timer bubble, and left/right docking.
 - [x] Native overlay actions hand off to the shared PWA Driver Operations Engine.
-- [x] Fare and cancellation use the shared PWA form surface; no parallel native business forms.
+- [x] Fare and cancellation use the same shared React form components and form contract in PWA and overlay; the overlay renders them in its own WebView form surface.
 - [x] Native expand command restores the full-width swipe bar after a successful local fare/cancellation commit.
 - [x] Overlay expansion is best-effort and cannot change the result of a committed business save.
 - [ ] Verify failure behavior: form remains open, values remain intact, bubble remains visible.
@@ -63,21 +74,21 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 - [ ] Verify Android keyboard/IME, safe areas, translucency, gesture thresholds, and PWA/overlay state synchronization on the physical device.
 - [ ] Verify service/process recreation and timer continuity on the physical device.
 
-## Phase 4 — Fuel, timeline, corrections, and export
+## Phase 4 — Fuel, timeline, and corrections
 
 - [x] Fuel domain record and validation, including manually entered odometer, price/kg and refill amount, calculated quantity, event/record timestamps, Partial Tank Fill flag, and optional GPS snapshot.
 - [x] Atomic offline fuel persistence adapters for IndexedDB and Android SQLite with additive schema migrations (Android v7 adds optional GPS snapshot columns) and idempotent operation receipts.
-- [x] Global Fuel shortcut in the PWA header and native overlay, handing off to the same PWA form without changing active driver state.
+- [x] Global Fuel shortcut in the PWA header, available across driver states without changing active driver state; Fuel is not exposed in the native overlay.
 - [x] Full-to-full CNG mileage interval foundation that accumulates partial refills and does not treat them as boundaries.
 - [x] CNG refill amount is entered directly; quantity is calculated to 0.001 kg. Best-effort point-in-time GPS is captured without delaying the save.
 - [ ] Verify fuel entry and state preservation on physical Android devices, including keyboard/IME and overlay restoration.
 - [ ] Physically verify the SQLite v8→v9 correction migration, offline correction writes, retry behavior, and corrected Timeline/CSV without uninstalling or clearing existing data.
 
 - [x] Build a chronological operational timeline from local records, preserving separate event and record timestamps where the source record contains both; do not infer missing record times or pickup arrival timestamps.
-- [x] Export a human-readable CSV of the timeline, available offline.
+- [x] Keep the operational timeline available offline; CSV export is not part of the current driver interface.
 - [x] Implement append-only correction records with a supported-field allowlist, original/effective value checks, mandatory reason and timestamp, and deterministic corrected projections.
 - [x] Persist corrections atomically and idempotently in IndexedDB v5→v6 and Android SQLite v8→v9; reject stale, no-op, invalid, backdated, and odometer-order-breaking corrections.
-- [x] Route correction commands through the Driver Operations Engine; Timeline and CSV show effective corrected values plus separate audit events; the Timeline provides a correction form for trip fares/tolls/parking, cancellation fees, and fuel amount/price/odometer.
+- [x] Route correction commands through the Driver Operations Engine; Timeline shows effective corrected values plus separate audit events; the Timeline provides a correction form for trip fares/tolls/parking, cancellation fees, and fuel amount/price/odometer.
 - [ ] Physically verify correction writes, offline behavior, and v8→v9 Android migration without uninstalling or clearing existing data.
 - [ ] Support explicit missed/delayed entry workflows and correction history.
 - [ ] Verify offline operation, drafts, duplicate prevention, and data integrity.
