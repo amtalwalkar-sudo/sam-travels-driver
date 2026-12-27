@@ -8,30 +8,35 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 
 ## Current delivery checkpoint — 2026-12-27
 
-- Branch: `feature/driver-acceptance-final`
-- Commit: `03342a327936a5ec93e7937181da659a42f2431d`
-- Pull request: [#42 — Revise driver workflow and resolve Android/PWA acceptance blockers](https://github.com/amtalwalkar-sudo/sam-travels-driver/pull/42) — open, not merged.
+Branch: `feature/driver-acceptance-final`
+
+Commit: `03342a327936a5ec93e7937181da659a42f2431d`
+
+Pull request: [#42 — Revise driver workflow and resolve Android/PWA acceptance blockers](https://github.com/amtalwalkar-sudo/sam-travels-driver/pull/42) — open, not merged.
 
 ### Software verification on the current commit
 
-- [x] PWA CI passed on commit `03342a327936`: formatting, TypeScript, lint, unit tests, and production PWA build.
-- [x] Android Build passed on the same commit, including debug APK build and Android emulator instrumentation.
-- [x] Android instrumentation: 4/4 tests passed. Coverage includes fare submission while the keyboard is open (including ₹0), fare draft recovery after close/reopen, zero-fee cancellation submission, and database migration preservation.
-- [x] Fare and cancellation share the same React form components and form contract in PWA and overlay. The overlay hosts the shared components in its own WebView form surface; it does not open MainActivity to show the form.
-- [x] Fare/cancellation drafts are persisted and restored; a successful commit returns the workflow to Going to Pickup.
-- [x] End Shift behavior is intentionally unchanged: it is available only in domain Idle and is rejected in Going to Pickup, At Pickup, Passenger Trip, Fare Pending, and Cancellation Pending.
+PWA CI passed on commit `03342a327936`: formatting, TypeScript, lint, unit tests, and production PWA build.
 
-Verified runs:
-- [PWA CI — run 52042252201](https://github.com/amtalwalkar-sudo/sam-travels-driver/actions/runs/52042252201)
-- [Android Build — run 52042252210](https://github.com/amtalwalkar-sudo/sam-travels-driver/actions/runs/52042252210)
+Android Build passed on the same commit, including debug APK build and Android emulator instrumentation. Android instrumentation reported 4/4 tests passing. Coverage includes fare submission while the keyboard is open (including ₹0), fare draft recovery after close/reopen, zero-fee cancellation submission, and database migration preservation.
+
+Fare and cancellation share the same React form components and form contract in PWA and overlay. The overlay hosts the shared components in its own WebView form surface; it does not open MainActivity to show the form. Fare/cancellation drafts are persisted and restored; a successful commit returns the workflow to Going to Pickup.
+
+End Shift behavior is intentionally unchanged: it is available only in domain Idle and is rejected in Going to Pickup, At Pickup, Passenger Trip, Fare Pending, and Cancellation Pending.
+
+Verified runs: [PWA CI — run 52042252201](https://github.com/amtalwalkar-sudo/sam-travels-driver/actions/runs/52042252201) and [Android Build — run 52042252210](https://github.com/amtalwalkar-sudo/sam-travels-driver/actions/runs/52042252210).
 
 ### Still not physically verified on the current build
 
-- [ ] Native overlay gesture feel, bubble docking/restoration, and operation without foregrounding MainActivity.
-- [ ] Shift ending and active-work recovery on the physical phone.
-- [ ] Real-device GPS permission/provider behavior and visible snapshot timestamps.
-- [ ] Fuel entry, GPS capture, keyboard behavior, and preservation of the active workflow state.
-- [ ] In-place update/data preservation and process/service recreation.
+Native overlay gesture feel, bubble docking/restoration, and operation without foregrounding MainActivity remain to be verified on the phone.
+
+Shift ending and active-work recovery remain to be verified on the phone.
+
+Real-device GPS permission/provider behavior and visible snapshot timestamps remain to be verified.
+
+Fuel entry, GPS capture, keyboard behavior, and preservation of the active workflow state remain to be verified.
+
+In-place update/data preservation and process/service recreation remain to be verified.
 
 CI green means automated software checks passed. It does not mean physical Android acceptance passed or that the release is ready. Do not ask the user to uninstall the app or clear its data. Keep PR #42 open until the remaining acceptance gates are addressed and the user has completed the required physical checks.
 
