@@ -11,6 +11,13 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DriverStatePlugin.class);
         registerPlugin(OverlayControlPlugin.class);
         super.onCreate(savedInstanceState);
+        ClockIntegrityMonitor.INSTANCE.inspect(getApplicationContext());
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        ClockIntegrityMonitor.INSTANCE.inspect(getApplicationContext());
     }
 
     @Override
