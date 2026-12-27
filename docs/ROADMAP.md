@@ -10,7 +10,7 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 
 Branch: `feature/driver-acceptance-final`
 
-Commit: `03342a327936a5ec93e7937181da659a42f2431d`
+Application commit covered by the verification below: `03342a327936a5ec93e7937181da659a42f2431d`
 
 Pull request: [#42 — Revise driver workflow and resolve Android/PWA acceptance blockers](https://github.com/amtalwalkar-sudo/sam-travels-driver/pull/42) — open, not merged.
 
