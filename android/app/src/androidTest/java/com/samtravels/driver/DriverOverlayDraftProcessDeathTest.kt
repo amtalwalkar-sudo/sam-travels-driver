@@ -152,8 +152,7 @@ class DriverOverlayDraftProcessDeathTest {
             5_000,
         )
         assertNotNull("The cancellation fee input must be visible", feeInput)
-        feeInput!!.click()
-        feeInput.setText("45.00")
+        feeInput!!.setText("45.00")
         device.pressBack()
 
         val preferences = context.getSharedPreferences("driver-cancellation-drafts", 0)
