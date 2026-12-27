@@ -35,7 +35,9 @@ export async function captureLocationSnapshot(
                 accuracyMeters: Number.isFinite(position.coords.accuracy)
                   ? position.coords.accuracy
                   : null,
-                capturedAt: formatBusinessTimestamp(new Date(position.timestamp)),
+                capturedAt: formatBusinessTimestamp(
+                  new Date(position.timestamp),
+                ),
               }
               const valid =
                 Number.isFinite(snapshot.latitude) &&
