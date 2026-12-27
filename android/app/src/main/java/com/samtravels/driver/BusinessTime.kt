@@ -1,6 +1,7 @@
 package com.samtravels.driver
 
 import java.time.Instant
+import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -13,6 +14,9 @@ internal object BusinessTime {
         .withZone(zone)
 
     fun format(instant: Instant): String = formatter.format(instant)
+
+    /** Parses both UTC (Z) and IST/offset timestamps stored by the app. */
+    fun parse(value: String): Instant = OffsetDateTime.parse(value).toInstant()
 
     fun now(): String = format(Instant.now())
 }
