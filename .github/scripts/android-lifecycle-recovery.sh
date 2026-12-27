@@ -62,6 +62,8 @@ if [ -z "$RECOVERED_PID" ] || [ "$RECOVERED_PID" = "$APP_PID" ] || ! adb shell d
   exit 1
 fi
 echo "Verified sticky foreground-service recovery after app-process death (PID $APP_PID -> $RECOVERED_PID)."
+echo "Overlay AppOp before reboot:"
+adb shell cmd appops get --user 0 com.samtravels.driver SYSTEM_ALERT_WINDOW || true
 
 # Reboot the emulator and verify the manifest BOOT_COMPLETED receiver restores
 # the overlay from the same committed SQLite shift. Keep the CI emulator's
@@ -97,7 +99,9 @@ if [ "$USER_UNLOCKED" != "true" ]; then
   adb shell dumpsys user
   exit 1
 fi
-echo "Android user 0 unlocked; waiting for BOOT_COMPLETED receiver and overlay service."
+echo "Android user 0 unlocked; overlay AppOp after reboot:"
+adb shell cmd appops get --user 0 com.samtravels.driver SYSTEM_ALERT_WINDOW || true
+echo "Waiting for BOOT_COMPLETED receiver and overlay service."
 for attempt in $(seq 1 60); do
   if adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then break; fi
   sleep 1
