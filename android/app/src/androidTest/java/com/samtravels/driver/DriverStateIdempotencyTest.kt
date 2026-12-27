@@ -160,6 +160,166 @@ class DriverStateIdempotencyTest {
         }
     }
 
+    @Test
+    fun replayingCommittedFareSubmissionDoesNotCompleteTripTwice() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "sam-travels-driver.db"
+        context.stopService(android.content.Intent(context, DriverOverlayService::class.java))
+        context.deleteDatabase(databaseName)
+        val database = DriverStateDatabase(context)
+        try {
+            val shiftId = "idempotent-fare-shift"
+            val tripId = "idempotent-fare-trip"
+            val pickupAt = "2026-12-27T09:10:00.000+05:30"
+            val arrivalAt = "2026-12-27T09:20:00.000+05:30"
+            val boardedAt = "2026-12-27T09:25:00.000+05:30"
+            val endedAt = "2026-12-27T09:35:00.000+05:30"
+            val fareAt = "2026-12-27T09:36:00.000+05:30"
+            database.saveShift(activeShift(shiftId, "idle", startedAt), "fare-idle")
+            database.saveShift(
+                activeShift(shiftId, "going-to-pickup", pickupAt).put("pickupLegStartedAt", pickupAt),
+                "fare-pickup",
+            )
+            database.saveShift(
+                activeShift(shiftId, "at-pickup", arrivalAt).put("pickupLegStartedAt", pickupAt),
+                "fare-arrival",
+            )
+            val trip = JSONObject()
+                .put("id", tripId).put("shiftId", shiftId)
+                .put("pickupLegStartedAt", pickupAt).put("pickupArrivedAt", arrivalAt)
+                .put("passengerStartedAt", boardedAt).put("endedAt", JSONObject.NULL)
+                .put("status", "in-progress").put("fareAmount", JSONObject.NULL)
+                .put("tollAmount", JSONObject.NULL).put("parkingAmount", JSONObject.NULL)
+                .put("fareSubmittedAt", JSONObject.NULL).put("locationSnapshots", JSONObject())
+            val onboardShift = activeShift(shiftId, "passenger-onboard", boardedAt)
+                .put("pickupLegStartedAt", pickupAt).put("activeTripId", tripId)
+            database.saveTripTransition(onboardShift, trip, "fare-trip-start")
+
+            val endedTrip = JSONObject(trip.toString())
+                .put("endedAt", endedAt).put("status", "awaiting-fare")
+            val pendingShift = activeShift(shiftId, "fare-pending", endedAt)
+                .put("pickupLegStartedAt", pickupAt).put("activeTripId", tripId)
+            database.saveTripTransition(pendingShift, endedTrip, "fare-trip-end")
+
+            val completedTrip = JSONObject(endedTrip.toString())
+                .put("status", "completed")
+                .put("fareAmount", 0.0).put("tollAmount", 0.0).put("parkingAmount", 0.0)
+                .put("fareSubmittedAt", fareAt)
+            val idleShift = activeShift(shiftId, "idle", fareAt)
+                .put("pickupLegStartedAt", fareAt)
+            val first = database.saveTripTransition(idleShift, completedTrip, "fare-submit-operation")
+            val replay = database.saveTripTransition(
+                JSONObject(idleShift.toString()),
+                JSONObject(completedTrip.toString()),
+                "fare-submit-operation",
+            )
+
+            assertEquals("committed", first.getString("outcome"))
+            assertEquals("already-committed", replay.getString("outcome"))
+            assertEquals(first.getString("committedAt"), replay.getString("committedAt"))
+            assertEquals("idle", database.getActiveShift()?.getString("driverState"))
+            assertEquals("completed", database.getTripById(tripId)?.getString("status"))
+            assertEquals(6, operationCount(database))
+
+            val conflictingFare = JSONObject(completedTrip.toString()).put("fareAmount", 1.0)
+            assertThrows(IllegalArgumentException::class.java) {
+                database.saveTripTransition(idleShift, conflictingFare, "fare-submit-operation")
+            }
+            assertEquals(6, operationCount(database))
+            assertEquals(0.0, database.getTripById(tripId)?.getDouble("fareAmount") ?: -1.0, 0.0)
+        } finally {
+            database.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
+    fun replayingCancellationAndCorrectionReturnsExistingReceipts() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "sam-travels-driver.db"
+        context.stopService(android.content.Intent(context, DriverOverlayService::class.java))
+        context.deleteDatabase(databaseName)
+        val database = DriverStateDatabase(context)
+        try {
+            val shiftId = "idempotent-cancel-shift"
+            val pickupAt = "2026-12-27T09:10:00.000+05:30"
+            val arrivalAt = "2026-12-27T09:20:00.000+05:30"
+            val eventAt = "2026-12-27T09:21:00.000+05:30"
+            val recordedAt = "2026-12-27T09:21:01.000+05:30"
+            database.saveShift(activeShift(shiftId, "idle", startedAt), "cancel-idle")
+            database.saveShift(
+                activeShift(shiftId, "going-to-pickup", pickupAt).put("pickupLegStartedAt", pickupAt),
+                "cancel-pickup",
+            )
+            database.saveShift(
+                activeShift(shiftId, "at-pickup", arrivalAt).put("pickupLegStartedAt", pickupAt),
+                "cancel-arrival",
+            )
+
+            val cancellation = JSONObject()
+                .put("id", "idempotent-cancellation")
+                .put("shiftId", shiftId)
+                .put("pickupLegStartedAt", pickupAt)
+                .put("pickupArrivedAt", arrivalAt)
+                .put("cancellationType", "driver")
+                .put("feeAmount", 0.0)
+                .put("eventAt", eventAt)
+                .put("recordedAt", recordedAt)
+                .put("location", JSONObject.NULL)
+                .put("pickupArrivalLocation", JSONObject.NULL)
+            val idleShift = activeShift(shiftId, "idle", recordedAt)
+                .put("pickupLegStartedAt", recordedAt)
+            val firstCancellation = database.saveCancellationTransition(
+                idleShift, cancellation, "cancel-operation",
+            )
+            val replayCancellation = database.saveCancellationTransition(
+                JSONObject(idleShift.toString()),
+                JSONObject(cancellation.toString()),
+                "cancel-operation",
+            )
+            assertEquals("committed", firstCancellation.getString("outcome"))
+            assertEquals("already-committed", replayCancellation.getString("outcome"))
+            assertEquals(firstCancellation.getString("committedAt"), replayCancellation.getString("committedAt"))
+            assertEquals(1, database.getAllCancellations().size)
+            assertEquals("idle", database.getActiveShift()?.getString("driverState"))
+            assertEquals(4, operationCount(database))
+
+            val correction = JSONObject()
+                .put("id", "idempotent-cancellation-correction")
+                .put("targetType", "cancellation")
+                .put("targetId", "idempotent-cancellation")
+                .put("field", "feeAmount")
+                .put("previousValue", 0.0)
+                .put("correctedValue", 25.0)
+                .put("reason", "Verified receipt amount")
+                .put("recordedAt", "2026-12-27T09:22:00.000+05:30")
+            val firstCorrection = database.saveCorrection(correction, "cancel-correction-operation")
+            val replayCorrection = database.saveCorrection(
+                JSONObject(correction.toString()),
+                "cancel-correction-operation",
+            )
+            assertEquals("committed", firstCorrection.getString("outcome"))
+            assertEquals("already-committed", replayCorrection.getString("outcome"))
+            assertEquals(firstCorrection.getString("committedAt"), replayCorrection.getString("committedAt"))
+            assertEquals(5, operationCount(database))
+            assertEquals(
+                1,
+                database.writableDatabase.rawQuery("SELECT COUNT(*) FROM corrections", null).use { cursor ->
+                    cursor.moveToFirst()
+                    cursor.getInt(0)
+                },
+            )
+            val conflictingCorrection = JSONObject(correction.toString()).put("correctedValue", 30.0)
+            assertThrows(IllegalArgumentException::class.java) {
+                database.saveCorrection(conflictingCorrection, "cancel-correction-operation")
+            }
+            assertEquals(5, operationCount(database))
+        } finally {
+            database.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
     private fun activeShift(id: String, state: String, enteredAt: String) = JSONObject()
         .put("id", id)
         .put("startedAt", startedAt)
