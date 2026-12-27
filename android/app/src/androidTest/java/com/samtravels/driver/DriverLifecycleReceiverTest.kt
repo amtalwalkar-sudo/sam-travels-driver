@@ -27,22 +27,56 @@ class DriverLifecycleReceiverTest {
         val database = DriverStateDatabase(context)
         try {
             val startedAt = "2026-12-27T09:00:00.000+05:30"
-            val activeShift = JSONObject()
-                .put("id", "receiver-recovery-shift")
-                .put("startedAt", startedAt)
-                .put("startOdometerKm", 12000.0)
+            val pickupStartedAt = "2026-12-27T09:10:00.000+05:30"
+            val arrivedAt = "2026-12-27T09:20:00.000+05:30"
+            val passengerStartedAt = "2026-12-27T09:25:00.000+05:30"
+            val shiftId = "receiver-recovery-shift"
+            val tripId = "receiver-recovery-trip"
+
+            fun shift(state: String, enteredAt: String, activeTripId: String? = null) =
+                JSONObject()
+                    .put("id", shiftId)
+                    .put("startedAt", startedAt)
+                    .put("startOdometerKm", 12000.0)
+                    .put("endedAt", JSONObject.NULL)
+                    .put("endOdometerKm", JSONObject.NULL)
+                    .put("status", "active")
+                    .put("driverState", state)
+                    .put("stateEnteredAt", enteredAt)
+                    .put("pickupLegStartedAt", pickupStartedAt)
+                    .put("pickupLocation", JSONObject.NULL)
+                    .put("pickupArrivalLocation", JSONObject.NULL)
+                    .put("startLocation", JSONObject.NULL)
+                    .put("endLocation", JSONObject.NULL)
+                    .put("activeTripId", activeTripId ?: JSONObject.NULL)
+
+            database.saveShift(shift("idle", startedAt), "receiver-recovery-idle")
+            database.saveShift(
+                shift("going-to-pickup", pickupStartedAt),
+                "receiver-recovery-pickup",
+            )
+            database.saveShift(
+                shift("at-pickup", arrivedAt),
+                "receiver-recovery-arrival",
+            )
+            val trip = JSONObject()
+                .put("id", tripId)
+                .put("shiftId", shiftId)
+                .put("pickupLegStartedAt", pickupStartedAt)
+                .put("pickupArrivedAt", arrivedAt)
+                .put("passengerStartedAt", passengerStartedAt)
                 .put("endedAt", JSONObject.NULL)
-                .put("endOdometerKm", JSONObject.NULL)
-                .put("status", "active")
-                .put("driverState", "passenger-onboard")
-                .put("stateEnteredAt", "2026-12-27T09:25:00.000+05:30")
-                .put("pickupLegStartedAt", "2026-12-27T09:10:00.000+05:30")
-                .put("pickupLocation", JSONObject.NULL)
-                .put("pickupArrivalLocation", JSONObject.NULL)
-                .put("startLocation", JSONObject.NULL)
-                .put("endLocation", JSONObject.NULL)
-                .put("activeTripId", "receiver-recovery-trip")
-            database.saveShift(activeShift, "receiver-recovery-shift-op")
+                .put("status", "in-progress")
+                .put("fareAmount", JSONObject.NULL)
+                .put("tollAmount", JSONObject.NULL)
+                .put("parkingAmount", JSONObject.NULL)
+                .put("fareSubmittedAt", JSONObject.NULL)
+                .put("locationSnapshots", JSONObject())
+            database.saveTripTransition(
+                shift("passenger-onboard", passengerStartedAt, tripId),
+                trip,
+                "receiver-recovery-passenger-onboard",
+            )
         } finally {
             database.close()
         }
