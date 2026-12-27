@@ -766,6 +766,34 @@ class DriverOverlayService : Service() {
      * Form submission is delegated to the headless TypeScript engine and its
      * repository adapter. Failed commits leave this form and its draft intact.
      */
+    private fun openFareFormSafely() {
+        runCatching { showSharedForm("fare") }.onFailure { error ->
+            android.util.Log.e("DriverOverlay", "Unable to open shared fare form.", error)
+            runCatching { removeFloatingViews(); showOverlay() }
+        }
+    }
+
+    private fun openCancellationFormSafely() {
+        runCatching { showSharedForm("cancellation") }.onFailure { error ->
+            android.util.Log.e("DriverOverlay", "Unable to open shared cancellation form.", error)
+            runCatching { removeFloatingViews(); showOverlay() }
+        }
+    }
+
+    private fun fareDraftKey(): String {
+        val shift = database.getActiveShift()
+        val shiftId = shift?.optString("id", "unknown") ?: "unknown"
+        val tripId = shift?.optString("activeTripId", "unknown") ?: "unknown"
+        return "draft:$shiftId:$tripId"
+    }
+
+    private fun cancellationDraftKey(): String {
+        val shift = database.getActiveShift()
+        val shiftId = shift?.optString("id", "unknown") ?: "unknown"
+        val pickupStartedAt = shift?.optString("pickupLegStartedAt", "unknown") ?: "unknown"
+        return "draft:$shiftId:$pickupStartedAt"
+    }
+
     /**
      * Render the exact React form components used by the PWA inside this
      * independent application-overlay WebView. It never launches MainActivity.
