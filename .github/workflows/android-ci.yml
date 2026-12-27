@@ -143,6 +143,10 @@ jobs:
             adb install -r -t android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell cmd appops set --user 0 com.samtravels.driver SYSTEM_ALERT_WINDOW allow
             adb shell cmd appops get --user 0 com.samtravels.driver SYSTEM_ALERT_WINDOW
+            # Persist the emulator's special overlay grant before reboot. Without
+            # an explicit AppOps settings flush, this emulator image resets the
+            # test-only shell grant to default on reboot (unlike a user grant in Settings).
+            adb shell cmd appops write-settings
             # Invoke AndroidJUnitRunner directly. This executes the real instrumentation
             # tests on the emulator while bypassing the broken Gradle UTP host plugin.
             # Run the instrumentation command and validate its complete result in one shell.
