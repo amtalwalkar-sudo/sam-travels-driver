@@ -54,7 +54,7 @@ Financial intelligence, fleet/multi-driver support, continuous GPS tracking, clo
 
 ## Current verification checkpoint — 2026-12-27
 
-- Latest reviewed branch commit: `03342a327936`.
+- Latest application commit covered by software verification: `03342a327936`.
 - PWA CI and Android Build workflows passed on that exact commit.
 - Android instrumentation reported 4/4 tests passing, including fare submission with the keyboard open, fare draft recovery, zero-fee cancellation, and database migration coverage.
 - These are software/CI results only. Physical Android acceptance of overlay gestures/lifecycle, shift ending/recovery, GPS, and fuel behavior is still outstanding.
