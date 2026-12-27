@@ -10,13 +10,13 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 
 Branch: `feature/driver-acceptance-final`
 
-Application code commit: `640378a12df4c55fda768736a9d514326c551769`\n\nDocumentation update commit: `ca53ae29078694b9a69422cd5d840986faf46bd8` (CI run 52051230443 was cancelled while successive documentation commits were being pushed; a fresh run is required).
+Application code commit: `640378a12df4c55fda768736a9d514326c551769`\n\nLatest documentation/decision update: `2a445c5e7cdb2c516d2d3676aeb87d9d06f09094` (CI run 52051880467 is queued).
 
 Pull request: [#42 — Revise driver workflow and resolve Android/PWA acceptance blockers](https://github.com/amtalwalkar-sudo/sam-travels-driver/pull/42) — open, not merged.
 
 ### Software verification on the current commit
 
-PWA CI passed on commit `640378a12df4` (run 52049023881). Android Build passed on the same commit (run 52049023909). Both runs completed successfully. This confirms automated checks for this commit; it does not verify the new local recovery vault, which is not implemented yet.
+PWA CI passed on commit `640378a12df4` (run 52049023881). Android Build passed on the same commit (run 52049023909). Both runs completed successfully for the application code commit. The latest documentation-only commit has a new CI run queued. Clear Data/reinstall recovery is deliberately deferred to a future cloud-backup phase; no local recovery vault is planned.
 
 Fare and cancellation share the same React form components and form contract in PWA and overlay. The overlay hosts the shared components in its own WebView form surface; it does not open MainActivity to show the form. Fare/cancellation drafts are persisted and restored; a successful commit returns the workflow to Going to Pickup.
 
