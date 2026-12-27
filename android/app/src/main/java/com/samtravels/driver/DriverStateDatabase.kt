@@ -962,12 +962,18 @@ internal class DriverStateDatabase(context: Context) :
                 if (cursor.moveToFirst()) cursor.getString(0) else null
             }
             if (tripStatus == "in-progress") {
+                val currentPickupInstant = existingState[3]?.let(BusinessTime::parse)
                 require(
                     existingState[1] in setOf("going-to-pickup", "at-pickup") &&
                         existingState[2] == null &&
-                        existingState[3]?.let(BusinessTime::parse) == shiftPickupLegStartedAt &&
+                        currentPickupInstant == shiftPickupLegStartedAt &&
                         existingTripStatus == null,
-                ) { "A trip cannot start from the current state." }
+                ) {
+                    "A trip cannot start from the current state " +
+                        "(state=${existingState[1]}, activeTrip=${existingState[2]}, " +
+                        "pickupMatches=${currentPickupInstant == shiftPickupLegStartedAt}, " +
+                        "tripStatus=$existingTripStatus)."
+                }
             } else if (tripStatus == "awaiting-fare") {
                 require(
                     existingState[1] == "passenger-onboard" &&
