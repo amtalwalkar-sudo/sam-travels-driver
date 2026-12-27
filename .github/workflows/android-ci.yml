@@ -21,6 +21,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'capacitor.config.ts'
+      - 'index.html'
       - 'src/**'
       - 'contracts/**'
       - 'vite.overlay-engine.config.ts'
