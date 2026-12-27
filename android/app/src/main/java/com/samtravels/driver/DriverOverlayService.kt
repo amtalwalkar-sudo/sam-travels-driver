@@ -20,6 +20,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
+import android.view.inputmethod.InputMethodManager
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
@@ -796,6 +797,11 @@ class DriverOverlayService : Service() {
 
                 override fun onPageFinished(view: WebView, url: String) {
                     view.requestFocus()
+                    view.postDelayed({
+                        view.evaluateJavascript("document.querySelector('input')?.focus()", null)
+                        val keyboard = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+                        keyboard.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
+                    }, 180)
                 }
             }
             loadUrl("file:///android_asset/public/index.html?overlayForm=$formType")
