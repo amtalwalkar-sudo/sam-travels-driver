@@ -39,7 +39,7 @@ This file records decisions that affect product behavior or architecture. New de
 
 ### Installation, recovery, and readiness
 
-- Startup identifies whether the app is opening for the first time, normally, after an app update, after reinstallation, or after backup restoration.
+- Startup identifies first launch, normal launch, process recreation, reboot, and in-place app update. Clear Data/reinstall recovery is deferred until cloud backup exists.
 - Startup checks declared input-data prerequisites and Android permissions/capabilities rather than scattering hardcoded checks across screens.
 - Essential missing information is guided through setup. Non-essential permissions and optional services remain non-blocking.
 - The readiness manager is an orchestration component, not another central business engine.
@@ -64,11 +64,11 @@ This file records decisions that affect product behavior or architecture. New de
 - Every business submission uses a stable operation ID and an atomic local transaction. Repeated operation IDs must not create duplicate records.
 - A submission is shown as successful only after durable local commit confirmation.
 - Drafts are persisted incrementally.
-- Distinguish event time from record creation time; store UTC internally and preserve local timezone context.
+- Distinguish event time from record creation time. Business event timestamps are created and displayed in Asia/Kolkata (IST, +05:30); compare instants by parsed time values rather than raw timestamp strings.
 - Storage failure must be explicit; never claim a write succeeded unless it committed.
 - Preserve the current usable database if migration or restore validation fails.
 - GPS snapshots are optional and non-blocking initially; location failure must not invalidate a business operation.
-- App-data clearing may revoke SAF access, requiring the existing folder to be selected again. Factory reset and device loss are outside local-only recovery guarantees.
+- Do not introduce SAF-based local recovery or manual folder selection. Clear Data, uninstall/reinstall, factory reset, and device loss remain outside local-only recovery guarantees until cloud backup is implemented.
 - Distributable Android builds must use a stable, protected signing key and increasing version codes. Do not place a private signing key in the public repository.
 
 ### Confirmed driver workflow (2026-12-25)
