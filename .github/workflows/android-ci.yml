@@ -146,3 +146,51 @@ jobs:
             # Run the instrumentation command and validate its complete result in one shell.
             # adb may exit zero even when AndroidJUnitRunner reports failed tests.
             sh -c 'set +e; TEST_OUTPUT="$(adb shell am instrument -w -r com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner 2>&1)"; TEST_EXIT=$?; set -e; printf "%s\\n" "$TEST_OUTPUT"; if [ "$TEST_EXIT" -ne 0 ] || printf "%s" "$TEST_OUTPUT" | grep -Eq "FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed" || ! printf "%s" "$TEST_OUTPUT" | grep -Eq "OK \\([0-9]+ tests?\\)"; then echo "Android instrumentation tests failed or did not report a complete passing summary."; adb logcat -d -s DriverOverlay:V AndroidRuntime:E WindowManager:E; exit 1; fi'
+
+            # Seed a committed active trip and leave the foreground service alive.
+            # Then kill the app process (not force-stop) to exercise START_STICKY.
+            adb shell am instrument -w -r -e class com.samtravels.driver.DriverLifecycleReceiverTest -e preserveRecoveryFixture true com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner
+            APP_PID="$(adb shell pidof com.samtravels.driver | tr -d '\\r')"
+            if [ -z "$APP_PID" ]; then
+              echo "Could not find the driver app process before process-death test."
+              exit 1
+            fi
+            adb shell kill -9 "$APP_PID"
+            for attempt in $(seq 1 60); do
+              if adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
+                break
+              fi
+              sleep 1
+            done
+            adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService" || {
+              echo "Sticky foreground service did not recover after app-process death."
+              adb logcat -d -s DriverOverlay:V DriverLifecycle:V AndroidRuntime:E
+              exit 1
+            }
+
+            # Reboot the emulator and verify that BOOT_COMPLETED restores the
+            # overlay from the same committed SQLite shift without opening MainActivity.
+            adb reboot
+            adb wait-for-device
+            for attempt in $(seq 1 120); do
+              if [ "$(adb shell getprop sys.boot_completed | tr -d '\\r')" = "1" ]; then
+                break
+              fi
+              sleep 1
+            done
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\\r')" = "1" ] || {
+              echo "Emulator did not complete reboot."
+              exit 1
+            }
+            for attempt in $(seq 1 60); do
+              if adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
+                break
+              fi
+              sleep 1
+            done
+            adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService" || {
+              echo "BOOT_COMPLETED did not restore the overlay service after reboot."
+              adb logcat -d -s DriverOverlay:V DriverLifecycle:V AndroidRuntime:E
+              exit 1
+            }
+            echo "Verified sticky service process-death recovery and BOOT_COMPLETED overlay recovery."
