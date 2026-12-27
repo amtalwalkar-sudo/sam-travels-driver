@@ -64,12 +64,6 @@ class DriverLifecycleReceiver : BroadcastReceiver() {
         }
     }
 
-    private fun org.json.JSONObject.toRecoveryState() = PersistedDriverShift(
-        status = optString("status"),
-        driverState = optString("driverState"),
-        activeTripId = optString("activeTripId").takeIf { it.isNotBlank() && it != "null" },
-    )
-
     private companion object {
         const val TAG = "DriverLifecycle"
     }

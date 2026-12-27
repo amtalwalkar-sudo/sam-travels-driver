@@ -21,7 +21,7 @@ class LifecycleRecoveryTestActivity : Activity() {
             database.close()
         }
         if (DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(
-                activeShift,
+                activeShift?.toRecoveryState(),
                 Settings.canDrawOverlays(applicationContext),
             )
         ) {
