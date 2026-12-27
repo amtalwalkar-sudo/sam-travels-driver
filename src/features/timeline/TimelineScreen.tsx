@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { driverOperations } from '../../app/driverOperations'
 import { buildTimeline } from '../../domain/timeline/Timeline'
+import { BUSINESS_TIME_ZONE, formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
 import { applyCorrections } from '../../domain/corrections/Correction'
 import type {
   CorrectionField,
@@ -17,6 +18,7 @@ import './timeline.css'
 
 function formatEventTime(value: string): string {
   return new Date(value).toLocaleString([], {
+    timeZone: BUSINESS_TIME_ZONE,
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -192,7 +194,7 @@ export default function TimelineScreen() {
         correctedValue: input.correctedValue,
         reason: input.reason,
       },
-      new Date().toISOString(),
+      formatBusinessTimestamp(),
     )
     if (result.ok) {
       setSelectedTarget(null)
