@@ -1,22 +1,25 @@
 #!/bin/sh
 set -eu
 
-# Seed and validate the committed active-trip fixture through the real
-# receiver path. Let instrumentation finish before testing START_STICKY:
-# Android force-stops the target package when its instrumentation runner exits.
-# Killing the target while instrumentation is attached invalidates this test.
-adb shell am instrument -w -r -e class com.samtravels.driver.DriverLifecycleReceiverTest#bootAndPackageReplacementRestoreOverlayFromCommittedActiveShift -e preserveRecoveryFixture true com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner
+# Run one instrumentation scenario that seeds SQLite, exercises the real
+# receiver, starts the service through the app's own Context, and then holds
+# the same app process alive. The host kills that process while the service is
+# active; no shell-launched foreground-service start is involved.
+rm -f /tmp/sam-travels-service-instrumentation.log
+adb shell am instrument -w -r -e class com.samtravels.driver.DriverLifecycleReceiverTest#bootAndPackageReplacementRestoreOverlayFromCommittedActiveShift -e preserveRecoveryFixture true com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner > /tmp/sam-travels-service-instrumentation.log 2>&1 &
+INSTRUMENTATION_PID=$!
 
-# Instrumentation teardown force-stops its target package. Start the service
-# afterwards, outside instrumentation, so process death exercises Android's
-# normal sticky-service lifecycle rather than instrumentation teardown.
-adb shell run-as com.samtravels.driver am start-foreground-service --user 0 -n com.samtravels.driver/.DriverOverlayService
 
 APP_PID=""
 for attempt in $(seq 1 60); do
   APP_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
   if [ -n "$APP_PID" ] && adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
     break
+  fi
+  if ! kill -0 "$INSTRUMENTATION_PID" 2>/dev/null; then
+    echo "Lifecycle instrumentation exited before establishing the active overlay service."
+    cat /tmp/sam-travels-service-instrumentation.log || true
+    exit 1
   fi
   sleep 1
 done

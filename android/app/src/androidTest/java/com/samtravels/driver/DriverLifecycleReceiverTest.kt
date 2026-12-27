@@ -124,6 +124,12 @@ class DriverLifecycleReceiverTest {
             }
         }
 
+        // Keep this exact app process alive until the host can kill it. The
+        // foreground service was started by the receiver through app Context,
+        // so START_STICKY is tested without shell start restrictions.
+        if (preserveFixture) {
+            SystemClock.sleep(180_000L)
+        }
     }
 
     private fun awaitServiceRunning(expected: Boolean): Boolean {
