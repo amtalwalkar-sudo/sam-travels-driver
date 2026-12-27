@@ -38,6 +38,7 @@ import androidx.core.app.NotificationCompat
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.Executor
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 
@@ -273,16 +274,15 @@ class DriverOverlayService : Service() {
         }
     }
 
-    /**
-     * Read a recent cached fix without waiting for GPS hardware or opening the
-     * app Activity. Missing permission/provider/fix returns null and never
-     * blocks the driver's operational command.
-     */
-    /**
-     * Read a recent cached fix without waiting for GPS hardware or opening the
-     * app Activity. Missing permission/provider/fix returns null and never
-     * blocks the driver's operational command.
-     */
+    /** Convert Android coordinates into the shared persisted snapshot shape. */
+    private fun locationSnapshot(location: android.location.Location): org.json.JSONObject =
+        org.json.JSONObject()
+            .put("latitude", location.latitude)
+            .put("longitude", location.longitude)
+            .put("accuracyMeters", if (location.hasAccuracy()) location.accuracy.toDouble() else org.json.JSONObject.NULL)
+            .put("capturedAt", Instant.ofEpochMilli(location.time).toString())
+
+    /** Recent cached fallback; never blocks an operational command. */
     private fun bestEffortLocationSnapshot(): org.json.JSONObject? {
         return runCatching {
             val fineGranted = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
@@ -300,19 +300,61 @@ class DriverOverlayService : Service() {
                     }
                     .filter { now - it.time in 0L..120_000L }
                     .maxByOrNull { it.time }
-                location?.let {
-                    org.json.JSONObject()
-                        .put("latitude", it.latitude)
-                        .put("longitude", it.longitude)
-                        .put(
-                            "accuracyMeters",
-                            if (it.hasAccuracy()) it.accuracy.toDouble()
-                            else org.json.JSONObject.NULL,
-                        )
-                        .put("capturedAt", Instant.ofEpochMilli(it.time).toString())
-                }
+                location?.let(::locationSnapshot)
             }
         }.getOrNull()
+    }
+
+    /**
+     * Ask Android for one current fix for overlay transitions. The request is
+     * bounded; a recent cached fix is the fallback if no fresh fix arrives.
+     */
+    private fun captureCurrentLocationSnapshot(onResult: (org.json.JSONObject?) -> Unit) {
+        val granted =
+            checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+                checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!granted || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            onResult(bestEffortLocationSnapshot())
+            return
+        }
+
+        val manager = getSystemService(LOCATION_SERVICE) as LocationManager
+        val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            .firstOrNull { name -> runCatching { manager.isProviderEnabled(name) }.getOrDefault(false) }
+        if (provider == null) {
+            onResult(bestEffortLocationSnapshot())
+            return
+        }
+
+        var completed = false
+        val timeout = Runnable {
+            if (!completed) {
+                completed = true
+                onResult(bestEffortLocationSnapshot())
+            }
+        }
+        mainHandler.postDelayed(timeout, 4_000L)
+        try {
+            manager.getCurrentLocation(provider, null, Executor { task -> mainHandler.post(task) }) { location ->
+                if (!completed) {
+                    completed = true
+                    mainHandler.removeCallbacks(timeout)
+                    onResult(location?.let(::locationSnapshot) ?: bestEffortLocationSnapshot())
+                }
+            }
+        } catch (_: SecurityException) {
+            if (!completed) {
+                completed = true
+                mainHandler.removeCallbacks(timeout)
+                onResult(bestEffortLocationSnapshot())
+            }
+        } catch (_: RuntimeException) {
+            if (!completed) {
+                completed = true
+                mainHandler.removeCallbacks(timeout)
+                onResult(bestEffortLocationSnapshot())
+            }
+        }
     }
 
     private fun requestEngineCommand(
@@ -320,15 +362,6 @@ class DriverOverlayService : Service() {
         onResult: (org.json.JSONObject) -> Unit,
     ) {
         val requestId = UUID.randomUUID().toString()
-        if (
-            command.optString("action") == "swipe" ||
-            command.optString("action") == "submitCancellation"
-        ) {
-            if (!command.has("location")) {
-                command.put("location", bestEffortLocationSnapshot() ?: org.json.JSONObject.NULL)
-            }
-        }
-        val commandJson = command.toString()
         pendingEngineCallbacks[requestId] = onResult
         mainHandler.postDelayed({
             if (pendingEngineCallbacks.remove(requestId) != null) {
@@ -340,20 +373,40 @@ class DriverOverlayService : Service() {
                 )
             }
         }, 15_000L)
-        mainHandler.post {
-            if (!::overlayEngineWebView.isInitialized) {
-                pendingEngineCallbacks.remove(requestId)
-                pendingEngineCommands.remove(requestId)
-                onResult(
-                    org.json.JSONObject()
-                        .put("ok", false)
-                        .put("reason", "operations-engine-unavailable"),
-                )
-            } else if (overlayEngineReady) {
-                evaluateOverlayEngine(requestId, commandJson)
-            } else {
-                pendingEngineCommands[requestId] = commandJson
+
+        val needsLocation =
+            command.optString("action") == "swipe" ||
+                command.optString("action") == "submitCancellation"
+        val dispatch: (org.json.JSONObject?) -> Unit = { location ->
+            if (pendingEngineCallbacks.containsKey(requestId)) {
+                if (needsLocation && !command.has("location")) {
+                    command.put("location", location ?: org.json.JSONObject.NULL)
+                }
+                val commandJson = command.toString()
+                mainHandler.post {
+                    if (!pendingEngineCallbacks.containsKey(requestId)) {
+                        return@post
+                    }
+                    if (!::overlayEngineWebView.isInitialized) {
+                        pendingEngineCallbacks.remove(requestId)
+                        pendingEngineCommands.remove(requestId)
+                        onResult(
+                            org.json.JSONObject()
+                                .put("ok", false)
+                                .put("reason", "operations-engine-unavailable"),
+                        )
+                    } else if (overlayEngineReady) {
+                        evaluateOverlayEngine(requestId, commandJson)
+                    } else {
+                        pendingEngineCommands[requestId] = commandJson
+                    }
+                }
             }
+        }
+        if (needsLocation && !command.has("location")) {
+            captureCurrentLocationSnapshot(dispatch)
+        } else {
+            dispatch(null)
         }
     }
 
