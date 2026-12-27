@@ -15,7 +15,10 @@ const baseShift: Shift = {
   activeTripId: null,
 }
 
-function renderState(driverState: Shift['driverState']) {
+function renderState(
+  driverState: Shift['driverState'],
+  onOpenFareForm?: () => void,
+) {
   return renderToStaticMarkup(
     <DriverStatePanel
       shift={{ ...baseShift, driverState }}
@@ -26,6 +29,7 @@ function renderState(driverState: Shift['driverState']) {
       onStartTrip={() => undefined}
       onEndTrip={() => undefined}
       onRequestCancellation={() => undefined}
+      onOpenFareForm={onOpenFareForm}
     />,
   )
 }
@@ -63,5 +67,9 @@ describe('DriverStatePanel', () => {
 
   it('leaves fare entry to its contextual pop-up form', () => {
     expect(renderState('fare-pending')).toBe('')
+  })
+
+  it('offers a reopen action after the fare form is dismissed', () => {
+    expect(renderState('fare-pending', () => undefined)).toContain('Enter fare')
   })
 })
