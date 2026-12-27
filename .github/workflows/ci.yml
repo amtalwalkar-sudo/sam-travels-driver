@@ -31,6 +31,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Print formatter output for IST helper
+        run: npx prettier src/domain/shared/BusinessTime.ts
+
       - name: Check formatting
         run: npm run format:check
 
