@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.Until
 import java.time.Instant
 import org.json.JSONObject
@@ -103,13 +104,25 @@ class DriverOverlayCancellationFormTest {
             assertNotNull("The cancellation type choices should be visible", driverChoice)
             driverChoice!!.click()
 
-            val feeInput = device.wait(
-                Until.findObject(By.clazz(EditText::class.java)),
-                5_000,
-            )
-            assertNotNull("The cancellation fee input should be visible", feeInput)
-            feeInput!!.click()
-            feeInput.setText("0")
+            // The shared WebView can replace its accessibility tree after a choice is
+            // selected. Re-query the input on every attempt instead of retaining a stale node.
+            var feeEntered = false
+            repeat(5) {
+                if (feeEntered) return@repeat
+                val feeInput = device.wait(
+                    Until.findObject(By.clazz(EditText::class.java)),
+                    2_000,
+                )
+                assertNotNull("The cancellation fee input should be visible", feeInput)
+                try {
+                    feeInput!!.click()
+                    feeInput.setText("0")
+                    feeEntered = true
+                } catch (_: StaleObjectException) {
+                    device.waitForIdle()
+                }
+            }
+            assertEquals("The cancellation fee input should accept zero", true, feeEntered)
             device.pressBack()
             device.waitForIdle()
 
