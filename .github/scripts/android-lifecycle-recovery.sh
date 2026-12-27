@@ -30,7 +30,7 @@ kill_app_process_and_wait_for_sticky_recovery() {
   adb shell am start -n com.samtravels.driver/.LifecycleRecoveryTestActivity
   APP_PID=""
   for attempt in $(seq 1 60); do
-    APP_PID="$(adb shell pidof com.samtravels.driver | tr -d '\\r')"
+    APP_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
     if [ -n "$APP_PID" ] && adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
       break
     fi
@@ -47,7 +47,7 @@ kill_app_process_and_wait_for_sticky_recovery() {
   adb shell run-as com.samtravels.driver kill -9 $APP_PID
   NEW_PID=""
   for attempt in $(seq 1 60); do
-    NEW_PID="$(adb shell pidof com.samtravels.driver | tr -d '\\r')"
+    NEW_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
     if [ -n "$NEW_PID" ] && [ "$NEW_PID" != "$APP_PID" ] &&
         adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
       break
