@@ -126,7 +126,7 @@ Cancellation submission atomically stores the cancellation and the next-pickup s
 - A completed or cancelled attempt ends its current state interval; the next Going to Pickup interval starts after the successful completion/cancellation commit.
 - Timers derive from persisted state-entry timestamps and a reliable current clock. They must not depend on a screen being open, a JavaScript interval surviving, or the overlay remaining visible.
 - Minimize/reopen, PWA/overlay switching, process recreation, and device restart must not reset a timer.
-- Persist actual event timestamps independently of display timers. Store UTC timestamps and retain local timezone context for interpretation/display.
+- Persist actual event timestamps independently of display timers. Business timestamps are formatted and displayed in Asia/Kolkata (IST, UTC+05:30), independent of the device timezone. Store an offset-aware timestamp and compare timestamps as parsed instants, never by raw string equality. Keep event time distinct from record creation/commit time.
 - Also distinguish event time from record creation/commit time.
 - If device time changes, preserve the stored event timestamps and avoid rewriting history. Clock uncertainty can be surfaced diagnostically rather than silently fabricating elapsed time.
 
