@@ -194,9 +194,12 @@ jobs:
           arch: x86_64
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -no-snapshot-save
+          working-directory: ${{ github.workspace }}
           script: |
-            PREVIOUS_APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/release/sam-travels-v16.apk"
+            PREVIOUS_APK="android/app/build/outputs/apk/release/sam-travels-v16.apk"
             CURRENT_APK="android/app/build/outputs/apk/release/app-release.apk"
+            pwd
+            ls -l "$PREVIOUS_APK" "$CURRENT_APK"
             test -s "$PREVIOUS_APK"
             test -s "$CURRENT_APK"
             adb install "$PREVIOUS_APK"
