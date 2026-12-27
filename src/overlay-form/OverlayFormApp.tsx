@@ -49,7 +49,9 @@ export function OverlayFormApp() {
   const [initial] = useState(readInitialState)
   const [fareAmount, setFareAmount] = useState(initial.fareAmount ?? '')
   const [tollAmount, setTollAmount] = useState(initial.tollAmount ?? '')
-  const [parkingAmount, setParkingAmount] = useState(initial.parkingAmount ?? '')
+  const [parkingAmount, setParkingAmount] = useState(
+    initial.parkingAmount ?? '',
+  )
   const [cancellationType, setCancellationType] = useState<
     CancellationType | ''
   >(initial.cancellationType ?? '')
