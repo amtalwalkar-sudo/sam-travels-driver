@@ -73,7 +73,8 @@ class DriverLifecycleReceiverTest {
                 assertNotNull("Recovery must not consume or complete the active shift.", restored)
                 assertTrue(
                     "Recovery must leave the committed passenger-trip state unchanged.",
-                    restored?.optString("driverState") == "passenger-onboard" &&
+                    restored != null &&
+                        restored.optString("driverState") == "passenger-onboard" &&
                         restored.optString("activeTripId") == "receiver-recovery-trip",
                 )
             } finally {
