@@ -784,6 +784,8 @@ class DriverOverlayService : Service() {
             settings.allowContentAccess = false
             isFocusable = true
             isFocusableInTouchMode = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            contentDescription = if (formType == "fare") "Shared fare form" else "Shared cancellation form"
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
             addJavascriptInterface(
                 SharedDriverFormBridge(formType, preferences, draftKey, initial),
@@ -796,6 +798,7 @@ class DriverOverlayService : Service() {
                 ): Boolean = !request.url.toString().startsWith("file:///android_asset/public/")
 
                 override fun onPageFinished(view: WebView, url: String) {
+                    android.util.Log.i("DriverOverlay", "Shared form page loaded: $url")
                     view.requestFocus()
                     view.postDelayed({
                         view.evaluateJavascript("document.querySelector('input')?.focus()", null)
@@ -821,6 +824,7 @@ class DriverOverlayService : Service() {
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
         windowManager.addView(formWebView, params)
+        android.util.Log.i("DriverOverlay", "Shared $formType form WebView attached to overlay window")
         overlayView = formWebView
         overlayFormWebView = formWebView
         formWebView.requestFocus()
