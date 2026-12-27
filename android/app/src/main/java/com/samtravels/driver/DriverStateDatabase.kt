@@ -812,15 +812,15 @@ internal class DriverStateDatabase(context: Context) :
                     driverState == "going-to-pickup" &&
                         current[3] == "idle" &&
                         current[6] == null &&
-                        pickupLegStartedAt == stateEnteredAt
+                        BusinessTime.parse(pickupLegStartedAt) == BusinessTime.parse(stateEnteredAt)
                 val recordsLegacyArrival =
                     driverState == "at-pickup" &&
                         current[3] == "going-to-pickup" &&
                         current[6] == null &&
-                        current[5] == pickupLegStartedAt
+                        current[5]?.let(BusinessTime::parse) == BusinessTime.parse(pickupLegStartedAt)
                 require(
                     current[0] == "active" &&
-                        current[1] == startedAt &&
+                        current[1]?.let(BusinessTime::parse) == BusinessTime.parse(startedAt) &&
                         current[2] == startOdometer.toString() &&
                         (startsPickupLeg || recordsLegacyArrival) &&
                         BusinessTime.parse(stateEnteredAt) >= BusinessTime.parse(current[4] ?: "")
