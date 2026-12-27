@@ -43,7 +43,7 @@ class DriverLifecycleReceiver : BroadcastReceiver() {
                 "driverState=${activeShift?.optString("driverState")}, " +
                 "hasActiveTrip=${activeShift?.optString("activeTripId")?.let { it.isNotBlank() && it != "null" } == true}",
         )
-        if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(activeShift, overlayPermission)) {
+        if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(activeShift?.toRecoveryState(), overlayPermission)) {
             Log.i(TAG, "Overlay recovery not required: no eligible active shift or overlay permission.")
             return
         }
@@ -63,6 +63,12 @@ class DriverLifecycleReceiver : BroadcastReceiver() {
             Log.e(TAG, "Android did not permit automatic overlay restoration.", error)
         }
     }
+
+    private fun org.json.JSONObject.toRecoveryState() = PersistedDriverShift(
+        status = optString("status"),
+        driverState = optString("driverState"),
+        activeTripId = optString("activeTripId").takeIf { it.isNotBlank() && it != "null" },
+    )
 
     private companion object {
         const val TAG = "DriverLifecycle"

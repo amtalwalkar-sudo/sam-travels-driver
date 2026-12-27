@@ -1,32 +1,28 @@
 package com.samtravels.driver
 
-import org.json.JSONObject
+/** Platform-independent projection of committed shift fields used for recovery. */
+internal data class PersistedDriverShift(
+    val status: String,
+    val driverState: String,
+    val activeTripId: String?,
+)
 
-/**
- * The overlay is a view of a valid persisted active shift. Recovery restores
- * every legitimate active state without replaying or advancing a driver action.
- */
+/** Restores only valid committed active shifts, without replaying driver actions. */
 internal object DriverLifecycleRecoveryPolicy {
     private val validStates = setOf(
-        "idle",
-        "going-to-pickup",
-        "at-pickup",
-        "passenger-onboard",
-        "fare-pending",
+        "idle", "going-to-pickup", "at-pickup", "passenger-onboard", "fare-pending",
     )
 
     fun shouldRestoreOverlay(
-        activeShift: JSONObject?,
+        activeShift: PersistedDriverShift?,
         hasOverlayPermission: Boolean,
     ): Boolean {
         if (!hasOverlayPermission || activeShift == null) return false
-        if (activeShift.optString("status") != "active") return false
-        val state = activeShift.optString("driverState")
-        if (state !in validStates) return false
-        val tripId = activeShift.optString("activeTripId")
-            .takeIf { it.isNotBlank() && it != "null" }
-        return when (state) {
-            "passenger-onboard", "fare-pending" -> !tripId.isNullOrBlank()
+        if (activeShift.status != "active") return false
+        if (activeShift.driverState !in validStates) return false
+        val tripId = activeShift.activeTripId?.takeIf { it.isNotBlank() }
+        return when (activeShift.driverState) {
+            "passenger-onboard", "fare-pending" -> tripId != null
             else -> tripId == null
         }
     }

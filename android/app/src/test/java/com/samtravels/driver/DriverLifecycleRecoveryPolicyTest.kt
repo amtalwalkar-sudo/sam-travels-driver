@@ -1,6 +1,5 @@
 package com.samtravels.driver
 
-import org.json.JSONObject
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -10,10 +9,7 @@ class DriverLifecycleRecoveryPolicyTest {
         state: String,
         tripId: String? = null,
         status: String = "active",
-    ) = JSONObject()
-        .put("status", status)
-        .put("driverState", state)
-        .put("activeTripId", tripId ?: JSONObject.NULL)
+    ) = PersistedDriverShift(status, state, tripId)
 
     @Test
     fun restoresEveryValidCommittedActiveStateWithoutChangingIt() {
@@ -25,9 +21,9 @@ class DriverLifecycleRecoveryPolicyTest {
             shift("fare-pending", "trip-1"),
         )
         states.forEach { persisted ->
-            val before = persisted.toString()
+            val before = persisted.copy()
             assertTrue(DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(persisted, true))
-            assertTrue("Recovery must not mutate the persisted shift.", before == persisted.toString())
+            assertTrue("Recovery must not mutate the persisted shift.", before == persisted)
         }
     }
 

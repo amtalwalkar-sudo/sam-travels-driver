@@ -95,7 +95,7 @@ class DriverOverlayService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(activeShift, true)) {
+        if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(activeShift?.toRecoveryState(), true)) {
             removeFloatingViews()
             stopSelf(startId)
             return START_NOT_STICKY
@@ -459,7 +459,7 @@ class DriverOverlayService : Service() {
             LocalDiagnostics.record(applicationContext, "overlay.show.database_read_failed", it)
             return
         }
-        if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(activeShift, true)) {
+        if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(activeShift?.toRecoveryState(), true)) {
             LocalDiagnostics.record(applicationContext, "overlay.show.stale_state_rejected")
             return
         }
@@ -1187,7 +1187,7 @@ class DriverOverlayService : Service() {
                     }
                     return
                 }
-                if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(activeShift, true)) {
+                if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(activeShift?.toRecoveryState(), true)) {
                     LocalDiagnostics.record(applicationContext, "overlay.refresh.invalid_persisted_state")
                     mainHandler.post {
                         removeFloatingViews()
