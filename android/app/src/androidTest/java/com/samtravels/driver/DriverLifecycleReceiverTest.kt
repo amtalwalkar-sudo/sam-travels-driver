@@ -123,6 +123,13 @@ class DriverLifecycleReceiverTest {
                 context.deleteDatabase(databaseName)
             }
         }
+
+        // In the dedicated lifecycle CI invocation, keep this same target app
+        // process and its already-started service alive while the host observes
+        // and kills the process. Do not launch a second startForegroundService()
+        // request from another instrumentation session: Android applies the
+        // foreground-start deadline to that duplicate request as well.
+        if (preserveFixture) SystemClock.sleep(180_000L)
     }
 
     @Test
