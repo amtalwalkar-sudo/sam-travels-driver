@@ -157,7 +157,7 @@ jobs:
             test "$CURRENT_VERSION_CODE" -gt "$PREVIOUS_VERSION_CODE"
             adb install "$PREVIOUS_APK"
             adb install -r "$CURRENT_APK"
-            INSTALLED_VERSION_CODE="$(adb shell dumpsys package com.samtravels.driver | grep -m1 -o 'versionCode=[0-9]*' | cut -d= -f2 | tr -d '\\r')"
+            INSTALLED_VERSION_CODE="$(adb shell dumpsys package com.samtravels.driver | grep -m1 -o 'versionCode=[0-9]*' | cut -d= -f2 | tr -d '\r')"
             test "$INSTALLED_VERSION_CODE" -eq "$CURRENT_VERSION_CODE"
             echo "PackageManager accepted the signed in-place update from version $PREVIOUS_VERSION_CODE to $CURRENT_VERSION_CODE."
 

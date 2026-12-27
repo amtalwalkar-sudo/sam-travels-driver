@@ -75,7 +75,7 @@ class DriverOverlaySwipeAndBubbleTest {
                 val deadline = SystemClock.uptimeMillis() + 3_000L
                 var current = device.findObject(By.descContains("state timer bubble"))
                 while (SystemClock.uptimeMillis() < deadline) {
-                    device.waitForIdle()
+                    SystemClock.sleep(150L)
                     current = device.findObject(By.descContains("state timer bubble"))
                     val centerX = current?.visibleBounds?.centerX()
                     if (
