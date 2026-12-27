@@ -181,14 +181,17 @@ jobs:
           echo "Published v16 APK downloaded and verified before emulator startup."
           df -h "$RUNNER_TEMP" "$GITHUB_WORKSPACE" || df -h
 
+      - name: Enable KVM for the signed update emulator
+        run: |
+          test -e /dev/kvm
+          sudo chmod 0666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          ls -l /dev/kvm
+
       - name: Verify in-place update against published v16 APK
         uses: reactivecircus/android-emulator-runner@v2
-        # GitHub-hosted runners may lack KVM. The action then starts the
-        # emulator with -accel off; modern emulator builds reject that unless
-        # TCG software CPU emulation is explicitly enabled.
-        env:
-          ANDROID_I_WANT_MY_TCG: 'yes'
         with:
+          disable-linux-hw-accel: false
           api-level: 34
           target: default
           arch: x86_64
