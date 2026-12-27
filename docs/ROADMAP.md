@@ -6,37 +6,23 @@ Updated: 2026-12-27.
 
 Implementation is delivered in dependency-ordered, testable vertical slices. A checkbox means the implementation exists in the current reviewed branch; it does not mean physical-device acceptance, security acceptance, or release readiness unless explicitly stated.
 
-## Current delivery checkpoint — 2026-12-27
+## Current delivery checkpoint — frozen execution plan
 
 Branch: `feature/driver-acceptance-final`
 
-Application code commit: `640378a12df4c55fda768736a9d514326c551769`\n\nLatest documentation/decision update: `2a445c5e7cdb2c516d2d3676aeb87d9d06f09094` (CI run 52051880467 is queued).
+Baseline application/documentation commit reviewed for this plan: `46c5374ca3aae1d1de6bd9bffaa567ea78c6caf5`.
 
-Pull request: [#42 — Revise driver workflow and resolve Android/PWA acceptance blockers](https://github.com/amtalwalkar-sudo/sam-travels-driver/pull/42) — open, not merged.
+Pull request: [#42 — Revise driver workflow and resolve Android/PWA acceptance blockers](https://github.com/amtalwalkar-sudo/sam-travels-driver/pull/42) — open, draft, and unmerged at the time this checkpoint was recorded.
 
-### Software verification on the current commit
+The authoritative implementation sequence, detailed work packages, acceptance gates, scope exclusions, and stop rules are now frozen in [Implementation Execution Plan](./IMPLEMENTATION_EXECUTION_PLAN.md). Follow that document rather than creating additional parallel roadmaps.
 
-PWA CI passed on commit `640378a12df4` (run 52049023881). Android Build passed on the same commit (run 52049023909). Both runs completed successfully for the application code commit. The latest documentation-only commit has a new CI run queued. Clear Data/reinstall recovery is deliberately deferred to a future cloud-backup phase; no local recovery vault is planned.
+**Execution order:** (1) persistence and recovery foundation; (2) architecture uncoupling protected by those tests; (3) end-to-end fuel/GPS/overlay reliability and release integrity; then (4) physical Android acceptance.
 
-Fare and cancellation share the same React form components and form contract in PWA and overlay. The overlay hosts the shared components in its own WebView form surface; it does not open MainActivity to show the form. Fare/cancellation drafts are persisted and restored; a successful commit returns the workflow to Going to Pickup.
+**Extraction rule:** During Delivery 1, extract code only when the extraction directly enables a demonstrated persistence/recovery fix or makes that exact behavior testable. Do not refactor unrelated code.
 
-End Shift behavior is intentionally unchanged: it is available only in domain Idle and is rejected in Going to Pickup, At Pickup, Passenger Trip, Fare Pending, and Cancellation Pending.
+**Verification rule:** CI status must be checked against the exact delivery commit. A workflow is green only when completed with conclusion success. CI, lifecycle/process-death proof, and physical-device acceptance are separate outcomes.
 
-Verified runs for the application code commit: [PWA CI — run 52049023881](https://github.com/amtalwalkar-sudo/sam-travels-driver/actions/runs/52049023881) and [Android Build — run 52049023909](https://github.com/amtalwalkar-sudo/sam-travels-driver/actions/runs/52049023909).
-
-### Still not physically verified on the current build
-
-Native overlay gesture feel, bubble docking/restoration, and operation without foregrounding MainActivity remain to be verified on the phone.
-
-Shift ending and active-work recovery remain to be verified on the phone.
-
-Real-device GPS permission/provider behavior and visible snapshot timestamps remain to be verified.
-
-Fuel entry, GPS capture, keyboard behavior, and preservation of the active workflow state remain to be verified.
-
-In-place update/data preservation and process/service recreation remain to be verified.
-
-CI green means automated software checks passed. It does not mean physical Android acceptance passed or that the release is ready. Do not ask the user to uninstall the app or clear its data. Keep PR #42 open until the remaining acceptance gates are addressed and the user has completed the required physical checks.
+The older checkpoint below has been replaced because its commit and workflow references were stale. Phase checkboxes remain historical roadmap tracking, not proof that the new reliability acceptance gates have passed.
 
 ## Phase 1 — Product and architecture foundation
 
