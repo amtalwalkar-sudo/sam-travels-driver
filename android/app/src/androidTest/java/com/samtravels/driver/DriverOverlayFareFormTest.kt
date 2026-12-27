@@ -3,6 +3,7 @@ package com.samtravels.driver
 import android.content.Intent
 import android.os.Build
 import android.widget.EditText
+import android.webkit.WebView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -128,6 +129,11 @@ class DriverOverlayFareFormTest {
                 10_000,
             )
             assertNotNull("Tapping the fare-pending bar should open the native fare form", saveAction)
+            val sharedFormWebView = device.wait(
+                Until.findObject(By.clazz(WebView::class.java)),
+                5_000,
+            )
+            assertNotNull("The overlay form must use the shared React WebView renderer", sharedFormWebView)
 
             var fareInput = device.wait(
                 Until.findObject(By.clazz(EditText::class.java)),
