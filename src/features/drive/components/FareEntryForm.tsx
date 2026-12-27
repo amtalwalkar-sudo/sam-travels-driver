@@ -36,7 +36,8 @@ export function FareEntryForm(props: Props) {
         className="end-shift-form driver-context-form"
         onSubmit={props.onSubmit}
       >
-        <h3>{formContract.fare.heading}</h3>
+        <div className="driver-form-fields">
+          <h3>{formContract.fare.heading}</h3>
         {tripEndedTime && (
           <p className="form-context">Trip ended at {tripEndedTime}</p>
         )}
@@ -78,8 +79,10 @@ export function FareEntryForm(props: Props) {
         <output className="fare-total" aria-live="polite">
           Total: ₹{total.toFixed(2)}
         </output>
-        <span className="form-hint">{formContract.fare.help}</span>
-        {props.onClose && (
+          <span className="form-hint">{formContract.fare.help}</span>
+        </div>
+        <div className="driver-form-actions">
+          {props.onClose && (
           <button
             type="button"
             className="secondary-button"
@@ -89,11 +92,12 @@ export function FareEntryForm(props: Props) {
             {formContract.fare.closeLabel}
           </button>
         )}
-        <button type="submit" disabled={props.busy || !props.fareAmount.trim()}>
-          {props.busy
-            ? formContract.fare.busyLabel
-            : formContract.fare.submitLabel}
-        </button>
+          <button type="submit" disabled={props.busy || !props.fareAmount.trim()}>
+            {props.busy
+              ? formContract.fare.busyLabel
+              : formContract.fare.submitLabel}
+          </button>
+        </div>
       </form>
     </ContextualFormSurface>
   )
