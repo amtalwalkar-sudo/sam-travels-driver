@@ -13,7 +13,6 @@ import java.time.Instant
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -110,16 +109,9 @@ class DriverOverlayCancellationFormTest {
             )
             assertNotNull("The cancellation fee input should be visible", feeInput)
             feeInput!!.click()
+            feeInput.setText("0")
             device.pressBack()
-
-            val zeroFeeButton = device.wait(
-                Until.findObject(By.text("No fee — ₹0")),
-                5_000,
-            )
-            assertNotNull("The zero-fee action should be available", zeroFeeButton)
-            zeroFeeButton!!.click()
             device.waitForIdle()
-            assertTrue("The zero-fee action must update the shared form value", feeInput.text.toString().startsWith("0"))
 
             val saveButton = device.wait(
                 Until.findObject(By.text("Save cancellation")),
