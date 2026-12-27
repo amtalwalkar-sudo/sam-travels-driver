@@ -214,7 +214,7 @@ class DriverOverlayFareFormTest {
                 "window type=${window.type} has no root"
             } else {
                 buildString {
-                    appendNode(root, 0)
+                    appendNode(root, 0, intArrayOf(250))
                 }
             }
         }
@@ -223,7 +223,10 @@ class DriverOverlayFareFormTest {
     private fun StringBuilder.appendNode(
         node: AccessibilityNodeInfo,
         depth: Int,
+        remainingNodes: IntArray,
     ) {
+        if (depth > 12 || remainingNodes[0] <= 0) return
+        remainingNodes[0] -= 1
         val bounds = Rect()
         node.getBoundsInScreen(bounds)
         append("  ".repeat(depth))
@@ -232,7 +235,9 @@ class DriverOverlayFareFormTest {
                 "bounds=$bounds visible=${node.isVisibleToUser} enabled=${node.isEnabled}\n",
         )
         for (index in 0 until node.childCount) {
-            node.getChild(index)?.let { appendNode(it, depth + 1) }
+            node.getChild(index)?.let {
+                appendNode(it, depth + 1, remainingNodes)
+            }
         }
     }
 }
