@@ -29,19 +29,18 @@ This file records decisions that affect product behavior or architecture. New de
 - The engine is offline-first. Network availability must never be required to execute or commit a core driver operation.
 - Keep the engine a focused part of the modular monolith; do not turn it into a separate service or introduce speculative infrastructure.
 
-### Central Backup and Recovery Engine
+### Automatic local state preservation and recovery (approved 2026-12-27)
 
-- Establish a central **Backup and Recovery Engine** as a foundational component, independent from the Driver Operations Engine and the future Financial Intelligence Engine.
-- It owns backup scheduling, encrypted backup creation, Dropbox transfer, verification, retention of multiple verified generations, recovery authentication, restore validation, staged database replacement, and backup health/history/diagnostics.
-- Daily automatic backup is enabled by default. Appropriate important-change backups and a manual Backup Now action are also supported.
-- If the device is offline, preserve a durable pending backup task and upload when connectivity returns. Use bounded retries and avoid duplicate work.
-- Backup covers the complete application dataset, including driver and vehicle profiles, operational records, drafts, settings, and the metadata required to validate and restore the database.
-- Backup and restore failures must never block offline driver operations.
-- Never mark an upload successful before verification. Never replace the last verified backup with an incomplete or failed generation.
-- Restore must validate integrity, decryption, and schema compatibility before replacing local data. Stage and health-check the restored database; preserve the current usable database if any step fails.
-- Reinstallation should automatically offer the latest verified backup recovery path, authenticate with the six-digit recovery PIN, and restore the previous working environment without asking the driver to recreate recoverable information.
-- If no verified backup is available, proceed with fresh setup and clearly explain that records created since the last successful backup may be unavailable.
-- Dropbox is a backup/recovery destination, not a live cloud database. The local device database remains the source of truth.
+- The user explicitly rejects a conventional driver-managed backup-and-restore workflow. The requirement is continuous automatic local state preservation and automatic resumption from the latest valid committed state after interruption.
+- Android SQLite remains the sole authoritative live database. PWA and native overlay continue to use the same coordinator. Do not create a second live database.
+- Option A is selected: a user-selected, app-independent Android folder through the Storage Access Framework (SAF) is the local recovery-vault destination. It is maintained automatically and is not a routine user-facing backup feature.
+- Commit SQLite business state, stable operation receipt, and a durable preservation-outbox entry atomically. Only then acknowledge success. A retryable worker drains the outbox into append-only verified vault records and periodic consistent snapshots.
+- Process death, reboot, and app update must automatically resume the latest valid SQLite state. If SQLite is missing or invalid, startup automatically validates and stages the newest compatible vault generation. No generation picker or manual restore flow.
+- Vault write/access failure must never block or roll back a committed driver operation. Preserve pending work and report degraded preservation status.
+- SAF URI access may be revoked by Clear Data/reinstall; reselecting the existing folder may be necessary. Local storage does not guarantee survival of factory reset, device loss, or deletion of the chosen folder.
+- Vault data must be encrypted. The key must remain recoverable after app data is cleared; Android Keystore-only encryption is not sufficient. Final recovery credential/key UX must be approved before implementation ships.
+- No cloud service, daily backup schedule, Dropbox integration, or manual Backup Now workflow is required for daily operation. Optional external copies are a separate future decision.
+- Full event sourcing and a second operational database are explicitly rejected.
 
 ### Installation, recovery, and readiness
 
@@ -74,8 +73,8 @@ This file records decisions that affect product behavior or architecture. New de
 - Storage failure must be explicit; never claim a write succeeded unless it committed.
 - Preserve the current usable database if migration or restore validation fails.
 - GPS snapshots are optional and non-blocking initially; location failure must not invalidate a business operation.
-- Backup recovery uses a six-digit PIN; there is no separate manually remembered recovery key and no app PIN.
-- Local app data may be lost on uninstall; recovery depends on the last verified backup.
+- Automatic local recovery uses the selected SAF folder and a recovery key that remains usable after app data clearing; exact recovery credential UX remains to be approved.
+- App-data clearing may revoke SAF access, requiring the existing folder to be selected again. Factory reset and device loss are outside local-only recovery guarantees.
 - Distributable Android builds must use a stable, protected signing key and increasing version codes. Do not place a private signing key in the public repository.
 
 ### Confirmed driver workflow (2026-12-25)
