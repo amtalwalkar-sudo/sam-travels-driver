@@ -18,6 +18,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.view.inputmethod.InputMethodManager
@@ -67,6 +68,9 @@ class DriverOverlayService : Service() {
     private var refreshRunnable: Runnable? = null
     private var refreshFailureLogged = false
     private var foregroundStarted = false
+    private var timerStateEnteredAt: String? = null
+    private var timerElapsedBaselineSeconds = 0L
+    private var timerElapsedBaselineRealtime = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -1107,10 +1111,7 @@ class DriverOverlayService : Service() {
             else -> "DRIVER STATE"
         }
         val enteredAt = shift.optString("stateEnteredAt", shift.optString("startedAt"))
-        val elapsedSeconds = runCatching {
-            Duration.between(Instant.parse(enteredAt), Instant.now()).seconds.coerceAtLeast(0)
-        }.getOrDefault(0)
-        return "SAM TRAVELS  •  " + stateLabel + "  •  " + formatDuration(elapsedSeconds)
+        return "SAM TRAVELS  •  " + stateLabel + "  •  " + formatDuration(elapsedSecondsFor(enteredAt))
     }
 
     private fun currentTimer(): String {
@@ -1151,6 +1152,7 @@ class DriverOverlayService : Service() {
         refreshRunnable?.let { refreshHandler.removeCallbacks(it) }
         val refresh = object : Runnable {
             override fun run() {
+                ClockIntegrityMonitor.inspect(applicationContext)
                 val activeShift = try {
                     database.getActiveShift()
                 } catch (error: Exception) {
