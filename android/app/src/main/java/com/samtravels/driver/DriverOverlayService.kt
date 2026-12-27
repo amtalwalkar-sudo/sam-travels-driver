@@ -1039,9 +1039,17 @@ class DriverOverlayService : Service() {
                     }
                 }
                 formSubmitting = true
+                android.util.Log.i(
+                    "DriverOverlay",
+                    "Submitting shared $formType form through DriverOperationsEngine.",
+                )
                 requestEngineCommand(command) { result ->
                     formSubmitting = false
                     if (result.optBoolean("ok")) {
+                        android.util.Log.i(
+                            "DriverOverlay",
+                            "Shared $formType form committed; persisted state=" + currentState() + ".",
+                        )
                         if (formType == "fare") {
                             preferences.edit()
                                 .remove("$draftKey:fare")
@@ -1057,7 +1065,12 @@ class DriverOverlayService : Service() {
                         removeFloatingViews()
                         showOverlay()
                     } else {
-                        reportFormResult(false, result.optString("reason", "save-failed"))
+                        val reason = result.optString("reason", "save-failed")
+                        android.util.Log.e(
+                            "DriverOverlay",
+                            "Shared $formType form rejected: " + reason + "; persisted state=" + currentState() + ".",
+                        )
+                        reportFormResult(false, reason)
                     }
                 }
             }

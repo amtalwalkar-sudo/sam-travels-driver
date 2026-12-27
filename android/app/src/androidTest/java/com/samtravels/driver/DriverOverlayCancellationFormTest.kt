@@ -117,6 +117,8 @@ class DriverOverlayCancellationFormTest {
             )
             assertNotNull("The zero-fee action should be available", zeroFeeButton)
             zeroFeeButton!!.click()
+            device.waitForIdle()
+            assertEquals("The zero-fee action must update the shared form value", "0", feeInput.text)
 
             val saveButton = device.wait(
                 Until.findObject(By.text("Save cancellation")),
@@ -124,10 +126,27 @@ class DriverOverlayCancellationFormTest {
             )
             assertNotNull("The cancellation save action should be visible", saveButton)
             saveButton!!.click()
+            device.waitForIdle()
+
+            // Wait for the durable SQLite transition before checking its visual projection.
+            val persistenceDeadline = System.currentTimeMillis() + 15_000L
+            var persistedState: String? = null
+            while (System.currentTimeMillis() < persistenceDeadline) {
+                val persistedDatabase = DriverStateDatabase(context)
+                try {
+                    persistedState = persistedDatabase.getActiveShift()?.optString("driverState")
+                } finally {
+                    persistedDatabase.close()
+                }
+                if (persistedState == "idle") break
+                device.waitForIdle(250)
+                Thread.sleep(250)
+            }
+            assertEquals("The cancellation must durably return the shift to Idle", "idle", persistedState)
 
             val idleOverlay = device.wait(
                 Until.findObject(By.textContains("IDLE")),
-                15_000,
+                5_000,
             )
             assertNotNull("The overlay should return to Idle after saving", idleOverlay)
 
