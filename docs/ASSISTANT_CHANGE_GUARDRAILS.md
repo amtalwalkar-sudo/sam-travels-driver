@@ -150,3 +150,17 @@ This contract is mandatory for the assistant before every repository change, inc
 The frozen implementation plan defines **what** work is authorized. This guardrail contract defines **how** the assistant is allowed to make that change. Neither may be bypassed without the user's explicit approval.
 
 PR #42 remains open, draft, and unmerged until the user explicitly directs otherwise after the required acceptance evidence.
+
+## Mandatory stage-close documentation gate
+
+This gate is mandatory whenever a defined stage/delivery is completed:
+
+- Before starting the next stage, update `docs/IMPLEMENTATION_EXECUTION_PLAN.md` with the completed stage's status, verified evidence, deferred items, and approved deviations.
+- Update `docs/ROADMAP.md` to reflect the actual current checkpoint and the next authorized stage.
+- Update relevant supporting documentation (architecture, persistence, tests, lifecycle, release, or other affected docs) when the completed work changes their facts or operating instructions. Do not make unrelated documentation edits or create redundant documents.
+- Record the exact completion SHA, tests actually run, CI run IDs/conclusions, and outstanding lifecycle/physical-device proof. Keep automated, process-death/reboot, and physical-device evidence distinct.
+- Review the documentation diff, commit the updates, and verify the resulting commit's required CI before beginning the next stage.
+- A partial stage stays marked partial; do not advance its checkpoint or describe it as complete.
+- This is a stage-boundary requirement, not a requirement to create documentation commits after every small task inside a stage.
+
+If the code passes but the required stage documentation has not been updated and verified, the stage is not closed and the next stage must not start.
