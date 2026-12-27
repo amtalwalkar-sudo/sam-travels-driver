@@ -5,6 +5,7 @@ import type { Shift } from '../../domain/shift/Shift'
 import { driverOperations } from '../../app/driverOperations'
 import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
+import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
 import {
   cancellationDraftKey,
   clearCancellationDraft,
@@ -73,8 +74,8 @@ export function useCancellationActions(options: Options) {
     setCancellationBusy(true)
     try {
       const location = await captureLocationSnapshot()
-      const eventAt = new Date().toISOString()
-      const recordedAt = new Date().toISOString()
+      const eventAt = formatBusinessTimestamp()
+      const recordedAt = formatBusinessTimestamp()
       const result = await driverOperations.submitCancellation(
         { cancellationType, feeAmount: Number(cancellationFee) },
         eventAt,
