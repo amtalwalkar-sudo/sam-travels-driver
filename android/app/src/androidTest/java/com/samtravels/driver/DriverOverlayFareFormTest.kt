@@ -130,11 +130,11 @@ class DriverOverlayFareFormTest {
             )
             assertNotNull("The overlay form must use the shared React WebView renderer", sharedFormWebView)
 
-            val saveAction = device.wait(
-                Until.findObject(By.text("Save Fare")),
+            val fareHeading = device.wait(
+                Until.findObject(By.text("Trip ended · Add fare")),
                 10_000,
             )
-            assertNotNull("The shared fare form should be visible", saveAction)
+            assertNotNull("The shared fare form should be visible", fareHeading)
 
             var fareInput = device.wait(
                 Until.findObject(By.clazz(EditText::class.java)),
