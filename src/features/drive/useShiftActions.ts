@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core'
 import type { Shift } from '../../domain/shift/Shift'
 import { driverOperations } from '../../app/driverOperations'
 import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
+import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
 
 interface Options {
   setActiveShift: (shift: Shift | null) => void
@@ -28,7 +29,7 @@ export function useShiftActions(options: Options) {
     options.setMessage('')
     setSaving(true)
     try {
-      const startedAt = new Date().toISOString()
+      const startedAt = formatBusinessTimestamp()
       const startLocation = await captureLocationSnapshot().catch(() => null)
       const result = await driverOperations.startShift(
         startedAt,
@@ -75,7 +76,7 @@ export function useShiftActions(options: Options) {
     options.setMessage('')
     setEnding(true)
     try {
-      const endedAt = new Date().toISOString()
+      const endedAt = formatBusinessTimestamp()
       const endLocation = await captureLocationSnapshot().catch(() => null)
       const result = await driverOperations.endShift(
         endedAt,
