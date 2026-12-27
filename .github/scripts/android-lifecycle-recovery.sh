@@ -1,10 +1,12 @@
 #!/bin/sh
 set -eu
 
-# Keep the instrumentation process alive while the host observes and kills it.
-# The service is started through the app's own Context, since it is intentionally
-# non-exported and cannot be launched by the adb shell UID.
-adb shell am instrument -w -r -e class com.samtravels.driver.DriverLifecycleReceiverTest#keepForegroundServiceAliveForExternalProcessDeathCheck com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner > /tmp/sam-travels-service-instrumentation.log 2>&1 &
+# Run the receiver recovery test and keep that same target process alive.
+# It seeds the committed SQLite fixture, starts the service through the real
+# receiver path, verifies it, then holds the process for the host-side kill.
+# A second startForegroundService() request would trigger Android's foreground
+# start deadline even when the service is already running.
+adb shell am instrument -w -r -e class com.samtravels.driver.DriverLifecycleReceiverTest#bootAndPackageReplacementRestoreOverlayFromCommittedActiveShift -e preserveRecoveryFixture true com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner > /tmp/sam-travels-service-instrumentation.log 2>&1 &
 INSTRUMENTATION_PID=$!
 APP_PID=""
 for attempt in $(seq 1 60); do
