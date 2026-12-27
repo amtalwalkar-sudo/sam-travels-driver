@@ -130,7 +130,7 @@ class DriverOverlayDraftProcessDeathTest {
     fun prepareCancellationDraftForHostProcessDeath() {
         requireHostPhase("prepare-cancellation")
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        seedAtPickupFixture(context)
+        val pickupStartedAt = seedAtPickupFixture(context)
         openAppAndOverlay(context)
 
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
@@ -157,7 +157,7 @@ class DriverOverlayDraftProcessDeathTest {
         device.pressBack()
 
         val preferences = context.getSharedPreferences("driver-cancellation-drafts", 0)
-        val key = "draft:$cancellationShiftId:$PICKUP_STARTED_AT"
+        val key = "draft:$cancellationShiftId:$pickupStartedAt"
         assertEquals(
             "The selected cancellation type must be durably stored before process death",
             "driver",
@@ -301,16 +301,16 @@ class DriverOverlayDraftProcessDeathTest {
         }
     }
 
-    private fun seedAtPickupFixture(context: android.content.Context) {
+    private fun seedAtPickupFixture(context: android.content.Context): String {
         context.stopService(Intent(context, DriverOverlayService::class.java))
         context.deleteDatabase(databaseName)
         context.getSharedPreferences("driver-cancellation-drafts", 0).edit().clear().commit()
+        val pickupInstant = Instant.now().minusSeconds(600)
+        val startedAt = pickupInstant.minusSeconds(900).toString()
+        val pickupAt = pickupInstant.toString()
+        val arrivedAt = pickupInstant.plusSeconds(120).toString()
         val database = DriverStateDatabase(context)
         try {
-            val pickupInstant = java.time.OffsetDateTime.parse(PICKUP_STARTED_AT).toInstant()
-            val startedAt = pickupInstant.minusSeconds(900).toString()
-            val pickupAt = PICKUP_STARTED_AT
-            val arrivedAt = pickupInstant.plusSeconds(120).toString()
             database.saveShift(
                 shift(cancellationShiftId, "idle", startedAt, startedAt),
                 "process-death-cancel-idle",
@@ -328,6 +328,7 @@ class DriverOverlayDraftProcessDeathTest {
         } finally {
             database.close()
         }
+        return pickupAt
     }
 
     private fun shift(id: String, state: String, startedAt: String, enteredAt: String) = JSONObject()
@@ -368,7 +369,4 @@ class DriverOverlayDraftProcessDeathTest {
         context.deleteDatabase(databaseName)
     }
 
-    companion object {
-        private const val PICKUP_STARTED_AT = "2026-12-28T09:10:00.000+05:30"
-    }
 }
