@@ -80,13 +80,19 @@ A small technical operation journal is separate. It records processing and recov
 
 The Driver Operations Engine records what happened operationally. A future Financial Intelligence Engine interprets those records for financial reporting, including operating profitability, cash flow, and ownership economics. Financial calculations do not belong in driver screens or operational workflow rules, and the operational engine must remain usable if the financial engine is absent or unavailable.
 
+## Automatic local state preservation
+
+The Android SQLite database remains the only live operational database. A user-selected SAF folder provides an independent recovery vault, not a second live database. Business transactions commit SQLite state, operation receipt, and a durable preservation-outbox item atomically. A retryable writer maintains append-only, checksummed recovery records and periodic consistent snapshots outside the driver's transaction path. Startup trusts a healthy primary database; it consults the vault only when the primary is missing or invalid, and only stages a validated compatible generation before switching. It must never overwrite a healthy newer database with an older recovery generation.
+
+The vault is local-first and does not require cloud connectivity or a daily schedule. SAF permission revocation after Clear Data/reinstall is possible; folder reselection may be required. Encryption must use a recovery-key design that does not depend solely on Android Keystore. See [Automatic Local State Preservation and Recovery](./LOCAL_STATE_RECOVERY.md).
+
 ## Background work
 
-GPS enrichment, geocoding, backup, and retryable secondary work must not invalidate a committed business transaction. A small durable task queue may be introduced when one of those capabilities is implemented.
+GPS enrichment, geocoding, local-vault preservation, and retryable integrations must not invalidate a committed business transaction. Preservation work is durably queued in the same SQLite transaction as the business operation and retried independently.
 
 ## Android lifecycle
 
-Android process lifetime is not guaranteed. The application must restore active shift/trip state from durable storage after process death or restart. A foreground service and notification may be used where Android policy and the feature require them, but uninterrupted execution is never assumed.
+Android process lifetime is not guaranteed. The application must restore active shift/trip state from durable storage after process death, reboot, or app update. Correctness must not depend on a foreground service surviving. Android may stop processes; the app must recover from persisted state when launched again.
 
 ## Scope discipline
 
