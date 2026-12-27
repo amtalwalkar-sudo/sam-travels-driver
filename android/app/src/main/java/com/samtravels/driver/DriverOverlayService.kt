@@ -758,11 +758,18 @@ class DriverOverlayService : Service() {
      * Form submission is delegated to the headless TypeScript engine and its
      * repository adapter. Failed commits leave this form and its draft intact.
      */
-    private fun showNativeForm(title: String, fields: List<View>, actions: List<View>) {
+    private fun showNativeForm(
+        title: String,
+        fields: List<View>,
+        primaryAction: View,
+        secondaryActions: List<View>,
+    ) {
         removeFloatingViews()
 
-        // Keep primary actions pinned above the keyboard. Only the field area
-        // scrolls when the available height is reduced by the IME.
+        // Keep the primary save action in the fixed header region. Some Android
+        // overlay windows do not receive reliable IME resize callbacks, so a
+        // bottom-pinned action can be covered even with ADJUST_RESIZE enabled.
+        // The data-entry area remains scrollable and secondary actions stay below it.
         val fieldContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             fields.forEach { field ->
@@ -802,12 +809,16 @@ class DriverOverlayService : Service() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             ))
+            addView(primaryAction, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(4) })
             addView(fieldScroll, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 0,
                 1f,
             ))
-            actions.forEach { action ->
+            secondaryActions.forEach { action ->
                 addView(action, LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -947,7 +958,8 @@ class DriverOverlayService : Service() {
         showNativeForm(
             formContractText("fare", "heading"),
             listOf(fare, toll, parking),
-            listOf(save, formButton(formContractText("fare", "closeLabel")) {
+            save,
+            listOf(formButton(formContractText("fare", "closeLabel")) {
                 removeFloatingViews()
                 showOverlay()
             }),
@@ -1051,9 +1063,9 @@ class DriverOverlayService : Service() {
         showNativeForm(
             formContractText("cancellation", "heading"),
             listOf(driverButton, passengerButton, fee),
+            save,
             listOf(
                 formButton(formContractText("cancellation", "zeroFeeLabel")) { fee.setText("0") },
-                save,
                 formButton(formContractText("cancellation", "keepPickupLabel")) {
                     removeFloatingViews()
                     showOverlay()
