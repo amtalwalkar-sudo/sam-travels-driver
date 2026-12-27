@@ -14,6 +14,7 @@ import android.util.Log
 class DriverLifecycleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val action = intent?.action ?: return
+        Log.i(TAG, "Received lifecycle recovery broadcast: $action")
         if (
             action != Intent.ACTION_BOOT_COMPLETED &&
             action != Intent.ACTION_MY_PACKAGE_REPLACED
@@ -35,6 +36,7 @@ class DriverLifecycleReceiver : BroadcastReceiver() {
         }
         val overlayPermission = Settings.canDrawOverlays(appContext)
         if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(activeShift, overlayPermission)) {
+            Log.i(TAG, "Overlay recovery not required: no eligible active shift or overlay permission.")
             return
         }
 
@@ -42,6 +44,7 @@ class DriverLifecycleReceiver : BroadcastReceiver() {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 appContext.startForegroundService(serviceIntent)
+                Log.i(TAG, "Requested foreground overlay restoration.")
             } else {
                 appContext.startService(serviceIntent)
             }

@@ -75,6 +75,21 @@ if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != "1" ]; then
   echo "Emulator did not complete reboot."
   exit 1
 fi
+# BOOT_COMPLETED is delivered after the Android user is unlocked. Do not
+# mistake sys.boot_completed=1 (system boot) for user-unlocked readiness.
+adb shell input keyevent 82 || true
+USER_UNLOCKED="false"
+for attempt in $(seq 1 60); do
+  USER_UNLOCKED="$(adb shell cmd user is-user-unlocked 0 2>/dev/null | tr -d '\r')"
+  if [ "$USER_UNLOCKED" = "true" ]; then break; fi
+  sleep 1
+done
+if [ "$USER_UNLOCKED" != "true" ]; then
+  echo "Android user 0 did not unlock after reboot; BOOT_COMPLETED delivery cannot be verified."
+  adb shell dumpsys user
+  exit 1
+fi
+echo "Android user 0 unlocked; waiting for BOOT_COMPLETED receiver and overlay service."
 for attempt in $(seq 1 60); do
   if adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then break; fi
   sleep 1
@@ -82,7 +97,8 @@ done
 BOOT_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
 if [ -z "$BOOT_PID" ] || ! adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
   echo "BOOT_COMPLETED did not restore the overlay service after reboot."
-  adb logcat -d -s DriverOverlay:V DriverLifecycle:V AndroidRuntime:E
+  adb shell dumpsys package com.samtravels.driver | grep -A12 -B4 "DriverLifecycleReceiver" || true
+  adb logcat -d -v time -s DriverLifecycle:V ActivityManager:V ActivityTaskManager:V AndroidRuntime:E
   exit 1
 fi
 echo "Verified BOOT_COMPLETED overlay recovery after reboot (PID $BOOT_PID)."
