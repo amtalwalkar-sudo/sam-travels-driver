@@ -1,6 +1,87 @@
 #!/bin/sh
 set -eu
 
+# Run a host-controlled two-phase draft test. The first instrumentation process
+# creates a real draft through the shared WebView form. A separate app process
+# is then started, killed with SIGKILL (without clearing app data), and allowed
+# to recover its sticky overlay service before the second phase restores and
+# submits the original draft.
+run_instrumentation_phase() {
+  TEST_CLASS="$1"
+  TEST_METHOD="$2"
+  PHASE="$3"
+  TEST_OUTPUT="$(adb shell am instrument -w -r \
+    -e class "${TEST_CLASS}#${TEST_METHOD}" \
+    -e hostDraftRecoveryPhase "${PHASE}" \
+    com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner 2>&1)" || {
+      printf "%s\\n" "$TEST_OUTPUT"
+      exit 1
+    }
+  printf "%s\\n" "$TEST_OUTPUT"
+  if printf "%s" "$TEST_OUTPUT" | grep -Eq "FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed" ||
+      ! printf "%s" "$TEST_OUTPUT" | grep -Eq "OK \\([0-9]+ tests?\\)"; then
+    echo "Host-controlled draft recovery phase failed or did not report a complete passing summary."
+    adb logcat -d -s DriverOverlay:V AndroidRuntime:E WindowManager:E
+    exit 1
+  fi
+}
+
+kill_app_process_and_wait_for_sticky_recovery() {
+  adb shell am start -n com.samtravels.driver/.LifecycleRecoveryTestActivity
+  APP_PID=""
+  for attempt in $(seq 1 60); do
+    APP_PID="$(adb shell pidof com.samtravels.driver | tr -d '\\r')"
+    if [ -n "$APP_PID" ] && adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
+      break
+    fi
+    sleep 1
+  done
+  if [ -z "$APP_PID" ] || ! adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
+    echo "The app did not establish its overlay service before the draft process-death check."
+    adb shell ps -A | grep "com.samtravels.driver" || true
+    adb shell dumpsys activity services com.samtravels.driver || true
+    exit 1
+  fi
+
+  echo "Draft recovery: terminating app process PID(s): $APP_PID"
+  adb shell run-as com.samtravels.driver kill -9 $APP_PID
+  NEW_PID=""
+  for attempt in $(seq 1 60); do
+    NEW_PID="$(adb shell pidof com.samtravels.driver | tr -d '\\r')"
+    if [ -n "$NEW_PID" ] && [ "$NEW_PID" != "$APP_PID" ] &&
+        adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
+      break
+    fi
+    sleep 1
+  done
+  if [ -z "$NEW_PID" ] || [ "$NEW_PID" = "$APP_PID" ] ||
+      ! adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
+    echo "The overlay service did not recover in a new process after draft process death."
+    adb shell ps -A | grep "com.samtravels.driver" || true
+    adb shell dumpsys activity services com.samtravels.driver || true
+    adb logcat -d -v time -s ActivityManager:V DriverOverlay:V AndroidRuntime:E
+    exit 1
+  fi
+  echo "Verified draft app-process death and sticky service recovery (PID $APP_PID -> $NEW_PID)."
+}
+
+DRAFT_TEST_CLASS="com.samtravels.driver.DriverOverlayDraftProcessDeathTest"
+run_draft_recovery_scenario() {
+  SCENARIO="$1"
+  PREPARE_METHOD="$2"
+  RESTORE_METHOD="$3"
+  run_instrumentation_phase "$DRAFT_TEST_CLASS" "$PREPARE_METHOD" "prepare-$SCENARIO"
+  kill_app_process_and_wait_for_sticky_recovery
+  run_instrumentation_phase "$DRAFT_TEST_CLASS" "$RESTORE_METHOD" "restore-$SCENARIO"
+}
+
+run_draft_recovery_scenario fare \
+  prepareFareDraftForHostProcessDeath \
+  restoreFareDraftAfterHostProcessDeathAndSubmitOnce
+run_draft_recovery_scenario cancellation \
+  prepareCancellationDraftForHostProcessDeath \
+  restoreCancellationDraftAfterHostProcessDeathAndSubmitOnce
+
 # Seed a committed passenger-trip fixture, then let AndroidJUnitRunner exit.
 # Instrumentation shutdown force-stops its target package, so no service is
 # kept alive by instrumentation and no instrumentation is active during kill.

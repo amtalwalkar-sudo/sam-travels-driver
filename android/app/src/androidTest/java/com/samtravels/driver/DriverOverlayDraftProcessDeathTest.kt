@@ -1,0 +1,366 @@
+package com.samtravels.driver
+
+import android.content.Intent
+import android.os.Build
+import android.widget.EditText
+import android.webkit.WebView
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import java.time.Instant
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Host-controlled two-phase tests for real app-private fare/cancellation drafts.
+ *
+ * The host runs a prepare phase, starts the real app process, kills that process
+ * without clearing app data, waits for START_STICKY recovery, then runs the
+ * matching restore-and-submit phase in a fresh instrumentation invocation.
+ */
+@RunWith(AndroidJUnit4::class)
+class DriverOverlayDraftProcessDeathTest {
+    private val databaseName = "sam-travels-driver.db"
+    private val fareShiftId = "process-death-fare-shift"
+    private val fareTripId = "process-death-fare-trip"
+    private val cancellationShiftId = "process-death-cancellation-shift"
+
+    @Test
+    fun prepareFareDraftForHostProcessDeath() {
+        requireHostPhase("prepare-fare")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        seedFarePendingFixture(context)
+        openAppAndOverlay(context)
+
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        val prompt = device.wait(
+            Until.findObject(By.textContains("FARE ENTRY REQUIRED")),
+            15_000,
+        )
+        assertNotNull("The fare-pending action must be available before process death", prompt)
+        prompt!!.click()
+        assertNotNull(
+            "The real shared fare form must open",
+            device.wait(Until.findObject(By.clazz(WebView::class.java)), 10_000),
+        )
+        val fareInput = device.wait(
+            Until.findObject(By.clazz(EditText::class.java)),
+            5_000,
+        )
+        assertNotNull("The fare amount input must be visible", fareInput)
+        fareInput!!.click()
+        fareInput.setText("123.45")
+        device.pressBack()
+
+        val preferences = context.getSharedPreferences("driver-fare-drafts", 0)
+        assertEquals(
+            "The real form bridge must synchronously persist the fare before process death",
+            "123.45",
+            preferences.getString("draft:$fareShiftId:$fareTripId:fare", null),
+        )
+        // Leave the real form open. The host now terminates the app process.
+    }
+
+    @Test
+    fun restoreFareDraftAfterHostProcessDeathAndSubmitOnce() {
+        requireHostPhase("restore-fare")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val beforeReceipts = operationCount(context)
+        openAppAndOverlay(context)
+
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        val prompt = device.wait(
+            Until.findObject(By.textContains("FARE ENTRY REQUIRED")),
+            15_000,
+        )
+        assertNotNull("The persisted fare-pending workflow must be restored", prompt)
+        prompt!!.click()
+        assertNotNull(
+            "The shared fare form must reopen after process death",
+            device.wait(Until.findObject(By.clazz(WebView::class.java)), 10_000),
+        )
+        val fareInput = device.wait(
+            Until.findObject(By.clazz(EditText::class.java)),
+            5_000,
+        )
+        assertNotNull("The restored fare amount input must be visible", fareInput)
+        assertTrue(
+            "The original fare draft value must survive app-process death",
+            fareInput!!.text?.toString()?.startsWith("123.45") == true,
+        )
+        val save = device.wait(Until.findObject(By.text("Save Fare")), 5_000)
+        assertNotNull("The restored fare must remain submittable", save)
+        save!!.click()
+
+        assertNotNull(
+            "The overlay must return to Idle after the durable fare commit",
+            device.wait(Until.findObject(By.textContains("IDLE")), 15_000),
+        )
+        val database = DriverStateDatabase(context)
+        try {
+            val trip = database.getTripById(fareTripId)
+            assertNotNull("The original trip must remain present", trip)
+            assertEquals("completed", trip!!.getString("status"))
+            assertEquals(123.45, trip.getDouble("fareAmount"), 0.0)
+            assertEquals("idle", database.getActiveShift()?.getString("driverState"))
+            assertEquals(
+                "One fare submission must create exactly one durable operation receipt",
+                beforeReceipts + 1,
+                operationCount(database),
+            )
+            assertEquals(
+                "Exactly one trip record for this fixture must remain",
+                1,
+                database.getAllTrips().count { it.getString("id") == fareTripId },
+            )
+        } finally {
+            database.close()
+            clearFixture(context)
+        }
+    }
+
+    @Test
+    fun prepareCancellationDraftForHostProcessDeath() {
+        requireHostPhase("prepare-cancellation")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        seedAtPickupFixture(context)
+        openAppAndOverlay(context)
+
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        val cancel = device.wait(Until.findObject(By.text("CANCEL PICKUP")), 15_000)
+        assertNotNull("The At Pickup cancellation action must be available", cancel)
+        cancel!!.click()
+        assertNotNull(
+            "The real shared cancellation form must open",
+            device.wait(Until.findObject(By.clazz(WebView::class.java)), 10_000),
+        )
+        val driverChoice = device.wait(
+            Until.findObject(By.text("Driver cancellation")),
+            5_000,
+        )
+        assertNotNull("The driver cancellation choice must be available", driverChoice)
+        driverChoice!!.click()
+        val feeInput = device.wait(
+            Until.findObject(By.clazz(EditText::class.java)),
+            5_000,
+        )
+        assertNotNull("The cancellation fee input must be visible", feeInput)
+        feeInput!!.click()
+        feeInput.setText("45.00")
+        device.pressBack()
+
+        val preferences = context.getSharedPreferences("driver-cancellation-drafts", 0)
+        val key = "draft:$cancellationShiftId:$PICKUP_STARTED_AT"
+        assertEquals(
+            "The selected cancellation type must be durably stored before process death",
+            "driver",
+            preferences.getString("$key:type", null),
+        )
+        assertEquals(
+            "The real form bridge must synchronously persist the cancellation fee",
+            "45.00",
+            preferences.getString("$key:fee", null),
+        )
+        // Leave the real form open. The host now terminates the app process.
+    }
+
+    @Test
+    fun restoreCancellationDraftAfterHostProcessDeathAndSubmitOnce() {
+        requireHostPhase("restore-cancellation")
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val beforeReceipts = operationCount(context)
+        openAppAndOverlay(context)
+
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        val cancel = device.wait(Until.findObject(By.text("CANCEL PICKUP")), 15_000)
+        assertNotNull("The committed At Pickup state must be restored", cancel)
+        cancel!!.click()
+        assertNotNull(
+            "The shared cancellation form must reopen after process death",
+            device.wait(Until.findObject(By.clazz(WebView::class.java)), 10_000),
+        )
+        val feeInput = device.wait(
+            Until.findObject(By.clazz(EditText::class.java)),
+            5_000,
+        )
+        assertNotNull("The restored cancellation fee input must be visible", feeInput)
+        assertTrue(
+            "The original cancellation fee must survive app-process death",
+            feeInput!!.text?.toString()?.startsWith("45.00") == true,
+        )
+        val save = device.wait(
+            Until.findObject(By.text("Save cancellation")),
+            5_000,
+        )
+        assertNotNull("The restored cancellation must remain submittable", save)
+        save!!.click()
+
+        assertNotNull(
+            "The overlay must return to Idle after the durable cancellation commit",
+            device.wait(Until.findObject(By.textContains("IDLE")), 15_000),
+        )
+        val database = DriverStateDatabase(context)
+        try {
+            val cancellations = database.getAllCancellations()
+            assertEquals("Exactly one cancellation business record must be committed", 1, cancellations.size)
+            assertEquals("driver", cancellations.single().getString("cancellationType"))
+            assertEquals(45.0, cancellations.single().getDouble("feeAmount"), 0.0)
+            assertEquals("idle", database.getActiveShift()?.getString("driverState"))
+            assertEquals(
+                "One cancellation submission must create exactly one durable operation receipt",
+                beforeReceipts + 1,
+                operationCount(database),
+            )
+        } finally {
+            database.close()
+            clearFixture(context)
+        }
+    }
+
+    private fun requireHostPhase(expected: String) {
+        assumeTrue(
+            "This phase is invoked only by the host-controlled process-death script",
+            InstrumentationRegistry.getArguments().getString("hostDraftRecoveryPhase") == expected,
+        )
+    }
+
+    private fun openAppAndOverlay(context: android.content.Context) {
+        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        assertNotNull("The app launch intent must exist", launchIntent)
+        launchIntent!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(launchIntent)
+        val serviceIntent = Intent(context, DriverOverlayService::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.startForegroundService(serviceIntent)
+        } else {
+            context.startService(serviceIntent)
+        }
+        UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressHome()
+    }
+
+    private fun seedFarePendingFixture(context: android.content.Context) {
+        context.stopService(Intent(context, DriverOverlayService::class.java))
+        context.deleteDatabase(databaseName)
+        context.getSharedPreferences("driver-fare-drafts", 0).edit().clear().commit()
+        val database = DriverStateDatabase(context)
+        try {
+            val startedAt = Instant.now().minusSeconds(900).toString()
+            val pickupAt = Instant.now().minusSeconds(800).toString()
+            val arrivedAt = Instant.now().minusSeconds(700).toString()
+            val boardedAt = Instant.now().minusSeconds(600).toString()
+            val endedAt = Instant.now().minusSeconds(300).toString()
+            database.saveShift(shift(fareShiftId, "idle", startedAt), "process-death-fare-idle")
+            database.saveShift(
+                shift(fareShiftId, "going-to-pickup", pickupAt).put("pickupLegStartedAt", pickupAt),
+                "process-death-fare-pickup",
+            )
+            database.saveShift(
+                shift(fareShiftId, "at-pickup", arrivedAt).put("pickupLegStartedAt", pickupAt),
+                "process-death-fare-arrival",
+            )
+            val trip = JSONObject()
+                .put("id", fareTripId)
+                .put("shiftId", fareShiftId)
+                .put("pickupLegStartedAt", pickupAt)
+                .put("pickupArrivedAt", arrivedAt)
+                .put("passengerStartedAt", boardedAt)
+                .put("endedAt", JSONObject.NULL)
+                .put("status", "in-progress")
+                .put("fareAmount", JSONObject.NULL)
+                .put("tollAmount", JSONObject.NULL)
+                .put("parkingAmount", JSONObject.NULL)
+                .put("fareSubmittedAt", JSONObject.NULL)
+                .put("locationSnapshots", JSONObject())
+            database.saveTripTransition(
+                shift(fareShiftId, "passenger-onboard", boardedAt)
+                    .put("pickupLegStartedAt", pickupAt)
+                    .put("activeTripId", fareTripId),
+                trip,
+                "process-death-fare-trip-start",
+            )
+            database.saveTripTransition(
+                shift(fareShiftId, "fare-pending", endedAt)
+                    .put("pickupLegStartedAt", pickupAt)
+                    .put("activeTripId", fareTripId),
+                JSONObject(trip.toString())
+                    .put("endedAt", endedAt)
+                    .put("status", "awaiting-fare"),
+                "process-death-fare-trip-end",
+            )
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun seedAtPickupFixture(context: android.content.Context) {
+        context.stopService(Intent(context, DriverOverlayService::class.java))
+        context.deleteDatabase(databaseName)
+        context.getSharedPreferences("driver-cancellation-drafts", 0).edit().clear().commit()
+        val database = DriverStateDatabase(context)
+        try {
+            val startedAt = Instant.now().minusSeconds(900).toString()
+            val pickupAt = PICKUP_STARTED_AT
+            val arrivedAt = Instant.now().minusSeconds(120).toString()
+            database.saveShift(shift(cancellationShiftId, "idle", startedAt), "process-death-cancel-idle")
+            database.saveShift(
+                shift(cancellationShiftId, "going-to-pickup", pickupAt).put("pickupLegStartedAt", pickupAt),
+                "process-death-cancel-pickup",
+            )
+            database.saveShift(
+                shift(cancellationShiftId, "at-pickup", arrivedAt).put("pickupLegStartedAt", pickupAt),
+                "process-death-cancel-arrival",
+            )
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun shift(id: String, state: String, enteredAt: String) = JSONObject()
+        .put("id", id)
+        .put("startedAt", enteredAt)
+        .put("startOdometerKm", 12000.0)
+        .put("endedAt", JSONObject.NULL)
+        .put("endOdometerKm", JSONObject.NULL)
+        .put("status", "active")
+        .put("driverState", state)
+        .put("stateEnteredAt", enteredAt)
+        .put("pickupLegStartedAt", enteredAt)
+        .put("pickupLocation", JSONObject.NULL)
+        .put("pickupArrivalLocation", JSONObject.NULL)
+        .put("startLocation", JSONObject.NULL)
+        .put("endLocation", JSONObject.NULL)
+        .put("activeTripId", JSONObject.NULL)
+
+    private fun operationCount(context: android.content.Context): Int {
+        val database = DriverStateDatabase(context)
+        return try {
+            operationCount(database)
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun operationCount(database: DriverStateDatabase): Int =
+        database.writableDatabase.rawQuery("SELECT COUNT(*) FROM operations", null).use { cursor ->
+            cursor.moveToFirst()
+            cursor.getInt(0)
+        }
+
+    private fun clearFixture(context: android.content.Context) {
+        context.stopService(Intent(context, DriverOverlayService::class.java))
+        context.getSharedPreferences("driver-fare-drafts", 0).edit().clear().commit()
+        context.getSharedPreferences("driver-cancellation-drafts", 0).edit().clear().commit()
+        context.deleteDatabase(databaseName)
+    }
+
+    companion object {
+        private const val PICKUP_STARTED_AT = "2026-12-28T09:10:00.000+05:30"
+    }
+}
