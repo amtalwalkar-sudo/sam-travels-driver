@@ -1131,7 +1131,7 @@ class DriverOverlayService : Service() {
     private fun elapsedSecondsFor(enteredAt: String): Long {
         if (timerStateEnteredAt != enteredAt || timerElapsedBaselineRealtime == 0L) {
             timerElapsedBaselineSeconds = runCatching {
-                Duration.between(Instant.parse(enteredAt), Instant.now()).seconds.coerceAtLeast(0)
+                Duration.between(BusinessTime.parse(enteredAt), Instant.now()).seconds.coerceAtLeast(0)
             }.getOrDefault(0L)
             timerStateEnteredAt = enteredAt
             timerElapsedBaselineRealtime = SystemClock.elapsedRealtime()
