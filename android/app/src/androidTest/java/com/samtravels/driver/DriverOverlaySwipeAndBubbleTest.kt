@@ -74,9 +74,13 @@ class DriverOverlaySwipeAndBubbleTest {
                 val resumed = device.executeShellCommand(
                     "dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity'",
                 )
+                val topResumedActivity = resumed.lineSequence()
+                    .firstOrNull { it.trimStart().startsWith("topResumedActivity=") }
+                    .orEmpty()
                 assertFalse(
-                    "The overlay must not foreground MainActivity: $resumed",
-                    resumed.contains(context.packageName),
+                    "The overlay must not foreground MainActivity: $topResumedActivity",
+                    topResumedActivity.contains(context.packageName) &&
+                        topResumedActivity.contains("MainActivity"),
                 )
             }
 

@@ -25,7 +25,8 @@ export default tseslint.config(
                 'react-dom',
                 '@capacitor/**',
               ],
-              message: 'Domain rules must remain independent of application, platform, UI, and shell layers.',
+              message:
+                'Domain rules must remain independent of application, platform, UI, and shell layers.',
             },
           ],
         },
@@ -48,7 +49,8 @@ export default tseslint.config(
                 'react-dom',
                 '@capacitor/**',
               ],
-              message: 'Application use cases may depend on domain and ports, not infrastructure or presentation.',
+              message:
+                'Application use cases may depend on domain and ports, not infrastructure or presentation.',
             },
           ],
         },
@@ -74,7 +76,8 @@ export default tseslint.config(
                 '**/application/**',
                 '**/infrastructure/**',
               ],
-              message: 'The app shell, layout, navigation, and surface composition must remain feature-agnostic.',
+              message:
+                'The app shell, layout, navigation, and surface composition must remain feature-agnostic.',
             },
           ],
         },
@@ -90,7 +93,8 @@ export default tseslint.config(
           patterns: [
             {
               group: ['**/infrastructure/persistence/**', '**/android/**'],
-              message: 'Feature UI must use application contracts and must not access persistence or Android adapters directly.',
+              message:
+                'Feature UI must use application contracts and must not access persistence or Android adapters directly.',
             },
           ],
         },
