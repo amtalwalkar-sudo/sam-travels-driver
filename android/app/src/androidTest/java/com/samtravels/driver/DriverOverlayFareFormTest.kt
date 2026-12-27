@@ -4,6 +4,9 @@ import android.content.Intent
 import android.os.Build
 import android.widget.EditText
 import android.webkit.WebView
+import android.graphics.Rect
+import android.util.Log
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -175,6 +178,9 @@ class DriverOverlayFareFormTest {
                 Until.findObject(By.text("Save Fare")),
                 5_000,
             )
+            if (saveAgain == null) {
+                Log.e("DriverOverlayTest", dumpAccessibilityWindows())
+            }
             assertNotNull("Save Fare must remain reachable with the numeric keyboard open", saveAgain)
             saveAgain!!.click()
 
@@ -197,6 +203,36 @@ class DriverOverlayFareFormTest {
         } finally {
             context.stopService(Intent(context, DriverOverlayService::class.java))
             context.deleteDatabase(databaseName)
+        }
+    }
+
+    private fun dumpAccessibilityWindows(): String {
+        val windows = InstrumentationRegistry.getInstrumentation().uiAutomation.windows
+        return windows.joinToString("\n") { window ->
+            val root = window.root
+            if (root == null) {
+                "window type=${window.type} has no root"
+            } else {
+                buildString {
+                    appendNode(root, 0)
+                }
+            }
+        }
+    }
+
+    private fun StringBuilder.appendNode(
+        node: AccessibilityNodeInfo,
+        depth: Int,
+    ) {
+        val bounds = Rect()
+        node.getBoundsInScreen(bounds)
+        append("  ".repeat(depth))
+        append(
+            "${node.className} text=${node.text} desc=${node.contentDescription} " +
+                "bounds=$bounds visible=${node.isVisibleToUser} enabled=${node.isEnabled}\n",
+        )
+        for (index in 0 until node.childCount) {
+            node.getChild(index)?.let { appendNode(it, depth + 1) }
         }
     }
 }
