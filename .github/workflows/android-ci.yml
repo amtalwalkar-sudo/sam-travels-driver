@@ -151,5 +151,5 @@ jobs:
 
             # Seed a committed active trip and leave the foreground service alive.
             # Then kill the app process (not force-stop) to exercise START_STICKY.
-            adb shell am instrument -w -r -e class com.samtravels.driver.DriverLifecycleReceiverTest -e preserveRecoveryFixture true com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner
+            adb shell am instrument -w -r -e class com.samtravels.driver.DriverLifecycleReceiverTest#bootAndPackageReplacementRestoreOverlayFromCommittedActiveShift -e preserveRecoveryFixture true com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner
             sh .github/scripts/android-lifecycle-recovery.sh
