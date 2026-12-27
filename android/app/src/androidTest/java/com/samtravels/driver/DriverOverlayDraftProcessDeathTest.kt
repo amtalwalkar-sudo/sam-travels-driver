@@ -256,13 +256,15 @@ class DriverOverlayDraftProcessDeathTest {
             val arrivedAt = Instant.now().minusSeconds(700).toString()
             val boardedAt = Instant.now().minusSeconds(600).toString()
             val endedAt = Instant.now().minusSeconds(300).toString()
-            database.saveShift(shift(fareShiftId, "idle", startedAt), "process-death-fare-idle")
+            database.saveShift(shift(fareShiftId, "idle", startedAt, startedAt), "process-death-fare-idle")
             database.saveShift(
-                shift(fareShiftId, "going-to-pickup", pickupAt).put("pickupLegStartedAt", pickupAt),
+                shift(fareShiftId, "going-to-pickup", startedAt, pickupAt)
+                    .put("pickupLegStartedAt", pickupAt),
                 "process-death-fare-pickup",
             )
             database.saveShift(
-                shift(fareShiftId, "at-pickup", arrivedAt).put("pickupLegStartedAt", pickupAt),
+                shift(fareShiftId, "at-pickup", startedAt, arrivedAt)
+                    .put("pickupLegStartedAt", pickupAt),
                 "process-death-fare-arrival",
             )
             val trip = JSONObject()
@@ -279,14 +281,14 @@ class DriverOverlayDraftProcessDeathTest {
                 .put("fareSubmittedAt", JSONObject.NULL)
                 .put("locationSnapshots", JSONObject())
             database.saveTripTransition(
-                shift(fareShiftId, "passenger-onboard", boardedAt)
+                shift(fareShiftId, "passenger-onboard", startedAt, boardedAt)
                     .put("pickupLegStartedAt", pickupAt)
                     .put("activeTripId", fareTripId),
                 trip,
                 "process-death-fare-trip-start",
             )
             database.saveTripTransition(
-                shift(fareShiftId, "fare-pending", endedAt)
+                shift(fareShiftId, "fare-pending", startedAt, endedAt)
                     .put("pickupLegStartedAt", pickupAt)
                     .put("activeTripId", fareTripId),
                 JSONObject(trip.toString())
@@ -305,16 +307,22 @@ class DriverOverlayDraftProcessDeathTest {
         context.getSharedPreferences("driver-cancellation-drafts", 0).edit().clear().commit()
         val database = DriverStateDatabase(context)
         try {
-            val startedAt = Instant.now().minusSeconds(900).toString()
+            val pickupInstant = Instant.parse(PICKUP_STARTED_AT)
+            val startedAt = pickupInstant.minusSeconds(900).toString()
             val pickupAt = PICKUP_STARTED_AT
-            val arrivedAt = Instant.now().minusSeconds(120).toString()
-            database.saveShift(shift(cancellationShiftId, "idle", startedAt), "process-death-cancel-idle")
+            val arrivedAt = pickupInstant.plusSeconds(120).toString()
             database.saveShift(
-                shift(cancellationShiftId, "going-to-pickup", pickupAt).put("pickupLegStartedAt", pickupAt),
+                shift(cancellationShiftId, "idle", startedAt, startedAt),
+                "process-death-cancel-idle",
+            )
+            database.saveShift(
+                shift(cancellationShiftId, "going-to-pickup", startedAt, pickupAt)
+                    .put("pickupLegStartedAt", pickupAt),
                 "process-death-cancel-pickup",
             )
             database.saveShift(
-                shift(cancellationShiftId, "at-pickup", arrivedAt).put("pickupLegStartedAt", pickupAt),
+                shift(cancellationShiftId, "at-pickup", startedAt, arrivedAt)
+                    .put("pickupLegStartedAt", pickupAt),
                 "process-death-cancel-arrival",
             )
         } finally {
@@ -322,9 +330,9 @@ class DriverOverlayDraftProcessDeathTest {
         }
     }
 
-    private fun shift(id: String, state: String, enteredAt: String) = JSONObject()
+    private fun shift(id: String, state: String, startedAt: String, enteredAt: String) = JSONObject()
         .put("id", id)
-        .put("startedAt", enteredAt)
+        .put("startedAt", startedAt)
         .put("startOdometerKm", 12000.0)
         .put("endedAt", JSONObject.NULL)
         .put("endOdometerKm", JSONObject.NULL)
