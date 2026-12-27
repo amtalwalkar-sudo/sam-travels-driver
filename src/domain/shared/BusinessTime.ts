@@ -53,16 +53,10 @@ export function parseBusinessDateTimeInput(value: string): Date | null {
   const dateParts = dateValue.split('-')
   const timeParts = timeValue.split(':')
   const secondParts = (timeParts[2] ?? '0').split('.')
-  const numericParts = [
-    ...dateParts,
-    ...timeParts.slice(0, 2),
-    ...secondParts,
-  ]
+  const numericParts = [...dateParts, ...timeParts.slice(0, 2), ...secondParts]
   const isDigits = (part: string) =>
     part.length > 0 &&
-    [...part].every(
-      (character) => character >= '0' && character <= '9',
-    )
+    [...part].every((character) => character >= '0' && character <= '9')
 
   if (
     dateParts.length !== 3 ||
