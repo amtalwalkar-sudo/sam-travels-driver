@@ -29,18 +29,13 @@ This file records decisions that affect product behavior or architecture. New de
 - The engine is offline-first. Network availability must never be required to execute or commit a core driver operation.
 - Keep the engine a focused part of the modular monolith; do not turn it into a separate service or introduce speculative infrastructure.
 
-### Automatic local state preservation and recovery (approved 2026-12-27)
+### Local persistence and lifecycle recovery (confirmed 2026-12-27)
 
-- The user explicitly rejects a conventional driver-managed backup-and-restore workflow. The requirement is continuous automatic local state preservation and automatic resumption from the latest valid committed state after interruption.
-- Android SQLite remains the sole authoritative live database. PWA and native overlay continue to use the same coordinator. Do not create a second live database.
-- Option A is selected: a user-selected, app-independent Android folder through the Storage Access Framework (SAF) is the local recovery-vault destination. It is maintained automatically and is not a routine user-facing backup feature.
-- Commit SQLite business state, stable operation receipt, and a durable preservation-outbox entry atomically. Only then acknowledge success. A retryable worker drains the outbox into append-only verified vault records and periodic consistent snapshots.
-- Process death, reboot, and app update must automatically resume the latest valid SQLite state. If SQLite is missing or invalid, startup automatically validates and stages the newest compatible vault generation. No generation picker or manual restore flow.
-- Vault write/access failure must never block or roll back a committed driver operation. Preserve pending work and report degraded preservation status.
-- SAF URI access may be revoked by Clear Data/reinstall; reselecting the existing folder may be necessary. Local storage does not guarantee survival of factory reset, device loss, or deletion of the chosen folder.
-- Vault data must be encrypted. The key must remain recoverable after app data is cleared; Android Keystore-only encryption is not sufficient. Final recovery credential/key UX must be approved before implementation ships.
-- No cloud service, daily backup schedule, Dropbox integration, or manual Backup Now workflow is required for daily operation. Optional external copies are a separate future decision.
-- Full event sourcing and a second operational database are explicitly rejected.
+- Android SQLite remains the sole authoritative live operational database shared by the PWA and native overlay.
+- After process death, app crash, phone reboot, or an in-place app update, startup automatically reopens the existing database and restores the latest committed workflow state, timers, drafts, and history.
+- Clear Data and uninstall/reinstall recovery are explicitly deferred. Do not implement a SAF folder, local recovery vault, preservation outbox, second database, recovery PIN/passphrase, or manual restore workflow for this purpose.
+- A future cloud-backup phase will address restoration after Clear Data or reinstall. Until then, clearing app data or uninstalling may permanently remove the local database.
+- Keep the current implementation focused on SQLite durability, integrity, migrations, and automatic startup recovery.
 
 ### Installation, recovery, and readiness
 
@@ -73,7 +68,6 @@ This file records decisions that affect product behavior or architecture. New de
 - Storage failure must be explicit; never claim a write succeeded unless it committed.
 - Preserve the current usable database if migration or restore validation fails.
 - GPS snapshots are optional and non-blocking initially; location failure must not invalidate a business operation.
-- Automatic local recovery uses the selected SAF folder and a recovery key that remains usable after app data clearing; exact recovery credential UX remains to be approved.
 - App-data clearing may revoke SAF access, requiring the existing folder to be selected again. Factory reset and device loss are outside local-only recovery guarantees.
 - Distributable Android builds must use a stable, protected signing key and increasing version codes. Do not place a private signing key in the public repository.
 
