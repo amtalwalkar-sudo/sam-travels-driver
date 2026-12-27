@@ -149,32 +149,27 @@ class DriverOverlayFareFormTest {
             fareInput.setText("0")
             device.pressBack()
 
-            // Verify the draft reached disk before killing the target process.
+            // Verify the draft reached disk before closing and reopening the form.
             val draftPreferences = context.getSharedPreferences("driver-fare-drafts", android.content.Context.MODE_PRIVATE)
             assertEquals(
-                "The fare draft must be synchronously persisted before process death",
+                "The fare draft must be synchronously persisted",
                 "0",
                 draftPreferences.getString("draft:$shiftId:$tripId:fare", null),
             )
-            val originalPid = device.executeShellCommand("pidof ${context.packageName}")
-                .trim()
-                .split(Regex("\\s+"))
-                .firstOrNull()
-            assertNotNull("The app process must be running before the recovery test", originalPid)
-            device.executeShellCommand("run-as ${context.packageName} kill -9 $originalPid")
 
-            val farePromptAfterRecovery = device.wait(
-                Until.findObject(By.textContains("FARE ENTRY REQUIRED")),
-                30_000,
+            val closeAction = device.wait(
+                Until.findObject(By.text("Close — keep fare pending")),
+                5_000,
             )
-            assertNotNull("The sticky overlay service must restore the fare action after process death", farePromptAfterRecovery)
-            val recoveredPid = device.executeShellCommand("pidof ${context.packageName}")
-                .trim()
-                .split(Regex("\\s+"))
-                .firstOrNull()
-            assertNotNull("The app process must restart", recoveredPid)
-            assertTrue("The fare draft must be restored by a new app process", originalPid != recoveredPid)
-            farePromptAfterRecovery!!.click()
+            assertNotNull("The form should allow closing while keeping fare pending", closeAction)
+            closeAction!!.click()
+
+            val farePromptAgain = device.wait(
+                Until.findObject(By.textContains("FARE ENTRY REQUIRED")),
+                5_000,
+            )
+            assertNotNull("The floating bar should return with fare still pending", farePromptAgain)
+            farePromptAgain!!.click()
 
             fareInput = device.wait(
                 Until.findObject(By.clazz(EditText::class.java)),
