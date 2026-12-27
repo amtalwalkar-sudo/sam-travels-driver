@@ -107,6 +107,8 @@ class DriverOverlayService : Service() {
         throw IllegalStateException("Missing cancellation type contract: $value")
     }
     private var overlayView: View? = null
+    private var overlayFormWebView: WebView? = null
+    @Volatile private var formSubmitting = false
     private var bubbleView: TextView? = null
     private var stateLabel: TextView? = null
     private var swipeBarView: FrameLayout? = null
@@ -604,7 +606,7 @@ class DriverOverlayService : Service() {
                             currentState() == "fare-pending" -> {
                             android.util.Log.d(
                                 "DriverOverlay",
-                                "Fare-pending tap received; opening native fare form.",
+                                "Fare-pending tap received; opening shared React fare form.",
                             )
                             openFareFormSafely()
                         }
@@ -720,6 +722,12 @@ class DriverOverlayService : Service() {
     private fun removeFloatingViews() {
         overlayView?.let { runCatching { windowManager.removeView(it) } }
         bubbleView?.let { runCatching { windowManager.removeView(it) } }
+        overlayFormWebView?.let { webView ->
+            runCatching { webView.removeJavascriptInterface("NativeDriverForm") }
+            runCatching { webView.stopLoading() }
+            runCatching { webView.destroy() }
+        }
+        overlayFormWebView = null
         overlayView = null
         bubbleView = null
         stateLabel = null
@@ -758,72 +766,68 @@ class DriverOverlayService : Service() {
      * Form submission is delegated to the headless TypeScript engine and its
      * repository adapter. Failed commits leave this form and its draft intact.
      */
-    private fun showNativeForm(
-        title: String,
-        fields: List<View>,
-        primaryAction: View,
-        secondaryActions: List<View>,
-    ) {
+    /**
+     * Render the exact React form components used by the PWA inside this
+     * independent application-overlay WebView. It never launches MainActivity.
+     * Drafts are stored by this service and submissions go to the same
+     * DriverOperationsEngine/SQLite repository as every other overlay action.
+     */
+    private fun showSharedForm(formType: String) {
+        require(formType == "fare" || formType == "cancellation")
         removeFloatingViews()
+        formSubmitting = false
 
-        // Keep the primary save action in the fixed header region. Some Android
-        // overlay windows do not receive reliable IME resize callbacks, so a
-        // bottom-pinned action can be covered even with ADJUST_RESIZE enabled.
-        // The data-entry area remains scrollable and secondary actions stay below it.
-        val fieldContent = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            fields.forEach { field ->
-                addView(field, LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply { bottomMargin = dp(8) })
-            }
+        val shift = database.getActiveShift()
+            ?: throw IllegalStateException("There is no active shift for this form.")
+        val preferencesName = if (formType == "fare") {
+            "driver-fare-drafts"
+        } else {
+            "driver-cancellation-drafts"
         }
-        val fieldScroll = ScrollView(this).apply {
-            isFillViewport = true
-            isFocusable = false
-            isFocusableInTouchMode = false
-            addView(fieldContent, FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-            ))
-        }
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(22), dp(20), dp(22), dp(16))
-            background = GradientDrawable().apply {
-                setColor(0xFF17232F.toInt())
-                cornerRadius = dp(18).toFloat()
-                setStroke(dp(1), 0x99FFFFFF.toInt())
+        val preferences = getSharedPreferences(preferencesName, MODE_PRIVATE)
+        val draftKey = if (formType == "fare") fareDraftKey() else cancellationDraftKey()
+        val initial = org.json.JSONObject().put("formType", formType)
+        if (formType == "fare") {
+            initial
+                .put("fareAmount", preferences.getString("$draftKey:fare", "") ?: "")
+                .put("tollAmount", preferences.getString("$draftKey:toll", "") ?: "")
+                .put("parkingAmount", preferences.getString("$draftKey:parking", "") ?: "")
+            val tripId = shift.optString("activeTripId", "")
+            if (tripId.isNotBlank()) {
+                database.getTripById(tripId)?.optString("endedAt")?.takeIf { it.isNotBlank() }?.let {
+                    initial.put("tripEndedAt", it)
+                }
             }
+        } else {
+            initial
+                .put("cancellationType", preferences.getString("$draftKey:type", "") ?: "")
+                .put("feeAmount", preferences.getString("$draftKey:fee", "") ?: "")
+                .put("arrivedAt", shift.optString("stateEnteredAt", ""))
+        }
+
+        val formWebView = WebView(applicationContext).apply {
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.allowFileAccess = true
+            settings.allowContentAccess = false
             isFocusable = true
             isFocusableInTouchMode = true
-            addView(TextView(this@DriverOverlayService).apply {
-                text = title
-                textSize = 22f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(0xFFFFFFFF.toInt())
-                setPadding(0, 0, 0, dp(10))
-            }, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ))
-            addView(primaryAction, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-            ).apply { bottomMargin = dp(4) })
-            addView(fieldScroll, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f,
-            ))
-            secondaryActions.forEach { action ->
-                addView(action, LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply { topMargin = dp(3) })
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
+            addJavascriptInterface(
+                SharedDriverFormBridge(formType, preferences, draftKey, initial),
+                "NativeDriverForm",
+            )
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(
+                    view: WebView,
+                    request: android.webkit.WebResourceRequest,
+                ): Boolean = !request.url.toString().startsWith("file:///android_asset/public/")
+
+                override fun onPageFinished(view: WebView, url: String) {
+                    view.requestFocus()
+                }
             }
+            loadUrl("file:///android_asset/public/index.html?overlayForm=$formType")
         }
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -839,248 +843,140 @@ class DriverOverlayService : Service() {
         ).apply {
             gravity = Gravity.CENTER
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-            dimAmount = 0.55f
+            dimAmount = 0.35f
         }
-        windowManager.addView(panel, params)
-        overlayView = panel
-        panel.requestFocus()
+        windowManager.addView(formWebView, params)
+        overlayView = formWebView
+        overlayFormWebView = formWebView
+        formWebView.requestFocus()
     }
 
-    private fun formInput(hintText: String): EditText = EditText(this).apply {
-        hint = hintText
-        textSize = 19f
-        setTextColor(0xFFFFFFFF.toInt())
-        setHintTextColor(0xFFB8C3CE.toInt())
-        inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-        imeOptions = EditorInfo.IME_ACTION_DONE
-        setPadding(dp(14), dp(12), dp(14), dp(12))
-        background = GradientDrawable().apply {
-            setColor(0xFF263746.toInt())
-            cornerRadius = dp(10).toFloat()
-            setStroke(dp(1), 0x667F9DB5.toInt())
-        }
-    }
-
-    private fun formButton(label: String, action: () -> Unit): Button =
-        Button(this).apply {
-            text = label
-            isAllCaps = false
-            setOnClickListener { action() }
-        }
-
-    /** A form-window failure must not terminate the foreground overlay service. */
-    private fun openFareFormSafely() {
-        try {
-            showFareForm()
-        } catch (error: Exception) {
-            android.util.Log.e(
-                "DriverOverlay",
-                "Unable to open fare form; restoring overlay.",
-                error,
-            )
-            runCatching { removeFloatingViews() }
-            runCatching { showOverlay() }.onFailure { restoreError ->
-                android.util.Log.e(
-                    "DriverOverlay",
-                    "Unable to restore overlay after fare form failure.",
-                    restoreError,
-                )
-            }
-        }
-    }
-
-    private fun fareDraftKey(): String {
-        val shift = database.getActiveShift()
-        val shiftId = shift?.optString("id", "unknown") ?: "unknown"
-        val tripId = shift?.optString("activeTripId", "unknown") ?: "unknown"
-        return "draft:$shiftId:$tripId"
-    }
-
-    private fun attachDraftWatcher(
-        input: EditText,
-        preferences: android.content.SharedPreferences,
-        key: String,
+    inner class SharedDriverFormBridge(
+        private val formType: String,
+        private val preferences: android.content.SharedPreferences,
+        private val draftKey: String,
+        private val initialState: org.json.JSONObject,
     ) {
-        input.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) {
-                preferences.edit().putString(key, value?.toString() ?: "").apply()
-            }
-            override fun afterTextChanged(value: Editable?) = Unit
-        })
-    }
+        @JavascriptInterface
+        fun getInitialState(): String = initialState.toString()
 
-    private fun showFareForm() {
-        val preferences = getSharedPreferences("driver-fare-drafts", MODE_PRIVATE)
-        val draftKey = fareDraftKey()
-        val fare = formInput(formFieldHint("fare", "fare-amount"))
-        val toll = formInput(formFieldHint("fare", "toll-amount"))
-        val parking = formInput(formFieldHint("fare", "parking-amount"))
-        fare.setText(preferences.getString("$draftKey:fare", "") ?: "")
-        toll.setText(preferences.getString("$draftKey:toll", "") ?: "")
-        parking.setText(preferences.getString("$draftKey:parking", "") ?: "")
-        attachDraftWatcher(fare, preferences, "$draftKey:fare")
-        attachDraftWatcher(toll, preferences, "$draftKey:toll")
-        attachDraftWatcher(parking, preferences, "$draftKey:parking")
-
-        val save = formButton(formContractText("fare", "submitLabel")) {
-            val fareValue = readFormAmount("fare", "fare-amount", fare)
-                ?: return@formButton
-            val tollValue = readFormAmount("fare", "toll-amount", toll)
-                ?: return@formButton
-            val parkingValue = readFormAmount("fare", "parking-amount", parking)
-                ?: return@formButton
-
-            requestEngineCommand(
-                org.json.JSONObject()
-                    .put("action", "submitFare")
-                    .put(
-                        "payload",
-                        org.json.JSONObject()
-                            .put("fareAmount", fareValue)
-                            .put("tollAmount", tollValue)
-                            .put("parkingAmount", parkingValue),
-                    ),
-            ) { result ->
-                if (result.optBoolean("ok")) {
-                    preferences.edit()
-                        .remove("$draftKey:fare")
-                        .remove("$draftKey:toll")
-                        .remove("$draftKey:parking")
-                        .apply()
-                    removeFloatingViews()
-                    showOverlay()
+        @JavascriptInterface
+        fun persistDraft(value: String) {
+            runCatching {
+                val draft = org.json.JSONObject(value)
+                val editor = preferences.edit()
+                if (formType == "fare") {
+                    editor
+                        .putString("$draftKey:fare", draft.optString("fareAmount", ""))
+                        .putString("$draftKey:toll", draft.optString("tollAmount", ""))
+                        .putString("$draftKey:parking", draft.optString("parkingAmount", ""))
                 } else {
-                    fare.error = "Could not save: ${result.optString("reason")}. Your entries are still here; retry."
+                    editor
+                        .putString("$draftKey:type", draft.optString("cancellationType", ""))
+                        .putString("$draftKey:fee", draft.optString("feeAmount", ""))
+                }
+                editor.apply()
+            }.onFailure {
+                android.util.Log.e("DriverOverlay", "Unable to persist shared form draft.", it)
+            }
+        }
+
+        @JavascriptInterface
+        fun submit(value: String) {
+            mainHandler.post {
+                if (formSubmitting) return@post
+                val payload = runCatching { org.json.JSONObject(value) }.getOrNull()
+                if (payload == null) {
+                    reportFormResult(false, "invalid-form-payload")
+                    return@post
+                }
+                val commandPayload = org.json.JSONObject()
+                val command = when (formType) {
+                    "fare" -> {
+                        val fare = readAmount(payload.optString("fareAmount", ""), required = true)
+                        val toll = readAmount(payload.optString("tollAmount", ""), required = false)
+                        val parking = readAmount(payload.optString("parkingAmount", ""), required = false)
+                        if (fare == null || toll == null || parking == null) {
+                            reportFormResult(false, "invalid-fare-amount")
+                            return@post
+                        }
+                        commandPayload
+                            .put("fareAmount", fare)
+                            .put("tollAmount", toll)
+                            .put("parkingAmount", parking)
+                        org.json.JSONObject()
+                            .put("action", "submitFare")
+                            .put("payload", commandPayload)
+                    }
+                    "cancellation" -> {
+                        val type = payload.optString("cancellationType", "")
+                        val fee = readAmount(payload.optString("feeAmount", ""), required = true)
+                        if ((type != "driver" && type != "passenger") || fee == null) {
+                            reportFormResult(false, "invalid-cancellation")
+                            return@post
+                        }
+                        commandPayload
+                            .put("cancellationType", type)
+                            .put("feeAmount", fee)
+                        org.json.JSONObject()
+                            .put("action", "submitCancellation")
+                            .put("payload", commandPayload)
+                    }
+                    else -> {
+                        reportFormResult(false, "unknown-form")
+                        return@post
+                    }
+                }
+                formSubmitting = true
+                requestEngineCommand(command) { result ->
+                    formSubmitting = false
+                    if (result.optBoolean("ok")) {
+                        if (formType == "fare") {
+                            preferences.edit()
+                                .remove("$draftKey:fare")
+                                .remove("$draftKey:toll")
+                                .remove("$draftKey:parking")
+                                .apply()
+                        } else {
+                            preferences.edit()
+                                .remove("$draftKey:type")
+                                .remove("$draftKey:fee")
+                                .apply()
+                        }
+                        removeFloatingViews()
+                        showOverlay()
+                    } else {
+                        reportFormResult(false, result.optString("reason", "save-failed"))
+                    }
                 }
             }
         }
-        showNativeForm(
-            formContractText("fare", "heading"),
-            listOf(fare, toll, parking),
-            save,
-            listOf(formButton(formContractText("fare", "closeLabel")) {
+
+        @JavascriptInterface
+        fun close() {
+            mainHandler.post {
+                formSubmitting = false
                 removeFloatingViews()
                 showOverlay()
-            }),
+            }
+        }
+
+        private fun readAmount(rawValue: String, required: Boolean): Double? {
+            val raw = rawValue.trim()
+            if (raw.isEmpty()) return if (required) null else 0.0
+            val value = raw.toDoubleOrNull() ?: return null
+            return value.takeIf { it.isFinite() && it >= 0.0 }
+        }
+    }
+
+    private fun reportFormResult(ok: Boolean, reason: String) {
+        val result = org.json.JSONObject()
+            .put("ok", ok)
+            .put("reason", reason)
+        overlayFormWebView?.evaluateJavascript(
+            "window.__driverFormResult && window.__driverFormResult($result)",
+            null,
         )
-        fare.requestFocus()
-    }
-
-    private fun cancellationDraftKey(): String {
-        val shift = database.getActiveShift()
-        val shiftId = shift?.optString("id", "unknown") ?: "unknown"
-        val pickupStartedAt = shift?.optString("pickupLegStartedAt", "unknown") ?: "unknown"
-        return "draft:$shiftId:$pickupStartedAt"
-    }
-
-    /**
-     * A WindowManager failure while opening a full-screen form must not crash
-     * the foreground service (and therefore the whole Sam Travels process).
-     * Keep the operational state untouched and restore the compact overlay.
-     */
-    private fun openCancellationFormSafely() {
-        try {
-            showCancellationForm()
-        } catch (error: Exception) {
-            android.util.Log.e(
-                "DriverOverlay",
-                "Unable to open cancellation form; restoring overlay.",
-                error,
-            )
-            runCatching { removeFloatingViews() }
-            runCatching { showOverlay() }.onFailure { restoreError ->
-                android.util.Log.e(
-                    "DriverOverlay",
-                    "Unable to restore overlay after cancellation form failure.",
-                    restoreError,
-                )
-            }
-        }
-    }
-
-    private fun showCancellationForm() {
-        val preferences = getSharedPreferences("driver-cancellation-drafts", MODE_PRIVATE)
-        val draftKey = cancellationDraftKey()
-        var cancellationType = preferences.getString("$draftKey:type", "") ?: ""
-        lateinit var driverButton: Button
-        lateinit var passengerButton: Button
-        driverButton = formButton(cancellationTypeLabel("driver")) {
-            cancellationType = "driver"
-            preferences.edit().putString("$draftKey:type", cancellationType).apply()
-            driverButtonLabel(driverButton, selected = true)
-            passengerButtonLabel(passengerButton, selected = false)
-        }
-        passengerButton = formButton(cancellationTypeLabel("passenger")) {
-            cancellationType = "passenger"
-            preferences.edit().putString("$draftKey:type", cancellationType).apply()
-            driverButtonLabel(driverButton, selected = false)
-            passengerButtonLabel(passengerButton, selected = true)
-        }
-        if (cancellationType == "driver") {
-            driverButtonLabel(driverButton, selected = true)
-        } else if (cancellationType == "passenger") {
-            passengerButtonLabel(passengerButton, selected = true)
-        }
-        val fee = formInput(formFieldHint("cancellation", "cancellation-fee"))
-        fee.setText(preferences.getString("$draftKey:fee", "") ?: "")
-        fee.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(value: CharSequence?, start: Int, count: Int, after: Int) = Unit
-            override fun onTextChanged(value: CharSequence?, start: Int, before: Int, count: Int) {
-                preferences.edit().putString("$draftKey:fee", value?.toString() ?: "").apply()
-            }
-            override fun afterTextChanged(value: Editable?) = Unit
-        })
-        val save = formButton(formContractText("cancellation", "submitLabel")) {
-            if (cancellationType.isBlank()) {
-                fee.error = "Choose who cancelled first."
-                return@formButton
-            }
-            val feeValue = readFormAmount("cancellation", "cancellation-fee", fee)
-                ?: return@formButton
-            requestEngineCommand(
-                org.json.JSONObject()
-                    .put("action", "submitCancellation")
-                    .put(
-                        "payload",
-                        org.json.JSONObject()
-                            .put("cancellationType", cancellationType)
-                            .put("feeAmount", feeValue),
-                    ),
-            ) { result ->
-                if (result.optBoolean("ok")) {
-                    preferences.edit()
-                        .remove("$draftKey:type")
-                        .remove("$draftKey:fee")
-                        .apply()
-                    removeFloatingViews()
-                    showOverlay()
-                } else {
-                    fee.error = "Could not save: ${result.optString("reason")}. Your entries are still here; retry."
-                }
-            }
-        }
-        showNativeForm(
-            formContractText("cancellation", "heading"),
-            listOf(driverButton, passengerButton, fee),
-            save,
-            listOf(
-                formButton(formContractText("cancellation", "zeroFeeLabel")) { fee.setText("0") },
-                formButton(formContractText("cancellation", "keepPickupLabel")) {
-                    removeFloatingViews()
-                    showOverlay()
-                },
-            ),
-        )
-        fee.requestFocus()
-    }
-
-    private fun driverButtonLabel(driverButton: Button, selected: Boolean) {
-        driverButton.text = (if (selected) "✓ " else "") + cancellationTypeLabel("driver")
-    }
-
-    private fun passengerButtonLabel(passengerButton: Button, selected: Boolean) {
-        passengerButton.text = (if (selected) "✓ " else "") + cancellationTypeLabel("passenger")
     }
 
     private fun currentState(): String = runCatching {
