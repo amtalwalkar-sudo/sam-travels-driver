@@ -9,6 +9,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'capacitor.config.ts'
+      - 'index.html'
       - 'src/**'
       - 'contracts/**'
       - 'vite.overlay-engine.config.ts'
@@ -28,8 +29,8 @@ permissions:
   contents: read
 
 concurrency:
-  # A branch push and its pull-request event share one queue. This prevents
-  # duplicate emulator jobs from downloading the same Gradle graph at once.
+  # Feature branches are verified by pull requests; pushes build only main/platform.
+  # Keep one active Android run per branch and event so newer updates supersede stale runs.
   group: android-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}-${{ github.event_name }}
   cancel-in-progress: true
 
