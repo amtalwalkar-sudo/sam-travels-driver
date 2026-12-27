@@ -1,7 +1,7 @@
 # Product and architecture decision register
 
 Status: authoritative record of confirmed decisions for Sam Travels – Driver Edition.
-Updated: 2026-12-26.
+Updated: 2026-12-27.
 Detailed workflow contract: [Driver workflow](./DRIVER_WORKFLOW.md).
 Delivery sequence and acceptance gates: [Delivery roadmap](./ROADMAP.md).
 
@@ -33,7 +33,7 @@ This register captures decisions that future implementation must preserve. New p
 - The PWA is the control centre for shift start and shift end. The native overlay is the companion interface during an active shift.
 - First-ever shift: driver manually enters and deliberately confirms the starting odometer.
 - Later shifts: prefill the previous shift's closing odometer, keep the reference visible, and require deliberate verification. Editing the value clears confirmation. A reading below the previous closing reading is rejected.
-- Go Offline and End Shift are the same action and are allowed only from Idle after any pickup/trip/fare/cancellation work is resolved. Closing odometer is mandatory, displayed against the starting reading, and cannot be lower.
+- Go Offline and End Shift are the same action. End Shift is available only from the domain Idle state; it is not available while Going to Pickup, At Pickup, Passenger Trip, Fare Pending, or Cancellation Pending. The driver must resolve the active pickup/ride workflow and return to Idle first; no unfinished pickup is silently discarded. Closing odometer is mandatory, displayed against the starting reading, and cannot be lower.
 - Shift is never automatically ended because of app closure, process death, reboot, loss of connectivity, or crossing the operational-day boundary.
 - Driver-facing workflow uses distinct screens: Going to Pickup → At Pickup → Passenger Trip, with Fare Entry and Cancellation Entry as contextual form surfaces.
 - Going to Pickup swipe means Arrived at Pickup. It must not start the passenger trip.
@@ -64,7 +64,7 @@ This register captures decisions that future implementation must preserve. New p
 - The native overlay is a full-width, state-aware swipe bar with timer and state colour. It can be repositioned vertically and minimized above the top edge into a timer bubble.
 - The bubble can be dragged and docked on either screen edge; tapping it restores the swipe bar.
 - The overlay is translucent but readable. The form presentation is opaque, full-screen, and keyboard-aware.
-- Fare and cancellation forms are the shared PWA form surfaces foregrounded from the native overlay. Do not build separate native business forms or duplicate validation/persistence.
+- Fare and cancellation use the same shared React form components and form contract in the PWA and Android overlay. Each surface may host the shared components in its own presentation container; the overlay must not foreground MainActivity merely to display a form. Do not build separate business forms or duplicate validation/persistence.
 - While a form is open or a save is pending/failed, the overlay remains a timer bubble.
 - After a successful fare or cancellation local commit, the native service should automatically restore the full-width swipe bar and reflect the latest persisted state. Overlay restoration is presentation-only and must not affect the business commit result.
 - If a form is dismissed without saving, restore the swipe bar when safe. If saving fails, keep the form and its values and leave the bubble visible.
