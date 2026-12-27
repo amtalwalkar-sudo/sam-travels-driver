@@ -86,6 +86,14 @@ export function CancellationEntryForm(props: Props) {
         </button>
         <span className="form-hint">{formContract.cancellation.help}</span>
         <button
+          type="button"
+          className="secondary-button"
+          disabled={props.busy}
+          onClick={props.onCancel}
+        >
+          {formContract.cancellation.keepPickupLabel}
+        </button>
+        <button
           type="submit"
           disabled={
             props.busy || !props.cancellationType || !props.feeAmount.trim()
@@ -94,14 +102,6 @@ export function CancellationEntryForm(props: Props) {
           {props.busy
             ? formContract.cancellation.busyLabel
             : formContract.cancellation.submitLabel}
-        </button>
-        <button
-          type="button"
-          className="secondary-button"
-          disabled={props.busy}
-          onClick={props.onCancel}
-        >
-          {formContract.cancellation.keepPickupLabel}
         </button>
       </form>
     </ContextualFormSurface>
