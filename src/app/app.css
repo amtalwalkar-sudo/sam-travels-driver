@@ -711,8 +711,10 @@ h2 {
 
 .driver-form-surface {
   width: min(100%, 520px);
+  display: flex;
+  flex-direction: column;
   max-height: 100%;
-  overflow-y: auto;
+  overflow: hidden;
   padding: clamp(18px, 5vw, 28px);
   border: 1px solid #d5e1eb;
   border-radius: 20px;
@@ -723,8 +725,31 @@ h2 {
 }
 
 .driver-context-form {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
   max-height: 100%;
+  gap: 0;
   margin-top: 0;
+}
+
+.driver-form-fields {
+  display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.driver-form-actions {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #d5e1eb;
+  background: #f8fafc;
 }
 
 .driver-context-form h3 {
@@ -734,10 +759,8 @@ h2 {
 }
 
 .driver-context-form button[type='submit'] {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  box-shadow: 0 -8px 16px #f8fafc;
+  position: static;
+  box-shadow: none;
 }
 
 @media (max-width: 520px) {
