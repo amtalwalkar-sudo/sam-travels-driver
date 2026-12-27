@@ -80,15 +80,17 @@ A small technical operation journal is separate. It records processing and recov
 
 The Driver Operations Engine records what happened operationally. A future Financial Intelligence Engine interprets those records for financial reporting, including operating profitability, cash flow, and ownership economics. Financial calculations do not belong in driver screens or operational workflow rules, and the operational engine must remain usable if the financial engine is absent or unavailable.
 
-## Automatic local state preservation
+## Local persistence and lifecycle recovery
 
-The Android SQLite database remains the only live operational database. A user-selected SAF folder provides an independent recovery vault, not a second live database. Business transactions commit SQLite state, operation receipt, and a durable preservation-outbox item atomically. A retryable writer maintains append-only, checksummed recovery records and periodic consistent snapshots outside the driver's transaction path. Startup trusts a healthy primary database; it consults the vault only when the primary is missing or invalid, and only stages a validated compatible generation before switching. It must never overwrite a healthy newer database with an older recovery generation.
+Android SQLite remains the sole authoritative operational database. On process recreation, crash recovery, phone reboot, or an in-place app update, the application reopens the existing database and reconstructs the latest committed workflow state, timers, drafts, and history. Persisted timestamps—not process lifetime—drive elapsed timers.
 
-The vault is local-first and does not require cloud connectivity or a daily schedule. SAF permission revocation after Clear Data/reinstall is possible; folder reselection may be required. Encryption must use a recovery-key design that does not depend solely on Android Keystore. See [Automatic Local State Preservation and Recovery](./LOCAL_STATE_RECOVERY.md).
+Do not add a second live database, app-independent SAF recovery vault, preservation outbox, or local Clear Data/reinstall recovery mechanism. Clear Data and uninstall/reinstall recovery are explicitly deferred to a future cloud-backup phase. Until that phase is implemented, Android app-private data clearing or uninstall may permanently remove local records.
+
+Keep this implementation deliberately small: reliable SQLite transactions, additive migrations, integrity checks, and deterministic startup restoration. Android process or foreground-service survival must never be assumed.
 
 ## Background work
 
-GPS enrichment, geocoding, local-vault preservation, and retryable integrations must not invalidate a committed business transaction. Preservation work is durably queued in the same SQLite transaction as the business operation and retried independently.
+GPS enrichment, geocoding, and retryable integrations must not invalidate a committed business transaction. Secondary work is retried independently and must not invalidate a committed business transaction.
 
 ## Android lifecycle
 
