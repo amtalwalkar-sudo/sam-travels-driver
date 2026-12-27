@@ -1,14 +1,13 @@
 #!/bin/sh
 set -eu
 
-# The receiver test has already proved both lifecycle broadcasts against the committed
-# SQLite fixture. Its instrumentation runner may exit with the target process, so
-# explicitly start the foreground service from that same persisted fixture before
-# testing START_STICKY. This establishes a live service instance deterministically.
-adb shell am start-foreground-service -n com.samtravels.driver/.DriverOverlayService
+# Keep the instrumentation process alive while the host observes and kills it.
+# The service is started through the app's own Context, since it is intentionally
+# non-exported and cannot be launched by the adb shell UID.
+adb shell am instrument -w -r -e class com.samtravels.driver.DriverLifecycleReceiverTest#keepForegroundServiceAliveForExternalProcessDeathCheck com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner > /tmp/sam-travels-service-instrumentation.log 2>&1 &
+INSTRUMENTATION_PID=$!
 APP_PID=""
-# Allow Android to start the foreground service and publish its process.
-for attempt in $(seq 1 30); do
+for attempt in $(seq 1 60); do
   APP_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
   if [ -n "$APP_PID" ] && adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
     break
