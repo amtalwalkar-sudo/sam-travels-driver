@@ -6,7 +6,6 @@ import android.util.Log
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
-import java.time.Instant
 
 /**
  * Small bounded support log stored separately from business records.
@@ -22,7 +21,7 @@ internal object LocalDiagnostics {
     fun record(context: Context, event: String, error: Throwable? = null) {
         val safeEvent = event.takeIf { it.matches(Regex("[a-z0-9._-]{1,80}")) } ?: "unknown"
         val row = JSONObject()
-            .put("at", Instant.now().toString())
+            .put("at", BusinessTime.now())
             .put("event", safeEvent)
         if (error != null) row.put("errorType", error.javaClass.simpleName)
 
@@ -60,7 +59,7 @@ internal object LocalDiagnostics {
         }
         return buildString {
             appendLine("Sam Travels Driver Edition diagnostic report")
-            appendLine("Generated UTC: ${Instant.now()}")
+            appendLine("Generated IST: ${BusinessTime.now()}")
             appendLine("Package: ${context.packageName}")
             appendLine("App version: ${packageInfo.versionName ?: "unknown"} ($versionCode)")
             appendLine("Android API: ${Build.VERSION.SDK_INT}")
