@@ -1146,6 +1146,14 @@ class DriverOverlayService : Service() {
                     }
                     return
                 }
+                if (!Settings.canDrawOverlays(this@DriverOverlayService)) {
+                    LocalDiagnostics.record(applicationContext, "overlay.permission.revoked")
+                    mainHandler.post {
+                        removeFloatingViews()
+                        stopSelf()
+                    }
+                    return
+                }
                 val updatedTimer = currentTimer()
                 val state = activeShift.optString("driverState", "idle")
                 mainHandler.post {

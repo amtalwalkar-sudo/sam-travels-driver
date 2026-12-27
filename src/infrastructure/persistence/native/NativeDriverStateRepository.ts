@@ -23,6 +23,7 @@ interface DriverStatePlugin {
   getAllFuelEntries(): Promise<{ entries: FuelEntry[] }>
   getAllCorrections(): Promise<{ corrections: OperationalCorrection[] }>
   getLatestFuelEntry(): Promise<{ entry: FuelEntry | null }>
+  shareDiagnostics(): Promise<void>
   saveCorrection(options: {
     correction: OperationalCorrection
     operationId: string
@@ -149,4 +150,10 @@ export class NativeDriverStateRepository implements DriverStateRepository {
     })
     return result.receipt
   }
+}
+
+
+/** Opens Android's native share sheet with a privacy-filtered local diagnostic report. */
+export async function shareNativeDiagnosticsReport(): Promise<void> {
+  await driverState.shareDiagnostics()
 }

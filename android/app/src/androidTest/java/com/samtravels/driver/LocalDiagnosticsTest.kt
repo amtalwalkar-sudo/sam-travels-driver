@@ -14,10 +14,13 @@ class LocalDiagnosticsTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         LocalDiagnostics.record(context, "test.diagnostics.report")
 
-        val report = LocalDiagnostics.createReport(
-            context,
-            "integrity=ok; journal_mode=delete; synchronous=2; schema_version=${DriverStateDatabase.DATABASE_VERSION}",
-        )
+        val database = DriverStateDatabase(context)
+        val health = try {
+            database.getHealthSummary()
+        } finally {
+            database.close()
+        }
+        val report = LocalDiagnostics.createReport(context, health)
 
         assertTrue(report.contains("com.samtravels.driver"))
         assertTrue(report.contains("Android API:"))
