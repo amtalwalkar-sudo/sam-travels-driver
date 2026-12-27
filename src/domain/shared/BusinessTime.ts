@@ -75,8 +75,11 @@ export function parseBusinessDateTimeInput(value: string): Date | null {
     return null
   }
 
-  const [year, month, day] = dateParts.map(Number)
-  const [hour, minute] = timeParts.map(Number)
+  const year = Number(dateParts[0])
+  const month = Number(dateParts[1])
+  const day = Number(dateParts[2])
+  const hour = Number(timeParts[0])
+  const minute = Number(timeParts[1])
   const second = Number(secondParts[0])
   const millisecond = Number((secondParts[1] ?? '').padEnd(3, '0') || '0')
 
