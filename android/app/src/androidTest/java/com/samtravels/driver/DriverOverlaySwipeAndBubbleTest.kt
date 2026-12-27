@@ -2,6 +2,7 @@ package com.samtravels.driver
 
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -70,6 +71,23 @@ class DriverOverlaySwipeAndBubbleTest {
                 Until.findObject(By.descContains("state timer bubble")),
                 10_000,
             )
+            fun timerBubbleDocked(left: Boolean) = run {
+                val deadline = SystemClock.uptimeMillis() + 3_000L
+                var current = device.findObject(By.descContains("state timer bubble"))
+                while (SystemClock.uptimeMillis() < deadline) {
+                    device.waitForIdle()
+                    current = device.findObject(By.descContains("state timer bubble"))
+                    val centerX = current?.visibleBounds?.centerX()
+                    if (
+                        centerX != null &&
+                        (if (left) centerX < device.displayWidth / 2 else centerX > device.displayWidth / 2)
+                    ) {
+                        return@run current
+                    }
+                    SystemClock.sleep(100L)
+                }
+                current
+            }
             fun assertMainAppNotForeground() {
                 val resumed = device.executeShellCommand(
                     "dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity'",
@@ -141,7 +159,7 @@ class DriverOverlaySwipeAndBubbleTest {
                     15,
                 ),
             )
-            val leftDocked = timerBubble()
+            val leftDocked = timerBubbleDocked(left = true)
                 ?: throw AssertionError("The timer bubble should remain visible after docking left.")
             assertTrue(
                 "The bubble should dock on the left half of the display.",
@@ -159,7 +177,7 @@ class DriverOverlaySwipeAndBubbleTest {
                     15,
                 ),
             )
-            val rightDocked = timerBubble()
+            val rightDocked = timerBubbleDocked(left = false)
                 ?: throw AssertionError("The timer bubble should remain visible after docking right.")
             assertTrue(
                 "The bubble should dock on the right half of the display.",

@@ -62,7 +62,8 @@ export default tseslint.config(
       'src/app/AppShell.tsx',
       'src/app/shell/**/*.{ts,tsx}',
       'src/app/layout/**/*.{ts,tsx}',
-      'src/app/navigation/**/*.{ts,tsx}',
+      'src/app/navigation/NavigationRegistry.ts',
+      'src/app/navigation/NavigationRegistry.test.ts',
       'src/app/surfaces/**/*.{ts,tsx}',
     ],
     rules: {
