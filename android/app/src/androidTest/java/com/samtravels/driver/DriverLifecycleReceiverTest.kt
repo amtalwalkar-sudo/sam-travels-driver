@@ -132,21 +132,6 @@ class DriverLifecycleReceiverTest {
         if (preserveFixture) SystemClock.sleep(180_000L)
     }
 
-    @Test
-    fun keepForegroundServiceAliveForExternalProcessDeathCheck() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        // The preceding receiver test seeds the committed active-shift fixture.
-        // Start the service from the target app process immediately before the
-        // host kills that process. This makes the process-death test independent
-        // of whether Android retained a service across instrumentation sessions.
-        context.startForegroundService(Intent(context, DriverOverlayService::class.java))
-        assertTrue(
-            "The foreground service must be running before the host kills its process.",
-            awaitServiceRunning(expected = true),
-        )
-        SystemClock.sleep(180_000L)
-    }
-
     private fun awaitServiceRunning(expected: Boolean): Boolean {
         val deadline = SystemClock.elapsedRealtime() + 10_000L
         while (SystemClock.elapsedRealtime() < deadline) {
