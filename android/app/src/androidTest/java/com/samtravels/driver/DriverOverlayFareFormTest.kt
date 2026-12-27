@@ -149,19 +149,32 @@ class DriverOverlayFareFormTest {
             fareInput.setText("0")
             device.pressBack()
 
-            val closeAction = device.wait(
-                Until.findObject(By.text("Close — keep fare pending")),
-                5_000,
+            // Verify the draft reached disk before killing the target process.
+            val draftPreferences = context.getSharedPreferences("driver-fare-drafts", android.content.Context.MODE_PRIVATE)
+            assertEquals(
+                "The fare draft must be synchronously persisted before process death",
+                "0",
+                draftPreferences.getString("draft:$shiftId:$tripId:fare", null),
             )
-            assertNotNull("The form should allow closing while keeping fare pending", closeAction)
-            closeAction!!.click()
+            val originalPid = device.executeShellCommand("pidof ${context.packageName}")
+                .trim()
+                .split(Regex("\\s+"))
+                .firstOrNull()
+            assertNotNull("The app process must be running before the recovery test", originalPid)
+            device.executeShellCommand("run-as ${context.packageName} kill -9 $originalPid")
 
-            val farePromptAgain = device.wait(
+            val farePromptAfterRecovery = device.wait(
                 Until.findObject(By.textContains("FARE ENTRY REQUIRED")),
-                5_000,
+                30_000,
             )
-            assertNotNull("The floating bar should return with fare still pending", farePromptAgain)
-            farePromptAgain!!.click()
+            assertNotNull("The sticky overlay service must restore the fare action after process death", farePromptAfterRecovery)
+            val recoveredPid = device.executeShellCommand("pidof ${context.packageName}")
+                .trim()
+                .split(Regex("\\s+"))
+                .firstOrNull()
+            assertNotNull("The app process must restart", recoveredPid)
+            assertTrue("The fare draft must be restored by a new app process", originalPid != recoveredPid)
+            farePromptAfterRecovery!!.click()
 
             fareInput = device.wait(
                 Until.findObject(By.clazz(EditText::class.java)),

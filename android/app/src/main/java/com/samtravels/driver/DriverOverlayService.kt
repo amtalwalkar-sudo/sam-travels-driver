@@ -986,7 +986,7 @@ class DriverOverlayService : Service() {
                         .putString("$draftKey:type", draft.optString("cancellationType", ""))
                         .putString("$draftKey:fee", draft.optString("feeAmount", ""))
                 }
-                editor.apply()
+                check(editor.commit()) { "Shared form draft could not be durably written." }
             }.onFailure {
                 android.util.Log.e("DriverOverlay", "Unable to persist shared form draft.", it)
             }
@@ -1051,16 +1051,20 @@ class DriverOverlayService : Service() {
                             "Shared $formType form committed; persisted state=" + currentState() + ".",
                         )
                         if (formType == "fare") {
-                            preferences.edit()
-                                .remove("$draftKey:fare")
-                                .remove("$draftKey:toll")
-                                .remove("$draftKey:parking")
-                                .apply()
+                            check(
+                                preferences.edit()
+                                    .remove("$draftKey:fare")
+                                    .remove("$draftKey:toll")
+                                    .remove("$draftKey:parking")
+                                    .commit(),
+                            ) { "Committed fare draft could not be cleared." }
                         } else {
-                            preferences.edit()
-                                .remove("$draftKey:type")
-                                .remove("$draftKey:fee")
-                                .apply()
+                            check(
+                                preferences.edit()
+                                    .remove("$draftKey:type")
+                                    .remove("$draftKey:fee")
+                                    .commit(),
+                            ) { "Committed cancellation draft could not be cleared." }
                         }
                         removeFloatingViews()
                         showOverlay()
