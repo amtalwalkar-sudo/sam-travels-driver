@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { calculateFuelQuantity } from '../../domain/fuel/FuelEntry'
 import {
+  BUSINESS_TIME_ZONE,
   formatBusinessDateTimeInput,
   formatBusinessTimestamp,
   parseBusinessDateTimeInput,
-  BUSINESS_TIME_ZONE,
 } from '../../domain/shared/BusinessTime'
 import { driverOperations } from '../../app/driverOperations'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
@@ -192,7 +192,8 @@ export function FuelShortcut() {
             {activeShiftStartedAt && (
               <p className="fuel-reference">
                 Current shift started{' '}
-                {new Date(activeShiftStartedAt).toLocaleTimeString([], { timeZone: BUSINESS_TIME_ZONE,
+                {new Date(activeShiftStartedAt).toLocaleTimeString([], {
+                  timeZone: BUSINESS_TIME_ZONE,
                   hour: 'numeric',
                   minute: '2-digit',
                 })}
