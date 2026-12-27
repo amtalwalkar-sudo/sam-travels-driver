@@ -62,7 +62,7 @@ See [Offline and Persistence](./OFFLINE_AND_PERSISTENCE.md) for the full rules a
 ## Business record rules
 
 - Assign stable UUIDs to records and operation IDs to submitted commands.
-- Store event timestamps in UTC and retain the relevant local timezone context for display and interpretation.
+- Create and display business event timestamps in Asia/Kolkata (IST, UTC+05:30), independent of device timezone. Persist offset-aware timestamps and compare parsed instants rather than raw timestamp strings.
 - Keep event time distinct from record creation time.
 - Use additive, versioned schema migrations.
 - Preserve historical records; corrections must be traceable.
