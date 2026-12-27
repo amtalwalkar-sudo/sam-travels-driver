@@ -150,7 +150,7 @@ jobs:
             # Seed a committed active trip and leave the foreground service alive.
             # Then kill the app process (not force-stop) to exercise START_STICKY.
             adb shell am instrument -w -r -e class com.samtravels.driver.DriverLifecycleReceiverTest -e preserveRecoveryFixture true com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner
-            APP_PID="$(adb shell pidof com.samtravels.driver | tr -d '\\r')"
+            APP_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
             if [ -z "$APP_PID" ]; then
               echo "Could not find the driver app process before process-death test."
               exit 1
@@ -158,7 +158,7 @@ jobs:
             adb shell kill -9 "$APP_PID"
             RECOVERED_PID=""
             for attempt in $(seq 1 60); do
-              RECOVERED_PID="$(adb shell pidof com.samtravels.driver | tr -d '\\r')"
+              RECOVERED_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
               if [ -n "$RECOVERED_PID" ] && [ "$RECOVERED_PID" != "$APP_PID" ] && adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
                 break
               fi
@@ -175,12 +175,12 @@ jobs:
             adb reboot
             adb wait-for-device
             for attempt in $(seq 1 120); do
-              if [ "$(adb shell getprop sys.boot_completed | tr -d '\\r')" = "1" ]; then
+              if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; then
                 break
               fi
               sleep 1
             done
-            [ "$(adb shell getprop sys.boot_completed | tr -d '\\r')" = "1" ] || {
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ] || {
               echo "Emulator did not complete reboot."
               exit 1
             }
@@ -190,7 +190,7 @@ jobs:
               fi
               sleep 1
             done
-            BOOT_PID="$(adb shell pidof com.samtravels.driver | tr -d '\\r')"
+            BOOT_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
             [ -n "$BOOT_PID" ] && adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService" || {
               echo "BOOT_COMPLETED did not restore the overlay service after reboot."
               adb logcat -d -s DriverOverlay:V DriverLifecycle:V AndroidRuntime:E
