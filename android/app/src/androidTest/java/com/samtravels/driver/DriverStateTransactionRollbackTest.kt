@@ -91,6 +91,29 @@ class DriverStateTransactionRollbackTest {
             assertEquals("at-pickup", database.getActiveShift()?.getString("driverState"))
             assertNull("The trip insert must roll back with the shift update.", database.getTripById(tripId))
             assertEquals(3, operationCount(database))
+
+            val fuelEntry = JSONObject()
+                .put("id", "rollback-fuel")
+                .put("shiftId", shiftId)
+                .put("fuelType", "cng")
+                .put("quantityKg", 5.0)
+                .put("pricePerKg", 78.0)
+                .put("totalAmount", 390.0)
+                .put("odometerKm", 12010.0)
+                .put("partialTankFill", false)
+                .put("eventAt", "2026-12-27T09:30:00.000+05:30")
+                .put("recordedAt", "2026-12-27T09:30:01.000+05:30")
+                .put("location", JSONObject.NULL)
+            val failedFuelWrite = runCatching {
+                database.saveFuelEntry(fuelEntry, "rollback-fuel-op")
+            }
+            assertTrue("The injected receipt failure must abort the fuel write.", failedFuelWrite.isFailure)
+            assertEquals(
+                "The fuel row must roll back with its operation receipt.",
+                0,
+                database.getAllFuelEntries().count { it.getString("id") == "rollback-fuel" },
+            )
+            assertEquals("A failed fuel write must not leave an operation receipt.", 3, operationCount(database))
         } finally {
             database.close()
             context.deleteDatabase(databaseName)
