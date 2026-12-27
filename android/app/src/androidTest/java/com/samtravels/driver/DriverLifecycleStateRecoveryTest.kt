@@ -72,7 +72,7 @@ class DriverLifecycleStateRecoveryTest {
             val startedTrip = JSONObject()
                 .put("id", tripId)
                 .put("shiftId", shiftId)
-                .put("pickupLegStartedAt", pickup)
+                .put("pickupLegStartedAt", "2026-12-27T03:10:00.000Z")
                 .put("pickupArrivedAt", arrival)
                 .put("passengerStartedAt", passenger)
                 .put("endedAt", JSONObject.NULL)
@@ -83,7 +83,7 @@ class DriverLifecycleStateRecoveryTest {
                 .put("fareSubmittedAt", JSONObject.NULL)
                 .put("locationSnapshots", JSONObject())
             database.saveTripTransition(
-                shift("passenger-onboard", passenger, pickup, tripId),
+                shift("passenger-onboard", passenger, "2026-12-27T03:10:00.000Z", tripId),
                 startedTrip,
                 "recovery-passenger-onboard",
             )
