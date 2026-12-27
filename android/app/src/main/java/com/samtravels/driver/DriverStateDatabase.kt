@@ -162,6 +162,10 @@ internal class DriverStateDatabase(context: Context) :
                 db.execSQL("ALTER TABLE cancellations ADD COLUMN pickup_arrival_location_json TEXT")
             }
         }
+        // Operation receipts are required by every transactional write. Earlier
+        // schemas created this table only on fresh installs, so explicitly ensure
+        // it exists when upgrading any pre-v13 database.
+        if (oldVersion < 13) createOperationsTable(db)
         if (newVersion > DATABASE_VERSION) {
             throw IllegalStateException("Database version $newVersion is newer than this app supports.")
         }
@@ -258,7 +262,7 @@ internal class DriverStateDatabase(context: Context) :
 
     private fun createOperationsTable(db: SQLiteDatabase) {
         db.execSQL(
-            """CREATE TABLE operations (
+            """CREATE TABLE IF NOT EXISTS operations (
                 operation_id TEXT PRIMARY KEY NOT NULL,
                 payload_sha256 TEXT NOT NULL,
                 committed_at TEXT NOT NULL
@@ -1163,7 +1167,7 @@ internal class DriverStateDatabase(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "sam-travels-driver.db"
-        internal const val DATABASE_VERSION = 12
+        internal const val DATABASE_VERSION = 13
         private val DRIVER_STATES = setOf("idle", "going-to-pickup", "at-pickup", "passenger-onboard", "fare-pending")
     }
 }
