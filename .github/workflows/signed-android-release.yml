@@ -150,6 +150,37 @@ jobs:
           test "$APK_VERSION_CODE" -gt 16
           echo "APK signature matches the published app; package and increasing version code are verified."
 
+      - name: Prepare and verify published v16 APK before emulator startup
+        run: |
+          set -euo pipefail
+          PREVIOUS_APK="$RUNNER_TEMP/sam-travels-v16.apk"
+          CURRENT_APK="android/app/build/outputs/apk/release/app-release.apk"
+          APK_SIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          EXPECTED_CERT_SHA256="b278b9e8fac39f7dc7fa3e0cae195b01b879211e79ffcd1a5cd71073b3334d1f"
+
+          # Keep the signed APK, but remove disposable build caches before the emulator allocates writable images.
+          rm -rf "$HOME/.gradle/caches" "$HOME/.npm" android/.gradle android/build android/app/build/intermediates android/app/build/tmp
+          df -h "$RUNNER_TEMP" "$GITHUB_WORKSPACE" || df -h
+
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
+            --output "$PREVIOUS_APK" \
+            "https://github.com/amtalwalkar-sudo/sam-travels-driver/releases/download/sam-travels-v16/app-release.apk"
+          test -s "$PREVIOUS_APK"
+          "$APK_SIGNER" verify --verbose "$PREVIOUS_APK"
+          PREVIOUS_CERT_SHA256="$("$APK_SIGNER" verify --print-certs "$PREVIOUS_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ { gsub(/:/, "", $2); print tolower($2); exit }')"
+          test "$PREVIOUS_CERT_SHA256" = "$EXPECTED_CERT_SHA256"
+          PREVIOUS_BADGING="$("$AAPT" dump badging "$PREVIOUS_APK")"
+          CURRENT_BADGING="$("$AAPT" dump badging "$CURRENT_APK")"
+          printf '%s\n' "$PREVIOUS_BADGING" | grep -F "package: name='com.samtravels.driver'"
+          printf '%s\n' "$CURRENT_BADGING" | grep -F "package: name='com.samtravels.driver'"
+          PREVIOUS_VERSION_CODE="$(printf '%s\n' "$PREVIOUS_BADGING" | sed -n "1s/.*versionCode='\([0-9][0-9]*\)'.*/\1/p")"
+          CURRENT_VERSION_CODE="$(printf '%s\n' "$CURRENT_BADGING" | sed -n "1s/.*versionCode='\([0-9][0-9]*\)'.*/\1/p")"
+          test "$PREVIOUS_VERSION_CODE" -eq 16
+          test "$CURRENT_VERSION_CODE" -gt "$PREVIOUS_VERSION_CODE"
+          echo "Published v16 APK downloaded and verified before emulator startup."
+          df -h "$RUNNER_TEMP" "$GITHUB_WORKSPACE" || df -h
+
       - name: Verify in-place update against published v16 APK
         uses: reactivecircus/android-emulator-runner@v2
         # GitHub-hosted runners may lack KVM. The action then starts the
@@ -166,20 +197,8 @@ jobs:
           script: |
             PREVIOUS_APK="$RUNNER_TEMP/sam-travels-v16.apk"
             CURRENT_APK="android/app/build/outputs/apk/release/app-release.apk"
-            APK_SIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
-            AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
-            EXPECTED_CERT_SHA256="b278b9e8fac39f7dc7fa3e0cae195b01b879211e79ffcd1a5cd71073b3334d1f"
-            curl -fsSL --retry 3 -o "$PREVIOUS_APK" "https://github.com/amtalwalkar-sudo/sam-travels-driver/releases/download/sam-travels-v16/app-release.apk"
-            "$APK_SIGNER" verify --verbose "$PREVIOUS_APK"
-            PREVIOUS_CERT_SHA256="$("$APK_SIGNER" verify --print-certs "$PREVIOUS_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ { gsub(/:/, "", $2); print tolower($2); exit }')"
-            test "$PREVIOUS_CERT_SHA256" = "$EXPECTED_CERT_SHA256"
-            PREVIOUS_BADGING="$("$AAPT" dump badging "$PREVIOUS_APK")"
-            CURRENT_BADGING="$("$AAPT" dump badging "$CURRENT_APK")"
-            printf '%s\n' "$PREVIOUS_BADGING" | grep -F "package: name='com.samtravels.driver'"
-            printf '%s\n' "$CURRENT_BADGING" | grep -F "package: name='com.samtravels.driver'"
-            PREVIOUS_VERSION_CODE="$(printf '%s\n' "$PREVIOUS_BADGING" | sed -n "1s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p")"
-            CURRENT_VERSION_CODE="$(printf '%s\n' "$CURRENT_BADGING" | sed -n "1s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p")"
-            test "$CURRENT_VERSION_CODE" -gt "$PREVIOUS_VERSION_CODE"
+            test -s "$PREVIOUS_APK"
+            test -s "$CURRENT_APK"
             adb install "$PREVIOUS_APK"
             adb install -r "$CURRENT_APK"
             INSTALLED_VERSION_CODE="$(adb shell dumpsys package com.samtravels.driver | grep -m1 -o 'versionCode=[0-9]*' | cut -d= -f2 | tr -d '\r')"
