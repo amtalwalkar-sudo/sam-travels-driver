@@ -1,0 +1,53 @@
+package com.samtravels.driver
+
+import android.content.Context
+import android.os.SystemClock
+import java.util.TimeZone
+
+/**
+ * Best-effort clock integrity diagnostics. It never changes operational
+ * timestamps or blocks a driver operation.
+ */
+internal object ClockIntegrityMonitor {
+    private const val PREFS = "clock_integrity"
+    private const val KEY_WALL = "last_wall_millis"
+    private const val KEY_ELAPSED = "last_elapsed_millis"
+    private const val BUSINESS_TIME_ZONE = "Asia/Kolkata"
+
+    fun inspect(context: Context) {
+        runCatching {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val wallNow = System.currentTimeMillis()
+            val elapsedNow = SystemClock.elapsedRealtime()
+            val previousWall = prefs.getLong(KEY_WALL, -1L)
+            val previousElapsed = prefs.getLong(KEY_ELAPSED, -1L)
+
+            if (previousWall >= 0L && previousElapsed >= 0L) {
+                val result = ClockDriftDetector.compare(
+                    previousWall,
+                    previousElapsed,
+                    wallNow,
+                    elapsedNow,
+                )
+                when {
+                    result.rebootDetected ->
+                        LocalDiagnostics.record(context, "clock.baseline_reset_after_reboot")
+                    result.clockChanged ->
+                        LocalDiagnostics.record(context, "clock.wall_clock_adjustment_detected")
+                }
+            }
+
+            if (TimeZone.getDefault().id != BUSINESS_TIME_ZONE) {
+                LocalDiagnostics.record(context, "clock.device_timezone_differs_from_business_timezone")
+            }
+
+            prefs.edit()
+                .putLong(KEY_WALL, wallNow)
+                .putLong(KEY_ELAPSED, elapsedNow)
+                .apply()
+        }.onFailure {
+            // Diagnostics must never interfere with application startup.
+            LocalDiagnostics.record(context, "clock.integrity_inspection_failed", it)
+        }
+    }
+}
