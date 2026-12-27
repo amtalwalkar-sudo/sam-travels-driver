@@ -21,6 +21,8 @@ class DriverLifecycleReceiverTest {
     fun bootAndPackageReplacementRestoreOverlayFromCommittedActiveShift() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val databaseName = "sam-travels-driver.db"
+        val preserveFixture = InstrumentationRegistry.getArguments()
+            .getString("preserveRecoveryFixture") == "true"
         context.stopService(Intent(context, DriverOverlayService::class.java))
         context.deleteDatabase(databaseName)
 
@@ -115,9 +117,11 @@ class DriverLifecycleReceiverTest {
                 reopened.close()
             }
         } finally {
-            context.stopService(Intent(context, DriverOverlayService::class.java))
-            awaitServiceRunning(expected = false)
-            context.deleteDatabase(databaseName)
+            if (!preserveFixture) {
+                context.stopService(Intent(context, DriverOverlayService::class.java))
+                awaitServiceRunning(expected = false)
+                context.deleteDatabase(databaseName)
+            }
         }
     }
 
