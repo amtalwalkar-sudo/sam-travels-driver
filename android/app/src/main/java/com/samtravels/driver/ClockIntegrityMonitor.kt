@@ -12,6 +12,8 @@ internal object ClockIntegrityMonitor {
     private const val PREFS = "clock_integrity"
     private const val KEY_WALL = "last_wall_millis"
     private const val KEY_ELAPSED = "last_elapsed_millis"
+    private const val KEY_LAST_INSPECT = "last_inspect_elapsed_millis"
+    private const val INSPECTION_INTERVAL_MILLIS = 60_000L
     private const val BUSINESS_TIME_ZONE = "Asia/Kolkata"
 
     fun inspect(context: Context) {
@@ -19,6 +21,13 @@ internal object ClockIntegrityMonitor {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val wallNow = System.currentTimeMillis()
             val elapsedNow = SystemClock.elapsedRealtime()
+            val lastInspection = prefs.getLong(KEY_LAST_INSPECT, -1L)
+            if (
+                lastInspection >= 0L &&
+                elapsedNow >= lastInspection &&
+                elapsedNow - lastInspection < INSPECTION_INTERVAL_MILLIS
+            ) return
+
             val previousWall = prefs.getLong(KEY_WALL, -1L)
             val previousElapsed = prefs.getLong(KEY_ELAPSED, -1L)
 
@@ -48,6 +57,7 @@ internal object ClockIntegrityMonitor {
             prefs.edit()
                 .putLong(KEY_WALL, wallNow)
                 .putLong(KEY_ELAPSED, elapsedNow)
+                .putLong(KEY_LAST_INSPECT, elapsedNow)
                 .apply()
         }.onFailure {
             // Diagnostics must never interfere with application startup.
