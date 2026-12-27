@@ -30,7 +30,7 @@ permissions:
 concurrency:
   # A branch push and its pull-request event share one queue. This prevents
   # duplicate emulator jobs from downloading the same Gradle graph at once.
-  group: android-${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  group: android-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
