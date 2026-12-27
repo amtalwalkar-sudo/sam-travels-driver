@@ -18,12 +18,24 @@ internal object LocalDiagnostics {
     private const val MAX_LOG_LINES = 500
     private val lock = Any()
 
-    fun record(context: Context, event: String, error: Throwable? = null) {
+    fun record(
+        context: Context,
+        event: String,
+        error: Throwable? = null,
+        metrics: Map<String, Long> = emptyMap(),
+    ) {
         val safeEvent = event.takeIf { it.matches(Regex("[a-z0-9._-]{1,80}")) } ?: "unknown"
         val row = JSONObject()
             .put("at", BusinessTime.now())
             .put("event", safeEvent)
         if (error != null) row.put("errorType", error.javaClass.simpleName)
+        if (metrics.isNotEmpty()) {
+            val metricObject = JSONObject()
+            metrics.forEach { (key, value) ->
+                if (key.matches(Regex("[a-zA-Z0-9._-]{1,40}"))) metricObject.put(key, value)
+            }
+            row.put("metrics", metricObject)
+        }
 
         try {
             synchronized(lock) {
