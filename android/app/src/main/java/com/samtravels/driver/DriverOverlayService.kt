@@ -20,7 +20,6 @@ import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
-import android.view.inputmethod.EditorInfo
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
@@ -28,14 +27,9 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
-import android.text.InputType
-import android.text.Editable
-import android.text.TextWatcher
 import androidx.core.app.NotificationCompat
 import java.time.Duration
 import java.time.Instant
@@ -55,57 +49,6 @@ class DriverOverlayService : Service() {
     private val pendingEngineCommands = ConcurrentHashMap<String, String>()
     private val pendingEngineCallbacks =
         ConcurrentHashMap<String, (org.json.JSONObject) -> Unit>()
-    private val driverFormContract: org.json.JSONObject by lazy {
-        applicationContext.assets.open("driver-form-contract.json").bufferedReader().use {
-            org.json.JSONObject(it.readText())
-        }
-    }
-
-    private fun formFieldDefinition(section: String, fieldId: String): org.json.JSONObject {
-        val form = driverFormContract.getJSONObject(section)
-        if (section == "cancellation" && form.getJSONObject("fee").getString("id") == fieldId) {
-            return form.getJSONObject("fee")
-        }
-        val fields = form.getJSONArray("fields")
-        for (index in 0 until fields.length()) {
-            val field = fields.getJSONObject(index)
-            if (field.getString("id") == fieldId) return field
-        }
-        throw IllegalStateException("Missing $section form field contract: $fieldId")
-    }
-
-    private fun formFieldHint(section: String, fieldId: String): String =
-        formFieldDefinition(section, fieldId).getString("hint")
-
-    /** Apply the same required/minimum rules declared for both form renderers. */
-    private fun readFormAmount(section: String, fieldId: String, input: EditText): Double? {
-        val definition = formFieldDefinition(section, fieldId)
-        val raw = input.text.toString().trim()
-        if (raw.isEmpty()) {
-            if (!definition.getBoolean("required")) return 0.0
-            input.error = "Enter ${definition.getString("label").lowercase()}."
-            return null
-        }
-        val value = raw.toDoubleOrNull()
-        val minimum = definition.getDouble("min")
-        if (value == null || !value.isFinite() || value < minimum) {
-            input.error = "Enter a valid ${definition.getString("label").lowercase()}."
-            return null
-        }
-        return value
-    }
-
-    private fun formContractText(section: String, key: String): String =
-        driverFormContract.getJSONObject(section).getString(key)
-
-    private fun cancellationTypeLabel(value: String): String {
-        val types = driverFormContract.getJSONObject("cancellation").getJSONArray("types")
-        for (index in 0 until types.length()) {
-            val type = types.getJSONObject(index)
-            if (type.getString("value") == value) return type.getString("label")
-        }
-        throw IllegalStateException("Missing cancellation type contract: $value")
-    }
     private var overlayView: View? = null
     private var overlayFormWebView: WebView? = null
     @Volatile private var formSubmitting = false
