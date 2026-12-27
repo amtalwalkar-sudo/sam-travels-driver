@@ -152,6 +152,11 @@ jobs:
 
       - name: Verify in-place update against published v16 APK
         uses: reactivecircus/android-emulator-runner@v2
+        # GitHub-hosted runners may lack KVM. The action then starts the
+        # emulator with -accel off; modern emulator builds reject that unless
+        # TCG software CPU emulation is explicitly enabled.
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 34
           target: default
