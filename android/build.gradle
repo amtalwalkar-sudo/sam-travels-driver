@@ -21,6 +21,11 @@ apply from: "variables.gradle"
 allprojects {
     repositories {
         google()
+        // Google-hosted Maven Central mirror provides resilience when the
+        // primary Maven Central endpoint rate-limits GitHub Actions runners.
+        maven {
+            url 'https://maven-central.storage-download.googleapis.com/maven2/'
+        }
         mavenCentral()
     }
 
