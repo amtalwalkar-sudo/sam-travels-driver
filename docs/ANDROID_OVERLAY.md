@@ -84,7 +84,7 @@ the migration preserves existing user data.
 
 ## Software and physical acceptance
 
-At branch commit `03342a327936` (2026-12-27), the PWA CI and Android Build
+At application commit `03342a327936` (2026-12-27), the PWA CI and Android Build
 workflows passed. Android instrumentation reported 4/4 tests passing, covering
 fare submission with the keyboard open, fare draft recovery, zero-fee
 cancellation, and database migration behavior. These checks establish software
