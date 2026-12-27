@@ -70,18 +70,14 @@ This register captures decisions that future implementation must preserve. New p
 - If a form is dismissed without saving, restore the swipe bar when safe. If saving fails, keep the form and its values and leave the bubble visible.
 - Physical Android testing is required for drag thresholds, docking, top-edge minimization, translucency, keyboard/IME, service lifecycle, and PWA/overlay synchronization.
 
-## 7. Automatic local state preservation and recovery
+## 7. Local persistence and lifecycle recovery
 
-- Sam Travels must continuously preserve the latest valid committed operational state and resume it automatically after process death, reboot, crash, or app update. This is not a driver-managed backup/restore workflow.
-- Android SQLite remains the only authoritative live database. The PWA and overlay share it; the recovery vault is not a second live database.
-- Option A is selected: use a user-selected app-independent folder through Android SAF as an automatically maintained local recovery vault.
-- Every business transaction commits its record, idempotency receipt, and durable preservation-outbox item atomically. A retryable writer maintains append-only checksummed records and periodic consistent snapshots outside the transaction path.
-- Startup uses a healthy SQLite database immediately. It consults the vault only if the primary database is missing or invalid, validates the newest compatible generation, and stages recovery before switching. Never replace a healthy newer database with an older generation.
-- Vault access/write failure never blocks a committed driver operation; pending preservation work remains durable and is retried.
-- SAF URI permission may be revoked by Clear Data/reinstall; folder reselection may be necessary. Factory reset, device loss, and deletion of the selected folder are not covered by local-only storage.
-- Vault contents must be encrypted with a key that remains recoverable after app data clearing. Do not rely solely on Android Keystore. The recovery credential/key UX must be finalized before shipping.
-- No cloud dependency, Dropbox transfer, daily schedule, manual Backup Now, or manual generation selection is part of daily operation.
-- Test commit crash boundaries, replay/idempotency, corrupt/incomplete generations, schema incompatibility, storage-full and URI-revocation cases, app update, process death, reboot, Clear Data, and reinstall. Physical acceptance is a separate gate.
+- Android SQLite is the sole authoritative live operational database shared by the PWA and native overlay.
+- After process death, app crash, phone reboot, or an in-place app update, startup automatically restores the latest committed state from SQLite, including active workflow state, persisted timers, drafts, and history.
+- Clear Data and uninstall/reinstall recovery are explicitly out of scope for the current build.
+- Do not implement SAF folder selection, a local recovery vault, a preservation outbox, a second database, a recovery PIN/passphrase, or a manual restore workflow.
+- Cloud backup and restoration will be addressed in a later phase. Until then, Clear Data or uninstall may permanently remove app-private operational records.
+- Keep current work limited to robust SQLite transactions, integrity checks, additive migrations, and automatic startup restoration.
 
 ## 8. GPS and external integrations
 
