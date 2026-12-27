@@ -64,7 +64,11 @@ fi
 echo "Verified sticky foreground-service recovery after app-process death (PID $APP_PID -> $RECOVERED_PID)."
 
 # Reboot the emulator and verify the manifest BOOT_COMPLETED receiver restores
-# the overlay from the same committed SQLite shift.
+# the overlay from the same committed SQLite shift. Keep the CI emulator's
+# user unlocked: BOOT_COMPLETED is a post-unlock broadcast, and a locked
+# emulator user would make this a device-setup failure rather than an app test.
+adb shell settings put secure lockscreen.disabled 1
+adb shell wm dismiss-keyguard || true
 adb reboot
 adb wait-for-device
 for attempt in $(seq 1 120); do
@@ -77,15 +81,16 @@ if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" != "1" ]; then
 fi
 # BOOT_COMPLETED is delivered after the Android user is unlocked. Do not
 # mistake sys.boot_completed=1 (system boot) for user-unlocked readiness.
+adb shell wm dismiss-keyguard || true
 adb shell input keyevent 82 || true
 USER_UNLOCKED="false"
 for attempt in $(seq 1 60); do
-  USER_UNLOCKED="$(adb shell cmd user is-user-unlocked 0 2>/dev/null | tr -d '\r')"
+  USER_UNLOCKED="$(adb shell cmd user is-user-unlocked 0 2>/dev/null | tr -d '\r' || true)"
   if [ "$USER_UNLOCKED" = "true" ]; then break; fi
   sleep 1
 done
 if [ "$USER_UNLOCKED" != "true" ]; then
-  echo "Android user 0 did not unlock after reboot; BOOT_COMPLETED delivery cannot be verified."
+  echo "Android user 0 did not unlock after reboot; BOOT_COMPLETED delivery cannot be verified (cmd output: $USER_UNLOCKED)."
   adb shell dumpsys user
   exit 1
 fi
