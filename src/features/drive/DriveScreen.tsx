@@ -20,9 +20,11 @@ export default function DriveScreen() {
   const { activeShift, previousShift } = drive
   const previousOdometer = previousShift?.endOdometerKm
   const [showEndShiftForm, setShowEndShiftForm] = useState(false)
+  const [showFareForm, setShowFareForm] = useState(true)
 
   useEffect(() => {
     setShowEndShiftForm(false)
+    setShowFareForm(true)
   }, [activeShift?.id, activeShift?.driverState])
 
   useEffect(() => {
@@ -69,9 +71,10 @@ export default function DriveScreen() {
               onStartTrip={() => void drive.handleStartTrip()}
               onEndTrip={() => void drive.handleEndTrip()}
               onRequestCancellation={drive.openCancellationForm}
+              onOpenFareForm={() => setShowFareForm(true)}
             />
 
-            {activeShift.driverState === 'fare-pending' && (
+            {activeShift.driverState === 'fare-pending' && showFareForm && (
               <FareEntryForm
                 fareAmount={drive.fareAmount}
                 setFareAmount={drive.setFareAmount}
@@ -82,6 +85,7 @@ export default function DriveScreen() {
                 busy={drive.fareBusy}
                 tripEndedAt={drive.pendingFareTrip?.endedAt}
                 onSubmit={drive.handleSubmitFare}
+                onClose={() => setShowFareForm(false)}
               />
             )}
 
