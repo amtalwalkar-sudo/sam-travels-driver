@@ -25,7 +25,26 @@ if [ -z "$APP_PID" ] || ! adb shell dumpsys activity services com.samtravels.dri
   exit 1
 fi
 
+echo "Lifecycle test: killing app process PID(s): $APP_PID"
 adb shell run-as com.samtravels.driver kill -9 "$APP_PID"
+# Require the old process to disappear before accepting a different PID. This
+# prevents a stale pidof result from being mistaken for a service restart.
+OLD_PROCESS_GONE=false
+for attempt in $(seq 1 20); do
+  CURRENT_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
+  if [ "$CURRENT_PID" != "$APP_PID" ]; then
+    OLD_PROCESS_GONE=true
+    break
+  fi
+  sleep 1
+done
+if [ "$OLD_PROCESS_GONE" != "true" ]; then
+  echo "The requested app process kill did not produce a new process identity."
+  adb shell ps -A | grep "com.samtravels.driver" || true
+  adb shell dumpsys activity services com.samtravels.driver || true
+  cat /tmp/sam-travels-service-instrumentation.log || true
+  exit 1
+fi
 RECOVERED_PID=""
 for attempt in $(seq 1 60); do
   RECOVERED_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
@@ -36,8 +55,11 @@ for attempt in $(seq 1 60); do
 done
 
 if [ -z "$RECOVERED_PID" ] || [ "$RECOVERED_PID" = "$APP_PID" ] || ! adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
-  echo "Sticky foreground service did not recover after app-process death."
-  adb logcat -d -s DriverOverlay:V DriverLifecycle:V AndroidRuntime:E
+  echo "Sticky foreground service did not recover after app-process death (old PID $APP_PID, observed PID $RECOVERED_PID)."
+  adb shell ps -A | grep "com.samtravels.driver" || true
+  adb shell dumpsys activity services com.samtravels.driver || true
+  cat /tmp/sam-travels-service-instrumentation.log || true
+  adb logcat -d -v time -s ActivityManager:V ActivityTaskManager:V DriverOverlay:V DriverLifecycle:V AndroidRuntime:E
   exit 1
 fi
 echo "Verified sticky foreground-service recovery after app-process death (PID $APP_PID -> $RECOVERED_PID)."
