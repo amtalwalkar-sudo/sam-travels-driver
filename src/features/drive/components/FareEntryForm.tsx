@@ -79,11 +79,6 @@ export function FareEntryForm(props: Props) {
           Total: ₹{total.toFixed(2)}
         </output>
         <span className="form-hint">{formContract.fare.help}</span>
-        <button type="submit" disabled={props.busy || !props.fareAmount.trim()}>
-          {props.busy
-            ? formContract.fare.busyLabel
-            : formContract.fare.submitLabel}
-        </button>
         {props.onClose && (
           <button
             type="button"
@@ -94,6 +89,11 @@ export function FareEntryForm(props: Props) {
             {formContract.fare.closeLabel}
           </button>
         )}
+        <button type="submit" disabled={props.busy || !props.fareAmount.trim()}>
+          {props.busy
+            ? formContract.fare.busyLabel
+            : formContract.fare.submitLabel}
+        </button>
       </form>
     </ContextualFormSurface>
   )
