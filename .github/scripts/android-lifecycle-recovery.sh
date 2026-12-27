@@ -85,12 +85,15 @@ adb shell wm dismiss-keyguard || true
 adb shell input keyevent 82 || true
 USER_UNLOCKED="false"
 for attempt in $(seq 1 60); do
-  USER_UNLOCKED="$(adb shell cmd user is-user-unlocked 0 2>/dev/null | tr -d '\r' || true)"
-  if [ "$USER_UNLOCKED" = "true" ]; then break; fi
+  USER_STATE="$(adb shell dumpsys user 2>/dev/null | tr -d '\r' | grep 'Started users state:' || true)"
+  if printf "%s" "$USER_STATE" | grep -q '0=RUNNING_UNLOCKED'; then
+    USER_UNLOCKED="true"
+    break
+  fi
   sleep 1
 done
 if [ "$USER_UNLOCKED" != "true" ]; then
-  echo "Android user 0 did not unlock after reboot; BOOT_COMPLETED delivery cannot be verified (cmd output: $USER_UNLOCKED)."
+  echo "Android user 0 did not unlock after reboot; BOOT_COMPLETED delivery cannot be verified (user state: $USER_STATE)."
   adb shell dumpsys user
   exit 1
 fi
