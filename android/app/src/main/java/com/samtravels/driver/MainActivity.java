@@ -15,12 +15,6 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
-    protected void onResume() {
-        super.onResume();
-        ClockIntegrityMonitor.INSTANCE.inspect(getApplicationContext());
-    }
-
-    @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
