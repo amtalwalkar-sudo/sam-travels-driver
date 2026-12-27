@@ -138,10 +138,10 @@ class DriverOverlaySwipeAndBubbleTest {
                 ),
             )
             val leftDocked = timerBubble()
-            assertNotNull("The timer bubble should remain visible after docking left", leftDocked)
+                ?: throw AssertionError("The timer bubble should remain visible after docking left.")
             assertTrue(
                 "The bubble should dock on the left half of the display.",
-                leftDocked!!.visibleBounds.centerX() < device.displayWidth / 2,
+                leftDocked.visibleBounds.centerX() < device.displayWidth / 2,
             )
 
             val rightStart = leftDocked.visibleBounds
@@ -156,10 +156,10 @@ class DriverOverlaySwipeAndBubbleTest {
                 ),
             )
             val rightDocked = timerBubble()
-            assertNotNull("The timer bubble should remain visible after docking right", rightDocked)
+                ?: throw AssertionError("The timer bubble should remain visible after docking right.")
             assertTrue(
                 "The bubble should dock on the right half of the display.",
-                rightDocked!!.visibleBounds.centerX() > device.displayWidth / 2,
+                rightDocked.visibleBounds.centerX() > device.displayWidth / 2,
             )
 
             rightDocked.click()
