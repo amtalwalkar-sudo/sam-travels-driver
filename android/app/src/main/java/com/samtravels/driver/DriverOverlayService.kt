@@ -306,7 +306,7 @@ class DriverOverlayService : Service() {
             .put("latitude", location.latitude)
             .put("longitude", location.longitude)
             .put("accuracyMeters", if (location.hasAccuracy()) location.accuracy.toDouble() else org.json.JSONObject.NULL)
-            .put("capturedAt", Instant.ofEpochMilli(location.time).toString())
+            .put("capturedAt", BusinessTime.format(Instant.ofEpochMilli(location.time)))
 
     /** Recent cached fallback; never blocks an operational command. */
     private fun bestEffortLocationSnapshot(): org.json.JSONObject? {
