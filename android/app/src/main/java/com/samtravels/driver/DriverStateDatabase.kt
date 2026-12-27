@@ -389,7 +389,8 @@ internal class DriverStateDatabase(context: Context) :
         val previousValue = correction.getDouble("previousValue")
         val correctedValue = correction.getDouble("correctedValue")
         val reason = correction.getString("reason")
-        val recordedAt = Instant.parse(correction.getString("recordedAt"))
+        val recordedAtText = correction.getString("recordedAt")
+        val recordedAt = Instant.parse(recordedAtText)
 
         require(id.isNotBlank() && targetId.isNotBlank()) { "Correction and target IDs are required." }
         require(reason.isNotBlank()) { "correction-reason-required" }
@@ -528,7 +529,7 @@ internal class DriverStateDatabase(context: Context) :
                 put("previous_value", previousValue)
                 put("corrected_value", correctedValue)
                 put("reason", reason.trim())
-                put("recorded_at", recordedAt.toString())
+                put("recorded_at", recordedAtText)
             }
             check(db.insertOrThrow("corrections", null, values) != -1L) {
                 "Correction could not be saved."
@@ -558,8 +559,10 @@ internal class DriverStateDatabase(context: Context) :
         val longitude = location?.optDouble("longitude")?.takeIf { it.isFinite() }
         val accuracyMeters = location?.optDouble("accuracyMeters")?.takeIf { it.isFinite() && it >= 0 }
         val locationCapturedAt = location?.optString("capturedAt")?.takeIf { !it.isNullOrBlank() && it != "null" }
-        val eventAt = Instant.parse(entry.getString("eventAt"))
-        val recordedAt = Instant.parse(entry.getString("recordedAt"))
+        val eventAtText = entry.getString("eventAt")
+        val recordedAtText = entry.getString("recordedAt")
+        val eventAt = Instant.parse(eventAtText)
+        val recordedAt = Instant.parse(recordedAtText)
         require(id.isNotBlank()) { "Fuel entry ID cannot be empty." }
         require(fuelType == "cng") { "Unsupported fuel type." }
         require(quantityKg.isFinite() && quantityKg > 0) { "Invalid CNG quantity." }
@@ -617,8 +620,8 @@ internal class DriverStateDatabase(context: Context) :
                 put("total_amount", totalAmount)
                 put("odometer_km", odometerKm)
                 put("partial_tank_fill", if (partialTankFill) 1 else 0)
-                put("event_at", eventAt.toString())
-                put("recorded_at", recordedAt.toString())
+                put("event_at", eventAtText)
+                put("recorded_at", recordedAtText)
                 if (latitude == null) putNull("location_latitude") else put("location_latitude", latitude)
                 if (longitude == null) putNull("location_longitude") else put("location_longitude", longitude)
                 if (accuracyMeters == null) putNull("location_accuracy_m") else put("location_accuracy_m", accuracyMeters)
@@ -641,9 +644,12 @@ internal class DriverStateDatabase(context: Context) :
         require(operationId.isNotBlank()) { "Operation ID cannot be empty." }
         val shiftId = shift.getString("id")
         val cancellationId = cancellation.getString("id")
-        val eventAt = Instant.parse(cancellation.getString("eventAt"))
-        val recordedAt = Instant.parse(cancellation.getString("recordedAt"))
-        val pickupStartedAt = Instant.parse(cancellation.getString("pickupLegStartedAt"))
+        val eventAtText = cancellation.getString("eventAt")
+        val recordedAtText = cancellation.getString("recordedAt")
+        val pickupStartedAtText = cancellation.getString("pickupLegStartedAt")
+        val eventAt = Instant.parse(eventAtText)
+        val recordedAt = Instant.parse(recordedAtText)
+        val pickupStartedAt = Instant.parse(pickupStartedAtText)
         val feeAmount = cancellation.getDouble("feeAmount")
         val cancellationType = cancellation.getString("cancellationType")
         require(shift.getString("status") == "active" && shift.getString("driverState") == "idle" && shift.isNull("activeTripId")) {
@@ -700,11 +706,11 @@ internal class DriverStateDatabase(context: Context) :
             }
             val values = ContentValues().apply {
                 put("id", cancellationId); put("shift_id", shiftId)
-                put("pickup_leg_started_at", pickupStartedAt.toString())
+                put("pickup_leg_started_at", pickupStartedAtText)
                 val pickupArrivedAt = cancellation.optString("pickupArrivedAt").takeIf { it.isNotBlank() && it != "null" }
                 if (pickupArrivedAt == null) putNull("pickup_arrived_at") else put("pickup_arrived_at", pickupArrivedAt)
                 put("cancellation_type", cancellationType); put("fee_amount", feeAmount)
-                put("event_at", eventAt.toString()); put("recorded_at", recordedAt.toString())
+                put("event_at", eventAtText); put("recorded_at", recordedAtText)
                 val location = cancellation.optJSONObject("location")
                 if (location == null) putNull("location_json") else put("location_json", location.toString())
                 val pickupArrivalLocation = cancellation.optJSONObject("pickupArrivalLocation")
