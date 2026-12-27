@@ -1,13 +1,17 @@
 #!/bin/sh
 set -eu
 
-# Run the receiver recovery test and keep that same target process alive.
-# It seeds the committed SQLite fixture, starts the service through the real
-# receiver path, verifies it, then holds the process for the host-side kill.
-# A second startForegroundService() request would trigger Android's foreground
-# start deadline even when the service is already running.
-adb shell am instrument -w -r -e class com.samtravels.driver.DriverLifecycleReceiverTest#bootAndPackageReplacementRestoreOverlayFromCommittedActiveShift -e preserveRecoveryFixture true com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner > /tmp/sam-travels-service-instrumentation.log 2>&1 &
-INSTRUMENTATION_PID=$!
+# Seed and validate the committed active-trip fixture through the real
+# receiver path. Let instrumentation finish before testing START_STICKY:
+# Android force-stops the target package when its instrumentation runner exits.
+# Killing the target while instrumentation is attached invalidates this test.
+adb shell am instrument -w -r -e class com.samtravels.driver.DriverLifecycleReceiverTest#bootAndPackageReplacementRestoreOverlayFromCommittedActiveShift -e preserveRecoveryFixture true com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner
+
+# Instrumentation teardown force-stops its target package. Start the service
+# afterwards, outside instrumentation, so process death exercises Android's
+# normal sticky-service lifecycle rather than instrumentation teardown.
+adb shell am start-foreground-service -n com.samtravels.driver/.DriverOverlayService
+
 APP_PID=""
 for attempt in $(seq 1 60); do
   APP_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
