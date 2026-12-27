@@ -390,7 +390,7 @@ internal class DriverStateDatabase(context: Context) :
         val correctedValue = correction.getDouble("correctedValue")
         val reason = correction.getString("reason")
         val recordedAtText = correction.getString("recordedAt")
-        val recordedAt = Instant.parse(recordedAtText)
+        val recordedAt = BusinessTime.parse(recordedAtText)
 
         require(id.isNotBlank() && targetId.isNotBlank()) { "Correction and target IDs are required." }
         require(reason.isNotBlank()) { "correction-reason-required" }
@@ -453,7 +453,7 @@ internal class DriverStateDatabase(context: Context) :
                 arrayOf(targetId),
             ).use { cursor ->
                 if (cursor.moveToFirst() && !cursor.isNull(0) && !cursor.isNull(1)) {
-                    Pair(cursor.getDouble(0), Instant.parse(cursor.getString(1)))
+                    Pair(cursor.getDouble(0), BusinessTime.parse(cursor.getString(1)))
                 } else null
             } ?: throw IllegalArgumentException("correction-target-not-found")
             val rawValue = targetValues.first
@@ -465,7 +465,7 @@ internal class DriverStateDatabase(context: Context) :
                 "SELECT corrected_value, recorded_at FROM corrections WHERE target_type = ? AND target_id = ? AND field = ? ORDER BY recorded_at DESC, id DESC LIMIT 1",
                 arrayOf(targetType, targetId, field),
             ).use { cursor ->
-                if (cursor.moveToFirst()) Pair(cursor.getDouble(0), Instant.parse(cursor.getString(1))) else null
+                if (cursor.moveToFirst()) Pair(cursor.getDouble(0), BusinessTime.parse(cursor.getString(1))) else null
             }
             val currentValue = latest?.first ?: rawValue
             require(currentValue == previousValue) { "correction-stale-value" }
@@ -561,8 +561,8 @@ internal class DriverStateDatabase(context: Context) :
         val locationCapturedAt = location?.optString("capturedAt")?.takeIf { !it.isNullOrBlank() && it != "null" }
         val eventAtText = entry.getString("eventAt")
         val recordedAtText = entry.getString("recordedAt")
-        val eventAt = Instant.parse(eventAtText)
-        val recordedAt = Instant.parse(recordedAtText)
+        val eventAt = BusinessTime.parse(eventAtText)
+        val recordedAt = BusinessTime.parse(recordedAtText)
         require(id.isNotBlank()) { "Fuel entry ID cannot be empty." }
         require(fuelType == "cng") { "Unsupported fuel type." }
         require(quantityKg.isFinite() && quantityKg > 0) { "Invalid CNG quantity." }
@@ -574,7 +574,7 @@ internal class DriverStateDatabase(context: Context) :
         if (latitude != null && longitude != null) {
             require(latitude in -90.0..90.0 && longitude in -180.0..180.0) { "Fuel GPS coordinates are invalid." }
             require(locationCapturedAt != null) { "Fuel GPS capture time is missing." }
-            Instant.parse(locationCapturedAt)
+            BusinessTime.parse(locationCapturedAt)
         }
 
         val digest = sha256(entry.toString())
@@ -597,7 +597,7 @@ internal class DriverStateDatabase(context: Context) :
                     arrayOf(shiftId),
                 ).use { cursor ->
                     if (cursor.moveToFirst()) {
-                        Triple(cursor.getString(0), cursor.getDouble(1), Instant.parse(cursor.getString(2)))
+                        Triple(cursor.getString(0), cursor.getDouble(1), BusinessTime.parse(cursor.getString(2)))
                     } else null
                 } ?: throw IllegalArgumentException("The associated shift could not be found.")
                 require(shiftReference.first == "active") {
@@ -647,9 +647,9 @@ internal class DriverStateDatabase(context: Context) :
         val eventAtText = cancellation.getString("eventAt")
         val recordedAtText = cancellation.getString("recordedAt")
         val pickupStartedAtText = cancellation.getString("pickupLegStartedAt")
-        val eventAt = Instant.parse(eventAtText)
-        val recordedAt = Instant.parse(recordedAtText)
-        val pickupStartedAt = Instant.parse(pickupStartedAtText)
+        val eventAt = BusinessTime.parse(eventAtText)
+        val recordedAt = BusinessTime.parse(recordedAtText)
+        val pickupStartedAt = BusinessTime.parse(pickupStartedAtText)
         val feeAmount = cancellation.getDouble("feeAmount")
         val cancellationType = cancellation.getString("cancellationType")
         require(shift.getString("status") == "active" && shift.getString("driverState") == "idle" && shift.isNull("activeTripId")) {
@@ -661,7 +661,7 @@ internal class DriverStateDatabase(context: Context) :
         require(cancellationType in setOf("driver", "passenger")) { "Invalid cancellation type." }
         require(feeAmount.isFinite() && feeAmount >= 0) { "Invalid cancellation fee." }
         require(recordedAt >= eventAt) { "Cancellation timestamps are invalid." }
-        require(Instant.parse(shift.getString("stateEnteredAt")) == recordedAt && Instant.parse(shift.getString("pickupLegStartedAt")) == recordedAt) {
+        require(BusinessTime.parse(shift.getString("stateEnteredAt")) == recordedAt && BusinessTime.parse(shift.getString("pickupLegStartedAt")) == recordedAt) {
             "Next pickup timer must start when cancellation is recorded."
         }
         val payload = JSONObject().put("shift", shift).put("cancellation", cancellation).toString()
@@ -681,16 +681,16 @@ internal class DriverStateDatabase(context: Context) :
                     current[1] in setOf("going-to-pickup", "at-pickup") &&
                     current[2] == null,
             ) { "Cancellation is not valid from the current driver state." }
-            require(pickupStartedAt == Instant.parse(current[4] ?: "")) {
+            require(pickupStartedAt == BusinessTime.parse(current[4] ?: "")) {
                 "Cancellation does not belong to the current pickup leg."
             }
             val pickupArrivedAt = cancellation.optString("pickupArrivedAt")
                 .takeIf { it.isNotBlank() && it != "null" }
-                ?.let { Instant.parse(it) }
+                ?.let { BusinessTime.parse(it) }
             if (current[1] == "at-pickup") {
                 require(
                     pickupArrivedAt != null &&
-                        pickupArrivedAt == Instant.parse(current[3] ?: "") &&
+                        pickupArrivedAt == BusinessTime.parse(current[3] ?: "") &&
                         eventAt >= pickupArrivedAt,
                 ) { "Cancellation does not match the recorded pickup arrival." }
             } else {
@@ -740,10 +740,10 @@ internal class DriverStateDatabase(context: Context) :
         require(startOdometer.isFinite() && startOdometer >= 0) { "Invalid start odometer." }
         require(status == "active" || status == "completed") { "Invalid shift status." }
         require(driverState in DRIVER_STATES) { "Invalid driver state." }
-        Instant.parse(startedAt)
-        Instant.parse(stateEnteredAt)
-        Instant.parse(pickupLegStartedAt)
-        require(Instant.parse(stateEnteredAt) >= Instant.parse(startedAt)) {
+        BusinessTime.parse(startedAt)
+        BusinessTime.parse(stateEnteredAt)
+        BusinessTime.parse(pickupLegStartedAt)
+        require(BusinessTime.parse(stateEnteredAt) >= BusinessTime.parse(startedAt)) {
             "Driver state cannot begin before the shift."
         }
         require(
@@ -760,7 +760,7 @@ internal class DriverStateDatabase(context: Context) :
             require(driverState == "idle" && activeTripId == null) {
                 "A shift can only end while Idle."
             }
-            require(Instant.parse(endedAt) >= Instant.parse(startedAt)) { "Shift end precedes start." }
+            require(BusinessTime.parse(endedAt) >= BusinessTime.parse(startedAt)) { "Shift end precedes start." }
             require(endOdometer >= startOdometer) { "End odometer precedes start." }
         } else {
             require(endedAt == null && endOdometer == null) { "Active shifts cannot have end values." }
@@ -823,7 +823,7 @@ internal class DriverStateDatabase(context: Context) :
                         current[1] == startedAt &&
                         current[2] == startOdometer.toString() &&
                         (startsPickupLeg || recordsLegacyArrival) &&
-                        Instant.parse(stateEnteredAt) >= Instant.parse(current[4] ?: "")
+                        BusinessTime.parse(stateEnteredAt) >= BusinessTime.parse(current[4] ?: "")
                 ) { "Driver state transition is invalid." }
             } else if (status == "active") {
                 require(existingStatus == null) { "A shift with this ID already exists." }
@@ -870,11 +870,11 @@ internal class DriverStateDatabase(context: Context) :
         val tripStatus = trip.getString("status")
         val driverState = shift.getString("driverState")
         val activeTripId = shift.optString("activeTripId").takeIf { it.isNotBlank() && it != "null" }
-        val stateEnteredAt = Instant.parse(shift.getString("stateEnteredAt"))
-        val pickupLegStartedAt = Instant.parse(trip.getString("pickupLegStartedAt"))
-        val shiftPickupLegStartedAt = Instant.parse(shift.optString("pickupLegStartedAt", shift.getString("stateEnteredAt")))
-        val pickupArrivedAt = trip.optString("pickupArrivedAt").takeIf { it.isNotBlank() && it != "null" }?.let { Instant.parse(it) }
-        val passengerStartedAt = Instant.parse(trip.getString("passengerStartedAt"))
+        val stateEnteredAt = BusinessTime.parse(shift.getString("stateEnteredAt"))
+        val pickupLegStartedAt = BusinessTime.parse(trip.getString("pickupLegStartedAt"))
+        val shiftPickupLegStartedAt = BusinessTime.parse(shift.optString("pickupLegStartedAt", shift.getString("stateEnteredAt")))
+        val pickupArrivedAt = trip.optString("pickupArrivedAt").takeIf { it.isNotBlank() && it != "null" }?.let { BusinessTime.parse(it) }
+        val passengerStartedAt = BusinessTime.parse(trip.getString("passengerStartedAt"))
         val endedAt = trip.optString("endedAt").takeIf { it.isNotBlank() && it != "null" }
         require(shift.getString("status") == "active") { "Trip transitions require an active shift." }
         require(shiftId == tripShiftId) { "Trip and shift IDs do not match." }
@@ -908,7 +908,7 @@ internal class DriverStateDatabase(context: Context) :
             }
         } else {
             require(endedAt != null) { "Trip end time is required." }
-            val tripEndedAt = Instant.parse(endedAt)
+            val tripEndedAt = BusinessTime.parse(endedAt)
             require(tripEndedAt >= passengerStartedAt) { "Trip end precedes passenger boarding." }
             if (tripStatus == "awaiting-fare") {
                 require(driverState == "fare-pending" && activeTripId == tripId) {
@@ -918,7 +918,7 @@ internal class DriverStateDatabase(context: Context) :
                     "Fare-pending state timestamp does not match the trip end."
                 }
             } else {
-                val fareSubmittedAt = Instant.parse(trip.getString("fareSubmittedAt"))
+                val fareSubmittedAt = BusinessTime.parse(trip.getString("fareSubmittedAt"))
                 require(driverState == "idle" && activeTripId == null) {
                     "Fare submission must return the driver to Idle."
                 }
@@ -995,8 +995,8 @@ internal class DriverStateDatabase(context: Context) :
                 require(parkingAmount != null && parkingAmount.isFinite() && parkingAmount >= 0) {
                     "A valid parking amount is required."
                 }
-                val submitted = Instant.parse(fareSubmittedAt)
-                require(submitted >= Instant.parse(endedAt ?: throw IllegalArgumentException("Trip end time is missing."))) {
+                val submitted = BusinessTime.parse(fareSubmittedAt)
+                require(submitted >= BusinessTime.parse(endedAt ?: throw IllegalArgumentException("Trip end time is missing."))) {
                     "Fare submission cannot precede trip completion."
                 }
                 require(stateEnteredAt == submitted) { "Pickup timer must start when fare is committed." }
