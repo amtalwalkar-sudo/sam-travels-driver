@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { CancellationType } from '../domain/trip/Cancellation'
 import { FareEntryForm } from '../features/drive/components/FareEntryForm'
-import { CancellationEntryForm } from '../features/drive/components/CancellationEntryForm'
+import {
+  CancellationEntryForm,
+} from '../features/drive/components/CancellationEntryForm'
 
 interface NativeDriverFormBridge {
   getInitialState: () => string
@@ -50,9 +52,9 @@ export function OverlayFormApp() {
   const [fareAmount, setFareAmount] = useState(initial.fareAmount ?? '')
   const [tollAmount, setTollAmount] = useState(initial.tollAmount ?? '')
   const [parkingAmount, setParkingAmount] = useState(initial.parkingAmount ?? '')
-  const [cancellationType, setCancellationType] = useState<CancellationType | ''>(
-    initial.cancellationType ?? '',
-  )
+  const [cancellationType, setCancellationType] = useState<
+    CancellationType | ''
+  >(initial.cancellationType ?? '')
   const [feeAmount, setFeeAmount] = useState(initial.feeAmount ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
