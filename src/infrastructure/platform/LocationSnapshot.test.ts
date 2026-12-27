@@ -29,6 +29,11 @@ describe('captureLocationSnapshot', () => {
       capturedAt: '2026-12-26T06:00:00.000Z',
     })
     expect(getCurrentPosition).toHaveBeenCalledOnce()
+    expect(getCurrentPosition).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.any(Function),
+      { enableHighAccuracy: true, maximumAge: 30_000, timeout: 4_000 },
+    )
   })
 
   it('returns null when location permission or the provider fails', async () => {

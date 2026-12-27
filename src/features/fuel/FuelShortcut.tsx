@@ -1,37 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { calculateFuelQuantity } from '../../domain/fuel/FuelEntry'
-import type { FuelLocationSnapshot } from '../../domain/fuel/FuelEntry'
 import { driverOperations } from '../../app/driverOperations'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
+import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
 
 function toLocalDateTimeValue(value: Date): string {
   const local = new Date(value.getTime() - value.getTimezoneOffset() * 60_000)
   return local.toISOString().slice(0, 16)
 }
 
-function captureLocation(): Promise<FuelLocationSnapshot | null> {
-  if (!('geolocation' in navigator)) return Promise.resolve(null)
-  return new Promise((resolve) => {
-    try {
-      navigator.geolocation.getCurrentPosition(
-        (position) =>
-          resolve({
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude,
-            accuracyMeters: Number.isFinite(position.coords.accuracy)
-              ? position.coords.accuracy
-              : null,
-            capturedAt: new Date(position.timestamp).toISOString(),
-          }),
-        () => resolve(null),
-        { enableHighAccuracy: true, maximumAge: 0, timeout: 1_000 },
-      )
-    } catch {
-      resolve(null)
-    }
-  })
-}
 
 export function FuelShortcut() {
   const [open, setOpen] = useState(false)
@@ -127,7 +105,7 @@ export function FuelShortcut() {
       }
       // Capture at the save action, not when the form was opened. GPS is
       // best-effort and resolves to null after a short timeout or any failure.
-      const location = await captureLocation()
+      const location = await captureLocationSnapshot()
       const result = await driverOperations.recordFuel(
         {
           amountPaid: Number(amountPaid),

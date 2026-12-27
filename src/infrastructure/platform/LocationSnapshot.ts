@@ -3,9 +3,11 @@ import type { GeoLocationSnapshot } from '../../domain/shared/GeoLocation'
 /**
  * Best-effort, point-in-time location capture. Permission, provider and timeout
  * failures resolve to null and never reject an operational command.
+ * Android may need several seconds for a fresh fix; a recent cached fix is
+ * acceptable for a point-in-time operational snapshot.
  */
 export async function captureLocationSnapshot(
-  timeoutMs = 1_000,
+  timeoutMs = 4_000,
 ): Promise<GeoLocationSnapshot | null> {
   if (typeof navigator === 'undefined' || !navigator.geolocation) {
     return null
@@ -47,7 +49,7 @@ export async function captureLocationSnapshot(
             }
           },
           () => finish(null),
-          { enableHighAccuracy: false, maximumAge: 0, timeout: timeoutMs },
+          { enableHighAccuracy: true, maximumAge: 30_000, timeout: timeoutMs },
         )
       } catch {
         finish(null)
