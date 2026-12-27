@@ -54,7 +54,10 @@ export function DriverStatePanel(props: Props) {
       )
     case 'fare-pending':
       return props.onOpenFareForm ? (
-        <section className="driver-state-panel fare-pending-panel" data-driver-state="fare-pending">
+        <section
+          className="driver-state-panel fare-pending-panel"
+          data-driver-state="fare-pending"
+        >
           <p className="eyebrow">FARE ENTRY REQUIRED</p>
           <strong>Trip completed</strong>
           <span>Enter the fare to continue to the next pickup.</span>
