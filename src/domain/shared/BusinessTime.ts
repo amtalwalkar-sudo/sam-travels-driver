@@ -60,7 +60,9 @@ export function parseBusinessDateTimeInput(value: string): Date | null {
   ]
   const isDigits = (part: string) =>
     part.length > 0 &&
-    [...part].every((character) => character >= '0' && character <= '9')
+    [...part].every(
+      (character) => character >= '0' && character <= '9',
+    )
 
   if (
     dateParts.length !== 3 ||
@@ -91,15 +93,7 @@ export function parseBusinessDateTimeInput(value: string): Date | null {
   }
 
   const instant = new Date(
-    Date.UTC(
-      year,
-      month - 1,
-      day,
-      hour - 5,
-      minute - 30,
-      second,
-      millisecond,
-    ),
+    Date.UTC(year, month - 1, day, hour - 5, minute - 30, second, millisecond),
   )
   if (formatBusinessDateTimeInput(instant) !== value.slice(0, 16)) {
     return null
