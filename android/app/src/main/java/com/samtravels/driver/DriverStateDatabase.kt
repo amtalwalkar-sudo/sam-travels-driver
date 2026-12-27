@@ -533,7 +533,7 @@ internal class DriverStateDatabase(context: Context) :
             check(db.insertOrThrow("corrections", null, values) != -1L) {
                 "Correction could not be saved."
             }
-            val committedAt = Instant.now().toString()
+            val committedAt = BusinessTime.now()
             insertOperation(db, operationId, digest, committedAt)
             db.setTransactionSuccessful()
             return receipt(operationId, committedAt, "committed")
@@ -627,7 +627,7 @@ internal class DriverStateDatabase(context: Context) :
             check(db.insertOrThrow("fuel_entries", null, values) != -1L) {
                 "Fuel entry could not be saved."
             }
-            val committedAt = Instant.now().toString()
+            val committedAt = BusinessTime.now()
             insertOperation(db, operationId, digest, committedAt)
             db.setTransactionSuccessful()
             return receipt(operationId, committedAt, "committed")
@@ -712,7 +712,7 @@ internal class DriverStateDatabase(context: Context) :
                 else put("pickup_arrival_location_json", pickupArrivalLocation.toString())
             }
             check(db.insertOrThrow("cancellations", null, values) != -1L) { "Cancellation could not be saved." }
-            val committedAt = Instant.now().toString()
+            val committedAt = BusinessTime.now()
             insertOperation(db, operationId, digest, committedAt)
             db.setTransactionSuccessful()
             return receipt(operationId, committedAt, "committed")
@@ -846,7 +846,7 @@ internal class DriverStateDatabase(context: Context) :
                 check(db.insertOrThrow("shifts", null, values) != -1L) { "Shift could not be saved." }
             }
 
-            val committedAt = Instant.now().toString()
+            val committedAt = BusinessTime.now()
             insertOperation(db, operationId, digest, committedAt)
             db.setTransactionSuccessful()
             return receipt(operationId, committedAt, "committed")
@@ -1007,7 +1007,7 @@ internal class DriverStateDatabase(context: Context) :
                 check(updatedTrip == 1) { "Trip could not be updated." }
             }
 
-            val committedAt = Instant.now().toString()
+            val committedAt = BusinessTime.now()
             insertOperation(db, operationId, digest, committedAt)
             db.setTransactionSuccessful()
             return receipt(operationId, committedAt, "committed")
