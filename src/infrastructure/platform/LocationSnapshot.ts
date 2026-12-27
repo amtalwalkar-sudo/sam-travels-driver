@@ -1,4 +1,5 @@
 import type { GeoLocationSnapshot } from '../../domain/shared/GeoLocation'
+import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
 
 /**
  * Best-effort, point-in-time location capture. Permission, provider and timeout
@@ -34,7 +35,7 @@ export async function captureLocationSnapshot(
                 accuracyMeters: Number.isFinite(position.coords.accuracy)
                   ? position.coords.accuracy
                   : null,
-                capturedAt: new Date(position.timestamp).toISOString(),
+                capturedAt: formatBusinessTimestamp(new Date(position.timestamp)),
               }
               const valid =
                 Number.isFinite(snapshot.latitude) &&
