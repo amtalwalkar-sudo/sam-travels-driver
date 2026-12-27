@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { calculateFuelQuantity } from '../../domain/fuel/FuelEntry'
+import {
+  formatBusinessDateTimeInput,
+  formatBusinessTimestamp,
+  parseBusinessDateTimeInput,
+  BUSINESS_TIME_ZONE,
+} from '../../domain/shared/BusinessTime'
 import { driverOperations } from '../../app/driverOperations'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
 import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
@@ -24,7 +30,7 @@ export function FuelShortcut() {
     number | null
   >(null)
   const [eventAtLocal, setEventAtLocal] = useState(() =>
-    toLocalDateTimeValue(new Date()),
+    formatBusinessDateTimeInput(),
   )
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -43,7 +49,7 @@ export function FuelShortcut() {
 
   const openFuelForm = useCallback(async () => {
     setMessage('')
-    setEventAtLocal(toLocalDateTimeValue(new Date()))
+    setEventAtLocal(formatBusinessDateTimeInput())
     setOpen(true)
     void nativeOverlay.minimize()
     try {
@@ -79,7 +85,7 @@ export function FuelShortcut() {
     setPricePerKg('')
     setOdometerKm('')
     setPartialTankFill(false)
-    setEventAtLocal(toLocalDateTimeValue(new Date()))
+    setEventAtLocal(formatBusinessDateTimeInput())
     setMessage('')
   }
 
@@ -95,10 +101,10 @@ export function FuelShortcut() {
     if (busy) return
     setBusy(true)
     setMessage('')
-    const now = new Date().toISOString()
+    const now = formatBusinessTimestamp()
     try {
-      const eventTime = new Date(eventAtLocal)
-      if (!Number.isFinite(eventTime.getTime())) {
+      const eventTime = parseBusinessDateTimeInput(eventAtLocal)
+      if (!eventTime || !Number.isFinite(eventTime.getTime())) {
         setMessage('Choose a valid refuelling date and time.')
         return
       }
@@ -113,7 +119,7 @@ export function FuelShortcut() {
           partialTankFill,
           location,
         },
-        eventTime.toISOString(),
+        formatBusinessTimestamp(eventTime),
         now,
       )
       if (!result.ok) {
@@ -191,7 +197,7 @@ export function FuelShortcut() {
             {activeShiftStartedAt && (
               <p className="fuel-reference">
                 Current shift started{' '}
-                {new Date(activeShiftStartedAt).toLocaleTimeString([], {
+                {new Date(activeShiftStartedAt).toLocaleTimeString([], { timeZone: BUSINESS_TIME_ZONE,
                   hour: 'numeric',
                   minute: '2-digit',
                 })}
