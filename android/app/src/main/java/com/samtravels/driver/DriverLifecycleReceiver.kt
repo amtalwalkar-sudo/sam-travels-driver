@@ -21,10 +21,10 @@ class DriverLifecycleReceiver : BroadcastReceiver() {
 
         val appContext = context.applicationContext
         ClockIntegrityMonitor.inspect(appContext)
-        val hasActiveShift = try {
+        val activeShift = try {
             val database = DriverStateDatabase(appContext)
             try {
-                database.getActiveShift() != null
+                database.getActiveShift()
             } finally {
                 database.close()
             }
@@ -34,7 +34,7 @@ class DriverLifecycleReceiver : BroadcastReceiver() {
             false
         }
         val overlayPermission = Settings.canDrawOverlays(appContext)
-        if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(hasActiveShift, overlayPermission)) {
+        if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(activeShift, overlayPermission)) {
             return
         }
 
