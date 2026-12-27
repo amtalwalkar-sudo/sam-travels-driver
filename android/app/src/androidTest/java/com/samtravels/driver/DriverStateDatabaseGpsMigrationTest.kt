@@ -118,6 +118,30 @@ class DriverStateDatabaseGpsMigrationTest {
         }.isFailure
         assertTrue("Operation IDs must remain unique after an upgrade.", duplicateReceiptRejected)
 
+        val fuelEntry = org.json.JSONObject()
+            .put("id", "fuel-idempotency-test")
+            .put("fuelType", "cng")
+            .put("quantityKg", 5.0)
+            .put("pricePerKg", 80.0)
+            .put("totalAmount", 400.0)
+            .put("odometerKm", 12001.0)
+            .put("partialTankFill", false)
+            .put("eventAt", "2026-12-25T09:00:00Z")
+            .put("recordedAt", "2026-12-25T09:00:01Z")
+        val firstReceipt = upgradedDatabase.saveFuelEntry(fuelEntry, "fuel-operation-id")
+        val retryReceipt = upgradedDatabase.saveFuelEntry(fuelEntry, "fuel-operation-id")
+        assertEquals("committed", firstReceipt.getString("outcome"))
+        assertEquals("already-committed", retryReceipt.getString("outcome"))
+        assertEquals(1, upgradedDatabase.getAllFuelEntries().count {
+            it.getString("id") == "fuel-idempotency-test"
+        })
+
+        val changedPayloadRejected = runCatching {
+            fuelEntry.put("totalAmount", 450.0)
+            upgradedDatabase.saveFuelEntry(fuelEntry, "fuel-operation-id")
+        }.isFailure
+        assertTrue("Reusing an operation ID with a different payload must be rejected.", changedPayloadRejected)
+
         upgradedDatabase.close()
         context.deleteDatabase(databaseName)
     }
