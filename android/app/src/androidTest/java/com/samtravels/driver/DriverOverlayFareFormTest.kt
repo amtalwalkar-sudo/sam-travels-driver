@@ -179,7 +179,7 @@ class DriverOverlayFareFormTest {
                 5_000,
             )
             if (saveAgain == null) {
-                Log.e("DriverOverlayTest", dumpAccessibilityWindows())
+                Log.e("DriverOverlay", dumpAccessibilityWindows())
             }
             assertNotNull("Save Fare must remain reachable with the numeric keyboard open", saveAgain)
             saveAgain!!.click()
