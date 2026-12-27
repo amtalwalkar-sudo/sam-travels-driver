@@ -10,7 +10,7 @@ Implementation is delivered in dependency-ordered, testable vertical slices. A c
 
 Branch: `feature/driver-acceptance-final`
 
-Application commit at this checkpoint: `640378a12df4c55fda768736a9d514326c551769`
+Application code commit: `640378a12df4c55fda768736a9d514326c551769`\n\nDocumentation update commit: `ca53ae29078694b9a69422cd5d840986faf46bd8` (CI run 52051230443 was cancelled while successive documentation commits were being pushed; a fresh run is required).
 
 Pull request: [#42 — Revise driver workflow and resolve Android/PWA acceptance blockers](https://github.com/amtalwalkar-sudo/sam-travels-driver/pull/42) — open, not merged.
 
@@ -22,7 +22,7 @@ Fare and cancellation share the same React form components and form contract in 
 
 End Shift behavior is intentionally unchanged: it is available only in domain Idle and is rejected in Going to Pickup, At Pickup, Passenger Trip, Fare Pending, and Cancellation Pending.
 
-Verified runs: [PWA CI — run 52042252201](https://github.com/amtalwalkar-sudo/sam-travels-driver/actions/runs/52042252201) and [Android Build — run 52042252210](https://github.com/amtalwalkar-sudo/sam-travels-driver/actions/runs/52042252210).
+Verified runs for the application code commit: [PWA CI — run 52049023881](https://github.com/amtalwalkar-sudo/sam-travels-driver/actions/runs/52049023881) and [Android Build — run 52049023909](https://github.com/amtalwalkar-sudo/sam-travels-driver/actions/runs/52049023909).
 
 ### Still not physically verified on the current build
 
