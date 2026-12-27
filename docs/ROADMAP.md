@@ -14,7 +14,7 @@ Baseline application/documentation commit reviewed for this plan: `46c5374ca3aae
 
 Pull request: [#42 — Revise driver workflow and resolve Android/PWA acceptance blockers](https://github.com/amtalwalkar-sudo/sam-travels-driver/pull/42) — open, draft, and unmerged at the time this checkpoint was recorded.
 
-The authoritative implementation sequence, detailed work packages, acceptance gates, scope exclusions, and stop rules are now frozen in [Implementation Execution Plan](./IMPLEMENTATION_EXECUTION_PLAN.md). Follow that document rather than creating additional parallel roadmaps.
+The authoritative implementation sequence, detailed work packages, acceptance gates, scope exclusions, and stop rules are frozen in [Implementation Execution Plan](./IMPLEMENTATION_EXECUTION_PLAN.md). The assistant must also follow the mandatory [Pre-change Guardrail Contract](./ASSISTANT_CHANGE_GUARDRAILS.md) before every repository modification. The execution plan defines what is authorized; the guardrail contract defines the required preflight, scope control, verification, and reporting procedure. Follow these documents rather than creating additional parallel roadmaps.
 
 **Execution order:** (1) persistence and recovery foundation; (2) architecture uncoupling protected by those tests; (3) end-to-end fuel/GPS/overlay reliability and release integrity; then (4) physical Android acceptance.
 
