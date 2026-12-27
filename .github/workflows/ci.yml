@@ -31,8 +31,10 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Print expected Android workflow formatting
-        run: npx prettier .github/workflows/android-ci.yml
+      - name: Show Android workflow formatting diff
+        run: |
+          npx prettier .github/workflows/android-ci.yml > /tmp/android-ci-formatted.yml
+          diff -u .github/workflows/android-ci.yml /tmp/android-ci-formatted.yml || true
 
       - name: Check formatting
         run: npm run format:check
