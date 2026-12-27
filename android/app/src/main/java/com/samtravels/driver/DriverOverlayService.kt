@@ -776,9 +776,9 @@ class DriverOverlayService : Service() {
             isFillViewport = true
             isFocusable = false
             isFocusableInTouchMode = false
-            addView(fieldContent, ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT,
-                ScrollView.LayoutParams.WRAP_CONTENT,
+            addView(fieldContent, FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
             ))
         }
         val panel = LinearLayout(this).apply {
