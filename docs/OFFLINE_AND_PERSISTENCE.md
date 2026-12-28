@@ -53,13 +53,14 @@ The acceptance outcome must distinguish automated CI, physical-phone verificatio
 
 ## Delivery 1 automated verification record — 2026-12-28
 
-Verified code commit: `553161f35289890eaf162dda6c7d4721e338aa76`.
+Verified code commit: `c268b8ebe5faa7803f3028f72f5372a5123d955b`.
 
-- Push CI `52210857156`, push Android Build `52210857191`, PR CI `52210861034`, and PR Android Build `52210860994` all completed successfully on this exact code SHA.
+- Push CI `52213948392`, push Android Build `52213948390`, PR CI `52213950442`, and PR Android Build `52213950438` all completed successfully on this exact code SHA.
 - Android instrumentation passed 22/22 tests, including transaction rollback, idempotency/replay protection, workflow-state restoration, overlay fare/cancellation forms, historical v8→v13 and v12→v13 SQLite migrations, and failed v8 migration rollback.
 - Historical upgrade fixtures verified record IDs, timestamps, relationships, location snapshots, v12 correction data, and operation receipts across upgrade and reopen without duplication.
-- Separate host-controlled fare and cancellation scenarios created drafts through the real shared overlay forms, killed the app process without clearing data, and verified sticky-service recovery across fare PID `2784 → 2878` and cancellation PID `3225 → 3317`. Each fresh-process restore submitted once and asserted one durable business record and one operation receipt. The tests locate the actual form inputs by contract IDs `fare-amount` and `cancellation-fee`, and wait on observed SQLite commit state after submission.
-- The active passenger-trip state was exercised across app-process death (PID `3570 → 3664`) and emulator reboot; `BOOT_COMPLETED` restored the overlay service in PID `1870`.
+- Host-controlled fare recovery killed process PID `2774` and verified sticky-service recovery as PID `2870`. The exact `123.45` app-private draft preference was checked before and after app launch; the restored real form's Save Fare action was enabled, and submission produced one completed trip and one durable receipt.
+- Host-controlled cancellation recovery killed process PID `3219` and verified sticky-service recovery as PID `3318`. The real form's driver-cancellation type and zero-fee draft were restored; its explicit `No fee — ₹0` action avoids relying on WebView accessibility text for a numeric input. Submission produced one cancellation and one durable receipt. Non-zero fee entry remains additional regression coverage.
+- The active passenger-trip state was exercised across app-process death (PID `3575 → 3670`) and emulator reboot; `BOOT_COMPLETED` restored the overlay service in PID `1838`.
 - The push Android run also passed the signed APK build and emulator package-update acceptance from published v16. This is not evidence of physical-device update or populated-database preservation.
 
 No production persistence code, database schema/version, database identity, or workflow semantics changed for Delivery 1. Physical-phone checks remain outstanding and must be reported separately from automated CI. The host cancellation process-death scenario exercises the valid zero-fee path; non-zero fee entry remains additional form-regression coverage.
