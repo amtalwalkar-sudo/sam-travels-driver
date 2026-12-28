@@ -110,10 +110,6 @@ class DriverOverlayCancellationFormTest {
             device.pressBack()
             device.waitForIdle()
 
-            val draftPreferences = context.getSharedPreferences(
-                "driver-cancellation-drafts",
-                Context.MODE_PRIVATE,
-            )
             val draftKey = "draft:$shiftId:$pickupStartedAt"
 
             // Exercise the form's explicit zero-fee action; the WebView's
@@ -127,12 +123,12 @@ class DriverOverlayCancellationFormTest {
             assertEquals(
                 "The real form bridge must durably persist the zero fee before the keyboard is dismissed.",
                 "0",
-                awaitPreference(draftPreferences, "$draftKey:fee", "0"),
+                awaitDraftValue(context, draftKey, "feeAmount", "0"),
             )
             assertEquals(
                 "The selected cancellation type must be durable before the form is dismissed.",
                 "driver",
-                awaitPreference(draftPreferences, "$draftKey:type", "driver"),
+                awaitDraftValue(context, draftKey, "cancellationType", "driver"),
             )
             val closeForm = device.wait(
                 Until.findObject(By.text("Keep current pickup")),
@@ -152,8 +148,8 @@ class DriverOverlayCancellationFormTest {
                 device.wait(Until.findObject(By.text("Cancel pickup")), 5_000),
             )
             device.pressBack()
-            assertEquals("driver", draftPreferences.getString("$draftKey:type", null))
-            assertEquals("0", draftPreferences.getString("$draftKey:fee", null))
+            assertEquals("driver", awaitDraftValue(context, draftKey, "cancellationType", "driver"))
+            assertEquals("0", awaitDraftValue(context, draftKey, "feeAmount", "0"))
 
             val receiptsBeforeSubmit = operationCount(context)
             setShiftState(context, shiftId, "idle")
@@ -238,16 +234,21 @@ class DriverOverlayCancellationFormTest {
         }
     }
 
-    private fun awaitPreference(
-        preferences: android.content.SharedPreferences,
-        key: String,
+    private fun awaitDraftValue(
+        context: Context,
+        draftKey: String,
+        field: String,
         expected: String,
     ): String? {
+        val file = context.filesDir.resolve("driver-cancellation-drafts.json")
         val deadline = SystemClock.uptimeMillis() + 5_000L
-        var actual = preferences.getString(key, null)
-        while (actual != expected && SystemClock.uptimeMillis() < deadline) {
+        var actual: String? = null
+        while (SystemClock.uptimeMillis() < deadline) {
+            actual = runCatching {
+                JSONObject(file.readText()).optJSONObject(draftKey)?.optString(field)
+            }.getOrNull()
+            if (actual == expected) return actual
             SystemClock.sleep(50L)
-            actual = preferences.getString(key, null)
         }
         return actual
     }
