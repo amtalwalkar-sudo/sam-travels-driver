@@ -238,7 +238,7 @@ describe('complete driver workflow regression', () => {
     expect(savedCancellations).toHaveLength(1)
   })
 
-  it('blocks shift end until a pickup is explicitly resolved and the driver returns to Idle', async () => {
+  it('ends from Going to Pickup by recording a cancellation, but blocks At Pickup', async () => {
     let activeShift: Shift | null = null
     let completedShift: Shift | null = null
     const cancellations: Cancellation[] = []
@@ -273,36 +273,44 @@ describe('complete driver workflow regression', () => {
     const pickup = await engine.startPickupLeg('2026-12-25T08:10:00.000Z', null)
     expect(pickup.ok).toBe(true)
 
-    expect(await engine.endShift('2026-12-25T12:00:00.000Z', 12050)).toEqual({
-      ok: false,
-      reason: 'pickup-in-progress',
-    })
-    expect(cancellations).toHaveLength(0)
-
-    const arrived = await engine.arriveAtPickup('2026-12-25T08:20:00.000Z')
-    expect(arrived.ok).toBe(true)
-    expect(await engine.endShift('2026-12-25T12:00:00.000Z', 12050)).toEqual({
-      ok: false,
-      reason: 'pickup-in-progress',
-    })
-    expect(cancellations).toHaveLength(0)
-
-    const cancelled = await engine.submitCancellation(
-      { cancellationType: 'driver', feeAmount: 0 },
-      '2026-12-25T08:25:00.000Z',
-      '2026-12-25T08:25:00.000Z',
+    const endedDuringPickup = await engine.endShift(
+      '2026-12-25T12:00:00.000Z',
+      12050,
     )
-    expect(cancelled.ok).toBe(true)
-    expect(cancelled.ok && cancelled.shift.driverState).toBe('idle')
-
-    const ended = await engine.endShift('2026-12-25T12:00:00.000Z', 12050)
-    expect(ended.ok).toBe(true)
+    expect(endedDuringPickup.ok).toBe(true)
     expect(cancellations).toHaveLength(1)
+    expect(cancellations[0]).toMatchObject({
+      cancellationType: 'driver',
+      feeAmount: 0,
+      pickupLegStartedAt: '2026-12-25T08:10:00.000Z',
+      eventAt: '2026-12-25T12:00:00.000Z',
+    })
     expect(completedShift).toMatchObject({
       status: 'completed',
       driverState: 'idle',
       endOdometerKm: 12050,
     })
     expect(activeShift).toBeNull()
+
+    const nextShift = await engine.startShift(
+      '2026-12-26T08:00:00.000Z',
+      12050,
+    )
+    expect(nextShift.ok).toBe(true)
+    const nextPickup = await engine.startPickupLeg(
+      '2026-12-26T08:10:00.000Z',
+      null,
+    )
+    expect(nextPickup.ok).toBe(true)
+    const arrived = await engine.arriveAtPickup('2026-12-26T08:20:00.000Z')
+    expect(arrived.ok).toBe(true)
+
+    expect(
+      await engine.endShift('2026-12-26T12:00:00.000Z', 12100),
+    ).toEqual({
+      ok: false,
+      reason: 'pickup-in-progress',
+    })
+    expect(cancellations).toHaveLength(1)
   })
 })
