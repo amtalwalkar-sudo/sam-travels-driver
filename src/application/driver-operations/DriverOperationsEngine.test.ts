@@ -85,9 +85,7 @@ function repository(
 }
 
 describe('DriverOperationsEngine', () => {
-  it(
-    'reuses the same fuel entry and operation identity when a save is retried',
-    async () => {
+  it('reuses the same fuel entry and operation identity when a save is retried', async () => {
       const store = repository(makeShift())
       const engine = new DriverOperationsEngine(store)
       const identity = {
@@ -128,8 +126,7 @@ describe('DriverOperationsEngine', () => {
         }),
         'fuel-retry-operation',
       )
-    },
-  )
+  })
 
   it('records a partial CNG fill without changing the active driver state', async () => {
     const shift = makeShift({
