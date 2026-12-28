@@ -195,6 +195,11 @@ class DriverOverlayFareFormTest {
             assertNotNull("Save Fare must remain reachable with the numeric keyboard open", firstSaveAttempt)
             assertTrue("The restored fare draft must enable submission", firstSaveAttempt!!.isEnabled)
             firstSaveAttempt!!.click()
+            // The fare amount field leaves the numeric IME open. Dismiss only
+            // the keyboard so the retryable error is visible to the test and
+            // to the driver; Back must not dismiss the still-open form.
+            device.pressBack()
+            device.waitForIdle()
 
             val saveError = device.wait(
                 Until.findObject(
