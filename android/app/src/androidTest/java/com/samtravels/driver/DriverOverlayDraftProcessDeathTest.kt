@@ -3,6 +3,7 @@ package com.samtravels.driver
 import android.content.Intent
 import android.os.Build
 import android.os.SystemClock
+import android.util.AtomicFile
 import android.webkit.WebView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -370,8 +371,8 @@ class DriverOverlayDraftProcessDeathTest {
     }
 
     private fun clearDraftFiles(context: android.content.Context) {
-        context.filesDir.resolve("driver-fare-drafts.json").delete()
-        context.filesDir.resolve("driver-cancellation-drafts.json").delete()
+        AtomicFile(context.filesDir.resolve("driver-fare-drafts.json")).delete()
+        AtomicFile(context.filesDir.resolve("driver-cancellation-drafts.json")).delete()
     }
 
     private fun seedAtPickupFixture(context: android.content.Context): String {
