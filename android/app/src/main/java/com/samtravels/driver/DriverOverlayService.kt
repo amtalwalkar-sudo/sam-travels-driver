@@ -851,6 +851,11 @@ class DriverOverlayService : Service() {
             ?: throw IllegalStateException("There is no active shift for this form.")
         val draftStore = OverlayDraftStore(applicationContext, formType, shift, database)
         val initial = draftStore.restoreInitialState()
+        android.util.Log.i(
+            "DriverOverlay",
+            "Restoring shared $formType form draft for shift=${shift.optString("id")} trip=${shift.optString("activeTripId")}: " +
+                "hasFare=${initial.optString("fareAmount").isNotBlank()}, hasCancellationType=${initial.optString("cancellationType").isNotBlank()}.",
+        )
 
         val assetLoader = WebViewAssetLoader.Builder()
             .addPathHandler(
