@@ -228,9 +228,7 @@ function expectAllowed(
 }
 
 describe('architecture dependency boundaries', () => {
-  it(
-    'recognizes type-only, re-export, import-type, and dynamic imports',
-    () => {
+  it('recognizes type-only, re-export, import-type, and dynamic imports', () => {
     const imports = collectImports(
       [
         "import type { Shift } from '../../domain/shift/Shift'",
@@ -339,11 +337,7 @@ describe('architecture dependency boundaries', () => {
         const violation = getViolation(importer, specifier, target)
         if (violation) {
           violations.push(
-            projectRelative(importer) +
-              ' -> ' +
-              specifier +
-              ': ' +
-              violation,
+            projectRelative(importer) + ' -> ' + specifier + ': ' + violation,
           )
         }
       }
