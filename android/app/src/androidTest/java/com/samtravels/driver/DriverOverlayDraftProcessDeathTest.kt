@@ -98,6 +98,11 @@ class DriverOverlayDraftProcessDeathTest {
             5_000,
         )
         assertNotNull("The restored fare amount input must be visible", fareInput)
+        // The shared form auto-focuses the fare input and opens the IME.
+        // Dismiss it so the Save Fare button is physically tappable, matching
+        // the cancellation recovery test's explicit keyboard handoff.
+        device.pressBack()
+        device.waitForIdle()
         // The host script verifies the exact AtomicFile JSON value before
         // and after process death. Save Fare being enabled proves the fresh
         // app process hydrated a non-empty value into the real form.
