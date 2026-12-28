@@ -96,9 +96,16 @@ export function useShiftActions(options: Options) {
           )
         else if (result.reason === 'trip-in-progress')
           options.setMessage('End the passenger trip before ending the shift.')
-        else if (result.reason === 'pickup-in-progress')
+        else if (
+          result.reason === 'shift-end-failed-after-pickup-cancellation'
+        ) {
+          options.setActiveShift(result.shift)
           options.setMessage(
-            'Start or cancel the current pickup before ending the shift.',
+            'The unfinished pickup was recorded as a zero-fee driver cancellation. The shift remains active in Idle; retry End Shift.',
+          )
+        } else if (result.reason === 'pickup-in-progress')
+          options.setMessage(
+            'Resolve the pickup at the current location before ending the shift.',
           )
         else if (result.reason === 'fare-pending')
           options.setMessage('Submit the pending fare before ending the shift.')
