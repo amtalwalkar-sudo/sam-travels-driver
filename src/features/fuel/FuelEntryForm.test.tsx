@@ -16,6 +16,7 @@ function props(
     activeShiftStartOdometerKm: 11900,
     eventAtLocal: '2026-12-28T08:30',
     busy: false,
+    locked: false,
     message: '',
     quantity: 3.185,
     onOpenFuelForm: vi.fn(),
@@ -53,6 +54,17 @@ describe('FuelEntryForm', () => {
     )
     expect(html).toContain('Local write failed.')
     expect(html).toContain('Saving fuel…')
+    expect(html).toContain('disabled=""')
+  })
+
+  it('locks the exact pending payload after an uncertain save and offers replay', () => {
+    const html = renderToStaticMarkup(
+      <FuelEntryForm
+        {...props({ locked: true, message: 'The save result is uncertain.' })}
+      />,
+    )
+    expect(html).toContain('Retry same fuel save')
+    expect(html).toContain('Save outcome is uncertain.')
     expect(html).toContain('disabled=""')
   })
 
