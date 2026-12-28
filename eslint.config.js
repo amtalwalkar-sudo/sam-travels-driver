@@ -19,6 +19,8 @@ export default tseslint.config(
               group: [
                 '**/application/**',
                 '**/infrastructure/**',
+                '**/overlay-engine/**',
+                '**/android/**',
                 '**/features/**',
                 '**/app/**',
                 'react',
@@ -43,6 +45,8 @@ export default tseslint.config(
             {
               group: [
                 '**/infrastructure/**',
+                '**/overlay-engine/**',
+                '**/android/**',
                 '**/features/**',
                 '**/app/**',
                 'react',
@@ -60,10 +64,11 @@ export default tseslint.config(
   {
     files: [
       'src/app/AppShell.tsx',
+      'src/app/components/**/*.{ts,tsx}',
       'src/app/shell/**/*.{ts,tsx}',
       'src/app/layout/**/*.{ts,tsx}',
       'src/app/navigation/NavigationRegistry.ts',
-      'src/app/navigation/NavigationRegistry.test.ts',
+      'src/app/navigation/registry.ts',
       'src/app/surfaces/**/*.{ts,tsx}',
     ],
     rules: {
@@ -76,6 +81,9 @@ export default tseslint.config(
                 '**/features/**',
                 '**/application/**',
                 '**/infrastructure/**',
+                '**/overlay-engine/**',
+                '**/android/**',
+                '@capacitor/**',
               ],
               message:
                 'The app shell, layout, navigation, and surface composition must remain feature-agnostic.',
@@ -93,7 +101,12 @@ export default tseslint.config(
         {
           patterns: [
             {
-              group: ['**/infrastructure/persistence/**', '**/android/**'],
+              group: [
+                '**/infrastructure/persistence/**',
+                '**/overlay-engine/**',
+                '**/android/**',
+                '@capacitor/android',
+              ],
               message:
                 'Feature UI must use application contracts and must not access persistence or Android adapters directly.',
             },

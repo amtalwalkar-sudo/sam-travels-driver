@@ -32,10 +32,14 @@ export function useDriveController() {
     setPendingFareTrip: workspace.setPendingFareTrip,
     setMessage: workspace.setMessage,
   })
+  const restoreSwipeBarAfterFormSubmit = () =>
+    nativeOverlay.restoreSwipeBarAfterFormSubmit()
+
   const cancellations = useCancellationActions({
     activeShift: workspace.activeShift,
     setActiveShift: workspace.setActiveShift,
     setMessage: workspace.setMessage,
+    restoreSwipeBarAfterFormSubmit,
   })
   const fares = useFareActions({
     activeShift: workspace.activeShift,
@@ -43,6 +47,7 @@ export function useDriveController() {
     setActiveShift: workspace.setActiveShift,
     setPendingFareTrip: workspace.setPendingFareTrip,
     setMessage: workspace.setMessage,
+    restoreSwipeBarAfterFormSubmit,
   })
 
   useEffect(() => {

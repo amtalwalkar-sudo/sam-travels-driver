@@ -4,7 +4,6 @@ import type { CancellationType } from '../../domain/trip/Cancellation'
 import type { Shift } from '../../domain/shift/Shift'
 import { driverOperations } from '../../app/driverOperations'
 import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
-import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
 import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
 import {
   cancellationDraftKey,
@@ -13,11 +12,13 @@ import {
   readCancellationDraft,
   writeCancellationDraft,
 } from './cancellationDraft'
+import { restoreOverlayAfterCommittedAction } from './restoreOverlayAfterCommittedAction'
 
 interface Options {
   activeShift: Shift | null
   setActiveShift: (shift: Shift | null) => void
   setMessage: (message: string) => void
+  restoreSwipeBarAfterFormSubmit: () => Promise<void>
 }
 
 export function useCancellationActions(options: Options) {
@@ -97,7 +98,9 @@ export function useCancellationActions(options: Options) {
       setShowCancellationForm(false)
       setCancellationType('')
       setCancellationFee('')
-      await nativeOverlay.restoreSwipeBarAfterFormSubmit()
+      await restoreOverlayAfterCommittedAction(
+        options.restoreSwipeBarAfterFormSubmit,
+      )
       setMessage(
         'Cancellation saved on this device. Ready for the next pickup.',
       )

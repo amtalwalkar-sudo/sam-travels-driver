@@ -10,8 +10,8 @@ import {
   writeFareDraft,
 } from './fareDraft'
 import { driverOperations } from '../../app/driverOperations'
-import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
 import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
+import { restoreOverlayAfterCommittedAction } from './restoreOverlayAfterCommittedAction'
 
 interface Options {
   activeShift: Shift | null
@@ -19,6 +19,7 @@ interface Options {
   setActiveShift: (shift: Shift | null) => void
   setPendingFareTrip: (trip: Trip | null) => void
   setMessage: (message: string) => void
+  restoreSwipeBarAfterFormSubmit: () => Promise<void>
 }
 
 function persistenceErrorMessage(error: unknown): string {
@@ -99,7 +100,9 @@ export function useFareActions(options: Options) {
       setFareAmount('')
       setTollAmount('')
       setParkingAmount('')
-      await nativeOverlay.restoreSwipeBarAfterFormSubmit()
+      await restoreOverlayAfterCommittedAction(
+        options.restoreSwipeBarAfterFormSubmit,
+      )
       options.setMessage(
         'Fare saved on this device. Ready for the next pickup.',
       )
