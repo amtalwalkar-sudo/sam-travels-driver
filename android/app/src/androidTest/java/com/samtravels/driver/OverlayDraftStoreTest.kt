@@ -1,5 +1,6 @@
 package com.samtravels.driver
 
+import android.util.AtomicFile
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.json.JSONObject
@@ -29,6 +30,69 @@ class OverlayDraftStoreTest {
         assertTrue(store.clearAfterCommit())
         assertEquals("", store.restoreInitialState().getString("fareAmount"))
         database.close()
+    }
+
+    @Test
+    fun migratesLegacyV16PreferencesBeforeClearingThem() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val fareFile = AtomicFile(context.filesDir.resolve("driver-fare-drafts.json"))
+        val cancellationFile = AtomicFile(context.filesDir.resolve("driver-cancellation-drafts.json"))
+        fareFile.delete()
+        cancellationFile.delete()
+        val farePreferences = context.getSharedPreferences("driver-fare-drafts", 0)
+        val cancellationPreferences = context.getSharedPreferences("driver-cancellation-drafts", 0)
+        farePreferences.edit()
+            .putString("draft:legacy-active-shift:legacy-trip:fare", "123.45")
+            .putString("draft:legacy-active-shift:legacy-trip:toll", "10")
+            .putString("draft:legacy-active-shift:legacy-trip:parking", "0")
+            .commit()
+        cancellationPreferences.edit()
+            .putString("draft:legacy-active-shift:2026-12-26T08:15:00.000+05:30:type", "driver")
+            .putString("draft:legacy-active-shift:2026-12-26T08:15:00.000+05:30:fee", "0")
+            .commit()
+
+        val database = DriverStateDatabase(context)
+        try {
+            val fareShift = JSONObject()
+                .put("id", "legacy-active-shift")
+                .put("activeTripId", "legacy-trip")
+            val fare = OverlayDraftStore(context, "fare", fareShift, database)
+                .restoreInitialState()
+            assertEquals("123.45", fare.getString("fareAmount"))
+            assertEquals("10", fare.getString("tollAmount"))
+            assertEquals("0", fare.getString("parkingAmount"))
+
+            val cancellationShift = JSONObject()
+                .put("id", "legacy-active-shift")
+                .put("pickupLegStartedAt", "2026-12-26T08:15:00.000+05:30")
+                .put("stateEnteredAt", "2026-12-26T08:25:00.000+05:30")
+            val cancellation = OverlayDraftStore(
+                context,
+                "cancellation",
+                cancellationShift,
+                database,
+            ).restoreInitialState()
+            assertEquals("driver", cancellation.getString("cancellationType"))
+            assertEquals("0", cancellation.getString("feeAmount"))
+
+            val migratedFare = JSONObject(fareFile.baseFile.readText())
+                .getJSONObject("draft:legacy-active-shift:legacy-trip")
+            assertEquals("123.45", migratedFare.getString("fareAmount"))
+            assertEquals("10", migratedFare.getString("tollAmount"))
+            assertEquals("0", migratedFare.getString("parkingAmount"))
+            val migratedCancellation = JSONObject(cancellationFile.baseFile.readText())
+                .getJSONObject("draft:legacy-active-shift:2026-12-26T08:15:00.000+05:30")
+            assertEquals("driver", migratedCancellation.getString("cancellationType"))
+            assertEquals("0", migratedCancellation.getString("feeAmount"))
+            assertTrue(farePreferences.all.isEmpty())
+            assertTrue(cancellationPreferences.all.isEmpty())
+        } finally {
+            database.close()
+            fareFile.delete()
+            cancellationFile.delete()
+            farePreferences.edit().clear().commit()
+            cancellationPreferences.edit().clear().commit()
+        }
     }
 
     @Test
