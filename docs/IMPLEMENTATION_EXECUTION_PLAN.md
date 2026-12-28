@@ -293,7 +293,7 @@ Verify:
 - App process death, service recreation, device reboot, and in-place app update recovery.
 - Overlay operation does not unexpectedly foreground MainActivity.
 - Timers derive from persisted timestamps and do not depend on process lifetime.
-- User-approved End Shift from Going to Pickup requires explicit confirmation and a durable zero-fee driver cancellation before shift completion. If the final shift-end write fails, leave the active shift in Idle for retry; At Pickup, Passenger Trip, and Fare Pending remain blocked.
+- User-approved End Shift from Going to Pickup and At Pickup requires explicit confirmation and a durable zero-fee driver cancellation before shift completion. When ending at At Pickup, preserve arrival time/location in the cancellation. If the final shift-end write fails, leave the active shift in Idle for retry; Passenger Trip and Fare Pending remain blocked. Reconcile a possibly committed shift-end write by reading the shift ID before asking the driver to retry.
 
 Automated tests should cover deterministic behavior. Physical-device-only behavior must remain explicitly marked as pending until tested on the actual phone.
 
