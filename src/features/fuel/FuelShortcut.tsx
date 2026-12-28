@@ -173,7 +173,13 @@ export function FuelShortcut() {
       }
       clearFuelDraft()
       setOpen(false)
-      await nativeOverlay.restoreSwipeBarAfterFormSubmit()
+      try {
+        await nativeOverlay.restoreSwipeBarAfterFormSubmit()
+      } catch {
+        setMessage(
+          'Fuel was saved locally. The floating driver bar could not be restored.',
+        )
+      }
     } catch {
       // A bridge failure can occur after SQLite committed. Keep the exact
       // entry ID, operation ID, timestamps and GPS payload locked for replay.
