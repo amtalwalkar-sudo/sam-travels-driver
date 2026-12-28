@@ -2,7 +2,7 @@
 
 Status: active delivery plan for the first-release, single-driver / single-vehicle product.
 Authority: [Decision register](./DECISION_REGISTER.md) records durable product and architecture decisions; [Driver workflow](./DRIVER_WORKFLOW.md) is the detailed workflow contract.
-Updated: 2026-12-28.
+Updated: 2026-12-29.
 
 Implementation is delivered in dependency-ordered, testable vertical slices. A checkbox means the implementation exists in the current reviewed branch; it does not mean physical-device acceptance, security acceptance, or release readiness unless explicitly stated.
 
@@ -74,6 +74,7 @@ The detailed work-package decisions, test evidence, process IDs, signed-update l
 - **Behavior constraint:** preserve the accepted workflow, form behavior, engine authority, operation IDs, idempotency, transaction boundaries, durable-commit semantics, offline operation, and Android SQLite authority.
 - **Implementation approach:** one cohesive software implementation slice, with focused regression tests followed by full TypeScript and Android verification.
 - **Physical-device testing:** explicitly excluded from Delivery 4; remains a separate user-performed acceptance stage after software CI is green.
+- **CI efficiency prerequisite (approved 2026-12-29):** repair Android workflow change detection so documentation-only commits keep a successful required Android workflow check without compiling/uploading an APK or starting emulator tests; Android-relevant changes and manual dispatch retain full Android validation. This workflow task must be completed and verified before Delivery 4 implementation.
 - **Starting branch:** `feature/driver-acceptance-final`.
 - **Starting commit:** `e3e5a735e1255705190350ab662fa5bf94174690`.
 - **Baseline push CI:** run `52364768737` — success.

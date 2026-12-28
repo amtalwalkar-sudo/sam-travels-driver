@@ -388,6 +388,17 @@ Current evidence at the approved starting commit: `src/features/drive/useFareAct
 - Do not narrow or split either merely because it is broad or globally constructed. Make a change only if a concrete, reproducible dependency or testability problem is found and the smallest correction fits the existing modular-monolith architecture.
 - Record findings and explicit non-changes when no defect is demonstrated.
 
+### Work package 4D — Path-aware Android CI without losing required checks
+
+Current evidence at the approved starting commit: `.github/workflows/android-ci.yml` declares no path filter for `push`, so every push to the feature branch starts the APK and emulator jobs. Its `paths` block is incorrectly nested under `workflow_dispatch` (manual dispatch is not a path-filtered event). The pull-request event has a workflow-level path filter, which can omit the workflow/check entirely for documentation-only PRs and risk leaving a required status check pending.
+
+- Keep the Android workflow present for pushes and pull requests; do not use workflow-level path filters that make its required check disappear.
+- Add a lightweight, always-running change-scope job that detects Android-relevant source, native project, build/dependency/configuration, and Android workflow/script changes.
+- Gate APK compilation, emulator/database migration tests, and the signed update gate on that detection result. Manual workflow dispatch must explicitly run the Android jobs.
+- For documentation-only (and other non-Android) changes, the scope job must complete successfully with a clear skip explanation; Android build/test jobs may be skipped, while the workflow itself completes without a missing required check.
+- Keep PWA CI running for documentation changes and add/retain documentation validation there; do not skip general CI merely because the change is docs-only.
+- Verify both sides: a docs-only PR/push does not create an APK artifact or start an emulator, while Android-relevant changes still run all existing Android checks and produce the expected artifact. Preserve PR and push coverage and signed-release gating semantics.
+
 ### Delivery 4 exit gate
 
 - Fare and cancellation action hooks no longer import or call the native overlay implementation directly.
