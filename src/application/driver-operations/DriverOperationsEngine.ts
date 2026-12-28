@@ -394,7 +394,8 @@ export class DriverOperationsEngine {
 
     let shiftToComplete = activeShift
     const closingUnfinishedPickup =
-      activeShift.driverState === 'going-to-pickup'
+      activeShift.driverState === 'going-to-pickup' ||
+      activeShift.driverState === 'at-pickup'
     if (closingUnfinishedPickup) {
       const pickupLegStartedAt =
         activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt
@@ -409,7 +410,10 @@ export class DriverOperationsEngine {
         id: createEntityId(),
         shiftId: activeShift.id,
         pickupLegStartedAt,
-        pickupArrivedAt: null,
+        pickupArrivedAt:
+          activeShift.driverState === 'at-pickup'
+            ? activeShift.stateEnteredAt
+            : null,
         cancellationType: 'driver',
         feeAmount: 0,
         eventAt: endedAt,
