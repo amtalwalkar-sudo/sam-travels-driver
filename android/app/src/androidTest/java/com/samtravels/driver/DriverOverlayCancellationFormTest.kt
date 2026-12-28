@@ -168,8 +168,8 @@ class DriverOverlayCancellationFormTest {
                 5_000,
             )
             assertNotNull("A rejected cancellation commit must leave a visible retryable error", saveError)
-            assertEquals("driver", draftPreferences.getString("$draftKey:type", null))
-            assertEquals("0", draftPreferences.getString("$draftKey:fee", null))
+            assertEquals("driver", awaitDraftValue(context, draftKey, "cancellationType", "driver"))
+            assertEquals("0", awaitDraftValue(context, draftKey, "feeAmount", "0"))
             val failedDatabase = DriverStateDatabase(context)
             try {
                 assertEquals("A failed save must not create a cancellation.", 0, failedDatabase.getAllCancellations().size)
