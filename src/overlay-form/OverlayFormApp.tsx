@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { CancellationType } from '../domain/trip/Cancellation'
 import { FareEntryForm } from '../features/drive/components/FareEntryForm'
@@ -16,6 +16,14 @@ declare global {
     NativeDriverForm?: NativeDriverFormBridge
     __driverFormResult?: (result: { ok: boolean; reason?: string }) => void
   }
+}
+
+interface DraftValues {
+  fareAmount: string
+  tollAmount: string
+  parkingAmount: string
+  cancellationType: CancellationType | ''
+  feeAmount: string
 }
 
 interface InitialState {
@@ -56,6 +64,13 @@ export function OverlayFormApp() {
     CancellationType | ''
   >(initial.cancellationType ?? '')
   const [feeAmount, setFeeAmount] = useState(initial.feeAmount ?? '')
+  const draftRef = useRef<DraftValues>({
+    fareAmount: initial.fareAmount ?? '',
+    tollAmount: initial.tollAmount ?? '',
+    parkingAmount: initial.parkingAmount ?? '',
+    cancellationType: initial.cancellationType ?? '',
+    feeAmount: initial.feeAmount ?? '',
+  })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -73,8 +88,13 @@ export function OverlayFormApp() {
     }
   }, [])
 
-  function persist(next: Record<string, string>) {
+  function persist(next: DraftValues) {
     window.NativeDriverForm?.persistDraft(JSON.stringify(next))
+  }
+
+  function persistPatch(patch: Partial<DraftValues>) {
+    draftRef.current = { ...draftRef.current, ...patch }
+    persist(draftRef.current)
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -100,12 +120,12 @@ export function OverlayFormApp() {
         cancellationType={cancellationType}
         setCancellationType={(value) => {
           setCancellationType(value)
-          persist({ cancellationType: value, feeAmount })
+          persistPatch({ cancellationType: value })
         }}
         feeAmount={feeAmount}
         setFeeAmount={(value) => {
           setFeeAmount(value)
-          persist({ cancellationType, feeAmount: value })
+          persistPatch({ feeAmount: value })
         }}
         busy={busy}
         onSubmit={submit}
@@ -121,17 +141,17 @@ export function OverlayFormApp() {
         fareAmount={fareAmount}
         setFareAmount={(value) => {
           setFareAmount(value)
-          persist({ fareAmount: value, tollAmount, parkingAmount })
+          persistPatch({ fareAmount: value })
         }}
         tollAmount={tollAmount}
         setTollAmount={(value) => {
           setTollAmount(value)
-          persist({ fareAmount, tollAmount: value, parkingAmount })
+          persistPatch({ tollAmount: value })
         }}
         parkingAmount={parkingAmount}
         setParkingAmount={(value) => {
           setParkingAmount(value)
-          persist({ fareAmount, tollAmount, parkingAmount: value })
+          persistPatch({ parkingAmount: value })
         }}
         busy={busy}
         tripEndedAt={initial.tripEndedAt}
