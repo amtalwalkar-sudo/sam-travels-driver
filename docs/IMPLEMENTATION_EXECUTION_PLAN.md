@@ -401,13 +401,14 @@ Current evidence at the approved starting commit: `.github/workflows/android-ci.
 
 **Work package 4D workflow implementation record — 2026-12-29**
 
-- **Workflow code commit:** `1de00b8c0ae0cabe3039fad7d92384cdb0aff363`.
-- **Push CI:** run `52370452339` — completed, success.
-- **PR CI:** run `52370460254` — completed, success.
-- **Push Android Build:** run `52370452318` — completed, success. Change detection, debug APK build/upload, emulator database migration/lifecycle tests, and signed APK/update compatibility gate all passed.
-- **PR Android Build:** run `52370460145` — completed, success. Change detection, debug APK build/upload, and emulator database migration/lifecycle tests passed; the signed-release gate was skipped by its push-only condition as designed.
-- The workflow remains triggered for pushes and pull requests, with an always-running change-detection job preserving the Android workflow check. APK/emulator jobs run only for Android-relevant paths or manual dispatch. PWA CI remains active for documentation-only changes.
-- **Docs-only behavioral verification:** this documentation-only commit is the verification probe. Delivery 4 implementation remains blocked until its CI succeeds and the Android workflow reports successful detection with APK, emulator, and signed-release jobs skipped.
+- **Final workflow code commit:** `f1f2074d35a07f97a4f5c57674b44cbaa76865c6`.
+- **Push CI:** run `52373148575` — completed, success.
+- **PR CI:** run `52373158623` — completed, success.
+- **Push Android Build:** run `52373148564` — completed, success. Change detection, debug APK build/upload, emulator database migration/lifecycle tests, and signed APK/update compatibility gate all passed; signed gate job `161997122995` completed successfully.
+- **PR Android Build:** run `52373158603` — completed, success. Change detection, debug APK build/upload, and emulator database migration/lifecycle tests passed; signed-release gate was skipped by its push-only condition as designed.
+- **Detection semantics:** push events compare `github.event.before` with the pushed HEAD (all commits in that push); pull-request events explicitly check out the PR head and compare only that head commit with its first parent. Manual dispatch always enables full Android validation. The Android workflow remains present on every push/PR event, preserving the check; APK/emulator jobs are gated at job level.
+- **False-start evidence:** the first path-filter implementation at `1de00b8c0ae0cabe3039fad7d92384cdb0aff363` correctly skipped Android on the documentation-only push run `52372258522`, but the PR event `52372266141` compared the whole PR diff and unnecessarily ran Android. This did not satisfy the acceptance criterion. It was replaced by the per-event Git diff implementation in `f1f2074d35a07f97a4f5c57674b44cbaa76865c6`.
+- **Docs-only behavioral verification:** this documentation-only commit is the final probe. Delivery 4 implementation remains blocked until push and PR PWA CI succeed and both Android workflow runs show a successful detector with APK, emulator, and signed-release jobs skipped.
 
 ### Delivery 4 exit gate
 
