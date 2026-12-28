@@ -106,24 +106,25 @@ describe('DriverOperationsEngine', () => {
     await engine.recordFuel(submission, eventAt, recordedAt, identity)
 
     expect(store.saveFuelEntry).toHaveBeenCalledTimes(2)
+    const expectedEntry = expect.objectContaining({
+      id: 'fuel-retry-entry',
+      quantityKg: 5,
+      pricePerKg: 78,
+      totalAmount: 390,
+      odometerKm: 12010,
+      partialTankFill: false,
+      location: null,
+      eventAt,
+      recordedAt,
+    })
     expect(store.saveFuelEntry).toHaveBeenNthCalledWith(
       1,
-      expect.objectContaining({
-        id: 'fuel-retry-entry',
-        ...submission,
-        eventAt,
-        recordedAt,
-      }),
+      expectedEntry,
       'fuel-retry-operation',
     )
     expect(store.saveFuelEntry).toHaveBeenNthCalledWith(
       2,
-      expect.objectContaining({
-        id: 'fuel-retry-entry',
-        ...submission,
-        eventAt,
-        recordedAt,
-      }),
+      expectedEntry,
       'fuel-retry-operation',
     )
   })
