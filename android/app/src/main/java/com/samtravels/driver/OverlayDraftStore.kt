@@ -105,9 +105,12 @@ internal class OverlayDraftStore(
             // Do not clear the v16 keys until the AtomicFile replacement is
             // complete. A failed write leaves the old values available.
             writeDrafts(drafts)
-            context.getSharedPreferences("driver-fare-drafts", Context.MODE_PRIVATE)
-                .edit().clear().commit()
-            context.getSharedPreferences("driver-cancellation-drafts", Context.MODE_PRIVATE)
+            val legacyPreferencesName = if (formType == "fare") {
+                "driver-fare-drafts"
+            } else {
+                "driver-cancellation-drafts"
+            }
+            context.getSharedPreferences(legacyPreferencesName, Context.MODE_PRIVATE)
                 .edit().clear().commit()
         }
         return drafts
