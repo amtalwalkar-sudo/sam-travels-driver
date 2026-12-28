@@ -70,6 +70,25 @@ The completed architecture-uncoupling slice keeps the modular monolith and its i
 
 These are responsibility boundaries, not new sources of business state. No database, schema, workflow, business-rule, or command-contract change accompanies the extraction.
 
+## Delivery 4 boundary hardening
+
+The Drive feature composition now owns the native overlay presentation boundary:
+
+- `useDriveController` is the coordinator that imports the native overlay adapter and passes a narrow `restoreSwipeBarAfterFormSubmit` callback to the fare and cancellation action hooks.
+- The fare/cancellation hooks do not import or invoke `OverlayControl`. They request restoration only after the Driver Operations Engine reports a successful durable commit.
+- `restoreOverlayAfterCommittedAction` deliberately swallows overlay-presentation failures. A failed expand/restore must not turn an already committed fare or cancellation into a failed business operation.
+
+Dependency direction is protected in two complementary ways:
+
+- ESLint restrictions cover domain, application, shell/navigation/surface composition, and feature boundaries.
+- `src/architecture/dependencyBoundaries.test.ts` parses and resolves the actual production TypeScript dependency graph. It covers relative and configured alias imports, type-only and re-export imports, import types and dynamic imports, excludes test fixtures from the production graph, and contains both prohibited-dependency and allowed-contract controls.
+
+The application composition root connects feature registrations to the generic navigation and surface composition contracts. The shell and navigation modules remain independent of feature internals.
+
+The shared `DriverStateRepository` contract and `driverOperations` instance were reviewed through the active feature paths. The engine is constructed once with the platform-selected repository adapter and remains the common application-facing operational authority. The contract covers the currently implemented shift, trip, fare, cancellation, fuel, timeline, and correction operations. No concrete coupling or testability defect justified splitting the contract or creating additional engine instances; both remain unchanged.
+
+This delivery changes dependency ownership and regression protection only. It does not change business rules, command identity, idempotency, transaction ownership, database schema or identity, or the accepted driver workflow.
+
 ## Business record rules
 
 - Assign stable UUIDs to records and operation IDs to submitted commands.
