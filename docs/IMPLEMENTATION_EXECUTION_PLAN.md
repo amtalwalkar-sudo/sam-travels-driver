@@ -533,82 +533,160 @@ A stage is not complete merely because its code and tests pass. Before any work 
 If a stage is only partially complete, document it as partial and do not advance the roadmap checkpoint. This gate applies after every defined stage/delivery and any separately gated substage that the plan explicitly treats as a completion boundary. It does not require a documentation-only commit after every small task within an active stage.
 ## Delivery 5 — GPS reverse-geocoded address enrichment (approved 2026-12-29)
 
-**Status: APPROVED — preparation and implementation authorized by the user.** This is a bounded additive feature; it must not alter existing driver workflows or operational business rules.
+**Status: APPROVED — preparation and implementation authorized by the user.**
+This is a bounded additive feature; it must not alter existing driver workflows
+or operational business rules.
 
 ### Objective
 
-Enrich each newly captured GPS snapshot with a readable address after the original GPS snapshot has already been durably saved. GPS coordinates, accuracy, and capture timestamp remain authoritative and unchanged. Address enrichment is optional secondary work and must never delay or fail a shift, trip, cancellation, or fuel operation.
+Enrich each newly captured GPS snapshot with a readable address after the
+original GPS snapshot has already been durably saved. GPS coordinates, accuracy,
+and capture timestamp remain authoritative and unchanged. Address enrichment is
+optional secondary work and must never delay or fail a shift, trip,
+cancellation, or fuel operation.
 
 ### Frozen product decisions
 
-- Geoapify is the initial reverse-geocoding provider, isolated behind a provider-independent contract and replaceable adapter. No domain, GPS capture, repository, or UI code may depend directly on Geoapify response types or endpoints.
-- The UI uses a consistent two-line address: primary line is the best available road/locality/recognisable place; secondary line is the best available neighbourhood/city. Do not force absent components. Optional full formatted address is reserved for location details.
-- Original GPS coordinates remain the fallback while pending or after failure. Never imply a street-level result is exact when GPS accuracy does not support that precision.
-- New GPS snapshots only. No historical backfill, continuous tracking, manual refresh, or recapture.
-- All existing GPS capture paths are in scope: shift start/end, pickup leg start/arrival, trip start/end, fuel, cancellation, and any other currently implemented GPS snapshot path discovered during inspection.
-- Each snapshot has a stable ID. Address/status are stored on that snapshot; no separate geocoding database, outbox, queue table, or per-feature manager.
-- One shared Address Enrichment Manager discovers pending snapshots using bounded repository reads, uses bounded concurrency, prevents duplicate in-flight work, and updates only the exact source snapshot through a narrow repository method.
-- Connectivity triggers are event-based: Capacitor Network status events on Android; browser online/offline events for PWA. navigator.onLine is a hint, not proof of provider reachability. A real geocoding request tests service reachability; no separate ping.
-- Process pending snapshots on new capture, connectivity becoming available, application launch, and foreground return. No periodic connectivity polling, retry timer, persisted retry timestamp, exponential backoff, or permanent background service.
-- Failed requests remain pending and do not immediately self-retry. A later legitimate trigger may try again. A single failure must not block other snapshots.
-- Address updates must not change coordinates, accuracy, timestamps, parent business values, operation IDs, or workflow state. Check that the exact snapshot still exists before applying a late response.
-- PWA IndexedDB and Android SQLite remain the only local sources of truth. Existing records without address metadata remain readable.
-- UI updates automatically from persisted snapshot changes; no navigation, refresh, or record reopening is required.
+- Geoapify is the initial reverse-geocoding provider, isolated behind a
+  provider-independent contract and replaceable adapter. No domain, GPS capture,
+  repository, or UI code may depend directly on Geoapify response types or
+  endpoints.
+- The UI uses a consistent two-line address: primary line is the best available
+  road/locality/recognisable place; secondary line is the best available
+  neighbourhood/city. Do not force absent components. Optional full formatted
+  address is reserved for location details.
+- Original GPS coordinates remain the fallback while pending or after failure.
+  Never imply a street-level result is exact when GPS accuracy does not support
+  that precision.
+- New GPS snapshots only. No historical backfill, continuous tracking, manual
+  refresh, or recapture.
+- All existing GPS capture paths are in scope: shift start/end, pickup leg
+  start/arrival, trip start/end, fuel, cancellation, and any other currently
+  implemented GPS snapshot path discovered during inspection.
+- Each snapshot has a stable ID. Address/status are stored on that snapshot; no
+  separate geocoding database, outbox, queue table, or per-feature manager.
+- One shared Address Enrichment Manager discovers pending snapshots using
+  bounded repository reads, uses bounded concurrency, prevents duplicate
+  in-flight work, and updates only the exact source snapshot through a narrow
+  repository method.
+- Connectivity triggers are event-based: Capacitor Network status events on
+  Android; browser online/offline events for PWA. navigator.onLine is a hint,
+  not proof of provider reachability. A real geocoding request tests service
+  reachability; no separate ping.
+- Process pending snapshots on new capture, connectivity becoming available,
+  application launch, and foreground return. No periodic connectivity polling,
+  retry timer, persisted retry timestamp, exponential backoff, or permanent
+  background service.
+- Failed requests remain pending and do not immediately self-retry. A later
+  legitimate trigger may try again. A single failure must not block other
+  snapshots.
+- Address updates must not change coordinates, accuracy, timestamps, parent
+  business values, operation IDs, or workflow state. Check that the exact
+  snapshot still exists before applying a late response.
+- PWA IndexedDB and Android SQLite remain the only local sources of truth.
+  Existing records without address metadata remain readable.
+- UI updates automatically from persisted snapshot changes; no navigation,
+  refresh, or record reopening is required.
 
 ### Provider credential and privacy boundary
 
-Geoapify documents browser API keys as client-visible and recommends referrer/origin restrictions; its documented restriction types do not provide a native Android package/signing-certificate binding. Treat any key included in PWA or APK assets as a public client key, never as a secret. Use a dedicated application key, appropriate PWA origin/referrer restrictions, Android WebView-origin restrictions where supported, conservative project quota/usage monitoring, and no privileged account credentials. Do not claim client embedding makes the key secret. Do not add a backend solely by default; reconsider only if observed abuse, quota risk, or provider policy makes direct client access unacceptable. Send only coordinates and required request parameters—no driver identity, shift, trip, fare, cancellation, or fuel details.
+Geoapify documents browser API keys as client-visible and recommends
+referrer/origin restrictions; its documented restriction types do not provide a
+native Android package/signing-certificate binding. Treat any key included in
+PWA or APK assets as a public client key, never as a secret. Use a dedicated
+application key, appropriate PWA origin/referrer restrictions, Android
+WebView-origin restrictions where supported, conservative project quota/usage
+monitoring, and no privileged account credentials. Do not claim client embedding
+makes the key secret. Do not add a backend solely by default; reconsider only if
+observed abuse, quota risk, or provider policy makes direct client access
+unacceptable. Send only coordinates and required request parameters—no driver
+identity, shift, trip, fare, cancellation, or fuel details.
 
-The Free-plan attribution requirement must be satisfied in the relevant UI: display the required Geoapify and OpenStreetMap attribution in an appropriate persistent location/details surface, without cluttering every Timeline row. Verify exact current terms before release.
+The Free-plan attribution requirement must be satisfied in the relevant UI:
+display the required Geoapify and OpenStreetMap attribution in an appropriate
+persistent location/details surface, without cluttering every Timeline row.
+Verify exact current terms before release.
 
 ### Work packages — one cohesive implementation delivery
 
 **5A — Full call-site and persistence audit**
-- Trace every captureLocationSnapshot call and every serialized GeoLocationSnapshot location in shift/trip/cancellation/fuel records.
-- Inspect PWA IndexedDB schema/version/normalizers, Android SQLite JSON columns/mappers, the Capacitor bridge, overlay location reads, Timeline projections, and all location display components.
-- Decide from actual persistence semantics whether the feature can be added to existing JSON payloads without schema changes. If a schema migration is genuinely required, make it additive and test historical fixtures; do not change the database identity.
+- Trace every captureLocationSnapshot call and every serialized
+  GeoLocationSnapshot location in shift/trip/cancellation/fuel records.
+- Inspect PWA IndexedDB schema/version/normalizers, Android SQLite JSON
+  columns/mappers, the Capacitor bridge, overlay location reads, Timeline
+  projections, and all location display components.
+- Decide from actual persistence semantics whether the feature can be added to
+  existing JSON payloads without schema changes. If a schema migration is
+  genuinely required, make it additive and test historical fixtures; do not
+  change the database identity.
 
 **5B — Snapshot model and repository operations**
-- Add stable snapshot identity and optional address/status metadata while preserving legacy record reads.
-- Add a bounded pending-snapshot query and a narrow exact-snapshot address update to the shared persistence boundary and both adapters.
-- Native Android updates must locate the exact serialized snapshot in its owning persisted record and alter only address metadata. Preserve unrelated fields and atomicity; do not route enrichment through business command/save methods.
-- PWA updates must be durable and notify active subscribers without causing duplicate business writes.
+- Add stable snapshot identity and optional address/status metadata while
+  preserving legacy record reads.
+- Add a bounded pending-snapshot query and a narrow exact-snapshot address
+  update to the shared persistence boundary and both adapters.
+- Native Android updates must locate the exact serialized snapshot in its owning
+  persisted record and alter only address metadata. Preserve unrelated fields
+  and atomicity; do not route enrichment through business command/save methods.
+- PWA updates must be durable and notify active subscribers without causing
+  duplicate business writes.
 
 **5C — Provider adapter and shared manager**
 - Define provider-independent request/result/error types.
-- Implement Geoapify reverse geocoding in one adapter and normalize its response into the frozen two-line representation.
-- Validate coordinate ranges before requests; handle no-result, malformed response, HTTP/network errors, quota/rate-limit responses, and cancellation.
-- Bound batch size and concurrency; deduplicate in-flight snapshot IDs; keep failure isolation and no-immediate-retry semantics.
-- Isolate provider key/configuration and keep it out of committed source. Automated tests use fake providers and never require live network access or a real key.
+- Implement Geoapify reverse geocoding in one adapter and normalize its response
+  into the frozen two-line representation.
+- Validate coordinate ranges before requests; handle no-result, malformed
+  response, HTTP/network errors, quota/rate-limit responses, and cancellation.
+- Bound batch size and concurrency; deduplicate in-flight snapshot IDs; keep
+  failure isolation and no-immediate-retry semantics.
+- Isolate provider key/configuration and keep it out of committed source.
+  Automated tests use fake providers and never require live network access or a
+  real key.
 
 **5D — Connectivity/lifecycle integration**
-- Use Capacitor Network listener events for native online/offline changes and browser online/offline events for PWA.
-- Treat online state only as a trigger hint. Do not issue independent reachability pings.
-- Trigger pending work on app startup/foreground, connectivity restoration, and new snapshot persistence.
-- Ensure failed batches do not spin when other UI components inspect pending work. No polling or retry scheduler.
+- Use Capacitor Network listener events for native online/offline changes and
+  browser online/offline events for PWA.
+- Treat online state only as a trigger hint. Do not issue independent
+  reachability pings.
+- Trigger pending work on app startup/foreground, connectivity restoration, and
+  new snapshot persistence.
+- Ensure failed batches do not spin when other UI components inspect pending
+  work. No polling or retry scheduler.
 
 **5E — UI integration**
 - Reuse one location display formatter/component wherever practical.
-- Show coordinates while pending/unresolved; replace with primary/secondary address when resolved.
+- Show coordinates while pending/unresolved; replace with primary/secondary
+  address when resolved.
 - Show optional full address in location details and the agreed attribution.
-- Automatically update active Timeline and other location views when exact snapshot metadata changes.
-- Preserve fallback coordinates and communicate uncertainty when accuracy is poor.
+- Automatically update active Timeline and other location views when exact
+  snapshot metadata changes.
+- Preserve fallback coordinates and communicate uncertainty when accuracy is
+  poor.
 
 **5F — regression, provider and integration verification**
-- Test all existing capture call sites, legacy reads, stable IDs, exact-snapshot updates, PWA/Android persistence, provider normalization, provider replacement with a fake adapter, invalid coordinates, bounded concurrency, in-flight deduplication, late/deleted snapshots, offline triggers, failed-request loop prevention, automatic UI updates, and attribution.
-- Existing workflow, fuel, cancellation, persistence/idempotency, lifecycle, and architecture tests remain mandatory.
-- CI must not call Geoapify. Live provider spot-checks are a separate controlled validation, not a CI dependency.
+- Test all existing capture call sites, legacy reads, stable IDs, exact-snapshot
+  updates, PWA/Android persistence, provider normalization, provider replacement
+  with a fake adapter, invalid coordinates, bounded concurrency, in-flight
+  deduplication, late/deleted snapshots, offline triggers, failed-request loop
+  prevention, automatic UI updates, and attribution.
+- Existing workflow, fuel, cancellation, persistence/idempotency, lifecycle, and
+  architecture tests remain mandatory.
+- CI must not call Geoapify. Live provider spot-checks are a separate controlled
+  validation, not a CI dependency.
 
 ### Delivery 5 exit gate
 
 - Every existing GPS snapshot capture point is accounted for and covered.
 - No operational workflow waits for or depends on geocoding.
-- Provider implementation is isolated and replaceable without domain, repository-contract consumer, or UI changes.
+- Provider implementation is isolated and replaceable without domain,
+  repository-contract consumer, or UI changes.
 - Both PWA and Android persist and display enrichment correctly.
-- Offline and failure behavior follows the frozen event-trigger/no-polling policy.
+- Offline and failure behavior follows the frozen event-trigger/no-polling
+  policy.
 - Address changes affect only the intended snapshot metadata.
 - Timeline and other location displays update automatically.
 - Legacy data and all existing business workflows remain compatible.
-- Full required PWA and Android CI passes on the exact code commit and again on the documentation-close commit.
+- Full required PWA and Android CI passes on the exact code commit and again on
+  the documentation-close commit.
 - PR #42 remains open, Draft, and unmerged.
 - Physical-phone validation remains separate and is not implied by CI.
