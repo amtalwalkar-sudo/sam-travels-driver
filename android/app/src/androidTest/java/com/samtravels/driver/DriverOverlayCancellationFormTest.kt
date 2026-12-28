@@ -105,6 +105,10 @@ class DriverOverlayCancellationFormTest {
             )
             assertNotNull("The cancellation type choices should be visible", driverChoice)
             driverChoice!!.click()
+            // The numeric field auto-focuses and opens the IME. Dismiss it so
+            // the zero-fee action is actually visible and receives the tap.
+            device.pressBack()
+            device.waitForIdle()
 
             val draftPreferences = context.getSharedPreferences(
                 "driver-cancellation-drafts",
@@ -130,8 +134,6 @@ class DriverOverlayCancellationFormTest {
                 "driver",
                 awaitPreference(draftPreferences, "$draftKey:type", "driver"),
             )
-            device.pressBack()
-            device.waitForIdle()
             val closeForm = device.wait(
                 Until.findObject(By.text("Keep current pickup")),
                 5_000,
