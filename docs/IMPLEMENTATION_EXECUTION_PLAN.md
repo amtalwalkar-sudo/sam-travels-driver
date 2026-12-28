@@ -93,7 +93,7 @@ The existing fresh-database/idempotency test is not evidence of a historical mig
 
 ### Work package 1C — Draft persistence and recovery
 
-Fare and cancellation drafts currently use the `driver-fare-drafts` and `driver-cancellation-drafts` stores in the Android overlay service.
+Fare and cancellation drafts use app-private AtomicFile JSON stores (`files/driver-fare-drafts.json` and `files/driver-cancellation-drafts.json`) owned by `OverlayDraftStore`; they are keyed by the active shift and trip/pickup context. The host process-death harness must inspect these exact files, not the legacy SharedPreferences names.
 
 - Inspect current draft formats, lifecycle, association fields, and clearing conditions.
 - Ensure drafts are associated with the correct active shift/trip/pickup context.
