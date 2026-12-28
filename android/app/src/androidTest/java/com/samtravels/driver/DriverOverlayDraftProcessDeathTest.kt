@@ -57,13 +57,14 @@ class DriverOverlayDraftProcessDeathTest {
         assertNotNull("The fare amount input must be visible", fareInput)
         fareInput!!.setText("123.45")
 
-        val preferences = context.getSharedPreferences("driver-fare-drafts", 0)
         assertEquals(
             "The real form bridge must durably persist the fare before process death",
             "123.45",
-            awaitPreference(
-                preferences,
-                "draft:$fareShiftId:$fareTripId:fare",
+            awaitDraftValue(
+                context,
+                "driver-fare-drafts.json",
+                "draft:$fareShiftId:$fareTripId",
+                "fareAmount",
                 "123.45",
             ),
         )
@@ -176,17 +177,28 @@ class DriverOverlayDraftProcessDeathTest {
         assertNotNull("The zero-fee cancellation action must be available", zeroFee)
         zeroFee!!.click()
 
-        val preferences = context.getSharedPreferences("driver-cancellation-drafts", 0)
         val key = "draft:$cancellationShiftId:$pickupStartedAt"
         assertEquals(
             "The selected cancellation type must be durably stored before process death",
             "driver",
-            awaitPreference(preferences, "$key:type", "driver"),
+            awaitDraftValue(
+                context,
+                "driver-cancellation-drafts.json",
+                key,
+                "cancellationType",
+                "driver",
+            ),
         )
         assertEquals(
             "The real form bridge must synchronously persist the cancellation fee",
             "0",
-            awaitPreference(preferences, "$key:fee", "0"),
+            awaitDraftValue(
+                context,
+                "driver-cancellation-drafts.json",
+                key,
+                "feeAmount",
+                "0",
+            ),
         )
         // Leave the real form open. The host now terminates the app process.
     }
@@ -279,7 +291,7 @@ class DriverOverlayDraftProcessDeathTest {
     private fun seedFarePendingFixture(context: android.content.Context) {
         context.stopService(Intent(context, DriverOverlayService::class.java))
         context.deleteDatabase(databaseName)
-        context.getSharedPreferences("driver-fare-drafts", 0).edit().clear().commit()
+        clearDraftFiles(context)
         val database = DriverStateDatabase(context)
         try {
             val startedAt = Instant.now().minusSeconds(900).toString()
@@ -333,28 +345,39 @@ class DriverOverlayDraftProcessDeathTest {
     }
 
     /**
-     * WebView JavaScript-interface callbacks may be scheduled just after the
-     * UIAutomator click returns. Poll the durable preference itself (not UI
-     * state) with a bounded deadline before asserting the saved draft.
+     * WebView bridge callbacks may be scheduled just after the UIAutomator
+     * click returns. Poll the same app-private AtomicFile JSON used by the
+     * production overlay store, not a legacy SharedPreferences cache.
      */
-    private fun awaitPreference(
-        preferences: android.content.SharedPreferences,
-        key: String,
+    private fun awaitDraftValue(
+        context: android.content.Context,
+        fileName: String,
+        draftKey: String,
+        field: String,
         expected: String,
     ): String? {
+        val file = context.filesDir.resolve(fileName)
         val deadline = SystemClock.uptimeMillis() + 5_000
-        var actual = preferences.getString(key, null)
-        while (actual != expected && SystemClock.uptimeMillis() < deadline) {
+        var actual: String? = null
+        while (SystemClock.uptimeMillis() < deadline) {
+            actual = runCatching {
+                JSONObject(file.readText()).optJSONObject(draftKey)?.optString(field)
+            }.getOrNull()
+            if (actual == expected) return actual
             SystemClock.sleep(50)
-            actual = preferences.getString(key, null)
         }
         return actual
+    }
+
+    private fun clearDraftFiles(context: android.content.Context) {
+        context.filesDir.resolve("driver-fare-drafts.json").delete()
+        context.filesDir.resolve("driver-cancellation-drafts.json").delete()
     }
 
     private fun seedAtPickupFixture(context: android.content.Context): String {
         context.stopService(Intent(context, DriverOverlayService::class.java))
         context.deleteDatabase(databaseName)
-        context.getSharedPreferences("driver-cancellation-drafts", 0).edit().clear().commit()
+        clearDraftFiles(context)
         val pickupInstant = Instant.now().minusSeconds(600)
         val startedAt = pickupInstant.minusSeconds(900).toString()
         val pickupAt = pickupInstant.toString()
@@ -414,8 +437,7 @@ class DriverOverlayDraftProcessDeathTest {
 
     private fun clearFixture(context: android.content.Context) {
         context.stopService(Intent(context, DriverOverlayService::class.java))
-        context.getSharedPreferences("driver-fare-drafts", 0).edit().clear().commit()
-        context.getSharedPreferences("driver-cancellation-drafts", 0).edit().clear().commit()
+        clearDraftFiles(context)
         context.deleteDatabase(databaseName)
     }
 
