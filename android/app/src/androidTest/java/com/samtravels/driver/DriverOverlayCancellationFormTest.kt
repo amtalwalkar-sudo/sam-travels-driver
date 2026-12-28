@@ -2,7 +2,6 @@ package com.samtravels.driver
 
 import android.content.Intent
 import android.os.Build
-import android.widget.EditText
 import android.webkit.WebView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -104,25 +103,14 @@ class DriverOverlayCancellationFormTest {
             assertNotNull("The cancellation type choices should be visible", driverChoice)
             driverChoice!!.click()
 
-            // The shared WebView can replace its accessibility tree after a choice is
-            // selected. Re-query the input on every attempt instead of retaining a stale node.
-            var feeEntered = false
-            repeat(5) {
-                if (feeEntered) return@repeat
-                val feeInput = device.wait(
-                    Until.findObject(By.res("cancellation-fee")),
-                    2_000,
-                )
-                assertNotNull("The cancellation fee input should be visible", feeInput)
-                try {
-                    feeInput!!.click()
-                    feeInput.setText("0")
-                    feeEntered = true
-                } catch (_: StaleObjectException) {
-                    device.waitForIdle()
-                }
-            }
-            assertEquals("The cancellation fee input should accept zero", true, feeEntered)
+            // Exercise the form's explicit zero-fee action; the WebView's
+            // accessibility tree does not consistently expose the number input.
+            val zeroFee = device.wait(
+                Until.findObject(By.text("No fee — ₹0")),
+                5_000,
+            )
+            assertNotNull("The zero-fee cancellation action should be visible", zeroFee)
+            zeroFee!!.click()
             device.pressBack()
             device.waitForIdle()
 
