@@ -189,7 +189,8 @@ export function FuelEntryForm({
 
               {locked && (
                 <p className="fuel-form-message" role="status">
-                  Save outcome is uncertain. Keep these values unchanged and retry the same save.
+                  Save outcome is uncertain. Keep these values unchanged and
+                  retry the same save.
                 </p>
               )}
               {message && (
@@ -210,7 +211,11 @@ export function FuelEntryForm({
                         !odometerKm.trim()))
                   }
                 >
-                  {busy ? 'Saving fuel…' : locked ? 'Retry same fuel save' : 'Save fuel entry'}
+                  {busy
+                    ? 'Saving fuel…'
+                    : locked
+                      ? 'Retry same fuel save'
+                      : 'Save fuel entry'}
                 </button>
                 <button
                   className="fuel-cancel-button"
