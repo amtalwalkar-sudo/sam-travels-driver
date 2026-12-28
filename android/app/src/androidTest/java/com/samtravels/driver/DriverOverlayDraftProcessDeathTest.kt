@@ -2,7 +2,6 @@ package com.samtravels.driver
 
 import android.content.Intent
 import android.os.Build
-import android.widget.EditText
 import android.webkit.WebView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -180,16 +179,14 @@ class DriverOverlayDraftProcessDeathTest {
         )
         assertNotNull("The driver cancellation choice must be available", driverChoice)
         driverChoice!!.click()
-        // Target the actual DOM input by its stable form-contract ID. A
-        // class-only WebView selector can resolve to the associated label.
-        val feeInput = device.wait(
-            Until.findObject(By.res("cancellation-fee")),
+        // Use the form's explicit zero-fee action rather than relying on
+        // WebView accessibility exposure of input[type=number].
+        val zeroFee = device.wait(
+            Until.findObject(By.text("No fee — ₹0")),
             5_000,
         )
-        assertNotNull("The cancellation fee input must be available", feeInput)
-        // The input is autofocus-enabled; setText focuses it. Clicking first
-        // causes React/WebView to replace the accessibility node.
-        feeInput!!.setText("0")
+        assertNotNull("The zero-fee cancellation action must be available", zeroFee)
+        zeroFee!!.click()
         device.pressBack()
 
         val preferences = context.getSharedPreferences("driver-cancellation-drafts", 0)
