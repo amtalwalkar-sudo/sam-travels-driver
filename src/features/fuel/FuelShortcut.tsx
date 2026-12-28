@@ -1,7 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { FuelEntryForm } from './FuelEntryForm'
 import { calculateFuelQuantity } from '../../domain/fuel/FuelEntry'
+import type { FuelSubmission } from '../../domain/fuel/FuelEntry'
+import { createEntityId } from '../../domain/shared/EntityId'
+import { createOperationId } from '../../application/shared/OperationId'
+import type { FuelOperationIdentity } from '../../application/driver-operations/DriverOperationsEngine'
 import {
   formatBusinessDateTimeInput,
   formatBusinessTimestamp,
@@ -10,6 +14,13 @@ import {
 import { driverOperations } from '../../app/driverOperations'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
 import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
+
+interface PendingFuelWrite {
+  readonly submission: FuelSubmission
+  readonly eventAt: string
+  readonly recordedAt: string
+  readonly identity: FuelOperationIdentity
+}
 
 export function FuelShortcut() {
   const [open, setOpen] = useState(false)
@@ -29,6 +40,8 @@ export function FuelShortcut() {
   )
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
+  const [pendingFuelWrite, setPendingFuelWrite] = useState<PendingFuelWrite | null>(null)
+  const pendingFuelWriteRef = useRef<PendingFuelWrite | null>(null)
 
   const amount = Number(amountPaid)
   const unitPrice = Number(pricePerKg)
@@ -76,6 +89,8 @@ export function FuelShortcut() {
   }, [openFuelForm])
 
   function clearFuelDraft() {
+    pendingFuelWriteRef.current = null
+    setPendingFuelWrite(null)
     setAmountPaid('')
     setPricePerKg('')
     setOdometerKm('')
@@ -85,7 +100,7 @@ export function FuelShortcut() {
   }
 
   async function closeFuelForm() {
-    if (busy) return
+    if (busy || pendingFuelWriteRef.current !== null) return
     setOpen(false)
     clearFuelDraft()
     await nativeOverlay.restoreSwipeBarAfterFormSubmit()
@@ -96,28 +111,47 @@ export function FuelShortcut() {
     if (busy) return
     setBusy(true)
     setMessage('')
-    const now = formatBusinessTimestamp()
     try {
-      const eventTime = parseBusinessDateTimeInput(eventAtLocal)
-      if (!eventTime || !Number.isFinite(eventTime.getTime())) {
-        setMessage('Choose a valid refuelling date and time.')
-        return
+      let attempt = pendingFuelWriteRef.current
+      if (!attempt) {
+        const now = formatBusinessTimestamp()
+        const eventTime = parseBusinessDateTimeInput(eventAtLocal)
+        if (!eventTime || !Number.isFinite(eventTime.getTime())) {
+          setMessage('Choose a valid refuelling date and time.')
+          return
+        }
+        // Capture once per logical write. If the bridge reports an uncertain
+        // result, retry the exact payload and operation identity; do not take
+        // a new GPS point or generate a new receipt key.
+        const location = await captureLocationSnapshot()
+        attempt = {
+          submission: {
+            amountPaid: Number(amountPaid),
+            pricePerKg: Number(pricePerKg),
+            odometerKm: Number(odometerKm),
+            partialTankFill,
+            location,
+          },
+          eventAt: formatBusinessTimestamp(eventTime),
+          recordedAt: now,
+          identity: {
+            entryId: createEntityId(),
+            operationId: createOperationId(),
+          },
+        }
+        pendingFuelWriteRef.current = attempt
+        setPendingFuelWrite(attempt)
       }
-      // Capture at the save action, not when the form was opened. GPS is
-      // best-effort and resolves to null after a short timeout or any failure.
-      const location = await captureLocationSnapshot()
+
       const result = await driverOperations.recordFuel(
-        {
-          amountPaid: Number(amountPaid),
-          pricePerKg: Number(pricePerKg),
-          odometerKm: Number(odometerKm),
-          partialTankFill,
-          location,
-        },
-        formatBusinessTimestamp(eventTime),
-        now,
+        attempt.submission,
+        attempt.eventAt,
+        attempt.recordedAt,
+        attempt.identity,
       )
       if (!result.ok) {
+        pendingFuelWriteRef.current = null
+        setPendingFuelWrite(null)
         const messages: Record<typeof result.reason, string> = {
           'invalid-fuel-amount': 'Enter a refill amount greater than zero.',
           'invalid-fuel-price': 'Enter a price per kg greater than zero.',
@@ -140,8 +174,10 @@ export function FuelShortcut() {
       setOpen(false)
       await nativeOverlay.restoreSwipeBarAfterFormSubmit()
     } catch {
+      // A bridge failure can occur after SQLite committed. Keep the exact
+      // entry ID, operation ID, timestamps and GPS payload locked for replay.
       setMessage(
-        'Fuel was not confirmed as saved. Your entry is still here; check local storage and try again.',
+        'The save result is uncertain. Your entry is retained in this form; retry the unchanged save to confirm it safely.',
       )
     } finally {
       setBusy(false)
@@ -160,6 +196,7 @@ export function FuelShortcut() {
       activeShiftStartOdometerKm={activeShiftStartOdometerKm}
       eventAtLocal={eventAtLocal}
       busy={busy}
+      locked={pendingFuelWrite !== null}
       message={message}
       quantity={quantity}
       onOpenFuelForm={() => void openFuelForm()}
