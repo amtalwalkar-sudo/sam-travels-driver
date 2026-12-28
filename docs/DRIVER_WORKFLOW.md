@@ -60,6 +60,7 @@ Available actions:
 
 - Swipe **Start Trip** when the passenger has boarded and the actual passenger ride is beginning.
 - Select **Cancel Pickup** if the ride will not proceed. Cancellation is available only in this state, before the passenger trip starts.
+- Select **End Shift** from the PWA if the driver is finishing work. This requires explicit confirmation and records a zero-fee driver cancellation, preserving the pickup-arrival timestamp and GPS snapshot.
 
 The At Pickup timer begins on the successful Arrived at Pickup transition. Cancellation is recorded as a separate cancellation record, not as a completed passenger trip. A successful cancellation submission returns to Going to Pickup with a fresh timer.
 
