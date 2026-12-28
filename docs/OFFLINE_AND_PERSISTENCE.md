@@ -51,6 +51,19 @@ Before accepting a persistence or recovery change, run the existing driver workf
 
 The acceptance outcome must distinguish automated CI, physical-phone verification, and release readiness. Green CI alone is not physical-device verification.
 
+## Delivery 1 automated verification record — 2026-12-28
+
+Verified code commit: `ebf799827f99aadfa8af12a59258d8cce6000c1d`.
+
+- Push CI `52209064462`, push Android Build `52209064481`, PR CI `52209069711`, and PR Android Build `52209069702` all completed successfully on this exact code SHA.
+- Android instrumentation passed 22/22 tests, including transaction rollback, idempotency/replay protection, workflow-state restoration, overlay fare/cancellation forms, historical v8→v13 and v12→v13 SQLite migrations, and failed v8 migration rollback.
+- Historical upgrade fixtures verified record IDs, timestamps, relationships, location snapshots, v12 correction data, and operation receipts across upgrade and reopen without duplication.
+- Separate host-controlled fare and cancellation scenarios created drafts through the real shared overlay forms, killed the app process without clearing data, verified a new process ID and sticky-service recovery, reopened each form in a fresh process, and submitted once. Each scenario asserted one durable business record and one operation receipt.
+- The active passenger-trip state was exercised across app-process death and emulator reboot; the run verified sticky foreground-service recovery and `BOOT_COMPLETED` overlay restoration.
+- The push Android run also passed the signed APK build and emulator package-update acceptance from published v16. This is not evidence of physical-device update or populated-database preservation.
+
+No production persistence code, database schema/version, database identity, or workflow semantics changed for Delivery 1. Physical-phone checks remain outstanding and must be reported separately from automated CI. The host cancellation process-death scenario exercises the valid zero-fee path; non-zero fee entry remains additional form-regression coverage.
+
 ## Verification requirements
 
 Tests must prove that core commands do not call network services, duplicate operation IDs do not duplicate records, and the PWA and native overlay observe the same committed state. Platform-specific persistence tests must cover interrupted transactions, migration failure, quota/storage errors where applicable, and restoration after process recreation.

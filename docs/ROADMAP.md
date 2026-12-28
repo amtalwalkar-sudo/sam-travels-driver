@@ -2,7 +2,7 @@
 
 Status: active delivery plan for the first-release, single-driver / single-vehicle product.
 Authority: [Decision register](./DECISION_REGISTER.md) records durable product and architecture decisions; [Driver workflow](./DRIVER_WORKFLOW.md) is the detailed workflow contract.
-Updated: 2026-12-27.
+Updated: 2026-12-28.
 
 Implementation is delivered in dependency-ordered, testable vertical slices. A checkbox means the implementation exists in the current reviewed branch; it does not mean physical-device acceptance, security acceptance, or release readiness unless explicitly stated.
 
@@ -21,6 +21,20 @@ The authoritative implementation sequence, detailed work packages, acceptance ga
 **Extraction rule:** During Delivery 1, extract code only when the extraction directly enables a demonstrated persistence/recovery fix or makes that exact behavior testable. Do not refactor unrelated code.
 
 **Verification rule:** CI status must be checked against the exact delivery commit. A workflow is green only when completed with conclusion success. CI, lifecycle/process-death proof, and physical-device acceptance are separate outcomes.
+
+## Delivery 1 checkpoint — COMPLETE (2026-12-28)
+
+- **Verified code commit:** `ebf799827f99aadfa8af12a59258d8cce6000c1d`
+- **Push CI:** `52209064462` — success.
+- **Push Android Build:** `52209064481` — success, including the signed release/update compatibility job.
+- **PR CI:** `52209069711` — success.
+- **PR Android Build:** `52209069702` — success.
+
+Delivery 1 exit evidence is complete: transaction rollback and idempotency tests; real historical v8→v13 and v12→v13 SQLite upgrades and v8 rollback; the 22-test Android instrumentation suite; host-controlled fare and cancellation draft recovery across actual app-process termination and fresh-process restoration; active passenger-trip state recovery after process death; and emulator reboot / `BOOT_COMPLETED` overlay restoration. The detailed test names, process IDs, run evidence, and limits are recorded in the [Implementation Execution Plan](./IMPLEMENTATION_EXECUTION_PLAN.md), [Offline and Persistence](./OFFLINE_AND_PERSISTENCE.md), and [Android Overlay](./ANDROID_OVERLAY.md) documents.
+
+No production application behavior or schema was changed for this delivery. Physical Android phone acceptance remains a separate outstanding stage; emulator evidence is not physical-device acceptance. The signed emulator gate accepted an in-place package update from published v16, but did not prove physical-device update or preservation of a populated operational database.
+
+**Next authorized stage:** Delivery 2 — Architecture uncoupling, behavior preserved. It may begin only after this documentation close commit is committed and its required CI is verified green. No Delivery 2 implementation has started.
 
 The older checkpoint below has been replaced because its commit and workflow references were stale. Phase checkboxes remain historical roadmap tracking, not proof that the new reliability acceptance gates have passed.
 

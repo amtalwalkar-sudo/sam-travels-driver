@@ -82,13 +82,33 @@ available coordinates, accuracy, and capture timestamps. Remaining GPS checks
 are freshness/provider behavior on real Android hardware and verification that
 the migration preserves existing user data.
 
-## Software and physical acceptance
+## Software verification and physical acceptance
 
-At application commit `03342a327936` (2026-12-27), the PWA CI and Android Build
-workflows passed. Android instrumentation reported 4/4 tests passing, covering
-fare submission with the keyboard open, fare draft recovery, zero-fee
-cancellation, and database migration behavior. These checks establish software
-verification only; they do not establish physical-device acceptance.
+At verified Delivery 1 code commit `ebf799827f99aadfa8af12a59258d8cce6000c1d` (2026-12-28), all four exact-SHA
+workflows passed: push CI `52209064462`, push Android Build `52209064481`,
+PR CI `52209069711`, and PR Android Build `52209069702`. The push Android
+workflow also completed the signed APK build and emulator in-place package
+update from the published v16 APK.
+
+Android instrumentation reported **22/22 tests passing**, covering the
+historical SQLite upgrades (v8→v13 and v12→v13), failed migration rollback,
+transaction rollback, operation idempotency/replay, active workflow-state
+recovery, and overlay fare/cancellation form regressions.
+
+The host-controlled lifecycle script then passed separate fare and cancellation
+draft scenarios: it created each draft through the real shared WebView form,
+terminated the app process without clearing app data, verified a new process ID
+and sticky foreground-service recovery, reopened the form in a fresh
+instrumentation invocation, submitted once, and asserted one business record
+and one durable receipt. It also verified committed passenger-trip recovery
+after app-process death and overlay restoration after emulator reboot through
+`BOOT_COMPLETED`.
+
+These results establish automated emulator/software verification only. They do
+not establish physical-device acceptance or prove preservation of populated
+operational data during an in-place update. The cancellation process-death
+scenario covers the valid zero-fee path; dedicated non-zero fee entry coverage
+remains additional regression work.
 
 The following still require physical-device verification:
 
