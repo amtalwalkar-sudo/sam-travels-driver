@@ -17,6 +17,7 @@ function props(
     eventAtLocal: '2026-12-28T08:30',
     busy: false,
     locked: false,
+    recoveryBlocked: false,
     message: '',
     quantity: 3.185,
     onOpenFuelForm: vi.fn(),
@@ -65,6 +66,21 @@ describe('FuelEntryForm', () => {
     )
     expect(html).toContain('Retry same fuel save')
     expect(html).toContain('Save outcome is uncertain.')
+    expect(html).toContain('disabled=""')
+  })
+
+  it('blocks new fuel writes when a previous retry journal is unreadable', () => {
+    const html = renderToStaticMarkup(
+      <FuelEntryForm
+        {...props({
+          locked: true,
+          recoveryBlocked: true,
+          message: 'A previous fuel save could not be recovered safely.',
+        })}
+      />,
+    )
+    expect(html).toContain('Fuel recovery blocked')
+    expect(html).toContain('New fuel writes are blocked to prevent a duplicate.')
     expect(html).toContain('disabled=""')
   })
 
