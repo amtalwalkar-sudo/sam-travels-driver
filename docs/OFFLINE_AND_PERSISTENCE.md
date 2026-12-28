@@ -53,13 +53,13 @@ The acceptance outcome must distinguish automated CI, physical-phone verificatio
 
 ## Delivery 1 automated verification record — 2026-12-28
 
-Verified code commit: `ebf799827f99aadfa8af12a59258d8cce6000c1d`.
+Verified code commit: `553161f35289890eaf162dda6c7d4721e338aa76`.
 
-- Push CI `52209064462`, push Android Build `52209064481`, PR CI `52209069711`, and PR Android Build `52209069702` all completed successfully on this exact code SHA.
+- Push CI `52210857156`, push Android Build `52210857191`, PR CI `52210861034`, and PR Android Build `52210860994` all completed successfully on this exact code SHA.
 - Android instrumentation passed 22/22 tests, including transaction rollback, idempotency/replay protection, workflow-state restoration, overlay fare/cancellation forms, historical v8→v13 and v12→v13 SQLite migrations, and failed v8 migration rollback.
 - Historical upgrade fixtures verified record IDs, timestamps, relationships, location snapshots, v12 correction data, and operation receipts across upgrade and reopen without duplication.
-- Separate host-controlled fare and cancellation scenarios created drafts through the real shared overlay forms, killed the app process without clearing data, verified a new process ID and sticky-service recovery, reopened each form in a fresh process, and submitted once. Each scenario asserted one durable business record and one operation receipt.
-- The active passenger-trip state was exercised across app-process death and emulator reboot; the run verified sticky foreground-service recovery and `BOOT_COMPLETED` overlay restoration.
+- Separate host-controlled fare and cancellation scenarios created drafts through the real shared overlay forms, killed the app process without clearing data, and verified sticky-service recovery across fare PID `2784 → 2878` and cancellation PID `3225 → 3317`. Each fresh-process restore submitted once and asserted one durable business record and one operation receipt. The tests locate the actual form inputs by contract IDs `fare-amount` and `cancellation-fee`, and wait on observed SQLite commit state after submission.
+- The active passenger-trip state was exercised across app-process death (PID `3570 → 3664`) and emulator reboot; `BOOT_COMPLETED` restored the overlay service in PID `1870`.
 - The push Android run also passed the signed APK build and emulator package-update acceptance from published v16. This is not evidence of physical-device update or populated-database preservation.
 
 No production persistence code, database schema/version, database identity, or workflow semantics changed for Delivery 1. Physical-phone checks remain outstanding and must be reported separately from automated CI. The host cancellation process-death scenario exercises the valid zero-fee path; non-zero fee entry remains additional form-regression coverage.

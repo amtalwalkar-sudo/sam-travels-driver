@@ -24,11 +24,11 @@ The authoritative implementation sequence, detailed work packages, acceptance ga
 
 ## Delivery 1 checkpoint — COMPLETE (2026-12-28)
 
-- **Verified code commit:** `ebf799827f99aadfa8af12a59258d8cce6000c1d`
-- **Push CI:** `52209064462` — success.
-- **Push Android Build:** `52209064481` — success, including the signed release/update compatibility job.
-- **PR CI:** `52209069711` — success.
-- **PR Android Build:** `52209069702` — success.
+- **Verified code commit:** `553161f35289890eaf162dda6c7d4721e338aa76`
+- **Push CI:** `52210857156` — success.
+- **Push Android Build:** `52210857191` — success, including the signed release/update compatibility job.
+- **PR CI:** `52210861034` — success.
+- **PR Android Build:** `52210860994` — success.
 
 Delivery 1 exit evidence is complete: transaction rollback and idempotency tests; real historical v8→v13 and v12→v13 SQLite upgrades and v8 rollback; the 22-test Android instrumentation suite; host-controlled fare and cancellation draft recovery across actual app-process termination and fresh-process restoration; active passenger-trip state recovery after process death; and emulator reboot / `BOOT_COMPLETED` overlay restoration. The detailed test names, process IDs, run evidence, and limits are recorded in the [Implementation Execution Plan](./IMPLEMENTATION_EXECUTION_PLAN.md), [Offline and Persistence](./OFFLINE_AND_PERSISTENCE.md), and [Android Overlay](./ANDROID_OVERLAY.md) documents.
 

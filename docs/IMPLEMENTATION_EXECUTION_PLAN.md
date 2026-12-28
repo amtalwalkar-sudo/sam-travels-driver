@@ -135,18 +135,18 @@ No unrelated architecture cleanup is an exit criterion.
 
 **Status: COMPLETE for the frozen software/persistence acceptance scope.** The documentation close commit and its CI verification remain the mandatory stage boundary before Delivery 2 begins.
 
-- **Code completion commit:** `ebf799827f99aadfa8af12a59258d8cce6000c1d`
-- **Push CI:** run `52209064462` — completed, success.
-- **Push Android Build:** run `52209064481` — completed, success, including the signed release build and emulator in-place package-update gate.
-- **PR CI:** run `52209069711` — completed, success.
-- **PR Android Build:** run `52209069702` — completed, success. The signed-release job is intentionally skipped on pull-request events by its workflow condition; the push run executed and passed it.
+- **Code completion commit:** `553161f35289890eaf162dda6c7d4721e338aa76`
+- **Push CI:** run `52210857156` — completed, success.
+- **Push Android Build:** run `52210857191` — completed, success, including the signed release build and emulator in-place package-update gate.
+- **PR CI:** run `52210861034` — completed, success.
+- **PR Android Build:** run `52210860994` — completed, success. The signed-release job is intentionally skipped on pull-request events by its workflow condition; the push run executed and passed it.
 
 Verified automated evidence on that code commit:
 
 - Android instrumentation main suite: **22/22 passed**. Coverage includes fresh schema, v8→v13 and v12→v13 historical SQLite fixtures, failed v8 migration rollback, transaction rollback across shift/trip/fuel writes, operation-receipt atomicity, duplicate/replayed shift/trip/fare/cancellation/fuel/correction commands, active workflow-state recovery, and overlay form regressions.
 - Historical migration fixtures preserved the supported legacy records, IDs, timestamps, relationships, location snapshots, corrections (v12), and operation receipts. Reopening the upgraded database did not duplicate records.
-- Host-controlled fare and cancellation recovery each used the real shared overlay form and app-private draft store. The host terminated the app process without clearing data, observed a new process ID and sticky-service recovery, reopened the corresponding form in a fresh instrumentation invocation, submitted once, and verified one business record and one durable operation receipt.
-- The committed passenger-trip state was also exercised across app-process death and Android emulator reboot. The test run verified sticky foreground-service recovery after process death and `BOOT_COMPLETED` overlay restoration after reboot.
+- Host-controlled fare and cancellation recovery each used the real shared overlay form and app-private draft store. Fare recovery crossed process PID `2784 → 2878`; cancellation recovery crossed PID `3225 → 3317`. Each scenario reopened the corresponding form in a fresh instrumentation invocation, submitted once, and verified one business record and one durable operation receipt. The form tests target the stable contract IDs `fare-amount` and `cancellation-fee`, avoiding ambiguous WebView label selectors; post-submit assertions wait for the actual SQLite commit state.
+- The committed passenger-trip state was exercised across app-process death (PID `3570 → 3664`) and Android emulator reboot. The run verified `BOOT_COMPLETED` overlay restoration in service PID `1870`.
 - TypeScript typecheck, lint, tests, and production build passed in both push and PR CI. Android debug APK builds and emulator instrumentation passed in both events.
 
 **Scope and deferred proof:** No production application code, schema version, database identity, accepted workflow, or user-facing form behavior was changed for this Delivery 1 test/recovery work. The work remained within test fixtures and host-controlled verification. Physical-phone acceptance remains outstanding and is not implied by emulator CI. The process-death cancellation scenario uses the valid zero-fee path; dedicated non-zero cancellation-fee entry coverage remains additional regression work. The signed emulator gate proves package/signature update acceptance from published v16, not physical-device update or preservation of a populated operational database.

@@ -84,9 +84,9 @@ the migration preserves existing user data.
 
 ## Software verification and physical acceptance
 
-At verified Delivery 1 code commit `ebf799827f99aadfa8af12a59258d8cce6000c1d` (2026-12-28), all four exact-SHA
-workflows passed: push CI `52209064462`, push Android Build `52209064481`,
-PR CI `52209069711`, and PR Android Build `52209069702`. The push Android
+At verified Delivery 1 code commit `553161f35289890eaf162dda6c7d4721e338aa76` (2026-12-28), all four exact-SHA
+workflows passed: push CI `52210857156`, push Android Build `52210857191`,
+PR CI `52210861034`, and PR Android Build `52210860994`. The push Android
 workflow also completed the signed APK build and emulator in-place package
 update from the published v16 APK.
 
@@ -98,11 +98,14 @@ recovery, and overlay fare/cancellation form regressions.
 The host-controlled lifecycle script then passed separate fare and cancellation
 draft scenarios: it created each draft through the real shared WebView form,
 terminated the app process without clearing app data, verified a new process ID
-and sticky foreground-service recovery, reopened the form in a fresh
-instrumentation invocation, submitted once, and asserted one business record
-and one durable receipt. It also verified committed passenger-trip recovery
-after app-process death and overlay restoration after emulator reboot through
-`BOOT_COMPLETED`.
+and sticky foreground-service recovery (fare PID `2784 → 2878`,
+cancellation PID `3225 → 3317`), reopened each form in a fresh instrumentation
+invocation, submitted once, and asserted one business record and one durable
+receipt. The tests address the actual form inputs by contract IDs
+`fare-amount` and `cancellation-fee`, and wait for the durable SQLite commit
+before checking the result. The run also verified committed passenger-trip
+recovery after app-process death (PID `3570 → 3664`) and overlay restoration
+after emulator reboot through `BOOT_COMPLETED` (service PID `1870`).
 
 These results establish automated emulator/software verification only. They do
 not establish physical-device acceptance or prove preservation of populated
