@@ -1,12 +1,19 @@
 package com.samtravels.driver
 
 import android.content.Context
-import android.content.SharedPreferences
+import android.util.AtomicFile
+import java.io.FileNotFoundException
+import java.io.FileOutputStream
 import org.json.JSONObject
 
 /**
  * Owns only the durable fare/cancellation draft lifecycle for the overlay.
  * It never submits business operations or owns the SQLite transaction.
+ *
+ * AtomicFile is used instead of SharedPreferences because the overlay service
+ * can be recreated independently of the Activity/instrumentation processes.
+ * Every restore reads the app-private file from disk; it does not depend on a
+ * process-local SharedPreferences cache.
  */
 internal class OverlayDraftStore(
     context: Context,
@@ -14,9 +21,12 @@ internal class OverlayDraftStore(
     shift: JSONObject,
     private val database: DriverStateDatabase,
 ) {
-    private val preferences: SharedPreferences = context.getSharedPreferences(
-        if (formType == "fare") "driver-fare-drafts" else "driver-cancellation-drafts",
-        Context.MODE_PRIVATE,
+    private val draftFile = AtomicFile(
+        File(
+            context.filesDir,
+            if (formType == "fare") "driver-fare-drafts.json"
+            else "driver-cancellation-drafts.json",
+        ),
     )
     private val activeTripId = shift.optString("activeTripId", "")
     private val arrivedAt = shift.optString("stateEnteredAt", "")
@@ -28,11 +38,12 @@ internal class OverlayDraftStore(
 
     fun restoreInitialState(): JSONObject {
         val initial = JSONObject().put("formType", formType)
+        val savedDraft = readDrafts().optJSONObject(draftKey) ?: JSONObject()
         if (formType == "fare") {
             initial
-                .put("fareAmount", preferences.getString("$draftKey:fare", "") ?: "")
-                .put("tollAmount", preferences.getString("$draftKey:toll", "") ?: "")
-                .put("parkingAmount", preferences.getString("$draftKey:parking", "") ?: "")
+                .put("fareAmount", savedDraft.optString("fareAmount", ""))
+                .put("tollAmount", savedDraft.optString("tollAmount", ""))
+                .put("parkingAmount", savedDraft.optString("parkingAmount", ""))
             if (activeTripId.isNotBlank() && activeTripId != "null" && activeTripId != "unknown") {
                 database.getTripById(activeTripId)?.optString("endedAt")?.takeIf { it.isNotBlank() }?.let {
                     initial.put("tripEndedAt", it)
@@ -40,8 +51,8 @@ internal class OverlayDraftStore(
             }
         } else {
             initial
-                .put("cancellationType", preferences.getString("$draftKey:type", "") ?: "")
-                .put("feeAmount", preferences.getString("$draftKey:fee", "") ?: "")
+                .put("cancellationType", savedDraft.optString("cancellationType", ""))
+                .put("feeAmount", savedDraft.optString("feeAmount", ""))
                 .put("arrivedAt", arrivedAt)
         }
         return initial
@@ -49,33 +60,55 @@ internal class OverlayDraftStore(
 
     fun persist(value: String) {
         val draft = JSONObject(value)
-        val editor = preferences.edit()
+        val drafts = readDrafts()
+        val savedDraft = JSONObject()
         if (formType == "fare") {
-            editor
-                .putString("$draftKey:fare", draft.optString("fareAmount", ""))
-                .putString("$draftKey:toll", draft.optString("tollAmount", ""))
-                .putString("$draftKey:parking", draft.optString("parkingAmount", ""))
+            savedDraft
+                .put("fareAmount", draft.optString("fareAmount", ""))
+                .put("tollAmount", draft.optString("tollAmount", ""))
+                .put("parkingAmount", draft.optString("parkingAmount", ""))
         } else {
-            editor
-                .putString("$draftKey:type", draft.optString("cancellationType", ""))
-                .putString("$draftKey:fee", draft.optString("feeAmount", ""))
+            savedDraft
+                .put("cancellationType", draft.optString("cancellationType", ""))
+                .put("feeAmount", draft.optString("feeAmount", ""))
         }
-        check(editor.commit()) { "Shared form draft could not be durably written." }
+        drafts.put(draftKey, savedDraft)
+        writeDrafts(drafts)
     }
 
     /** Called only after the engine has confirmed the business commit. */
     fun clearAfterCommit(): Boolean {
-        val editor = preferences.edit()
-        if (formType == "fare") {
-            editor
-                .remove("$draftKey:fare")
-                .remove("$draftKey:toll")
-                .remove("$draftKey:parking")
-        } else {
-            editor
-                .remove("$draftKey:type")
-                .remove("$draftKey:fee")
+        return runCatching {
+            val drafts = readDrafts()
+            drafts.remove(draftKey)
+            if (drafts.length() == 0) {
+                draftFile.delete()
+            } else {
+                writeDrafts(drafts)
+            }
+            true
+        }.getOrDefault(false)
+    }
+
+    private fun readDrafts(): JSONObject {
+        return try {
+            draftFile.openRead().bufferedReader(Charsets.UTF_8).use { reader ->
+                val content = reader.readText()
+                if (content.isBlank()) JSONObject() else JSONObject(content)
+            }
+        } catch (_: FileNotFoundException) {
+            JSONObject()
         }
-        return editor.commit()
+    }
+
+    private fun writeDrafts(drafts: JSONObject) {
+        val output: FileOutputStream = draftFile.startWrite()
+        try {
+            output.write(drafts.toString().toByteArray(Charsets.UTF_8))
+            draftFile.finishWrite(output)
+        } catch (error: Exception) {
+            draftFile.failWrite(output)
+            throw error
+        }
     }
 }
