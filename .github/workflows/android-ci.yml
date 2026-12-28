@@ -6,34 +6,13 @@ on:
       - main
       - 'platform/android-native-shell'
       - 'feature/driver-acceptance-final'
-  workflow_dispatch:
-    paths:
-      - 'android/**'
-      - '.github/workflows/android-ci.yml'
-      - '.github/scripts/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'capacitor.config.ts'
-      - 'index.html'
-      - 'src/**'
-      - 'contracts/**'
-      - 'vite.overlay-engine.config.ts'
   pull_request:
     branches: [main, 'workflow/**', 'feature/**']
-    paths:
-      - 'android/**'
-      - '.github/workflows/android-ci.yml'
-      - '.github/scripts/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'capacitor.config.ts'
-      - 'index.html'
-      - 'src/**'
-      - 'contracts/**'
-      - 'vite.overlay-engine.config.ts'
+  workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   # Feature branches are verified by pull requests; pushes build only main/platform.
@@ -42,8 +21,51 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  detect-android-changes:
+    name: Detect Android-relevant changes
+    runs-on: ubuntu-latest
+    outputs:
+      android: ${{ steps.filter.outputs.android }}
+    steps:
+      - name: Check out source and history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Classify changed files
+        id: filter
+        if: github.event_name != 'workflow_dispatch'
+        uses: dorny/paths-filter@v3
+        with:
+          # On pushes compare exactly the commits introduced by this push.
+          # On PRs the action compares the PR head with its base branch.
+          base: ${{ github.event_name == 'push' && github.event.before || '' }}
+          filters: |
+            android:
+              - 'android/**'
+              - 'src/**'
+              - 'contracts/**'
+              - 'public/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - 'capacitor.config.*'
+              - 'index.html'
+              - 'vite.config.*'
+              - 'vite.overlay-engine.config.*'
+              - 'tsconfig*.json'
+              - '.github/scripts/**'
+              - '.github/workflows/android-ci.yml'
+              - '.github/workflows/signed-android-release.yml'
+              - '.github/workflows/generate-android.yml'
+
+      - name: Explain why Android validation is skipped
+        if: steps.filter.outputs.android != 'true' && github.event_name != 'workflow_dispatch'
+        run: echo "No Android-relevant files changed; PWA CI remains responsible for general validation."
+
   debug-apk:
     name: Build Android debug APK
+    needs: detect-android-changes
+    if: needs.detect-android-changes.outputs.android == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
       - name: Check out source
@@ -100,6 +122,8 @@ jobs:
 
   database-migration-tests:
     name: Android database migration tests
+    needs: detect-android-changes
+    if: needs.detect-android-changes.outputs.android == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
       - name: Check out source
