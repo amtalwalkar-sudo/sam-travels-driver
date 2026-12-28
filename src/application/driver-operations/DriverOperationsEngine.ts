@@ -438,6 +438,19 @@ export class DriverOperationsEngine {
     try {
       await this.repository.saveShift(completedShift, createOperationId())
     } catch (error) {
+      // A bridge can fail after SQLite commits. Reconcile by the stable shift
+      // ID before telling the driver to retry or leaving the UI in an old state.
+      try {
+        const persistedShift = await this.repository.getShiftById(
+          completedShift.id,
+        )
+        if (persistedShift?.status === 'completed') {
+          return { ok: true, shift: persistedShift, outcome: 'ended' }
+        }
+      } catch {
+        // Preserve the original write failure; workspace reconciliation is a
+        // fallback if the read path is also temporarily unavailable.
+      }
       if (closingUnfinishedPickup) {
         return {
           ok: false,
