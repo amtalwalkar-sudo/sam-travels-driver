@@ -1,7 +1,9 @@
 import type { FuelSubmission } from '../../domain/fuel/FuelEntry'
 import type { EntityId } from '../../domain/shared/EntityId'
 import type { OperationId } from '../../application/shared/OperationId'
-import type { FuelOperationIdentity } from '../../application/driver-operations/DriverOperationsEngine'
+import type {
+  FuelOperationIdentity,
+} from '../../application/driver-operations/DriverOperationsEngine'
 
 export interface PendingFuelWrite {
   readonly submission: FuelSubmission
@@ -19,7 +21,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isPendingFuelWrite(value: unknown): value is PendingFuelWrite {
-  if (!isRecord(value) || !isRecord(value.submission) || !isRecord(value.identity)) {
+  if (
+    !isRecord(value) ||
+    !isRecord(value.submission) ||
+    !isRecord(value.identity)
+  ) {
     return false
   }
   const submission = value.submission
