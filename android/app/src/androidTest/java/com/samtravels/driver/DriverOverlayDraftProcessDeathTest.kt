@@ -147,14 +147,15 @@ class DriverOverlayDraftProcessDeathTest {
         )
         assertNotNull("The driver cancellation choice must be available", driverChoice)
         driverChoice!!.click()
-        // Use the form's explicit zero-fee action instead of an ambiguous
-        // WebView EditText selector that can resolve to the associated label.
-        val zeroFee = device.wait(
-            Until.findObject(By.text("No fee — ₹0")),
+        // Target the actual DOM input by its stable form-contract ID. A
+        // class-only WebView selector can resolve to the associated label.
+        val feeInput = device.wait(
+            Until.findObject(By.res("cancellation-fee")),
             5_000,
         )
-        assertNotNull("The cancellation zero-fee action must be available", zeroFee)
-        zeroFee!!.click()
+        assertNotNull("The cancellation fee input must be available", feeInput)
+        feeInput!!.click()
+        feeInput.setText("0")
         device.pressBack()
 
         val preferences = context.getSharedPreferences("driver-cancellation-drafts", 0)
