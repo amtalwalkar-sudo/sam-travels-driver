@@ -125,6 +125,36 @@ describe('DriverOperationsEngine persistence failure paths', () => {
     ).rejects.toThrow('fare transaction failed')
     expect(store.saveTripTransition).toHaveBeenCalledOnce()
   })
+  it('leaves the shift in Idle when shift-end persistence fails after pickup cancellation', async () => {
+    const pickup = {
+      ...pendingShift,
+      driverState: 'going-to-pickup' as const,
+      stateEnteredAt: '2026-12-25T08:05:00.000Z',
+      pickupLegStartedAt: '2026-12-25T08:00:00.000Z',
+      activeTripId: null,
+    }
+    const store = repository(pickup, null)
+    store.saveShift = vi.fn(async () => {
+      throw new Error('shift end transaction failed')
+    })
+
+    const result = await new DriverOperationsEngine(store).endShift(
+      '2026-12-25T18:00:00.000Z',
+      12100,
+    )
+
+    expect(result).toMatchObject({
+      ok: false,
+      reason: 'shift-end-failed-after-pickup-cancellation',
+      shift: {
+        status: 'active',
+        driverState: 'idle',
+      },
+    })
+    expect(store.saveCancellationTransition).toHaveBeenCalledOnce()
+    expect(store.saveShift).toHaveBeenCalledOnce()
+  })
+
   it('propagates cancellation transaction failure rather than reporting success', async () => {
     const pickup = {
       ...pendingShift,
