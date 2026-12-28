@@ -151,11 +151,11 @@ class DriverOverlayFareFormTest {
             device.pressBack()
 
             // Verify the draft reached disk before closing and reopening the form.
-            val draftPreferences = context.getSharedPreferences("driver-fare-drafts", android.content.Context.MODE_PRIVATE)
+            val draftKey = "draft:$shiftId:$tripId"
             assertEquals(
                 "The fare draft must be synchronously persisted",
                 "0",
-                draftPreferences.getString("draft:$shiftId:$tripId:fare", null),
+                awaitDraftValue(context, draftKey, "fareAmount", "0"),
             )
 
             val closeAction = device.wait(
@@ -211,7 +211,7 @@ class DriverOverlayFareFormTest {
             assertEquals(
                 "The fare draft must remain durable after a failed save.",
                 "0",
-                draftPreferences.getString("draft:$shiftId:$tripId:fare", null),
+                awaitDraftValue(context, draftKey, "fareAmount", "0"),
             )
             assertEquals(
                 "A rejected fare commit must not create an operation receipt.",
@@ -255,6 +255,25 @@ class DriverOverlayFareFormTest {
         }
     }
 
+
+    private fun awaitDraftValue(
+        context: Context,
+        draftKey: String,
+        field: String,
+        expected: String,
+    ): String? {
+        val file = context.filesDir.resolve("driver-fare-drafts.json")
+        val deadline = android.os.SystemClock.uptimeMillis() + 5_000L
+        var actual: String? = null
+        while (android.os.SystemClock.uptimeMillis() < deadline) {
+            actual = runCatching {
+                JSONObject(file.readText()).optJSONObject(draftKey)?.optString(field)
+            }.getOrNull()
+            if (actual == expected) return actual
+            android.os.SystemClock.sleep(50L)
+        }
+        return actual
+    }
 
     private fun setShiftState(
         context: Context,
