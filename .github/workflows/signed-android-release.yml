@@ -228,7 +228,7 @@ jobs:
           script: |
             set -eu
             PREVIOUS_APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/release/sam-travels-v16.apk"
-            CURRENT_APK="android/app/build/outputs/apk/release/app-release.apk"
+            CURRENT_APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/release/app-release.apk"
             TEST_APK="$RUNNER_TEMP/sam-travels-update-tests.apk"
             AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
             test -s "$PREVIOUS_APK"
