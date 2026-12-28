@@ -75,19 +75,10 @@ class DriverOverlayDraftProcessDeathTest {
         requireHostPhase("restore-fare")
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val beforeReceipts = operationCount(context)
-        val farePreferences = context.getSharedPreferences("driver-fare-drafts", 0)
-        val fareDraftKey = "draft:$fareShiftId:$fareTripId:fare"
-        assertEquals(
-            "The fare draft must still be on disk before the fresh app process starts (package=${context.packageName}, keys=${farePreferences.all.keys})",
-            "123.45",
-            farePreferences.getString(fareDraftKey, null),
-        )
+        // The host script verifies the app-private XML on disk before and
+        // after process death. This instrumentation process must not rely on
+        // a possibly stale cross-process SharedPreferences cache.
         openAppAndOverlay(context)
-        assertEquals(
-            "Starting the app and sticky service must not clear the fare draft",
-            "123.45",
-            farePreferences.getString(fareDraftKey, null),
-        )
 
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val prompt = device.wait(
