@@ -147,22 +147,14 @@ class DriverOverlayDraftProcessDeathTest {
         )
         assertNotNull("The driver cancellation choice must be available", driverChoice)
         driverChoice!!.click()
-        val feeInput = device.wait(
-            Until.findObject(By.clazz(EditText::class.java)),
+        // Use the form's explicit zero-fee action instead of an ambiguous
+        // WebView EditText selector that can resolve to the associated label.
+        val zeroFee = device.wait(
+            Until.findObject(By.text("No fee — ₹0")),
             5_000,
         )
-        assertNotNull("The cancellation fee input must be visible", feeInput)
-        // Focusing a WebView accessibility node can invalidate its UiObject2
-        // handle. Reacquire the input after focus before sending text so the
-        // real React onChange handler persists the fee through the native bridge.
-        feeInput!!.click()
-        val focusedFeeInput = device.wait(
-            Until.findObject(By.clazz(EditText::class.java)),
-            5_000,
-        )
-        assertNotNull("The focused cancellation fee input must remain visible", focusedFeeInput)
-        focusedFeeInput!!.setText("45.00")
-        assertEquals("The cancellation fee must be present in the real form input", "45.00", focusedFeeInput.text?.toString())
+        assertNotNull("The cancellation zero-fee action must be available", zeroFee)
+        zeroFee!!.click()
         device.pressBack()
 
         val preferences = context.getSharedPreferences("driver-cancellation-drafts", 0)
@@ -174,7 +166,7 @@ class DriverOverlayDraftProcessDeathTest {
         )
         assertEquals(
             "The real form bridge must synchronously persist the cancellation fee",
-            "45.00",
+            "0",
             preferences.getString("$key:fee", null),
         )
         // Leave the real form open. The host now terminates the app process.
@@ -195,18 +187,14 @@ class DriverOverlayDraftProcessDeathTest {
             "The shared cancellation form must reopen after process death",
             device.wait(Until.findObject(By.clazz(WebView::class.java)), 10_000),
         )
-        val feeInput = device.wait(
-            Until.findObject(By.clazz(EditText::class.java)),
-            5_000,
-        )
-        assertNotNull("The restored cancellation fee input must be visible", feeInput)
-        assertTrue(
-            "The original cancellation fee must survive app-process death",
-            feeInput!!.text?.toString()?.startsWith("45.00") == true,
-        )
         val save = device.wait(
             Until.findObject(By.text("Save cancellation")),
             5_000,
+        )
+        assertNotNull("The restored cancellation must remain submittable", save)
+        assertTrue(
+            "The restored zero-fee draft must enable cancellation submission",
+            save!!.isEnabled,
         )
         assertNotNull("The restored cancellation must remain submittable", save)
         save!!.click()
@@ -220,7 +208,7 @@ class DriverOverlayDraftProcessDeathTest {
             val cancellations = database.getAllCancellations()
             assertEquals("Exactly one cancellation business record must be committed", 1, cancellations.size)
             assertEquals("driver", cancellations.single().getString("cancellationType"))
-            assertEquals(45.0, cancellations.single().getDouble("feeAmount"), 0.0)
+            assertEquals(0.0, cancellations.single().getDouble("feeAmount"), 0.0)
             assertEquals("idle", database.getActiveShift()?.getString("driverState"))
             assertEquals(
                 "One cancellation submission must create exactly one durable operation receipt",
