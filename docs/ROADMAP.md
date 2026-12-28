@@ -70,7 +70,7 @@ The detailed work-package decisions, test evidence, process IDs, signed-update l
 - [x] First shift uses a manually entered, deliberately confirmed starting odometer.
 - [x] Later shifts prefill the previous closing odometer, visibly show the reference, and require explicit confirmation; editing resets confirmation.
 - [x] Reject a starting odometer below the previous closing reading.
-- [x] Go Offline / End Shift is available from domain Idle and Going to Pickup; Going to Pickup requires explicit confirmation and a durable zero-fee driver cancellation before shift completion. At Pickup, Passenger Trip, and Fare Pending remain blocked.
+- [x] Go Offline / End Shift is available from Idle, Going to Pickup, and At Pickup. Either pickup state requires explicit confirmation and a durable zero-fee driver cancellation before shift completion; At Pickup preserves arrival time/location. Passenger Trip and Fare Pending remain blocked.
 - [x] Closing odometer is mandatory, shown against the start reading, and cannot be lower.
 - [x] Implement distinct Going to Pickup, At Pickup, and Passenger Trip screens.
 - [x] Arrival at pickup is a separate persisted transition; it does not start the passenger trip.
