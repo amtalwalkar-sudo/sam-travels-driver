@@ -169,6 +169,10 @@ class DriverOverlayDraftProcessDeathTest {
         )
         assertNotNull("The driver cancellation choice must be available", driverChoice)
         driverChoice!!.click()
+        // The number input auto-focuses and opens the IME. Dismiss it so the
+        // zero-fee action is visible and the tap reaches the real form button.
+        device.pressBack()
+        device.waitForIdle()
         // Use the form's explicit zero-fee action rather than relying on
         // WebView accessibility exposure of input[type=number].
         val zeroFee = device.wait(
