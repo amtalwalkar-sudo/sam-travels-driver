@@ -88,41 +88,46 @@ describe('DriverOperationsEngine', () => {
   it(
     'reuses the same fuel entry and operation identity when a save is retried',
     async () => {
-    const store = repository(makeShift())
-    const engine = new DriverOperationsEngine(store)
-    const identity = {
-      entryId: entityIdFrom('fuel-retry-entry'),
-      operationId: operationIdFrom('fuel-retry-operation'),
-    }
-    const submission = {
-      amountPaid: 390,
-      pricePerKg: 78,
-      location: null,
-      odometerKm: 12010,
-      partialTankFill: false,
-    }
-    const eventAt = '2026-01-01T09:00:00.000Z'
-    const recordedAt = '2026-01-01T09:00:01.000Z'
+      const store = repository(makeShift())
+      const engine = new DriverOperationsEngine(store)
+      const identity = {
+        entryId: entityIdFrom('fuel-retry-entry'),
+        operationId: operationIdFrom('fuel-retry-operation'),
+      }
+      const submission = {
+        amountPaid: 390,
+        pricePerKg: 78,
+        location: null,
+        odometerKm: 12010,
+        partialTankFill: false,
+      }
+      const eventAt = '2026-01-01T09:00:00.000Z'
+      const recordedAt = '2026-01-01T09:00:01.000Z'
 
-    await engine.recordFuel(submission, eventAt, recordedAt, identity)
-    await engine.recordFuel(submission, eventAt, recordedAt, identity)
+      await engine.recordFuel(submission, eventAt, recordedAt, identity)
+      await engine.recordFuel(submission, eventAt, recordedAt, identity)
 
-    expect(store.saveFuelEntry).toHaveBeenCalledTimes(2)
-    expect(store.saveFuelEntry).toHaveBeenNthCalledWith(
-      1,
-      expect.objectContaining({
-        id: 'fuel-retry-entry',
-        ...submission,
-        eventAt,
-        recordedAt,
-      }),
-      'fuel-retry-operation',
-    )
-    expect(store.saveFuelEntry).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({ id: 'fuel-retry-entry', ...submission, eventAt, recordedAt }),
-      'fuel-retry-operation',
-    )
+      expect(store.saveFuelEntry).toHaveBeenCalledTimes(2)
+      expect(store.saveFuelEntry).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          id: 'fuel-retry-entry',
+          ...submission,
+          eventAt,
+          recordedAt,
+        }),
+        'fuel-retry-operation',
+      )
+      expect(store.saveFuelEntry).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          id: 'fuel-retry-entry',
+          ...submission,
+          eventAt,
+          recordedAt,
+        }),
+        'fuel-retry-operation',
+      )
     },
   )
 
