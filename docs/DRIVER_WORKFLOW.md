@@ -50,7 +50,7 @@ Available action:
 
 - Swipe **Arrived at Pickup** only after reaching the pickup. This records arrival and enters At Pickup; it does not start the passenger trip.
 
-The pickup-leg timer begins when this state is entered. After a completed trip or submitted cancellation, a fresh Going to Pickup state and timer begin for the next pickup journey. End Shift is also available from Going to Pickup. The driver must enter the closing odometer and explicitly confirm that the unfinished pickup will be recorded as a zero-fee driver cancellation. The cancellation is durably recorded before shift completion; if the final shift-end write fails, the shift remains active in Idle and can be ended again without creating a second cancellation.
+The pickup-leg timer begins when this state is entered. After a completed trip or submitted cancellation, a fresh Going to Pickup state and timer begin for the next pickup journey. End Shift is also available from Going to Pickup and At Pickup. The driver must enter the closing odometer and explicitly confirm that the unfinished pickup will be recorded as a zero-fee driver cancellation. When ending from At Pickup, preserve the arrival timestamp and arrival GPS snapshot in the cancellation record. The cancellation is durably recorded before shift completion; if the final shift-end write fails, the shift remains active in Idle and can be ended again without creating a second cancellation.
 
 ### At Pickup
 
@@ -110,7 +110,7 @@ Cancellation submission atomically stores the cancellation and the next-pickup s
 ## 4. Shift end in the PWA
 
 - Shift end is initiated only from the PWA, not from the overlay.
-- **Go Offline and End Shift are the same action.** This action is available from domain Idle and Going to Pickup. From Going to Pickup, it requires an explicit confirmation that the unfinished pickup will be recorded as a zero-fee driver cancellation. The cancellation is committed before shift completion; if shift completion then fails, the active shift is left in Idle for a safe retry. End Shift remains unavailable during At Pickup, a passenger trip, or pending fare/cancellation entry. The app never silently closes an unfinished pickup.
+- **Go Offline and End Shift are the same action.** This action is available from domain Idle and Going to Pickup. From Going to Pickup, it requires an explicit confirmation that the unfinished pickup will be recorded as a zero-fee driver cancellation. The cancellation is committed before shift completion; if shift completion then fails, the active shift is left in Idle for a safe retry. End Shift remains unavailable during a passenger trip or pending fare/cancellation entry. The app never silently closes an unfinished pickup.
 - The driver enters the closing odometer. The starting odometer is shown as a sanity-check reference.
 - Closing odometer is mandatory and must not be lower than the shift starting odometer. Additional consistency checks may compare it with known odometer entries, without silently changing user data.
 - The driver confirms End Shift. The closing odometer and shift-end timestamp are committed locally.
@@ -232,7 +232,7 @@ The PWA and overlay may have different presentation code, but must not duplicate
 - Start Trip begins only when the passenger has boarded; its timer ends at End Trip.
 - Cancellation is available only from At Pickup, records selected cancellation type and required fee, and returns to a fresh Going to Pickup state.
 - End Trip records destination/time, requires fare, allows optional toll and parking, and returns to Going to Pickup.
-- Go Offline / End Shift is available from Idle and Going to Pickup. Going to Pickup requires explicit confirmation and a recorded zero-fee driver cancellation; At Pickup, Passenger Trip, and Fare Pending remain unavailable.
+- Go Offline / End Shift is available from Idle, Going to Pickup, and At Pickup. Both pickup states require explicit confirmation and a recorded zero-fee driver cancellation; ending at At Pickup also preserves the arrival timestamp and GPS snapshot. Passenger Trip and Fare Pending remain unavailable.
 - Closing odometer is mandatory and checked against the starting odometer.
 - Shift timestamps are stored but no shift timer is displayed.
 - Every meaningful transition attempts a GPS snapshot without blocking the workflow.
@@ -324,7 +324,7 @@ Design for a driver who has just ended a ride and may be entering values with on
 
 ### 12.3 Ending a shift — closing odometer
 
-- Go Offline / End Shift is one action, initiated from the PWA while the driver is in Idle or Going to Pickup. Going to Pickup requires explicit confirmation and a zero-fee driver cancellation record.
+- Go Offline / End Shift is one action, initiated from the PWA while the driver is in Idle, Going to Pickup, or At Pickup. Either pickup state requires explicit confirmation and a zero-fee driver cancellation record.
 - The end-shift screen must display the shift's starting odometer prominently as a sanity-check reference.
 - The driver enters the current closing odometer. The reference starting reading remains visible while entering it.
 - Validate that the closing reading is numeric, finite, non-negative, and not lower than the shift's starting odometer. Also apply the prior-odometer continuity checks where relevant; never silently rewrite a reading.
@@ -347,7 +347,7 @@ Design for a driver who has just ended a ride and may be entering values with on
 - Later shifts prefill the previous closing odometer, visibly show the reference, and require explicit confirmation.
 - Editing a prefilled reading clears any prior confirmation; a changed value must be rechecked.
 - A reading lower than the previous closing value cannot start a shift.
-- Go Offline / End Shift is available only in Idle and Going to Pickup; Going to Pickup requires explicit cancellation confirmation. At Pickup, Passenger Trip, and Fare Pending remain blocked.
+- Go Offline / End Shift is available only in Idle, Going to Pickup, and At Pickup; either pickup state requires explicit cancellation confirmation. Passenger Trip and Fare Pending remain blocked.
 - End Shift displays the starting odometer while the driver enters the closing reading.
 - Closing odometer validation and local persistence must succeed before the shift is considered closed or the overlay is stopped.
 - Persistence failure leaves the shift active and preserves the entered closing reading.
