@@ -42,7 +42,10 @@ export function EndShiftForm({
         closing reading cannot be lower.
       </span>
       {unfinishedPickup && (
-        <label className="end-shift-pickup-confirmation" htmlFor="confirm-pickup-cancellation">
+        <label
+          className="end-shift-pickup-confirmation"
+          htmlFor="confirm-pickup-cancellation"
+        >
           <input
             id="confirm-pickup-cancellation"
             type="checkbox"
@@ -53,7 +56,8 @@ export function EndShiftForm({
             }
             disabled={busy}
           />
-          I confirm the unfinished pickup will be recorded as a zero-fee driver cancellation.
+          I confirm the unfinished pickup will be recorded as a zero-fee driver
+          cancellation.
         </label>
       )}
       <div className="end-shift-actions">
