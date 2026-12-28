@@ -59,6 +59,17 @@ The device-local database is the primary source of truth. Core driver workflows 
 
 See [Offline and Persistence](./OFFLINE_AND_PERSISTENCE.md) for the full rules and verification requirements.
 
+## Delivery 2 extraction boundaries
+
+The completed architecture-uncoupling slice keeps the modular monolith and its inward dependency direction:
+
+- `DriverOperationReceipts` owns operation-receipt lookup, insert, digest, and receipt construction. The caller passes the already-active SQLite connection; the database facade still owns the transaction so the business record and receipt remain atomic.
+- The Capacitor repository and overlay WebView repository remain separate transport adapters. Both satisfy `DriverStateRepository`; their asynchronous typed-plugin and JavaScript-interface JSON mechanics differ, so a common transport wrapper would obscure rather than remove coupling.
+- `OverlayDraftStore` owns app-private fare/cancellation draft keys, restoration, synchronous persistence, and cleanup only after the engine confirms commit. `OverlayGesturePolicy` owns pure threshold and geometry calculations. The Android service remains the lifecycle/composition owner for WindowManager, WebView, foreground service, and state/timer presentation.
+- `FuelEntryForm` is controlled presentation. `FuelShortcut` retains orchestration and its calls to the application engine, location capability, business-time functions, and overlay controller.
+
+These are responsibility boundaries, not new sources of business state. No database, schema, workflow, business-rule, or command-contract change accompanies the extraction.
+
 ## Business record rules
 
 - Assign stable UUIDs to records and operation IDs to submitted commands.

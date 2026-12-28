@@ -64,6 +64,15 @@ in browser storage for the same workflow.
   service start. The startup permission prompt must not block offline driver
   operations when declined.
 
+## Delivery 2 responsibility boundaries
+
+The completed extraction keeps Android lifecycle ownership in `DriverOverlayService` while moving independently testable work out of the service:
+
+- `OverlayDraftStore` owns the app-private fare/cancellation preference keys, initial-state restoration, synchronous writes, and draft cleanup only after a confirmed engine commit.
+- `OverlayGesturePolicy` owns pure tap/drag/swipe classification, docking choice, and bubble bounds. Existing thresholds and WindowManager calls remain unchanged in the service.
+- The service continues to own foreground-service lifecycle, WindowManager add/remove, WebView creation/ownership, command dispatch, and state/timer presentation. Those responsibilities were not split into speculative controllers.
+- The fuel form is a PWA feature, not an overlay shortcut. Its controlled presentation now lives in `FuelEntryForm`; orchestration remains in `FuelShortcut`.
+
 ## GPS and offline guarantees
 
 GPS is best-effort and must never block an operational save. The PWA requests

@@ -227,6 +227,39 @@ Keep `DriverOverlayService.kt` as the lifecycle/composition coordinator. Preserv
 - Extracted units have focused tests at their real boundaries.
 - Required CI workflows complete successfully on the exact delivery commit.
 
+### Delivery 2 verified completion record — 2026-12-28
+
+**Status: COMPLETE for the frozen architecture-uncoupling scope.** This record closes Delivery 2 only; Delivery 3 and physical Android acceptance have not started.
+
+- **Code completion commit:** `817d67d2518bd5417809800f7c8b627d73276878`
+- **Push CI:** run `52219579409` — completed, success.
+- **Push Android Build:** run `52219579363` — completed, success, including the signed APK and in-place update gate.
+- **PR CI:** run `52219584006` — completed, success.
+- **PR Android Build:** run `52219584024` — completed, success.
+- All four workflow runs used the exact code completion SHA above.
+
+**Verified boundary changes:**
+
+- **2A — SQLite operation receipts:** moved operation-receipt lookup, insertion, receipt construction, and payload hashing from `DriverStateDatabase.kt` into `DriverOperationReceipts.kt`. The existing database facade remains the entry point. Every helper receives the caller's active `SQLiteDatabase` connection; transaction begin/commit/rollback ownership remains in the database facade. No second connection, helper-owned transaction, schema change, or data representation change was introduced.
+- **2B — Persistence bridges:** compared the two TypeScript implementations against `DriverStateRepository` and the native/overlay bridge paths. Both repository adapters retain the same application-facing contract. The Capacitor plugin is an asynchronous typed plugin transport; the overlay WebView uses a JavaScript-interface JSON transport and service dispatch. Those mechanics are not identical, so no forced shared bridge adapter was added. Existing TypeScript typecheck verifies both implementations against the repository contract. Native SQLite remains the one Android source of truth.
+- **2C — Overlay responsibilities:** extracted app-private fare/cancellation draft restore, durable persistence, and post-commit cleanup into `OverlayDraftStore.kt`; the existing process-death scenarios continue to exercise the real WebView bridge, and two focused instrumentation tests cover fare/cancellation draft round trips and zero-fee restoration. Extracted pure drag/swipe thresholds, tap classification, docking, and bubble geometry into `OverlayGesturePolicy.kt`, with focused unit tests. `DriverOverlayService.kt` remains the lifecycle/composition coordinator for foreground-service, WindowManager, WebView, and state/timer ownership; no speculative service framework or user-visible gesture change was introduced.
+- **2D — Fuel feature:** extracted the controlled fuel form into `FuelEntryForm.tsx`. `FuelShortcut.tsx` remains the orchestrator for Driver Operations Engine calls, location snapshot capture, business timestamps, and overlay minimize/restore. The form receives explicit state and callbacks and does not directly own persistence, GPS, or overlay lifecycle. Three focused server-rendered component tests cover its fields, reference context, busy/failure presentation, and closed state.
+
+**Automated evidence on the exact code commit:**
+
+- PWA typecheck, lint, unit tests, and production build passed in both push and PR CI.
+- Android debug APK builds passed in both push and PR workflows.
+- Android instrumentation main suite: **24/24 passed**, including the Delivery 1 migration, rollback, idempotency, workflow recovery, and overlay regressions plus the two new `OverlayDraftStoreTest` cases.
+- The pure overlay gesture policy unit tests passed in the Android test build.
+- The real overlay host-controlled fare draft process-death path passed: process PID `2805 → 2898`; the app-private draft was restored in the fresh process and the operation submitted once.
+- The real overlay host-controlled cancellation draft process-death path passed: process PID `3233 → 3329`; driver/zero-fee draft was restored in the fresh process and the operation submitted once. The test polls the durable preference with a bounded deadline after the WebView callback; it still asserts the exact stored values before process termination.
+- Active passenger-trip state recovery passed across process death (PID `3576 → 3673`), and emulator reboot restored the overlay through `BOOT_COMPLETED` (service PID `1884`).
+- The push signed-release gate verified the signing certificate matches the published app, package identity and increasing version code, downloaded/verified published v16, and accepted the signed in-place update from version 16 to version 936. This is package-manager update acceptance only; it does not prove preservation of a populated operational database.
+
+**Behavior and deferred boundaries:** no business rules, command payloads, repository contract methods, database schema/version, database identity, transaction boundaries, persisted record shapes, fuel fields/calculation, accepted workflow transitions, UI layout, focus, or gesture thresholds were intentionally changed. No forced common bridge was introduced where transport mechanics differ. Android WindowManager/WebView/service lifecycle and state/timer composition remain in the service because their ownership is tied to Android lifecycle callbacks; no independent lifecycle owner was justified by this delivery. Physical Android phone acceptance remains outstanding. Emulator process-death/reboot and signed package-update evidence must not be described as physical-device acceptance or populated-database preservation.
+
+Delivery 3 is **not started**. It may begin only after this Delivery 2 documentation close commit is committed and its required CI is verified green.
+
 ## 5. Delivery 3 — End-to-end operational reliability and release integrity
 
 ### Objective

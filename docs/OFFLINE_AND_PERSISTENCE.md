@@ -22,6 +22,12 @@ The local database on the device is the primary source of truth. A business oper
 - Storage failures, quota exhaustion, incompatible schemas, and corrupt records must be visible and diagnosable.
 - Drafts are saved locally as the driver edits; navigation, app closure, process death, and loss of internet must not silently discard them.
 
+## Delivery 2 operation-receipt boundary
+
+Android operation-receipt lookup, payload digesting, receipt creation, and insertion are implemented by `DriverOperationReceipts`. The database facade passes its already-open transaction connection into this helper. The helper does not open a database or start/commit a transaction. The business record and receipt therefore remain within the same SQLite transaction and database identity; operation-ID replay and payload-mismatch behavior remain unchanged.
+
+The native Capacitor and overlay WebView repository adapters continue to satisfy the same application-facing `DriverStateRepository` contract. Their transport mechanics remain separate (typed asynchronous plugin calls versus WebView JavaScript-interface JSON calls); they still converge on the same Android SQLite coordinator.
+
 ## Secondary work
 
 Geocoding and future integrations are secondary. Their failure must never roll back, block, or invalidate a locally committed driver operation. There is no live cloud database and no cloud dependency for daily driver work.
