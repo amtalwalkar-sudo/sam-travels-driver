@@ -85,7 +85,9 @@ function repository(
 }
 
 describe('DriverOperationsEngine', () => {
-  it('reuses the same fuel entry and operation identity when a save is retried', async () => {
+  it(
+    'reuses the same fuel entry and operation identity when a save is retried',
+    async () => {
     const store = repository(makeShift())
     const engine = new DriverOperationsEngine(store)
     const identity = {
@@ -108,7 +110,12 @@ describe('DriverOperationsEngine', () => {
     expect(store.saveFuelEntry).toHaveBeenCalledTimes(2)
     expect(store.saveFuelEntry).toHaveBeenNthCalledWith(
       1,
-      expect.objectContaining({ id: 'fuel-retry-entry', ...submission, eventAt, recordedAt }),
+      expect.objectContaining({
+        id: 'fuel-retry-entry',
+        ...submission,
+        eventAt,
+        recordedAt,
+      }),
       'fuel-retry-operation',
     )
     expect(store.saveFuelEntry).toHaveBeenNthCalledWith(
@@ -116,7 +123,8 @@ describe('DriverOperationsEngine', () => {
       expect.objectContaining({ id: 'fuel-retry-entry', ...submission, eventAt, recordedAt }),
       'fuel-retry-operation',
     )
-  })
+    },
+  )
 
   it('records a partial CNG fill without changing the active driver state', async () => {
     const shift = makeShift({
