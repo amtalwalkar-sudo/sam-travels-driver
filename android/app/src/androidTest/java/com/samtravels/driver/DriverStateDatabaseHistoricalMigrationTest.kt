@@ -71,24 +71,44 @@ class DriverStateDatabaseHistoricalMigrationTest {
             helper.close()
         }
 
-        val fareDrafts = context.getSharedPreferences("driver-fare-drafts", Context.MODE_PRIVATE)
-        assertEquals("123.45", fareDrafts.getString("draft:legacy-active-shift:legacy-trip:fare", null))
-        assertEquals("10", fareDrafts.getString("draft:legacy-active-shift:legacy-trip:toll", null))
-        val cancellationDrafts = context.getSharedPreferences("driver-cancellation-drafts", Context.MODE_PRIVATE)
+        val activeShift = helper.getActiveShift()
+        assertNotNull("The active v12 shift must survive the signed update.", activeShift)
+        assertEquals("fare-pending", activeShift!!.getString("driverState"))
+
+        // The v16 release stores form drafts in SharedPreferences. Opening the
+        // production draft stores must migrate both legacy namespaces into
+        // AtomicFile JSON before the old preferences are cleared.
+        val fareDraft = OverlayDraftStore(context, "fare", activeShift, helper)
+            .restoreInitialState()
+        assertEquals("123.45", fareDraft.getString("fareAmount"))
+        assertEquals("10", fareDraft.getString("tollAmount"))
+        val cancellationDraft = OverlayDraftStore(
+            context,
+            "cancellation",
+            activeShift,
+            helper,
+        ).restoreInitialState()
+        assertEquals("driver", cancellationDraft.getString("cancellationType"))
+        assertEquals("0", cancellationDraft.getString("feeAmount"))
+
+        val fareJson = org.json.JSONObject(
+            context.filesDir.resolve("driver-fare-drafts.json").readText(),
+        )
         assertEquals(
-            "driver",
-            cancellationDrafts.getString(
-                "draft:legacy-active-shift:2026-12-26T08:15:00.000+05:30:type",
-                null,
-            ),
+            "123.45",
+            fareJson.getJSONObject("draft:legacy-active-shift:legacy-trip").getString("fareAmount"),
+        )
+        val cancellationJson = org.json.JSONObject(
+            context.filesDir.resolve("driver-cancellation-drafts.json").readText(),
         )
         assertEquals(
             "0",
-            cancellationDrafts.getString(
-                "draft:legacy-active-shift:2026-12-26T08:15:00.000+05:30:fee",
-                null,
-            ),
+            cancellationJson.getJSONObject(
+                "draft:legacy-active-shift:2026-12-26T08:15:00.000+05:30",
+            ).getString("feeAmount"),
         )
+        assertTrue(context.getSharedPreferences("driver-fare-drafts", 0).all.isEmpty())
+        assertTrue(context.getSharedPreferences("driver-cancellation-drafts", 0).all.isEmpty())
     }
 
     @Test
