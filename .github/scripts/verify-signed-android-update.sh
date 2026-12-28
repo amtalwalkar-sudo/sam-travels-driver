@@ -19,17 +19,17 @@ adb install "$PREVIOUS_APK"
 adb install -r -t "$TEST_APK"
 
 SEED_OUTPUT="$(adb shell am instrument -w -r -e signedUpdatePhase seed -e class com.samtravels.driver.DriverStateDatabaseHistoricalMigrationTest#seedVersion12OperationalDatabaseAndDraftsForSignedInPlaceUpdate com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner 2>&1)"
-printf '%s\\n' "$SEED_OUTPUT"
+printf '%s\n' "$SEED_OUTPUT"
 printf '%s' "$SEED_OUTPUT" | grep -Eq "OK \\(1 tests?\\)"
 
 adb install -r "$CURRENT_APK"
 
 VERIFY_OUTPUT="$(adb shell am instrument -w -r -e signedUpdatePhase verify -e class com.samtravels.driver.DriverStateDatabaseHistoricalMigrationTest#verifyVersion13DatabaseActiveWorkflowAndDraftsAfterSignedInPlaceUpdate com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner 2>&1)"
-printf '%s\\n' "$VERIFY_OUTPUT"
+printf '%s\n' "$VERIFY_OUTPUT"
 printf '%s' "$VERIFY_OUTPUT" | grep -Eq "OK \\(1 tests?\\)"
 
-INSTALLED_VERSION_CODE="$(adb shell dumpsys package com.samtravels.driver | grep -m1 -o 'versionCode=[0-9]*' | cut -d= -f2 | tr -d '\\r')"
-INSTALLED_VERSION_NAME="$(adb shell dumpsys package com.samtravels.driver | grep -m1 -o 'versionName=[^ ]*' | cut -d= -f2 | tr -d '\\r')"
+INSTALLED_VERSION_CODE="$(adb shell dumpsys package com.samtravels.driver | grep -m1 -o 'versionCode=[0-9]*' | cut -d= -f2 | tr -d '\r')"
+INSTALLED_VERSION_NAME="$(adb shell dumpsys package com.samtravels.driver | grep -m1 -o 'versionName=[^ ]*' | cut -d= -f2 | tr -d '\r')"
 test "$INSTALLED_VERSION_CODE" -eq "$CURRENT_VERSION_CODE"
 test "$INSTALLED_VERSION_NAME" = "$CURRENT_VERSION_NAME"
 
