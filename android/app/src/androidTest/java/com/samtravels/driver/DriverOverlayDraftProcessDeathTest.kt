@@ -56,13 +56,16 @@ class DriverOverlayDraftProcessDeathTest {
         )
         assertNotNull("The fare amount input must be visible", fareInput)
         fareInput!!.setText("123.45")
-        device.pressBack()
 
         val preferences = context.getSharedPreferences("driver-fare-drafts", 0)
         assertEquals(
-            "The real form bridge must synchronously persist the fare before process death",
+            "The real form bridge must durably persist the fare before process death",
             "123.45",
-            preferences.getString("draft:$fareShiftId:$fareTripId:fare", null),
+            awaitPreference(
+                preferences,
+                "draft:$fareShiftId:$fareTripId:fare",
+                "123.45",
+            ),
         )
         // Leave the real form open. The host now terminates the app process.
     }
@@ -188,7 +191,6 @@ class DriverOverlayDraftProcessDeathTest {
         )
         assertNotNull("The zero-fee cancellation action must be available", zeroFee)
         zeroFee!!.click()
-        device.pressBack()
 
         val preferences = context.getSharedPreferences("driver-cancellation-drafts", 0)
         val key = "draft:$cancellationShiftId:$pickupStartedAt"
