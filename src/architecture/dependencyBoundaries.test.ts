@@ -8,7 +8,9 @@ const configPath = path.join(projectRoot, 'tsconfig.app.json')
 const config = ts.readConfigFile(configPath, ts.sys.readFile)
 
 if (config.error) {
-  throw new Error(ts.flattenDiagnosticMessageText(config.error.messageText, '\n'))
+  throw new Error(
+    ts.flattenDiagnosticMessageText(config.error.messageText, '\n'),
+  )
 }
 
 const compilerOptions = ts.parseJsonConfigFileContent(
@@ -226,7 +228,9 @@ function expectAllowed(
 }
 
 describe('architecture dependency boundaries', () => {
-  it('recognizes type-only, re-export, import-type, and dynamic imports', () => {
+  it(
+    'recognizes type-only, re-export, import-type, and dynamic imports',
+    () => {
     const imports = collectImports(
       [
         "import type { Shift } from '../../domain/shift/Shift'",
@@ -301,9 +305,9 @@ describe('architecture dependency boundaries', () => {
     )
 
     expect(getViolation(domainImporter, 'react', null)).toContain('domain')
-    expect(getViolation(applicationImporter, '@capacitor/core', null)).toContain(
-      'application',
-    )
+    expect(
+      getViolation(applicationImporter, '@capacitor/core', null),
+    ).toContain('application')
     expectViolation(
       shellImporter,
       '../../features/drive/DriveScreen',
