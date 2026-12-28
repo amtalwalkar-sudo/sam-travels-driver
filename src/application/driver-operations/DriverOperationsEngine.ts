@@ -57,6 +57,11 @@ export type EndShiftResult =
       ok: false
       reason: ShiftValidationError | 'shift-not-active'
     }
+  | {
+      ok: false
+      reason: 'shift-end-failed-after-pickup-cancellation'
+      shift: Shift
+    }
 
 export type StartPickupLegResult =
   | { ok: true; shift: Shift; outcome: 'started' }
@@ -387,14 +392,61 @@ export class DriverOperationsEngine {
     const validation = validateShiftEnd(activeShift, endedAt, endOdometerKm)
     if (validation) return { ok: false, reason: validation }
 
+    let shiftToComplete = activeShift
+    const closingUnfinishedPickup =
+      activeShift.driverState === 'going-to-pickup'
+    if (closingUnfinishedPickup) {
+      const pickupLegStartedAt =
+        activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt
+      const cancelledShift: Shift = {
+        ...activeShift,
+        driverState: 'idle',
+        stateEnteredAt: endedAt,
+        pickupLegStartedAt: endedAt,
+        activeTripId: null,
+      }
+      const cancellation: Cancellation = {
+        id: createEntityId(),
+        shiftId: activeShift.id,
+        pickupLegStartedAt,
+        pickupArrivedAt: null,
+        cancellationType: 'driver',
+        feeAmount: 0,
+        eventAt: endedAt,
+        recordedAt: endedAt,
+        location: endLocation,
+        pickupArrivalLocation: activeShift.pickupArrivalLocation ?? null,
+      }
+      // Commit the unfinished pickup's history before ending the shift. If
+      // the subsequent shift-end write fails, the shift remains safely Idle
+      // and a retry will not create a second cancellation.
+      await this.repository.saveCancellationTransition(
+        cancelledShift,
+        cancellation,
+        createOperationId(),
+      )
+      shiftToComplete = cancelledShift
+    }
+
     const completedShift: Shift = {
-      ...activeShift,
+      ...shiftToComplete,
       endedAt,
       endOdometerKm,
       endLocation,
       status: 'completed',
     }
-    await this.repository.saveShift(completedShift, createOperationId())
+    try {
+      await this.repository.saveShift(completedShift, createOperationId())
+    } catch (error) {
+      if (closingUnfinishedPickup) {
+        return {
+          ok: false,
+          reason: 'shift-end-failed-after-pickup-cancellation',
+          shift: shiftToComplete,
+        }
+      }
+      throw error
+    }
     return { ok: true, shift: completedShift, outcome: 'ended' }
   }
 
