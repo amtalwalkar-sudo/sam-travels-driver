@@ -31,7 +31,7 @@ verify_draft_file_on_disk() {
   EXPECTED_PATTERN="$2"
   PHASE="$3"
   DRAFT_JSON="$(adb shell run-as com.samtravels.driver cat "files/${PREF_FILE}" 2>/dev/null | tr -d '\r' || true)"
-  ENTRY="$(printf "%s\\n" "$DRAFT_JSON" | grep -F "$EXPECTED_PATTERN" || true)"
+  ENTRY="$(printf "%s\\n" "$DRAFT_JSON" | grep -E "$EXPECTED_PATTERN" || true)"
   if [ -z "$ENTRY" ]; then
     echo "Atomic draft JSON was not durable on disk during $PHASE (file=$PREF_FILE, expected=$EXPECTED_PATTERN)."
     printf "%s\\n" "$DRAFT_JSON"
@@ -96,7 +96,7 @@ run_draft_recovery_scenario() {
     DRAFT_PREF_PATTERN='name="draft:process-death-fare-shift:process-death-fare-trip:fare">123\.45</string>'
   else
     DRAFT_PREF_FILE="driver-cancellation-drafts.json"
-    DRAFT_PREF_PATTERN='"draft:process-death-cancellation-shift:PLACEHOLDER":{"cancellationType":"driver","feeAmount":"0"'
+    DRAFT_PREF_PATTERN='"draft:process-death-cancellation-shift:[^"]+":\{"cancellationType":"driver","feeAmount":"0"'
   fi
   verify_draft_file_on_disk "$DRAFT_PREF_FILE" "$DRAFT_PREF_PATTERN" "after draft preparation"
   kill_app_process_and_wait_for_sticky_recovery
