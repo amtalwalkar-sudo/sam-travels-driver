@@ -208,3 +208,13 @@ At the completion of every defined delivery/stage, and **before starting the nex
 6. If the stage is partial, mark it partial and keep the next stage blocked.
 
 This is a mandatory stage-boundary gate, not a documentation commit after every small task within an active stage. Passing code tests alone does not close a stage; its documentation must also be accurate, committed, and verified before the next stage begins.
+
+## Delivery 5 checkpoint — APPROVED / implementation in progress (2026-12-29)
+
+- Reverse-geocoded address enrichment is approved as a bounded additive feature on the existing GPS snapshots.
+- Frozen provider: Geoapify initially, isolated behind a provider-independent adapter so it can be replaced without disturbing GPS capture, domain workflows, repositories' consumers, or UI.
+- Frozen display: two lines (primary road/locality/recognisable place; secondary neighbourhood/city), with optional full address in location details.
+- Frozen reliability rules: new snapshots only; GPS remains source of truth; no historical backfill; one shared manager; bounded batches; exact-snapshot updates; event-triggered connectivity/lifecycle processing; no polling, retry scheduler, persisted retry time, or permanent background service.
+- Scope and acceptance criteria are recorded in docs/IMPLEMENTATION_EXECUTION_PLAN.md, docs/ARCHITECTURE.md, and docs/OFFLINE_AND_PERSISTENCE.md.
+- Code implementation and CI verification are not yet complete. Do not mark this delivery complete until the exact code and documentation commits have green required CI.
+- Physical-phone validation remains separate and outstanding. PR #42 must remain open, Draft, and unmerged.
