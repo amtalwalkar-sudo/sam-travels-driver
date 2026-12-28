@@ -381,6 +381,62 @@ describe('DriverOperationsEngine', () => {
     )
   })
 
+  it('records an unfinished pickup as a zero-fee driver cancellation before ending the shift', async () => {
+    const shift = makeShift({
+      driverState: 'going-to-pickup',
+      stateEnteredAt: '2026-01-01T08:10:00.000Z',
+      pickupLegStartedAt: '2026-01-01T08:05:00.000Z',
+    })
+    const store = repository(shift)
+    const endLocation = {
+      latitude: 19.076,
+      longitude: 72.8777,
+      accuracyMeters: 10,
+      capturedAt: '2026-01-01T18:00:00.000Z',
+    }
+
+    const result = await new DriverOperationsEngine(store).endShift(
+      '2026-01-01T18:00:00.000Z',
+      12150,
+      endLocation,
+    )
+
+    expect(result).toMatchObject({
+      ok: true,
+      shift: {
+        status: 'completed',
+        driverState: 'idle',
+        endOdometerKm: 12150,
+      },
+    })
+    expect(store.saveCancellationTransition).toHaveBeenCalledOnce()
+    expect(store.saveCancellationTransition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        driverState: 'idle',
+        stateEnteredAt: '2026-01-01T18:00:00.000Z',
+      }),
+      expect.objectContaining({
+        shiftId: shift.id,
+        pickupLegStartedAt: '2026-01-01T08:05:00.000Z',
+        cancellationType: 'driver',
+        feeAmount: 0,
+        eventAt: '2026-01-01T18:00:00.000Z',
+        recordedAt: '2026-01-01T18:00:00.000Z',
+        location: endLocation,
+      }),
+      expect.any(String),
+    )
+    expect(store.saveShift).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: 'completed',
+        driverState: 'idle',
+        endedAt: '2026-01-01T18:00:00.000Z',
+        endOdometerKm: 12150,
+      }),
+      expect.any(String),
+    )
+  })
+
   it('does not complete a shift with an invalid closing odometer', async () => {
     const store = repository(makeShift())
     const result = await new DriverOperationsEngine(store).endShift(
