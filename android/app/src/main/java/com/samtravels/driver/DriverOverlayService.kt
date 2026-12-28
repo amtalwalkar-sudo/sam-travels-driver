@@ -1050,10 +1050,14 @@ class DriverOverlayService : Service() {
         val result = org.json.JSONObject()
             .put("ok", ok)
             .put("reason", reason)
-        overlayFormWebView?.evaluateJavascript(
-            "window.__driverFormResult && window.__driverFormResult($result)",
-            null,
-        )
+        // Engine callbacks can arrive on a WebView bridge thread. All WebView
+        // evaluation must be marshalled back to Android's main thread.
+        mainHandler.post {
+            overlayFormWebView?.evaluateJavascript(
+                "window.__driverFormResult && window.__driverFormResult($result)",
+                null,
+            )
+        }
     }
 
     private fun currentState(): String = runCatching {

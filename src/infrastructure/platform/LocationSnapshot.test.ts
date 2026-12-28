@@ -58,7 +58,7 @@ describe('captureLocationSnapshot', () => {
     await expect(captureLocationSnapshot()).resolves.toBeNull()
   })
 
-  it('returns null when the provider does not respond before the timeout', async () => {
+  it('returns null when the location provider times out', async () => {
     vi.useFakeTimers()
     vi.stubGlobal('navigator', {
       geolocation: { getCurrentPosition: vi.fn() },
@@ -110,7 +110,7 @@ describe('captureLocationSnapshot', () => {
     await expect(captureLocationSnapshot()).resolves.toBeNull()
   })
 
-  it('rejects future, malformed, and negative-accuracy GPS fixes', async () => {
+  it('rejects future, malformed, and negative accuracy', async () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-26T06:00:00.000Z'))
     const position = (timestamp: number, accuracy: number) =>
@@ -150,8 +150,7 @@ describe('captureLocationSnapshot', () => {
           ) =>
             error({
               code,
-              message:
-                code === 2 ? 'Position unavailable' : 'Provider timeout',
+              message: code === 2 ? 'Position unavailable' : 'Provider timeout',
               PERMISSION_DENIED: 1,
               POSITION_UNAVAILABLE: 2,
               TIMEOUT: 3,
