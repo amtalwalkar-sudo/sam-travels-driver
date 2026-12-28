@@ -2,10 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { FuelEntryForm } from './FuelEntryForm'
 import { calculateFuelQuantity } from '../../domain/fuel/FuelEntry'
-import type { FuelSubmission } from '../../domain/fuel/FuelEntry'
 import { createEntityId } from '../../domain/shared/EntityId'
 import { createOperationId } from '../../application/shared/OperationId'
-import type { FuelOperationIdentity } from '../../application/driver-operations/DriverOperationsEngine'
 import {
   formatBusinessDateTimeInput,
   formatBusinessTimestamp,
@@ -14,19 +12,47 @@ import {
 import { driverOperations } from '../../app/driverOperations'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
 import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
+import {
+  clearPendingFuelWrite,
+  loadPendingFuelWrite,
+  savePendingFuelWrite,
+  type PendingFuelWrite,
+} from './FuelWriteAttemptStore'
 
-interface PendingFuelWrite {
-  readonly submission: FuelSubmission
-  readonly eventAt: string
-  readonly recordedAt: string
-  readonly identity: FuelOperationIdentity
+function restorePendingFuelWrite(): PendingFuelWrite | null {
+  try {
+    return typeof window === 'undefined'
+      ? null
+      : loadPendingFuelWrite(window.localStorage)
+  } catch {
+    return null
+  }
+}
+
+function removeStoredPendingFuelWrite() {
+  try {
+    if (typeof window !== 'undefined') {
+      clearPendingFuelWrite(window.localStorage)
+    }
+  } catch {
+    // A stale copy is safe: replaying the same operation ID is idempotent.
+  }
 }
 
 export function FuelShortcut() {
-  const [open, setOpen] = useState(false)
-  const [amountPaid, setAmountPaid] = useState('')
-  const [pricePerKg, setPricePerKg] = useState('')
-  const [odometerKm, setOdometerKm] = useState('')
+  const [pendingFuelWrite, setPendingFuelWrite] =
+    useState<PendingFuelWrite | null>(restorePendingFuelWrite)
+  const pendingFuelWriteRef = useRef<PendingFuelWrite | null>(pendingFuelWrite)
+  const [open, setOpen] = useState(pendingFuelWrite !== null)
+  const [amountPaid, setAmountPaid] = useState(() =>
+    pendingFuelWrite ? String(pendingFuelWrite.submission.amountPaid) : '',
+  )
+  const [pricePerKg, setPricePerKg] = useState(() =>
+    pendingFuelWrite ? String(pendingFuelWrite.submission.pricePerKg) : '',
+  )
+  const [odometerKm, setOdometerKm] = useState(() =>
+    pendingFuelWrite ? String(pendingFuelWrite.submission.odometerKm) : '',
+  )
   const [partialTankFill, setPartialTankFill] = useState(false)
   const [latestOdometerKm, setLatestOdometerKm] = useState<number | null>(null)
   const [activeShiftStartedAt, setActiveShiftStartedAt] = useState<
@@ -36,13 +62,16 @@ export function FuelShortcut() {
     number | null
   >(null)
   const [eventAtLocal, setEventAtLocal] = useState(() =>
-    formatBusinessDateTimeInput(),
+    pendingFuelWrite
+      ? formatBusinessDateTimeInput(new Date(pendingFuelWrite.eventAt))
+      : formatBusinessDateTimeInput(),
   )
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const [pendingFuelWrite, setPendingFuelWrite] =
-    useState<PendingFuelWrite | null>(null)
-  const pendingFuelWriteRef = useRef<PendingFuelWrite | null>(null)
+  const [message, setMessage] = useState(() =>
+    pendingFuelWrite
+      ? 'A previous fuel save is waiting to be confirmed. Retry the same save to avoid a duplicate.'
+      : '',
+  )
 
   const amount = Number(amountPaid)
   const unitPrice = Number(pricePerKg)
@@ -90,6 +119,7 @@ export function FuelShortcut() {
   }, [openFuelForm])
 
   function clearFuelDraft() {
+    removeStoredPendingFuelWrite()
     pendingFuelWriteRef.current = null
     setPendingFuelWrite(null)
     setAmountPaid('')
@@ -140,6 +170,17 @@ export function FuelShortcut() {
             operationId: createOperationId(),
           },
         }
+        try {
+          if (typeof window === 'undefined') {
+            throw new Error('Fuel retry storage is unavailable')
+          }
+          savePendingFuelWrite(attempt, window.localStorage)
+        } catch {
+          setMessage(
+            'Fuel was not submitted because its safe retry details could not be stored. Please try again.',
+          )
+          return
+        }
         pendingFuelWriteRef.current = attempt
         setPendingFuelWrite(attempt)
       }
@@ -151,6 +192,7 @@ export function FuelShortcut() {
         attempt.identity,
       )
       if (!result.ok) {
+        removeStoredPendingFuelWrite()
         pendingFuelWriteRef.current = null
         setPendingFuelWrite(null)
         const messages: Record<typeof result.reason, string> = {
