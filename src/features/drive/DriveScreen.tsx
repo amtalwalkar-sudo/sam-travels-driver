@@ -108,7 +108,8 @@ export default function DriveScreen() {
               )}
 
             {(activeShift.driverState === 'idle' ||
-              activeShift.driverState === 'going-to-pickup') && (
+              activeShift.driverState === 'going-to-pickup' ||
+              activeShift.driverState === 'at-pickup') && (
               <div className="driver-utility-disclosure shift-options">
                 <p className="eyebrow">SHIFT CONTROLS</p>
                 {!showEndShiftForm ? (
@@ -123,7 +124,8 @@ export default function DriveScreen() {
                   <EndShiftForm
                     startOdometerKm={activeShift.startOdometerKm}
                     unfinishedPickup={
-                      activeShift.driverState === 'going-to-pickup'
+                      activeShift.driverState === 'going-to-pickup' ||
+                      activeShift.driverState === 'at-pickup'
                     }
                     value={drive.endOdometer}
                     onChange={drive.setEndOdometer}
