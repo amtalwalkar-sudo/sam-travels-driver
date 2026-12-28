@@ -610,6 +610,7 @@ Verify exact current terms before release.
 ### Work packages — one cohesive implementation delivery
 
 **5A — Full call-site and persistence audit**
+
 - Trace every captureLocationSnapshot call and every serialized
   GeoLocationSnapshot location in shift/trip/cancellation/fuel records.
 - Inspect PWA IndexedDB schema/version/normalizers, Android SQLite JSON
@@ -621,6 +622,7 @@ Verify exact current terms before release.
   change the database identity.
 
 **5B — Snapshot model and repository operations**
+
 - Add stable snapshot identity and optional address/status metadata while
   preserving legacy record reads.
 - Add a bounded pending-snapshot query and a narrow exact-snapshot address
@@ -632,6 +634,7 @@ Verify exact current terms before release.
   duplicate business writes.
 
 **5C — Provider adapter and shared manager**
+
 - Define provider-independent request/result/error types.
 - Implement Geoapify reverse geocoding in one adapter and normalize its response
   into the frozen two-line representation.
@@ -644,6 +647,7 @@ Verify exact current terms before release.
   real key.
 
 **5D — Connectivity/lifecycle integration**
+
 - Use Capacitor Network listener events for native online/offline changes and
   browser online/offline events for PWA.
 - Treat online state only as a trigger hint. Do not issue independent
@@ -654,6 +658,7 @@ Verify exact current terms before release.
   work. No polling or retry scheduler.
 
 **5E — UI integration**
+
 - Reuse one location display formatter/component wherever practical.
 - Show coordinates while pending/unresolved; replace with primary/secondary
   address when resolved.
@@ -664,6 +669,7 @@ Verify exact current terms before release.
   poor.
 
 **5F — regression, provider and integration verification**
+
 - Test all existing capture call sites, legacy reads, stable IDs, exact-snapshot
   updates, PWA/Android persistence, provider normalization, provider replacement
   with a fake adapter, invalid coordinates, bounded concurrency, in-flight
