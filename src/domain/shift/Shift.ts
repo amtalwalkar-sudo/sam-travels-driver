@@ -72,10 +72,7 @@ export function validateShiftEnd(
   if (shift.driverState === 'fare-pending') return 'fare-pending'
   // A driver may end while travelling to pickup, but the engine must first
   // preserve that unfinished leg as an explicit zero-fee driver cancellation.
-  if (
-    shift.driverState !== 'idle' &&
-    shift.driverState !== 'going-to-pickup'
-  ) {
+  if (shift.driverState !== 'idle' && shift.driverState !== 'going-to-pickup') {
     return 'pickup-in-progress'
   }
   if (shift.activeTripId) return 'trip-in-progress'
