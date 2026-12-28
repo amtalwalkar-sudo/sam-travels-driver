@@ -1,9 +1,7 @@
 import type { FuelSubmission } from '../../domain/fuel/FuelEntry'
 import type { EntityId } from '../../domain/shared/EntityId'
 import type { OperationId } from '../../application/shared/OperationId'
-import type {
-  FuelOperationIdentity,
-} from '../../application/driver-operations/DriverOperationsEngine'
+import type { FuelOperationIdentity } from '../../application/driver-operations/DriverOperationsEngine'
 
 export interface PendingFuelWrite {
   readonly submission: FuelSubmission
