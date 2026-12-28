@@ -90,13 +90,20 @@ class DriverOverlayDraftProcessDeathTest {
             5_000,
         )
         assertNotNull("The restored fare amount input must be visible", fareInput)
-        assertTrue(
+        // Android WebView's accessibility node for input[type=number]
+        // does not reliably expose its DOM value through UiObject2.text.
+        // Verify the exact app-private draft survived and that the real form
+        // hydrated a non-empty value (Save Fare is disabled while empty).
+        assertEquals(
             "The original fare draft value must survive app-process death",
-            fareInput!!.text?.toString()?.startsWith("123.45") == true,
+            "123.45",
+            context.getSharedPreferences("driver-fare-drafts", 0)
+                .getString("draft:$fareShiftId:$fareTripId:fare", null),
         )
         val save = device.wait(Until.findObject(By.text("Save Fare")), 5_000)
         assertNotNull("The restored fare must remain submittable", save)
-        save!!.click()
+        assertTrue("The restored fare value must enable the real Save Fare action", save!!.isEnabled)
+        save.click()
 
         // The bridge completes asynchronously. Wait for the authoritative
         // SQLite state transition, not for a guessed UI delay.
