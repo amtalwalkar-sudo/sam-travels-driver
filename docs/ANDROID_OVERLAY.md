@@ -159,4 +159,3 @@ Verified code commit: `55721b8b73dc2ae2c7eb8ac79d1ac0c30644e102`.
 - Emulator reboot restored the overlay through `BOOT_COMPLETED`.
 - Signed gate `161931883546` installed release artifact `18075845946` (versionCode `1154`, versionName `1.0.1154`) over published v16. It preserved the populated operational database, upgraded schema v12→v13, retained active workflow and both draft types, and migrated the v16 SharedPreferences drafts into the new AtomicFile JSON stores.
 - Physical phone acceptance is still outstanding: gesture feel/docking over other apps, keyboard/IME handoff, actual GPS permission/provider/freshness, and physical process/reboot/update behavior.
-
