@@ -181,7 +181,7 @@ jobs:
         run: |
           set -euo pipefail
           PREVIOUS_APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/release/sam-travels-v16.apk"
-          CURRENT_APK="android/app/build/outputs/apk/release/app-release.apk"
+          CURRENT_APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/release/app-release.apk"
           APK_SIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           EXPECTED_CERT_SHA256="b278b9e8fac39f7dc7fa3e0cae195b01b879211e79ffcd1a5cd71073b3334d1f"
@@ -227,7 +227,7 @@ jobs:
           working-directory: ${{ github.workspace }}
           script: |
             set -eu
-            PREVIOUS_APK="android/app/build/outputs/apk/release/sam-travels-v16.apk"
+            PREVIOUS_APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/release/sam-travels-v16.apk"
             CURRENT_APK="android/app/build/outputs/apk/release/app-release.apk"
             TEST_APK="$RUNNER_TEMP/sam-travels-update-tests.apk"
             AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
