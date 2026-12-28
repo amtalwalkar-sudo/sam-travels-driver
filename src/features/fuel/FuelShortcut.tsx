@@ -40,7 +40,8 @@ export function FuelShortcut() {
   )
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
-  const [pendingFuelWrite, setPendingFuelWrite] = useState<PendingFuelWrite | null>(null)
+  const [pendingFuelWrite, setPendingFuelWrite] =
+    useState<PendingFuelWrite | null>(null)
   const pendingFuelWriteRef = useRef<PendingFuelWrite | null>(null)
 
   const amount = Number(amountPaid)
