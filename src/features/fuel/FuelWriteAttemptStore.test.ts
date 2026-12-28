@@ -66,7 +66,7 @@ describe('FuelWriteAttemptStore', () => {
 
   it('ignores malformed pending data rather than trusting an invalid command', () => {
     const storage = memoryStorage()
-    storage.setItem('ignored', '{not-json')
+    storage.setItem('sam-travels-driver:pending-fuel-write:v1', '{not-json')
 
     expect(loadPendingFuelWrite(storage)).toBeNull()
   })
