@@ -408,7 +408,9 @@ Current evidence at the approved starting commit: `.github/workflows/android-ci.
 - **PR Android Build:** run `52373158603` — completed, success. Change detection, debug APK build/upload, and emulator database migration/lifecycle tests passed; signed-release gate was skipped by its push-only condition as designed.
 - **Detection semantics:** push events compare `github.event.before` with the pushed HEAD (all commits in that push); pull-request events explicitly check out the PR head and compare only that head commit with its first parent. Manual dispatch always enables full Android validation. The Android workflow remains present on every push/PR event, preserving the check; APK/emulator jobs are gated at job level.
 - **False-start evidence:** the first path-filter implementation at `1de00b8c0ae0cabe3039fad7d92384cdb0aff363` correctly skipped Android on the documentation-only push run `52372258522`, but the PR event `52372266141` compared the whole PR diff and unnecessarily ran Android. This did not satisfy the acceptance criterion. It was replaced by the per-event Git diff implementation in `f1f2074d35a07f97a4f5c57674b44cbaa76865c6`.
-- **Docs-only behavioral verification:** this documentation-only commit is the final probe. Delivery 4 implementation remains blocked until push and PR PWA CI succeed and both Android workflow runs show a successful detector with APK, emulator, and signed-release jobs skipped.
+- **Docs-only behavioral verification:** documentation-only commit `d1ba988f4023b7bff3904333b6fa9821aa63cd3b` completed successfully on both events. Push CI run `52375050562` and PR CI run `52375056925` both succeeded. Push Android Build run `52375050988` and PR Android Build run `52375056693` both completed successfully; each had successful change detection and skipped APK build, emulator migration tests, and signed-release jobs. This verifies the required workflow check remains present and green without producing an APK or starting an emulator for documentation-only changes.
+
+**Work package 4D status: COMPLETE.** The path-aware Android workflow is implemented and verified for Android-relevant changes, documentation-only pushes, documentation-only PR updates, and manual dispatch configuration. Delivery 4 work packages 4A–4C remain NOT STARTED and may begin only after this documentation-close commit's required CI is green.
 
 ### Delivery 4 exit gate
 
@@ -420,7 +422,7 @@ Current evidence at the approved starting commit: `.github/workflows/android-ci.
 - Full TypeScript formatting/typecheck/lint/tests/production build and required Android tests/build pass. Required CI workflows are completed successfully on the exact code and documentation completion commit.
 - Physical-device testing is not part of this delivery and remains the next separate proof stage.
 
-**Initial status: APPROVED / NOT STARTED.** The documentation authorization commit must pass required CI before code implementation begins. Completion evidence will be added only after tests and exact-SHA CI are verified.
+**Current status: WORK PACKAGE 4D COMPLETE; WORK PACKAGES 4A–4C NOT STARTED.** The workflow prerequisite and its docs-only push/PR verification are complete. The documentation-close commit must pass required CI before 4A–4C implementation begins. Completion evidence for 4A–4C will be added only after tests and exact-SHA CI are verified.
 
 ## 7. Physical Android acceptance — separate final proof
 
