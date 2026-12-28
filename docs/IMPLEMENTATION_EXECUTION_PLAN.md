@@ -422,7 +422,28 @@ Current evidence at the approved starting commit: `.github/workflows/android-ci.
 - Full TypeScript formatting/typecheck/lint/tests/production build and required Android tests/build pass. Required CI workflows are completed successfully on the exact code and documentation completion commit.
 - Physical-device testing is not part of this delivery and remains the next separate proof stage.
 
-**Current status: WORK PACKAGE 4D COMPLETE; WORK PACKAGES 4A–4C NOT STARTED.** The workflow prerequisite and its docs-only push/PR verification are complete. The documentation-close commit must pass required CI before 4A–4C implementation begins. Completion evidence for 4A–4C will be added only after tests and exact-SHA CI are verified.
+**Status: DELIVERY 4 COMPLETE for the software-only scope (2026-12-29).** Work packages 4A–4D are implemented and verified. Physical Android acceptance remains a separate, outstanding user-performed proof stage.
+
+### Delivery 4 verified completion record
+
+- **Code completion commit:** `bdc659991e7a8fe4295e53e9fe4f2bf1c96f1fa9` on `feature/driver-acceptance-final`.
+- **Push PWA CI:** run `52390502522` — completed, success (formatting, typecheck, lint, unit tests, PWA production build).
+- **PR PWA CI:** run `52390509994` — completed, success on the same code SHA.
+- **Push Android Build:** run `52390502468` — completed, success. Android change detection, debug APK build/upload, emulator database migration and lifecycle tests, and signed APK/update compatibility gate all passed. Signed gate job: `162056393242`.
+- **PR Android Build:** run `52390510025` — completed, success. Android change detection, debug APK build/upload, and emulator database migration/lifecycle tests passed. The signed-release job was skipped under its push-only condition, as designed.
+- All four required workflow runs completed successfully against the exact code completion SHA above.
+
+**4A — Drive overlay coordination:** fare and cancellation action hooks no longer import or invoke `nativeOverlay`. The Drive coordinator owns the native adapter reference and injects a narrow restoration callback. `restoreOverlayAfterCommittedAction` treats overlay expansion as best-effort after the engine confirms a durable commit; its focused tests verify one restoration request and that a thrown presentation error cannot propagate as a business-save failure. The hooks retain their existing command, validation, draft, and message behavior.
+
+**4B — Executable dependency boundaries:** ESLint restrictions now protect domain, application, shell/navigation/surface composition, and feature boundaries. The TypeScript architecture suite resolves actual production imports and checks relative and aliased paths, type-only/re-export/import-type/dynamic import forms, excludes test fixtures from the production graph, and includes both prohibited-import and allowed-contract controls. The actual production dependency graph is checked in the normal Vitest CI path.
+
+**4C — Shared contracts and engine review:** traced `DriverStateRepository` through `DriverOperationsEngine` and the application composition instance in `src/app/driverOperations.ts`. The engine receives one platform-selected repository adapter; active feature operations use the shared engine instance rather than constructing competing engines or writing to persistence directly. The repository contract remains shared across shift, trip, fare, cancellation, fuel, timeline, and correction operations. No reproducible defect justified narrowing/splitting the contract or replacing the shared engine instance, so both were deliberately left unchanged.
+
+**4D — Path-aware Android CI:** completed earlier at workflow commit `f1f2074d35a07f97a4f5c57674b44cbaa76865c6`, with docs-only push/PR proof on `d1ba988f4023b7bff3904333b6fa9821aa63cd3b` (runs and skip behavior recorded above). The current Delivery 4 code commit changed Android-relevant files, so its Android APK, emulator, and push signed-update checks ran rather than being skipped.
+
+**Behavior and scope preserved:** no business rules, engine command semantics, operation IDs, idempotency behavior, transaction boundaries, database schema/identity, repository methods, workflow transitions, fare/cancellation form fields, or user-visible interaction behavior were intentionally changed. The final corrective change on this code head only dismisses the Android test keyboard before tapping the restored cancellation Save control; it does not change production behavior.
+
+**Deferred proof:** physical-phone overlay interaction over other apps, gesture/docking feel, GPS hardware/provider/permission behavior, physical keyboard/IME handoff, physical process-death/reboot recovery, and physical in-place update/data preservation remain unverified. Emulator CI is not physical-device acceptance.
 
 ## 7. Physical Android acceptance — separate final proof
 
