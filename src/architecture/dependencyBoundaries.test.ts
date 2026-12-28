@@ -389,7 +389,7 @@ describe('architecture dependency boundaries', () => {
         )
         if (violation) {
           violations.push(
-            \`\${projectRelative(importer)} -> \${moduleSpecifier}: \${violation}\`,
+            projectRelative(importer) + ' -> ' + moduleSpecifier + ': ' + violation,
           )
         }
       }
