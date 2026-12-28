@@ -42,11 +42,12 @@ function removeStoredPendingFuelWrite() {
 
 export function FuelShortcut() {
   const [pendingFuelWriteLoad] = useState(restorePendingFuelWrite)
-  const [pendingFuelWrite, setPendingFuelWrite] = useState<PendingFuelWrite | null>(
-    pendingFuelWriteLoad.status === 'pending'
-      ? pendingFuelWriteLoad.attempt
-      : null,
-  )
+  const [pendingFuelWrite, setPendingFuelWrite] =
+    useState<PendingFuelWrite | null>(
+      pendingFuelWriteLoad.status === 'pending'
+        ? pendingFuelWriteLoad.attempt
+        : null,
+    )
   const [pendingFuelWriteRecoveryBlocked] = useState(
     pendingFuelWriteLoad.status === 'invalid',
   )
