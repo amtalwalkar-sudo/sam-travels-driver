@@ -21,6 +21,7 @@ The local database on the device is the primary source of truth. A business oper
 - A failed or uncertain write is reported as a failure/unknown outcome, never as a successful submission.
 - Storage failures, quota exhaustion, incompatible schemas, and corrupt records must be visible and diagnosable.
 - Drafts are saved locally as the driver edits; navigation, app closure, process death, and loss of internet must not silently discard them.
+- Native overlay fare/cancellation drafts use app-private AtomicFile JSON files. On first read after upgrading from v16, the matching legacy SharedPreferences namespace is imported into its AtomicFile JSON file; that namespace is cleared only after the new file write succeeds. Fare and cancellation namespaces migrate independently.
 
 ## Delivery 2 operation-receipt boundary
 
@@ -102,6 +103,19 @@ Verified code commit: `e3a78cd8446f038f97df989e888c413abaf63f80`.
 - Signed package verification and emulator in-place update from published v16 to version 940 passed. This does not prove preservation of populated operational SQLite data.
 
 Physical-phone acceptance remains outstanding and is distinct from automated CI/emulator evidence.
+
+## Delivery 3 verification record — 2026-12-28
+
+Verified code commit: `55721b8b73dc2ae2c7eb8ac79d1ac0c30644e102`.
+
+- Push CI `52354226383`, PR CI `52354238407`, push Android Build `52354226397`, and PR Android Build `52354238425` completed successfully on the same code SHA.
+- The Android instrumentation suite passed **30/30**. Host-controlled fare and cancellation draft recovery passed after actual app-process termination, fresh-process form restoration, and single submission. Sticky foreground-service recovery and emulator reboot/`BOOT_COMPLETED` restoration passed.
+- The signed APK gate `161931883546` passed. The signed APK matched the published app certificate, package identity, and increasing version metadata. The emulator installed it over published v16 (versionCode 16) without uninstall/Clear Data.
+- The populated operational database upgraded from schema v12 to v13. Existing operational records, active workflow, and fare/cancellation drafts were preserved. Legacy v16 SharedPreferences drafts were migrated into their respective AtomicFile JSON files; each old preference namespace was cleared only after its own file was written.
+- The signed release artifact is `18075845946`, versionCode `1154`, versionName `1.0.1154`.
+- Fuel retry uses one durable pending-command envelope and the same operation ID for uncertain replay. GPS remains point-in-time/best-effort and does not block fuel persistence.
+
+Physical Android phone acceptance remains outstanding and is separate from the passing emulator/CI evidence. Verify real GPS provider/permission behavior, overlay gesture feel and keyboard handoff, process/reboot recovery, and physical in-place update/data preservation on the actual phone before release.
 
 ## Verification requirements
 

@@ -34,7 +34,7 @@ Delivery 1 exit evidence is complete: transaction rollback and idempotency tests
 
 No production application behavior or schema was changed for this delivery. Physical Android phone acceptance remains a separate outstanding stage; emulator evidence is not physical-device acceptance. The signed emulator gate accepted an in-place package update from published v16, but did not prove physical-device update or preservation of a populated operational database.
 
-**Delivery 2 status:** the architecture-uncoupling implementation is complete on code commit `e3a78cd8446f038f97df989e888c413abaf63f80`, with its documentation close committed and verified. **Delivery 3 is now in progress** on `feature/driver-acceptance-final`: fuel retry idempotency/recovery, explicit Going to Pickup shift closure, overlay lifecycle regression, synchronization strategy, and signed update integrity are being completed. Do not advance to the next phase until Delivery 3's exact-SHA PWA/Android CI and documentation close are verified green.
+**Delivery 2 status:** complete on code commit `e3a78cd8446f038f97df989e888c413abaf63f80`. **Delivery 3 status:** complete for the software/automated release-integrity scope on code commit `55721b8b73dc2ae2c7eb8ac79d1ac0c30644e102`. Exact-SHA PWA/Android CI and signed v16 in-place update compatibility passed. Physical Android phone acceptance remains outstanding and is the current authorized proof stage.
 
 The older checkpoint below has been replaced because its commit and workflow references were stale. Phase checkboxes remain historical roadmap tracking, not proof that the new reliability acceptance gates have passed.
 
@@ -53,7 +53,20 @@ The older checkpoint below has been replaced because its commit and workflow ref
 
 The detailed work-package decisions, test evidence, process IDs, signed-update limits, and deferred boundaries are recorded in the [Implementation Execution Plan](./IMPLEMENTATION_EXECUTION_PLAN.md), [Architecture](./ARCHITECTURE.md), [Android Overlay](./ANDROID_OVERLAY.md), and [Offline and Persistence](./OFFLINE_AND_PERSISTENCE.md).
 
-**Current authorized stage:** Delivery 3 — End-to-end operational reliability and release integrity (IN PROGRESS). Physical Android acceptance remains a separate final proof stage and is not implied by emulator CI.
+**Current authorized stage:** Physical Android acceptance — separate final proof stage. Delivery 3 software/automated acceptance is complete; physical-device proof remains outstanding.
+
+## Delivery 3 checkpoint — COMPLETE (2026-12-28)
+
+- **Verified code commit:** `55721b8b73dc2ae2c7eb8ac79d1ac0c30644e102`
+- **Push CI:** `52354226383` — success; 192 tests / 39 files plus formatting, typecheck, lint, and production build.
+- **PR CI:** `52354238407` — success.
+- **Push Android Build:** `52354226397` — success, including debug APK, 30/30 instrumentation tests, process-death/reboot recovery, and signed update gate.
+- **PR Android Build:** `52354238425` — success; signed gate skipped as expected for PR events.
+- **Signed APK/update job:** `161931883546` — success. Release artifact `18075845946`, versionCode `1154`, versionName `1.0.1154`.
+- Fare and cancellation drafts survived real app-process death and were restored/submitted once. Sticky-service and emulator reboot/`BOOT_COMPLETED` recovery passed.
+- Signed update from published v16 preserved the populated operational database, upgraded SQLite v12→v13, preserved active workflow, and migrated legacy fare/cancellation drafts into AtomicFile JSON.
+- Fuel retry identity/recovery, GPS best-effort behavior, End Shift from both pickup states, and synchronization fallback decisions are implemented and covered by the passing PWA/Android suites.
+- **Physical Android phone acceptance remains outstanding.** Actual gesture feel, overlay-over-other-app behavior, GPS hardware/provider/permission behavior, physical keyboard handoff, and physical update/data preservation must still be tested on the phone. Do not label the app release-ready or merge solely on emulator CI.
 
 ## Phase 1 — Product and architecture foundation
 

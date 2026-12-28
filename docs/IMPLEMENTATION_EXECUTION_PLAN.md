@@ -258,7 +258,7 @@ Keep `DriverOverlayService.kt` as the lifecycle/composition coordinator. Preserv
 
 **Behavior and deferred boundaries:** no business rules, command payloads, repository contract methods, database schema/version, database identity, transaction boundaries, persisted record shapes, fuel fields/calculation, accepted workflow transitions, UI layout, focus, or gesture thresholds were intentionally changed. No forced common bridge was introduced where transport mechanics differ. Android WindowManager/WebView/service lifecycle and state/timer composition remain in the service because their ownership is tied to Android lifecycle callbacks; no independent lifecycle owner was justified by this delivery. Physical Android phone acceptance remains outstanding. Emulator process-death/reboot and signed package-update evidence must not be described as physical-device acceptance or populated-database preservation.
 
-Delivery 3 is **IN PROGRESS** on `feature/driver-acceptance-final`. The Delivery 2 documentation close is committed. Delivery 3 remains open until fuel/GPS, overlay/lifecycle, synchronization, and signed in-place update checks pass on one exact final commit and the stage-close documentation is committed and verified. Physical Android phone acceptance remains a separate final proof stage.
+Delivery 3 is **COMPLETE for the frozen software and automated release-integrity scope** on code commit `55721b8b73dc2ae2c7eb8ac79d1ac0c30644e102`. Exact-SHA PWA/Android CI, host-controlled lifecycle recovery, and signed in-place update compatibility passed. Physical Android phone acceptance remains a separate, outstanding final proof stage.
 
 ## 5. Delivery 3 — End-to-end operational reliability and release integrity
 
@@ -333,6 +333,29 @@ Do not introduce a message broker or cross-process event infrastructure for an i
 - Release APK build/signature/version checks pass.
 - In-place upgrade and database-preservation evidence is recorded.
 - Required CI workflows complete successfully on the exact delivery commit.
+
+### Delivery 3 verified completion record — 2026-12-28
+
+**Status: COMPLETE for the frozen software/automated acceptance scope.** This does not close the separate physical Android acceptance stage.
+
+- **Code completion commit:** `55721b8b73dc2ae2c7eb8ac79d1ac0c30644e102`
+- **Push CI:** run `52354226383` — completed, success (192 tests across 39 files, formatting, typecheck, lint, production build).
+- **PR CI:** run `52354238407` — completed, success on the same code SHA.
+- **Push Android Build:** run `52354226397` — completed, success, including debug APK, 30/30 instrumentation tests, host-controlled recovery, and signed in-place update gate.
+- **PR Android Build:** run `52354238425` — completed, success. Its signed-release job is intentionally skipped for pull-request events; the push run executed the signed gate.
+- **Signed APK/update job:** `161931883546` — completed, success. Artifact: `18075845946` (versionCode `1154`, versionName `1.0.1154`).
+
+Verified automated evidence:
+
+- Fare and cancellation form drafts were written through the real overlay WebView, survived actual app-process termination, were restored in a fresh process, and submitted once. The host harness verified the app-private AtomicFile JSON before termination, immediately after termination, and after sticky-service recovery.
+- Android emulator verified sticky foreground-service recovery after process death and overlay restoration after reboot through `BOOT_COMPLETED`.
+- Android instrumentation: **30/30 passed**, including fuel/GPS persistence, overlay swipe/form regressions, SQLite historical migration, and legacy draft migration coverage.
+- Signed in-place update installed over the published v16 APK without uninstall or Clear Data. The existing populated operational database upgraded from schema v12 to v13; operational records, active workflow, and legacy fare/cancellation drafts were preserved. The v16 SharedPreferences drafts were migrated into the new per-form AtomicFile JSON stores before the old preference namespace was cleared.
+- Fuel retry persistence keeps the exact command payload, timestamps, GPS snapshot, entry ID, and operation ID; uncertain retries replay the same command identity. GPS remains best-effort and cannot block a valid fuel save.
+- End Shift is supported from Idle, Going to Pickup, and At Pickup. Either pickup state requires explicit confirmation and a zero-fee driver cancellation; At Pickup preserves arrival time/location. Passenger Trip and Fare Pending remain blocked. Uncertain shift-end commits are reconciled by stable shift ID.
+- The bounded one-second poll remains while the PWA is visible and a shift is active. Startup/focus/visibility reconciliation, stale-refresh generation checks, and the active-shift guard remain the reliability fallback; no unproven cross-WebView event bus was introduced.
+
+**Deferred physical-device proof:** overlay gesture feel/docking over other apps, actual GPS provider/permission behavior and capture timestamps, keyboard/IME handoff on the physical phone, physical process-death/reboot recovery, and physical in-place update/data preservation. Emulator CI is not physical-device acceptance. Non-zero cancellation-fee process-death coverage remains additional regression work; the host-controlled recovery proof uses the valid zero-fee path.
 
 ## 6. Physical Android acceptance — separate final proof
 

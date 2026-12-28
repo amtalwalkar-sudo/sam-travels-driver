@@ -325,7 +325,7 @@ Design for a driver who has just ended a ride and may be entering values with on
 
 ### 12.3 Ending a shift — closing odometer
 
-- Go Offline / End Shift is one action, initiated from the PWA while the driver is in Idle, Going to Pickup, or At Pickup. Either pickup state requires explicit confirmation and a zero-fee driver cancellation record.
+- Go Offline / End Shift is one action, initiated from the PWA while the driver is in Idle, Going to Pickup, or At Pickup. Either pickup state requires explicit confirmation and a zero-fee driver cancellation record; ending at At Pickup preserves the arrival timestamp and GPS snapshot. If shift-end persistence fails after cancellation, the shift remains active in Idle for retry. An uncertain bridge response is reconciled by reading the stable shift ID before asking the driver to retry.
 - The end-shift screen must display the shift's starting odometer prominently as a sanity-check reference.
 - The driver enters the current closing odometer. The reference starting reading remains visible while entering it.
 - Validate that the closing reading is numeric, finite, non-negative, and not lower than the shift's starting odometer. Also apply the prior-odometer continuity checks where relevant; never silently rewrite a reading.

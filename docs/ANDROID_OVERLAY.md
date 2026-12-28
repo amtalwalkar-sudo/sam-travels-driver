@@ -68,7 +68,7 @@ in browser storage for the same workflow.
 
 The completed extraction keeps Android lifecycle ownership in `DriverOverlayService` while moving independently testable work out of the service:
 
-- `OverlayDraftStore` owns the app-private fare/cancellation preference keys, initial-state restoration, synchronous writes, and draft cleanup only after a confirmed engine commit.
+- `OverlayDraftStore` owns app-private fare/cancellation AtomicFile JSON storage, initial-state restoration, synchronous writes, and draft cleanup only after a confirmed engine commit. It migrates the matching v16 SharedPreferences namespace on first read and clears that legacy namespace only after the AtomicFile write succeeds.
 - `OverlayGesturePolicy` owns pure tap/drag/swipe classification, docking choice, and bubble bounds. Existing thresholds and WindowManager calls remain unchanged in the service.
 - The service continues to own foreground-service lifecycle, WindowManager add/remove, WebView creation/ownership, command dispatch, and state/timer presentation. Those responsibilities were not split into speculative controllers.
 - The fuel form is a PWA feature, not an overlay shortcut. Its controlled presentation now lives in `FuelEntryForm`; orchestration remains in `FuelShortcut`.
@@ -87,9 +87,11 @@ required.
 Shift start/end and pickup-arrival snapshots are represented in the domain
 records and Android SQLite schema, including a versioned migration. Trip and
 cancellation history retain pickup-arrival snapshots, and the timeline displays
-available coordinates, accuracy, and capture timestamps. Remaining GPS checks
-are freshness/provider behavior on real Android hardware and verification that
-the migration preserves existing user data.
+available coordinates, accuracy, and capture timestamps. The signed emulator
+update verified the populated v12 database migration to v13 and preservation of
+operational records, active workflow, and legacy fare/cancellation drafts.
+Freshness/provider behavior and real capture timestamps still require physical
+Android hardware verification.
 
 ## Delivery 2 verification record — 2026-12-28
 
@@ -147,3 +149,14 @@ The following still require physical-device verification:
 - keyboard visibility, form recovery, and submit behavior;
 - process recreation and synchronization with the PWA;
 - actual GPS permission/provider behavior and snapshot timestamps.
+
+## Delivery 3 verification record — 2026-12-28
+
+Verified code commit: `55721b8b73dc2ae2c7eb8ac79d1ac0c30644e102`.
+
+- Push CI `52354226383`, PR CI `52354238407`, push Android Build `52354226397`, and PR Android Build `52354238425` all passed on this code SHA.
+- Android instrumentation passed **30/30**. The host lifecycle harness verified fare and cancellation AtomicFile JSON on disk before process termination, immediately after termination, and after sticky-service recovery. Both forms restored in a fresh process and submitted once.
+- Emulator reboot restored the overlay through `BOOT_COMPLETED`.
+- Signed gate `161931883546` installed release artifact `18075845946` (versionCode `1154`, versionName `1.0.1154`) over published v16. It preserved the populated operational database, upgraded schema v12→v13, retained active workflow and both draft types, and migrated the v16 SharedPreferences drafts into the new AtomicFile JSON stores.
+- Physical phone acceptance is still outstanding: gesture feel/docking over other apps, keyboard/IME handoff, actual GPS permission/provider/freshness, and physical process/reboot/update behavior.
+
