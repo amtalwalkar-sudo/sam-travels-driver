@@ -110,7 +110,7 @@ class DriverOverlayCancellationFormTest {
             repeat(5) {
                 if (feeEntered) return@repeat
                 val feeInput = device.wait(
-                    Until.findObject(By.clazz(EditText::class.java)),
+                    Until.findObject(By.res("cancellation-fee")),
                     2_000,
                 )
                 assertNotNull("The cancellation fee input should be visible", feeInput)
