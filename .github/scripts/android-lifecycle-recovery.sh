@@ -30,7 +30,7 @@ verify_draft_file_on_disk() {
   PREF_FILE="$1"
   EXPECTED_PATTERN="$2"
   PHASE="$3"
-  PREF_XML="$(adb shell run-as com.samtravels.driver cat "shared_prefs/${PREF_FILE}.xml" 2>/dev/null | tr -d '\\r' || true)"
+  PREF_XML="$(adb shell run-as com.samtravels.driver cat "shared_prefs/${PREF_FILE}.xml" 2>/dev/null | tr -d '\r' || true)"
   ENTRY="$(printf "%s\\n" "$PREF_XML" | grep -E "$EXPECTED_PATTERN" || true)"
   if [ -z "$ENTRY" ]; then
     echo "Draft preference was not durable on disk during $PHASE (file=$PREF_FILE.xml, pattern=$EXPECTED_PATTERN)."
@@ -93,7 +93,7 @@ run_draft_recovery_scenario() {
   run_instrumentation_phase "$DRAFT_TEST_CLASS" "$PREPARE_METHOD" "prepare-$SCENARIO"
   if [ "$SCENARIO" = "fare" ]; then
     DRAFT_PREF_FILE="driver-fare-drafts"
-    DRAFT_PREF_PATTERN='name="draft:process-death-fare-shift:process-death-fare-trip:fare">123\\.45</string>'
+    DRAFT_PREF_PATTERN='name="draft:process-death-fare-shift:process-death-fare-trip:fare">123\.45</string>'
   else
     DRAFT_PREF_FILE="driver-cancellation-drafts"
     DRAFT_PREF_PATTERN='name="draft:process-death-cancellation-shift:[^"]+:fee">0</string>'
