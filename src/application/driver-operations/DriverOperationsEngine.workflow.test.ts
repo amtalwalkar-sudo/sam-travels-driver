@@ -238,7 +238,7 @@ describe('complete driver workflow regression', () => {
     expect(savedCancellations).toHaveLength(1)
   })
 
-  it('ends from Going to Pickup by recording a cancellation, but blocks At Pickup', async () => {
+  it('ends from both pickup states and records each cancellation', async () => {
     let activeShift: Shift | null = null
     let completedShift: Shift | null = null
     const cancellations: Cancellation[] = []
@@ -283,6 +283,7 @@ describe('complete driver workflow regression', () => {
       cancellationType: 'driver',
       feeAmount: 0,
       pickupLegStartedAt: '2026-12-25T08:10:00.000Z',
+      pickupArrivedAt: null,
       eventAt: '2026-12-25T12:00:00.000Z',
     })
     expect(completedShift).toMatchObject({
@@ -299,13 +300,36 @@ describe('complete driver workflow regression', () => {
       null,
     )
     expect(nextPickup.ok).toBe(true)
-    const arrived = await engine.arriveAtPickup('2026-12-26T08:20:00.000Z')
+    const arrivalLocation = {
+      latitude: 19.076,
+      longitude: 72.8777,
+      accuracyMeters: 8,
+      capturedAt: '2026-12-26T08:20:00.000Z',
+    }
+    const arrived = await engine.arriveAtPickup(
+      '2026-12-26T08:20:00.000Z',
+      arrivalLocation,
+    )
     expect(arrived.ok).toBe(true)
 
-    expect(await engine.endShift('2026-12-26T12:00:00.000Z', 12100)).toEqual({
-      ok: false,
-      reason: 'pickup-in-progress',
+    const endedAtPickup = await engine.endShift(
+      '2026-12-26T12:00:00.000Z',
+      12100,
+    )
+    expect(endedAtPickup.ok).toBe(true)
+    expect(cancellations).toHaveLength(2)
+    expect(cancellations[1]).toMatchObject({
+      cancellationType: 'driver',
+      feeAmount: 0,
+      pickupLegStartedAt: '2026-12-26T08:10:00.000Z',
+      pickupArrivedAt: '2026-12-26T08:20:00.000Z',
+      pickupArrivalLocation: arrivalLocation,
+      eventAt: '2026-12-26T12:00:00.000Z',
     })
-    expect(cancellations).toHaveLength(1)
+    expect(completedShift).toMatchObject({
+      status: 'completed',
+      endOdometerKm: 12100,
+    })
+    expect(activeShift).toBeNull()
   })
 })
