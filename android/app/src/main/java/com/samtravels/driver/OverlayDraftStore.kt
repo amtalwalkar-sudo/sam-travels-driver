@@ -11,13 +11,13 @@ import org.json.JSONObject
  * Owns only the durable fare/cancellation draft lifecycle for the overlay.
  * It never submits business operations or owns the SQLite transaction.
  *
- * AtomicFile is used instead of SharedPreferences because the overlay service
- * can be recreated independently of the Activity/instrumentation processes.
- * Every restore reads the app-private file from disk; it does not depend on a
- * process-local SharedPreferences cache.
+ * AtomicFile is used because the overlay service can be recreated independently
+ * of the Activity/instrumentation processes. The first read also migrates legacy
+ * v16 SharedPreferences drafts, writing the new file before clearing old keys.
+ * Every restore reads the app-private file from disk.
  */
 internal class OverlayDraftStore(
-    context: Context,
+    private val context: Context,
     private val formType: String,
     shift: JSONObject,
     private val database: DriverStateDatabase,
@@ -92,7 +92,7 @@ internal class OverlayDraftStore(
     }
 
     private fun readDrafts(): JSONObject {
-        return try {
+        val drafts = try {
             draftFile.openRead().bufferedReader(Charsets.UTF_8).use { reader ->
                 val content = reader.readText()
                 if (content.isBlank()) JSONObject() else JSONObject(content)
@@ -100,6 +100,62 @@ internal class OverlayDraftStore(
         } catch (_: FileNotFoundException) {
             JSONObject()
         }
+
+        if (importLegacyDrafts(drafts)) {
+            // Do not clear the v16 keys until the AtomicFile replacement is
+            // complete. A failed write leaves the old values available.
+            writeDrafts(drafts)
+            context.getSharedPreferences("driver-fare-drafts", Context.MODE_PRIVATE)
+                .edit().clear().commit()
+            context.getSharedPreferences("driver-cancellation-drafts", Context.MODE_PRIVATE)
+                .edit().clear().commit()
+        }
+        return drafts
+    }
+
+    private fun importLegacyDrafts(drafts: JSONObject): Boolean {
+        var importedAny = false
+
+        fun importStore(
+            preferencesName: String,
+            fieldsBySuffix: Map<String, String>,
+        ) {
+            val preferences = context.getSharedPreferences(
+                preferencesName,
+                Context.MODE_PRIVATE,
+            )
+            preferences.all.forEach { (legacyKey, rawValue) ->
+                val suffix = fieldsBySuffix.keys.firstOrNull { legacyKey.endsWith(":$it") }
+                    ?: return@forEach
+                val draftKey = legacyKey.removeSuffix(":$suffix")
+                if (!draftKey.startsWith("draft:")) return@forEach
+
+                val savedDraft = drafts.optJSONObject(draftKey) ?: JSONObject()
+                val field = fieldsBySuffix.getValue(suffix)
+                if (!savedDraft.has(field)) {
+                    savedDraft.put(field, rawValue?.toString() ?: "")
+                    drafts.put(draftKey, savedDraft)
+                }
+                importedAny = true
+            }
+        }
+
+        importStore(
+            "driver-fare-drafts",
+            mapOf(
+                "fare" to "fareAmount",
+                "toll" to "tollAmount",
+                "parking" to "parkingAmount",
+            ),
+        )
+        importStore(
+            "driver-cancellation-drafts",
+            mapOf(
+                "type" to "cancellationType",
+                "fee" to "feeAmount",
+            ),
+        )
+        return importedAny
     }
 
     private fun writeDrafts(drafts: JSONObject) {
