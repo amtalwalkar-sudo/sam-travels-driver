@@ -28,6 +28,26 @@ Android operation-receipt lookup, payload digesting, receipt creation, and inser
 
 The native Capacitor and overlay WebView repository adapters continue to satisfy the same application-facing `DriverStateRepository` contract. Their transport mechanics remain separate (typed asynchronous plugin calls versus WebView JavaScript-interface JSON calls); they still converge on the same Android SQLite coordinator.
 
+## Pending fuel command recovery
+
+Fuel remains an ordinary local business record in the authoritative repository/SQLite database. The PWA stores only a temporary pending-command envelope in `localStorage` before the fuel write is dispatched. The envelope contains the exact fuel payload, event/record timestamps, GPS snapshot, entry ID, and operation ID; it is not a second business database.
+
+- If a fuel bridge call returns an uncertain result, the form locks its values and offers a retry of the same command.
+- If the WebView/app process is recreated before the result is confirmed, the form restores the pending command and replays the same operation ID and payload.
+- SQLite operation receipts make a replay return the prior committed result instead of inserting a second fuel record.
+- Clear the pending envelope only after a confirmed commit or a validation result that proves no write was made. If clearing storage fails after a confirmed commit, a later replay remains safe because the operation ID is unchanged.
+- GPS capture is performed once per pending command. A null/unavailable snapshot is retained as null and never blocks the local fuel save.
+
+The pending envelope is recovery metadata only; SQLite remains the sole operational source of truth.
+
+## PWA and native-overlay state reconciliation
+
+The PWA and native overlay use separate WebViews while reading and writing the same committed SQLite state. A native post-commit event channel is not currently required for correctness and would add another cross-surface delivery lifecycle to recover.
+
+`src/features/drive/useDriveWorkspace.ts` therefore retains a bounded one-second poll only while the PWA is visible and an active shift exists. It also reconciles immediately on startup, focus, and visibility restoration. Each refresh reads through the shared Driver Operations Engine; generation checks prevent an older async restore from overwriting a newer result. The active-shift guard avoids repeatedly restoring the setup screen and overwriting a driver's edited next-shift starting odometer. This is UI-state reconciliation, not GPS polling or continuous location tracking.
+
+Keep this polling strategy until a post-commit notification path can be proven across backgrounding, WebView recreation, service restart, event loss, and stale/out-of-order delivery. Do not remove it merely to reduce an interval.
+
 ## Secondary work
 
 Geocoding and future integrations are secondary. Their failure must never roll back, block, or invalidate a locally committed driver operation. There is no live cloud database and no cloud dependency for daily driver work.
