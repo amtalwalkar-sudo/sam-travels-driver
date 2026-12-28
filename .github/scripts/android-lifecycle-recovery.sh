@@ -93,7 +93,7 @@ run_draft_recovery_scenario() {
   run_instrumentation_phase "$DRAFT_TEST_CLASS" "$PREPARE_METHOD" "prepare-$SCENARIO"
   if [ "$SCENARIO" = "fare" ]; then
     DRAFT_PREF_FILE="driver-fare-drafts.json"
-    DRAFT_PREF_PATTERN='"draft:process-death-fare-shift:process-death-fare-trip":\\{"fareAmount":"123\\.45"'
+    DRAFT_PREF_PATTERN='"draft:process-death-fare-shift:process-death-fare-trip":\{"fareAmount":"123\.45"'
   else
     DRAFT_PREF_FILE="driver-cancellation-drafts.json"
     DRAFT_PREF_PATTERN='"draft:process-death-cancellation-shift:[^"]+":\{"cancellationType":"driver","feeAmount":"0"'
