@@ -167,12 +167,8 @@ export function OverlayFormApp() {
         tripEndedAt={initial.tripEndedAt}
         onSubmit={submit}
         onClose={() => window.NativeDriverForm?.close()}
+        error={error}
       />
-      {error && (
-        <p className="operation-message" role="alert">
-          {error}
-        </p>
-      )}
     </div>
   )
 }

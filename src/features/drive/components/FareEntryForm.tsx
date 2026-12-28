@@ -13,6 +13,7 @@ interface Props {
   tripEndedAt?: string | null
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   onClose?: () => void
+  error?: string
 }
 
 export function FareEntryForm(props: Props) {
@@ -103,6 +104,11 @@ export function FareEntryForm(props: Props) {
           </button>
         </div>
       </form>
+      {props.error && (
+        <p className="operation-message" role="alert">
+          {props.error}
+        </p>
+      )}
     </ContextualFormSurface>
   )
 }
