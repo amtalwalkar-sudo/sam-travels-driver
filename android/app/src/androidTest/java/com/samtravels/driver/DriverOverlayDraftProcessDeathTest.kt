@@ -228,6 +228,11 @@ class DriverOverlayDraftProcessDeathTest {
             "The shared cancellation form must reopen after process death",
             device.wait(Until.findObject(By.clazz(WebView::class.java)), 10_000),
         )
+        // The restored cancellation amount field may auto-focus and open
+        // the IME. Dismiss it so Save cancellation is physically tappable,
+        // matching the fare-draft recovery path.
+        device.pressBack()
+        device.waitForIdle()
         val save = device.wait(
             Until.findObject(By.text("Save cancellation")),
             5_000,
