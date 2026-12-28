@@ -180,8 +180,9 @@ jobs:
       - name: Prepare and verify published v16 APK before emulator startup
         run: |
           set -euo pipefail
-          PREVIOUS_APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/release/sam-travels-v16.apk"
-          CURRENT_APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/release/app-release.apk"
+          PREVIOUS_APK="$RUNNER_TEMP/sam-travels-v16.apk"
+          CURRENT_APK="$RUNNER_TEMP/sam-travels-current.apk"
+          SOURCE_CURRENT_APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/release/app-release.apk"
           APK_SIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           EXPECTED_CERT_SHA256="b278b9e8fac39f7dc7fa3e0cae195b01b879211e79ffcd1a5cd71073b3334d1f"
@@ -190,6 +191,8 @@ jobs:
           rm -rf "$HOME/.gradle/caches" "$HOME/.npm" android/.gradle android/build android/app/build/intermediates android/app/build/tmp
           df -h "$RUNNER_TEMP" "$GITHUB_WORKSPACE" || df -h
 
+          test -s "$SOURCE_CURRENT_APK"
+          cp "$SOURCE_CURRENT_APK" "$CURRENT_APK"
           curl --fail --location --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
             --output "$PREVIOUS_APK" \
             "https://github.com/amtalwalkar-sudo/sam-travels-driver/releases/download/sam-travels-v16/app-release.apk"
@@ -227,8 +230,8 @@ jobs:
           working-directory: ${{ github.workspace }}
           script: |
             set -eu
-            PREVIOUS_APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/release/sam-travels-v16.apk"
-            CURRENT_APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/release/app-release.apk"
+            PREVIOUS_APK="$RUNNER_TEMP/sam-travels-v16.apk"
+            CURRENT_APK="$RUNNER_TEMP/sam-travels-current.apk"
             TEST_APK="$RUNNER_TEMP/sam-travels-update-tests.apk"
             AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
             test -s "$PREVIOUS_APK"
