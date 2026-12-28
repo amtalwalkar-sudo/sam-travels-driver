@@ -61,6 +61,8 @@ class OverlayDraftStoreTest {
             assertEquals("123.45", fare.getString("fareAmount"))
             assertEquals("10", fare.getString("tollAmount"))
             assertEquals("0", fare.getString("parkingAmount"))
+            assertTrue("Only the fare legacy namespace is cleared after its own migration.", farePreferences.all.isEmpty())
+            assertFalse("Cancellation legacy values remain until the cancellation store migrates them.", cancellationPreferences.all.isEmpty())
 
             val cancellationShift = JSONObject()
                 .put("id", "legacy-active-shift")
