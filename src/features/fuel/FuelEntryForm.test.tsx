@@ -2,7 +2,9 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { FuelEntryForm, type FuelEntryFormProps } from './FuelEntryForm'
 
-function props(overrides: Partial<FuelEntryFormProps> = {}): FuelEntryFormProps {
+function props(
+  overrides: Partial<FuelEntryFormProps> = {},
+): FuelEntryFormProps {
   return {
     open: true,
     amountPaid: '250',
@@ -45,7 +47,9 @@ describe('FuelEntryForm', () => {
 
   it('keeps save unavailable while busy and preserves the failure message', () => {
     const html = renderToStaticMarkup(
-      <FuelEntryForm {...props({ busy: true, message: 'Local write failed.' })} />,
+      <FuelEntryForm
+        {...props({ busy: true, message: 'Local write failed.' })}
+      />,
     )
     expect(html).toContain('Local write failed.')
     expect(html).toContain('Saving fuel…')
@@ -53,7 +57,9 @@ describe('FuelEntryForm', () => {
   })
 
   it('renders no dialog when closed while retaining the Fuel entry point', () => {
-    const html = renderToStaticMarkup(<FuelEntryForm {...props({ open: false })} />)
+    const html = renderToStaticMarkup(
+      <FuelEntryForm {...props({ open: false })} />,
+    )
     expect(html).toContain('>Fuel</button>')
     expect(html).not.toContain('Add CNG refill')
   })
