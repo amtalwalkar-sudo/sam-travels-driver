@@ -16,6 +16,7 @@ import {
 import type { Shift, ShiftValidationError } from '../../domain/shift/Shift'
 import { validateShiftEnd, validateShiftStart } from '../../domain/shift/Shift'
 import { createEntityId } from '../../domain/shared/EntityId'
+import type { EntityId } from '../../domain/shared/EntityId'
 import type { GeoLocationSnapshot } from '../../domain/shared/GeoLocation'
 import type {
   FareSubmission,
@@ -28,6 +29,7 @@ import {
   validateTripStart,
 } from '../../domain/trip/Trip'
 import { createOperationId } from '../shared/OperationId'
+import type { OperationId } from '../shared/OperationId'
 import type { TimelineSource } from '../../domain/timeline/Timeline'
 import type {
   OperationalCorrection,
@@ -115,6 +117,11 @@ export type SubmitCancellationResult =
         | 'invalid-recorded-time'
         | 'recorded-before-cancellation'
     }
+
+export interface FuelOperationIdentity {
+  readonly entryId: EntityId
+  readonly operationId: OperationId
+}
 
 export type RecordFuelResult =
   | { ok: true; entry: FuelEntry; outcome: 'recorded' }
@@ -244,6 +251,7 @@ export class DriverOperationsEngine {
     submission: FuelSubmission,
     eventAt: string,
     recordedAt: string,
+    identity?: FuelOperationIdentity,
   ): Promise<RecordFuelResult> {
     const [activeShift, latestFuelEntry] = await Promise.all([
       this.repository.getActiveShift(),
@@ -268,7 +276,7 @@ export class DriverOperationsEngine {
     }
 
     const entry: FuelEntry = {
-      id: createEntityId(),
+      id: identity?.entryId ?? createEntityId(),
       shiftId: activeShift?.id ?? null,
       fuelType: 'cng',
       quantityKg: calculateFuelQuantity(
@@ -283,7 +291,10 @@ export class DriverOperationsEngine {
       recordedAt,
       location: submission.location,
     }
-    await this.repository.saveFuelEntry(entry, createOperationId())
+    await this.repository.saveFuelEntry(
+      entry,
+      identity?.operationId ?? createOperationId(),
+    )
     return { ok: true, entry, outcome: 'recorded' }
   }
 
