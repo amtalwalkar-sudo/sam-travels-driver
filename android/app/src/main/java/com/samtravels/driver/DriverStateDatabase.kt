@@ -4,7 +4,6 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
-import java.security.MessageDigest
 import java.time.Instant
 import org.json.JSONObject
 
@@ -439,11 +438,11 @@ internal class DriverStateDatabase(context: Context) :
             else -> throw IllegalArgumentException("Unsupported correction target type.")
         }
 
-        val digest = sha256(correction.toString())
+        val digest = DriverOperationReceipts.sha256(correction.toString())
         val db = writableDatabase
         db.beginTransaction()
         try {
-            priorReceipt(db, operationId, digest)?.let {
+            DriverOperationReceipts.priorReceipt(db, operationId, digest)?.let {
                 db.setTransactionSuccessful()
                 return it
             }
@@ -535,9 +534,9 @@ internal class DriverStateDatabase(context: Context) :
                 "Correction could not be saved."
             }
             val committedAt = BusinessTime.now()
-            insertOperation(db, operationId, digest, committedAt)
+            DriverOperationReceipts.insert(db, operationId, digest, committedAt)
             db.setTransactionSuccessful()
-            return receipt(operationId, committedAt, "committed")
+            return DriverOperationReceipts.receipt(operationId, committedAt, "committed")
         } finally {
             db.endTransaction()
         }
@@ -577,11 +576,11 @@ internal class DriverStateDatabase(context: Context) :
             BusinessTime.parse(locationCapturedAt)
         }
 
-        val digest = sha256(entry.toString())
+        val digest = DriverOperationReceipts.sha256(entry.toString())
         val db = writableDatabase
         db.beginTransaction()
         try {
-            priorReceipt(db, operationId, digest)?.let {
+            DriverOperationReceipts.priorReceipt(db, operationId, digest)?.let {
                 db.setTransactionSuccessful()
                 return it
             }
@@ -631,9 +630,9 @@ internal class DriverStateDatabase(context: Context) :
                 "Fuel entry could not be saved."
             }
             val committedAt = BusinessTime.now()
-            insertOperation(db, operationId, digest, committedAt)
+            DriverOperationReceipts.insert(db, operationId, digest, committedAt)
             db.setTransactionSuccessful()
-            return receipt(operationId, committedAt, "committed")
+            return DriverOperationReceipts.receipt(operationId, committedAt, "committed")
         } finally {
             db.endTransaction()
         }
@@ -665,11 +664,11 @@ internal class DriverStateDatabase(context: Context) :
             "Next pickup timer must start when cancellation is recorded."
         }
         val payload = JSONObject().put("shift", shift).put("cancellation", cancellation).toString()
-        val digest = sha256(payload)
+        val digest = DriverOperationReceipts.sha256(payload)
         val db = writableDatabase
         db.beginTransaction()
         try {
-            priorReceipt(db, operationId, digest)?.let { db.setTransactionSuccessful(); return it }
+            DriverOperationReceipts.priorReceipt(db, operationId, digest)?.let { db.setTransactionSuccessful(); return it }
             val current = db.rawQuery(
                 "SELECT status, driver_state, active_trip_id, state_entered_at, pickup_leg_started_at FROM shifts WHERE id = ? LIMIT 1",
                 arrayOf(shiftId),
@@ -719,9 +718,9 @@ internal class DriverStateDatabase(context: Context) :
             }
             check(db.insertOrThrow("cancellations", null, values) != -1L) { "Cancellation could not be saved." }
             val committedAt = BusinessTime.now()
-            insertOperation(db, operationId, digest, committedAt)
+            DriverOperationReceipts.insert(db, operationId, digest, committedAt)
             db.setTransactionSuccessful()
-            return receipt(operationId, committedAt, "committed")
+            return DriverOperationReceipts.receipt(operationId, committedAt, "committed")
         } finally { db.endTransaction() }
     }
 
@@ -782,11 +781,11 @@ internal class DriverStateDatabase(context: Context) :
             .put("endLocation", shift.optJSONObject("endLocation") ?: JSONObject.NULL)
             .put("activeTripId", activeTripId ?: JSONObject.NULL)
             .toString()
-        val digest = sha256(canonical)
+        val digest = DriverOperationReceipts.sha256(canonical)
         val db = writableDatabase
         db.beginTransaction()
         try {
-            priorReceipt(db, operationId, digest)?.let {
+            DriverOperationReceipts.priorReceipt(db, operationId, digest)?.let {
                 db.setTransactionSuccessful()
                 return it
             }
@@ -853,9 +852,9 @@ internal class DriverStateDatabase(context: Context) :
             }
 
             val committedAt = BusinessTime.now()
-            insertOperation(db, operationId, digest, committedAt)
+            DriverOperationReceipts.insert(db, operationId, digest, committedAt)
             db.setTransactionSuccessful()
-            return receipt(operationId, committedAt, "committed")
+            return DriverOperationReceipts.receipt(operationId, committedAt, "committed")
         } finally {
             db.endTransaction()
         }
@@ -932,11 +931,11 @@ internal class DriverStateDatabase(context: Context) :
             .put("shift", shift)
             .put("trip", trip)
             .toString()
-        val digest = sha256(canonical)
+        val digest = DriverOperationReceipts.sha256(canonical)
         val db = writableDatabase
         db.beginTransaction()
         try {
-            priorReceipt(db, operationId, digest)?.let {
+            DriverOperationReceipts.priorReceipt(db, operationId, digest)?.let {
                 db.setTransactionSuccessful()
                 return it
             }
@@ -1020,45 +1019,13 @@ internal class DriverStateDatabase(context: Context) :
             }
 
             val committedAt = BusinessTime.now()
-            insertOperation(db, operationId, digest, committedAt)
+            DriverOperationReceipts.insert(db, operationId, digest, committedAt)
             db.setTransactionSuccessful()
-            return receipt(operationId, committedAt, "committed")
+            return DriverOperationReceipts.receipt(operationId, committedAt, "committed")
         } finally {
             db.endTransaction()
         }
     }
-
-    private fun priorReceipt(db: SQLiteDatabase, operationId: String, digest: String): JSONObject? =
-        db.rawQuery(
-            "SELECT payload_sha256, committed_at FROM operations WHERE operation_id = ?",
-            arrayOf(operationId),
-        ).use { cursor ->
-            if (!cursor.moveToFirst()) return@use null
-            require(cursor.getString(0) == digest) {
-                "Operation ID was already used for a different command."
-            }
-            receipt(operationId, cursor.getString(1), "already-committed")
-        }
-
-    private fun insertOperation(
-        db: SQLiteDatabase,
-        operationId: String,
-        digest: String,
-        committedAt: String,
-    ) {
-        val operation = ContentValues().apply {
-            put("operation_id", operationId)
-            put("payload_sha256", digest)
-            put("committed_at", committedAt)
-        }
-        check(db.insertOrThrow("operations", null, operation) != -1L)
-    }
-
-    private fun receipt(operationId: String, committedAt: String, outcome: String): JSONObject =
-        JSONObject()
-            .put("operationId", operationId)
-            .put("committedAt", committedAt)
-            .put("outcome", outcome)
 
     private fun shiftValues(shift: JSONObject): ContentValues {
         val values = ContentValues().apply {
@@ -1172,10 +1139,6 @@ internal class DriverStateDatabase(context: Context) :
         .put("parkingAmount", if (isNull(getColumnIndexOrThrow("parking_amount"))) JSONObject.NULL else getDouble(getColumnIndexOrThrow("parking_amount")))
         .put("fareSubmittedAt", getString(getColumnIndexOrThrow("fare_submitted_at")) ?: JSONObject.NULL)
         .put("locationSnapshots", getString(getColumnIndexOrThrow("location_snapshots_json"))?.let { JSONObject(it) } ?: JSONObject.NULL)
-
-    private fun sha256(value: String): String = MessageDigest.getInstance("SHA-256")
-        .digest(value.toByteArray(Charsets.UTF_8))
-        .joinToString("") { "%02x".format(it) }
 
     companion object {
         private const val DATABASE_NAME = "sam-travels-driver.db"

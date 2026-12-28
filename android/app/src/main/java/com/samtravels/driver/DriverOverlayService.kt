@@ -601,9 +601,9 @@ class DriverOverlayService : Service() {
                     val dx = event.rawX - downX
                     val dy = event.rawY - downY
                     if (gestureMode == GESTURE_NONE &&
-                        maxOf(abs(dx), abs(dy)) > touchSlop
+                        OverlayGesturePolicy.exceedsTouchSlop(dx, dy, touchSlop)
                     ) {
-                        gestureMode = if (abs(dy) > abs(dx)) {
+                        gestureMode = if (OverlayGesturePolicy.isVerticalDrag(dx, dy)) {
                             GESTURE_VERTICAL
                         } else {
                             GESTURE_HORIZONTAL
@@ -638,13 +638,13 @@ class DriverOverlayService : Service() {
                     // not only the intermediate MOVE classification. This avoids
                     // a valid quick swipe falling through to a click action.
                     when {
-                        dx >= dp(SWIPE_ACTIVATION_DP) && dx > abs(dy) -> {
+                        OverlayGesturePolicy.shouldActivateSwipe(dx, dy, dp(SWIPE_ACTIVATION_DP)) -> {
                             performCurrentStateAction()
                         }
                         gestureMode == GESTURE_VERTICAL && params.y < -dp(28) -> {
                             minimizeOverlay()
                         }
-                        abs(dx) <= touchSlop && abs(dy) <= touchSlop &&
+                        OverlayGesturePolicy.isTap(dx, dy, touchSlop) &&
                             currentState() == "fare-pending" -> {
                             android.util.Log.d(
                                 "DriverOverlay",
@@ -726,13 +726,18 @@ class DriverOverlayService : Service() {
                 MotionEvent.ACTION_MOVE -> {
                     val dx = event.rawX - downX
                     val dy = event.rawY - downY
-                    if (abs(dx) + abs(dy) > dp(8)) moved = true
+                    if (OverlayGesturePolicy.isBubbleDrag(dx, dy, dp(8))) moved = true
                     if (moved) {
                         params.gravity = Gravity.TOP or Gravity.START
-                        params.x = (event.rawX - dp(BUBBLE_WIDTH_DP) / 2).toInt()
-                            .coerceIn(0, resources.displayMetrics.widthPixels - dp(BUBBLE_WIDTH_DP))
-                        params.y = (event.rawY - dp(BUBBLE_HEIGHT_DP) / 2).toInt()
-                            .coerceAtLeast(0)
+                        params.x = OverlayGesturePolicy.bubbleX(
+                            event.rawX,
+                            dp(BUBBLE_WIDTH_DP),
+                            resources.displayMetrics.widthPixels,
+                        )
+                        params.y = OverlayGesturePolicy.bubbleY(
+                            event.rawY,
+                            dp(BUBBLE_HEIGHT_DP),
+                        )
                         runCatching { windowManager.updateViewLayout(view, params) }
                     }
                     true
@@ -741,7 +746,7 @@ class DriverOverlayService : Service() {
                     if (!moved) {
                         view.performClick()
                     } else {
-                        val dockRight = event.rawX >= resources.displayMetrics.widthPixels / 2f
+                        val dockRight = OverlayGesturePolicy.shouldDockRight(event.rawX, resources.displayMetrics.widthPixels)
                         params.gravity = Gravity.TOP or (if (dockRight) Gravity.END else Gravity.START)
                         params.x = dp(4)
                         params.y = params.y.coerceAtLeast(0)
@@ -822,20 +827,6 @@ class DriverOverlayService : Service() {
         }
     }
 
-    private fun fareDraftKey(): String {
-        val shift = database.getActiveShift()
-        val shiftId = shift?.optString("id", "unknown") ?: "unknown"
-        val tripId = shift?.optString("activeTripId", "unknown") ?: "unknown"
-        return "draft:$shiftId:$tripId"
-    }
-
-    private fun cancellationDraftKey(): String {
-        val shift = database.getActiveShift()
-        val shiftId = shift?.optString("id", "unknown") ?: "unknown"
-        val pickupStartedAt = shift?.optString("pickupLegStartedAt", "unknown") ?: "unknown"
-        return "draft:$shiftId:$pickupStartedAt"
-    }
-
     /**
      * Render the exact React form components used by the PWA inside this
      * independent application-overlay WebView. It never launches MainActivity.
@@ -849,31 +840,8 @@ class DriverOverlayService : Service() {
 
         val shift = database.getActiveShift()
             ?: throw IllegalStateException("There is no active shift for this form.")
-        val preferencesName = if (formType == "fare") {
-            "driver-fare-drafts"
-        } else {
-            "driver-cancellation-drafts"
-        }
-        val preferences = getSharedPreferences(preferencesName, MODE_PRIVATE)
-        val draftKey = if (formType == "fare") fareDraftKey() else cancellationDraftKey()
-        val initial = org.json.JSONObject().put("formType", formType)
-        if (formType == "fare") {
-            initial
-                .put("fareAmount", preferences.getString("$draftKey:fare", "") ?: "")
-                .put("tollAmount", preferences.getString("$draftKey:toll", "") ?: "")
-                .put("parkingAmount", preferences.getString("$draftKey:parking", "") ?: "")
-            val tripId = shift.optString("activeTripId", "")
-            if (tripId.isNotBlank()) {
-                database.getTripById(tripId)?.optString("endedAt")?.takeIf { it.isNotBlank() }?.let {
-                    initial.put("tripEndedAt", it)
-                }
-            }
-        } else {
-            initial
-                .put("cancellationType", preferences.getString("$draftKey:type", "") ?: "")
-                .put("feeAmount", preferences.getString("$draftKey:fee", "") ?: "")
-                .put("arrivedAt", shift.optString("stateEnteredAt", ""))
-        }
+        val draftStore = OverlayDraftStore(applicationContext, formType, shift, database)
+        val initial = draftStore.restoreInitialState()
 
         val assetLoader = WebViewAssetLoader.Builder()
             .addPathHandler(
@@ -892,7 +860,7 @@ class DriverOverlayService : Service() {
             contentDescription = if (formType == "fare") "Shared fare form" else "Shared cancellation form"
             setBackgroundColor(android.graphics.Color.TRANSPARENT)
             addJavascriptInterface(
-                SharedDriverFormBridge(formType, preferences, draftKey, initial),
+                SharedDriverFormBridge(formType, draftStore, initial),
                 "NativeDriverForm",
             )
             webViewClient = object : WebViewClient() {
@@ -964,8 +932,7 @@ class DriverOverlayService : Service() {
 
     inner class SharedDriverFormBridge(
         private val formType: String,
-        private val preferences: android.content.SharedPreferences,
-        private val draftKey: String,
+        private val draftStore: OverlayDraftStore,
         private val initialState: org.json.JSONObject,
     ) {
         @JavascriptInterface
@@ -973,21 +940,7 @@ class DriverOverlayService : Service() {
 
         @JavascriptInterface
         fun persistDraft(value: String) {
-            runCatching {
-                val draft = org.json.JSONObject(value)
-                val editor = preferences.edit()
-                if (formType == "fare") {
-                    editor
-                        .putString("$draftKey:fare", draft.optString("fareAmount", ""))
-                        .putString("$draftKey:toll", draft.optString("tollAmount", ""))
-                        .putString("$draftKey:parking", draft.optString("parkingAmount", ""))
-                } else {
-                    editor
-                        .putString("$draftKey:type", draft.optString("cancellationType", ""))
-                        .putString("$draftKey:fee", draft.optString("feeAmount", ""))
-                }
-                check(editor.commit()) { "Shared form draft could not be durably written." }
-            }.onFailure {
+            runCatching { draftStore.persist(value) }.onFailure {
                 android.util.Log.e("DriverOverlay", "Unable to persist shared form draft.", it)
             }
         }
@@ -1050,23 +1003,8 @@ class DriverOverlayService : Service() {
                             "DriverOverlay",
                             "Shared $formType form committed; persisted state=" + currentState() + ".",
                         )
-                        if (formType == "fare") {
-                            if (!preferences.edit()
-                                    .remove("$draftKey:fare")
-                                    .remove("$draftKey:toll")
-                                    .remove("$draftKey:parking")
-                                    .commit()
-                            ) {
-                                android.util.Log.w("DriverOverlay", "Committed fare draft cleanup was deferred.")
-                            }
-                        } else {
-                            if (!preferences.edit()
-                                    .remove("$draftKey:type")
-                                    .remove("$draftKey:fee")
-                                    .commit()
-                            ) {
-                                android.util.Log.w("DriverOverlay", "Committed cancellation draft cleanup was deferred.")
-                            }
+                        if (!draftStore.clearAfterCommit()) {
+                            android.util.Log.w("DriverOverlay", "Committed form draft cleanup was deferred.")
                         }
                         removeFloatingViews()
                         showOverlay()

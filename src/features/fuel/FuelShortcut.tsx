@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { FuelEntryForm } from './FuelEntryForm'
 import { calculateFuelQuantity } from '../../domain/fuel/FuelEntry'
 import {
-  BUSINESS_TIME_ZONE,
   formatBusinessDateTimeInput,
   formatBusinessTimestamp,
   parseBusinessDateTimeInput,
@@ -149,168 +149,27 @@ export function FuelShortcut() {
   }
 
   return (
-    <>
-      <button
-        className="fuel-shortcut-button"
-        type="button"
-        onClick={() => void openFuelForm()}
-        aria-haspopup="dialog"
-      >
-        Fuel
-      </button>
-
-      {open && (
-        <div className="fuel-form-backdrop">
-          <section
-            className="fuel-form-surface"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="fuel-entry-title"
-          >
-            <div className="fuel-form-heading">
-              <div>
-                <p className="eyebrow">LOCAL FUEL RECORD</p>
-                <h2 id="fuel-entry-title">Add CNG refill</h2>
-              </div>
-              <button
-                className="fuel-close-button"
-                type="button"
-                onClick={() => void closeFuelForm()}
-                disabled={busy}
-                aria-label="Close fuel entry"
-              >
-                ×
-              </button>
-            </div>
-
-            {latestOdometerKm !== null && (
-              <p className="fuel-reference">
-                Previous fuel odometer:{' '}
-                {latestOdometerKm.toLocaleString('en-IN')} km
-              </p>
-            )}
-            {activeShiftStartedAt && (
-              <p className="fuel-reference">
-                Current shift started{' '}
-                {new Date(activeShiftStartedAt).toLocaleTimeString([], {
-                  timeZone: BUSINESS_TIME_ZONE,
-                  hour: 'numeric',
-                  minute: '2-digit',
-                })}
-                {activeShiftStartOdometerKm !== null &&
-                  ` · Start odometer ${activeShiftStartOdometerKm.toLocaleString('en-IN')} km`}
-              </p>
-            )}
-
-            <form className="fuel-entry-form" onSubmit={submitFuel}>
-              <label htmlFor="fuel-odometer">Current odometer (km)</label>
-              <input
-                id="fuel-odometer"
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="1"
-                required
-                value={odometerKm}
-                onChange={(event) => setOdometerKm(event.target.value)}
-                placeholder="Enter actual dashboard reading"
-              />
-
-              <label htmlFor="fuel-price">Price per kg (₹)</label>
-              <input
-                id="fuel-price"
-                type="number"
-                inputMode="decimal"
-                min="0.01"
-                step="0.01"
-                required
-                value={pricePerKg}
-                onChange={(event) => setPricePerKg(event.target.value)}
-                placeholder="e.g. 78.50"
-              />
-
-              <label htmlFor="fuel-amount">Refill amount (₹)</label>
-              <input
-                id="fuel-amount"
-                type="number"
-                inputMode="decimal"
-                min="0.01"
-                step="0.01"
-                required
-                value={amountPaid}
-                onChange={(event) => setAmountPaid(event.target.value)}
-                placeholder="Enter amount paid"
-              />
-
-              <label htmlFor="fuel-quantity">Calculated quantity (kg)</label>
-              <input
-                id="fuel-quantity"
-                type="text"
-                inputMode="none"
-                readOnly
-                value={quantity === null ? '' : quantity.toFixed(3)}
-                placeholder="Calculated automatically"
-              />
-
-              <label htmlFor="fuel-event-at">Refuelled at</label>
-              <input
-                id="fuel-event-at"
-                type="datetime-local"
-                required
-                value={eventAtLocal}
-                onChange={(event) => setEventAtLocal(event.target.value)}
-              />
-
-              <label
-                className="fuel-partial-toggle"
-                htmlFor="fuel-partial-fill"
-              >
-                <input
-                  id="fuel-partial-fill"
-                  type="checkbox"
-                  checked={partialTankFill}
-                  onChange={(event) => setPartialTankFill(event.target.checked)}
-                />
-                <span>
-                  <strong>Partial tank fill</strong>
-                  <small>
-                    Do not treat this refill as a full-tank mileage boundary.
-                  </small>
-                </span>
-              </label>
-
-              {message && (
-                <p className="fuel-form-message" role="status">
-                  {message}
-                </p>
-              )}
-
-              <div className="fuel-form-actions">
-                <button
-                  className="fuel-save-button"
-                  type="submit"
-                  disabled={
-                    busy ||
-                    !amountPaid.trim() ||
-                    !pricePerKg.trim() ||
-                    !odometerKm.trim()
-                  }
-                >
-                  {busy ? 'Saving fuel…' : 'Save fuel entry'}
-                </button>
-                <button
-                  className="fuel-cancel-button"
-                  type="button"
-                  onClick={() => void closeFuelForm()}
-                  disabled={busy}
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </section>
-        </div>
-      )}
-    </>
+    <FuelEntryForm
+      open={open}
+      amountPaid={amountPaid}
+      pricePerKg={pricePerKg}
+      odometerKm={odometerKm}
+      partialTankFill={partialTankFill}
+      latestOdometerKm={latestOdometerKm}
+      activeShiftStartedAt={activeShiftStartedAt}
+      activeShiftStartOdometerKm={activeShiftStartOdometerKm}
+      eventAtLocal={eventAtLocal}
+      busy={busy}
+      message={message}
+      quantity={quantity}
+      onOpenFuelForm={() => void openFuelForm()}
+      onCloseFuelForm={() => void closeFuelForm()}
+      onSubmitFuel={submitFuel}
+      onAmountPaidChange={setAmountPaid}
+      onPricePerKgChange={setPricePerKg}
+      onOdometerKmChange={setOdometerKm}
+      onPartialTankFillChange={setPartialTankFill}
+      onEventAtLocalChange={setEventAtLocal}
+    />
   )
 }
