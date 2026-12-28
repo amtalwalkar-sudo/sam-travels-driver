@@ -80,7 +80,9 @@ describe('FuelEntryForm', () => {
       />,
     )
     expect(html).toContain('Fuel recovery blocked')
-    expect(html).toContain('New fuel writes are blocked to prevent a duplicate.')
+    expect(html).toContain(
+      'New fuel writes are blocked to prevent a duplicate.',
+    )
     expect(html).toContain('disabled=""')
   })
 
