@@ -31,9 +31,6 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Temporary formatter output for fuel form recovery
-        run: npx prettier src/features/fuel/FuelEntryForm.test.tsx src/features/fuel/FuelShortcut.tsx
-
       - name: Check formatting
         run: npm run format:check
 
