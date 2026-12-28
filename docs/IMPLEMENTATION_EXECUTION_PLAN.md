@@ -399,6 +399,16 @@ Current evidence at the approved starting commit: `.github/workflows/android-ci.
 - Keep PWA CI running for documentation changes and add/retain documentation validation there; do not skip general CI merely because the change is docs-only.
 - Verify both sides: a docs-only PR/push does not create an APK artifact or start an emulator, while Android-relevant changes still run all existing Android checks and produce the expected artifact. Preserve PR and push coverage and signed-release gating semantics.
 
+**Work package 4D workflow implementation record — 2026-12-29**
+
+- **Workflow code commit:** `1de00b8c0ae0cabe3039fad7d92384cdb0aff363`.
+- **Push CI:** run `52370452339` — completed, success.
+- **PR CI:** run `52370460254` — completed, success.
+- **Push Android Build:** run `52370452318` — completed, success. Change detection, debug APK build/upload, emulator database migration/lifecycle tests, and signed APK/update compatibility gate all passed.
+- **PR Android Build:** run `52370460145` — completed, success. Change detection, debug APK build/upload, and emulator database migration/lifecycle tests passed; the signed-release gate was skipped by its push-only condition as designed.
+- The workflow remains triggered for pushes and pull requests, with an always-running change-detection job preserving the Android workflow check. APK/emulator jobs run only for Android-relevant paths or manual dispatch. PWA CI remains active for documentation-only changes.
+- **Docs-only behavioral verification:** this documentation-only commit is the verification probe. Delivery 4 implementation remains blocked until its CI succeeds and the Android workflow reports successful detection with APK, emulator, and signed-release jobs skipped.
+
 ### Delivery 4 exit gate
 
 - Fare and cancellation action hooks no longer import or call the native overlay implementation directly.

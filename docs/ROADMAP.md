@@ -75,6 +75,7 @@ The detailed work-package decisions, test evidence, process IDs, signed-update l
 - **Implementation approach:** one cohesive software implementation slice, with focused regression tests followed by full TypeScript and Android verification.
 - **Physical-device testing:** explicitly excluded from Delivery 4; remains a separate user-performed acceptance stage after software CI is green.
 - **CI efficiency prerequisite (approved 2026-12-29):** repair Android workflow change detection so documentation-only commits keep a successful required Android workflow check without compiling/uploading an APK or starting emulator tests; Android-relevant changes and manual dispatch retain full Android validation. This workflow task must be completed and verified before Delivery 4 implementation.
+- **Workflow implementation:** commit `1de00b8c0ae0cabe3039fad7d92384cdb0aff363`; push/PR PWA CI and Android validation are green, including the push signed-update gate. Documentation-only behavior is being verified by this documentation commit; Delivery 4 implementation remains blocked pending that proof.
 - **Starting branch:** `feature/driver-acceptance-final`.
 - **Starting commit:** `e3e5a735e1255705190350ab662fa5bf94174690`.
 - **Baseline push CI:** run `52364768737` — success.
