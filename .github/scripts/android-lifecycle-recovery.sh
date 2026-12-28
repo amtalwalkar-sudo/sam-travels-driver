@@ -28,13 +28,12 @@ run_instrumentation_phase() {
 
 verify_draft_file_on_disk() {
   PREF_FILE="$1"
-  EXPECTED_KEY="$2"
-  EXPECTED_VALUE="$3"
-  PHASE="$4"
+  EXPECTED_PATTERN="$2"
+  PHASE="$3"
   PREF_XML="$(adb shell run-as com.samtravels.driver cat "shared_prefs/${PREF_FILE}.xml" 2>/dev/null | tr -d '\\r' || true)"
-  ENTRY="$(printf "%s\\n" "$PREF_XML" | grep -F "$EXPECTED_KEY" || true)"
-  if [ -z "$ENTRY" ] || ! printf "%s" "$ENTRY" | grep -Fq "$EXPECTED_VALUE"; then
-    echo "Draft preference was not durable on disk during $PHASE (file=$PREF_FILE.xml, key=$EXPECTED_KEY)."
+  ENTRY="$(printf "%s\\n" "$PREF_XML" | grep -E "$EXPECTED_PATTERN" || true)"
+  if [ -z "$ENTRY" ]; then
+    echo "Draft preference was not durable on disk during $PHASE (file=$PREF_FILE.xml, pattern=$EXPECTED_PATTERN)."
     printf "%s\\n" "$PREF_XML"
     exit 1
   fi
@@ -61,7 +60,7 @@ kill_app_process_and_wait_for_sticky_recovery() {
   echo "Draft recovery: terminating app process PID(s): $APP_PID"
   adb shell run-as com.samtravels.driver kill -9 $APP_PID
   if [ -n "${DRAFT_PREF_FILE:-}" ]; then
-    verify_draft_file_on_disk "$DRAFT_PREF_FILE" "$DRAFT_PREF_KEY" "$DRAFT_PREF_VALUE" "immediately after process termination"
+    verify_draft_file_on_disk "$DRAFT_PREF_FILE" "$DRAFT_PREF_PATTERN" "immediately after process termination"
   fi
   NEW_PID=""
   for attempt in $(seq 1 60); do
@@ -82,7 +81,7 @@ kill_app_process_and_wait_for_sticky_recovery() {
   fi
   echo "Verified draft app-process death and sticky service recovery (PID $APP_PID -> $NEW_PID)."
   if [ -n "${DRAFT_PREF_FILE:-}" ]; then
-    verify_draft_file_on_disk "$DRAFT_PREF_FILE" "$DRAFT_PREF_KEY" "$DRAFT_PREF_VALUE" "after sticky service recovery"
+    verify_draft_file_on_disk "$DRAFT_PREF_FILE" "$DRAFT_PREF_PATTERN" "after sticky service recovery"
   fi
 }
 
@@ -94,16 +93,14 @@ run_draft_recovery_scenario() {
   run_instrumentation_phase "$DRAFT_TEST_CLASS" "$PREPARE_METHOD" "prepare-$SCENARIO"
   if [ "$SCENARIO" = "fare" ]; then
     DRAFT_PREF_FILE="driver-fare-drafts"
-    DRAFT_PREF_KEY="draft:process-death-fare-shift:process-death-fare-trip:fare"
-    DRAFT_PREF_VALUE="123.45"
+    DRAFT_PREF_PATTERN='name="draft:process-death-fare-shift:process-death-fare-trip:fare">123\\.45</string>'
   else
     DRAFT_PREF_FILE="driver-cancellation-drafts"
-    DRAFT_PREF_KEY="draft:process-death-cancellation-shift:"
-    DRAFT_PREF_VALUE="0"
+    DRAFT_PREF_PATTERN='name="draft:process-death-cancellation-shift:[^"]+:fee">0</string>'
   fi
-  verify_draft_file_on_disk "$DRAFT_PREF_FILE" "$DRAFT_PREF_KEY" "$DRAFT_PREF_VALUE" "after draft preparation"
+  verify_draft_file_on_disk "$DRAFT_PREF_FILE" "$DRAFT_PREF_PATTERN" "after draft preparation"
   kill_app_process_and_wait_for_sticky_recovery
-  unset DRAFT_PREF_FILE DRAFT_PREF_KEY DRAFT_PREF_VALUE
+  unset DRAFT_PREF_FILE DRAFT_PREF_PATTERN
   run_instrumentation_phase "$DRAFT_TEST_CLASS" "$RESTORE_METHOD" "restore-$SCENARIO"
 }
 
