@@ -17,15 +17,16 @@ import {
   loadPendingFuelWrite,
   savePendingFuelWrite,
   type PendingFuelWrite,
+  type PendingFuelWriteLoadResult,
 } from './FuelWriteAttemptStore'
 
-function restorePendingFuelWrite(): PendingFuelWrite | null {
+function restorePendingFuelWrite(): PendingFuelWriteLoadResult {
   try {
     return typeof window === 'undefined'
-      ? null
+      ? { status: 'none' }
       : loadPendingFuelWrite(window.localStorage)
   } catch {
-    return null
+    return { status: 'invalid' }
   }
 }
 
@@ -40,10 +41,17 @@ function removeStoredPendingFuelWrite() {
 }
 
 export function FuelShortcut() {
-  const [pendingFuelWrite, setPendingFuelWrite] =
-    useState<PendingFuelWrite | null>(restorePendingFuelWrite)
+  const [pendingFuelWriteLoad] = useState(restorePendingFuelWrite)
+  const [pendingFuelWrite, setPendingFuelWrite] = useState<PendingFuelWrite | null>(
+    pendingFuelWriteLoad.status === 'pending'
+      ? pendingFuelWriteLoad.attempt
+      : null,
+  )
+  const [pendingFuelWriteRecoveryBlocked] = useState(
+    pendingFuelWriteLoad.status === 'invalid',
+  )
   const pendingFuelWriteRef = useRef<PendingFuelWrite | null>(pendingFuelWrite)
-  const [open, setOpen] = useState(pendingFuelWrite !== null)
+  const [open, setOpen] = useState(pendingFuelWriteLoad.status !== 'none')
   const [amountPaid, setAmountPaid] = useState(() =>
     pendingFuelWrite ? String(pendingFuelWrite.submission.amountPaid) : '',
   )
@@ -69,11 +77,14 @@ export function FuelShortcut() {
       : formatBusinessDateTimeInput(),
   )
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState(() =>
-    pendingFuelWrite
+  const [message, setMessage] = useState(() => {
+    if (pendingFuelWriteLoad.status === 'invalid') {
+      return 'A previous fuel save could not be recovered safely. New fuel writes are blocked to avoid a duplicate.'
+    }
+    return pendingFuelWrite
       ? 'A previous fuel save is waiting to be confirmed. Retry the same save to avoid a duplicate.'
-      : '',
-  )
+      : ''
+  })
 
   const amount = Number(amountPaid)
   const unitPrice = Number(pricePerKg)
@@ -88,7 +99,10 @@ export function FuelShortcut() {
       : null
 
   const openFuelForm = useCallback(async () => {
-    if (pendingFuelWriteRef.current !== null) {
+    if (
+      pendingFuelWriteRecoveryBlocked ||
+      pendingFuelWriteRef.current !== null
+    ) {
       setOpen(true)
       void nativeOverlay.minimize()
       return
@@ -113,7 +127,7 @@ export function FuelShortcut() {
       setActiveShiftStartedAt(null)
       setActiveShiftStartOdometerKm(null)
     }
-  }, [])
+  }, [pendingFuelWriteRecoveryBlocked])
 
   useEffect(() => {
     const openFromOverlay = () => {
@@ -138,7 +152,13 @@ export function FuelShortcut() {
   }
 
   async function closeFuelForm() {
-    if (busy || pendingFuelWriteRef.current !== null) return
+    if (
+      busy ||
+      pendingFuelWriteRecoveryBlocked ||
+      pendingFuelWriteRef.current !== null
+    ) {
+      return
+    }
     setOpen(false)
     clearFuelDraft()
     await nativeOverlay.restoreSwipeBarAfterFormSubmit()
@@ -147,6 +167,12 @@ export function FuelShortcut() {
   async function submitFuel(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy) return
+    if (pendingFuelWriteRecoveryBlocked) {
+      setMessage(
+        'A previous fuel save could not be recovered safely. No new fuel write was submitted to avoid a duplicate. Keep app data intact and contact support.',
+      )
+      return
+    }
     setBusy(true)
     setMessage('')
     try {
@@ -252,7 +278,8 @@ export function FuelShortcut() {
       activeShiftStartOdometerKm={activeShiftStartOdometerKm}
       eventAtLocal={eventAtLocal}
       busy={busy}
-      locked={pendingFuelWrite !== null}
+      locked={pendingFuelWrite !== null || pendingFuelWriteRecoveryBlocked}
+      recoveryBlocked={pendingFuelWriteRecoveryBlocked}
       message={message}
       quantity={quantity}
       onOpenFuelForm={() => void openFuelForm()}
