@@ -68,22 +68,20 @@ The detailed work-package decisions, test evidence, process IDs, signed-update l
 - Fuel retry identity/recovery, GPS best-effort behavior, End Shift from both pickup states, and synchronization fallback decisions are implemented and covered by the passing PWA/Android suites.
 - **Physical Android phone acceptance remains outstanding.** Actual gesture feel, overlay-over-other-app behavior, GPS hardware/provider/permission behavior, physical keyboard handoff, and physical update/data preservation must still be tested on the phone. Do not label the app release-ready or merge solely on emulator CI.
 
-## Delivery 4 checkpoint — APPROVED / NOT STARTED (2026-12-29)
+## Delivery 4 checkpoint — COMPLETE for software scope (2026-12-29)
 
-- **Scope:** remove the demonstrated direct native-overlay dependency from fare/cancellation feature action hooks; enforce the existing inward dependency direction and feature isolation with automated regression checks; review the shared repository contract and engine instance only for demonstrated defects.
-- **Behavior constraint:** preserve the accepted workflow, form behavior, engine authority, operation IDs, idempotency, transaction boundaries, durable-commit semantics, offline operation, and Android SQLite authority.
-- **Implementation approach:** one cohesive software implementation slice, with focused regression tests followed by full TypeScript and Android verification.
-- **Physical-device testing:** explicitly excluded from Delivery 4; remains a separate user-performed acceptance stage after software CI is green.
-- **CI efficiency prerequisite (approved 2026-12-29):** repair Android workflow change detection so documentation-only commits keep a successful required Android workflow check without compiling/uploading an APK or starting emulator tests; Android-relevant changes and manual dispatch retain full Android validation. This workflow task must be completed and verified before Delivery 4 implementation.
-- **Final workflow implementation:** commit `f1f2074d35a07f97a4f5c57674b44cbaa76865c6`; push/PR PWA CI and Android validation are green, including the push signed-update gate. The first PR-wide path filter was rejected after the docs-only PR probe still ran Android; the final implementation compares the latest PR commit to its first parent and push before-to-HEAD.
-- **Docs-only proof:** commit `d1ba988f4023b7bff3904333b6fa9821aa63cd3b`; push CI `52375050562` and PR CI `52375056925` succeeded. Android workflow push run `52375050988` and PR run `52375056693` both completed successfully with detector success and APK/emulator/signed jobs skipped. Work package 4D is complete; Delivery 4 implementation remains blocked only until this documentation-close commit's CI passes.
-- **Starting branch:** `feature/driver-acceptance-final`.
-- **Starting commit:** `e3e5a735e1255705190350ab662fa5bf94174690`.
-- **Baseline push CI:** run `52364768737` — success.
-- **Baseline push Android Build:** run `52364768747` — success.
-- **PR #42:** open, draft, and unmerged at authorization.
-
-No implementation or completion evidence is claimed in this checkpoint. The stage remains not started until this authorization documentation commit's required CI passes.
+- **Code completion commit:** `bdc659991e7a8fe4295e53e9fe4f2bf1c96f1fa9` on `feature/driver-acceptance-final`.
+- **Push PWA CI:** `52390502522` — success.
+- **PR PWA CI:** `52390509994` — success.
+- **Push Android Build:** `52390502468` — success, including debug APK build/upload, emulator migration/lifecycle tests, and signed APK/update compatibility gate (job `162056393242`).
+- **PR Android Build:** `52390510025` — success, including debug APK build/upload and emulator migration/lifecycle tests; signed-release job skipped as designed for PR events.
+- Fare/cancellation hooks now receive a narrow overlay-restoration callback from the Drive coordinator; overlay restoration remains best-effort after durable commit.
+- ESLint and the TypeScript architecture regression suite enforce inward dependency direction, shell isolation, feature isolation, relative/aliased import resolution, and actual production dependency checks, with allowed/prohibited controls.
+- The shared `DriverStateRepository` and single `driverOperations` engine instance were traced through active feature paths. No concrete defect justified splitting or narrowing them; they remain unchanged.
+- No business workflow, command/idempotency semantics, transaction boundary, database schema/identity, or user-facing form behavior was intentionally changed.
+- Android workflow path detection is complete at `f1f2074d35a07f97a4f5c57674b44cbaa76865c6`; documentation-only push/PR verification at `d1ba988f4023b7bff3904333b6fa9821aa63cd3b` confirmed the Android workflow check remains green while APK/emulator/signed jobs are skipped.
+- **Physical Android phone acceptance remains outstanding and is the next separate proof stage.** Actual overlay-over-other-app behavior, gestures/docking, GPS hardware/provider behavior, physical keyboard/IME, process-death/reboot recovery, and physical in-place update/data preservation must be tested on the phone. Do not label the app release-ready or merge solely on emulator CI.
+- **PR #42** remains open, Draft, and unmerged.
 
 ## Phase 1 — Product and architecture foundation
 
