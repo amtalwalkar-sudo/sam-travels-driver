@@ -258,7 +258,7 @@ Keep `DriverOverlayService.kt` as the lifecycle/composition coordinator. Preserv
 
 **Behavior and deferred boundaries:** no business rules, command payloads, repository contract methods, database schema/version, database identity, transaction boundaries, persisted record shapes, fuel fields/calculation, accepted workflow transitions, UI layout, focus, or gesture thresholds were intentionally changed. No forced common bridge was introduced where transport mechanics differ. Android WindowManager/WebView/service lifecycle and state/timer composition remain in the service because their ownership is tied to Android lifecycle callbacks; no independent lifecycle owner was justified by this delivery. Physical Android phone acceptance remains outstanding. Emulator process-death/reboot and signed package-update evidence must not be described as physical-device acceptance or populated-database preservation.
 
-Delivery 3 is **not started**. It may begin only after this Delivery 2 documentation close commit is committed and its required CI is verified green.
+Delivery 3 is **IN PROGRESS** on `feature/driver-acceptance-final`. The Delivery 2 documentation close is committed. Delivery 3 remains open until fuel/GPS, overlay/lifecycle, synchronization, and signed in-place update checks pass on one exact final commit and the stage-close documentation is committed and verified. Physical Android phone acceptance remains a separate final proof stage.
 
 ## 5. Delivery 3 — End-to-end operational reliability and release integrity
 
@@ -277,6 +277,7 @@ Test the real fuel operation end to end:
 - GPS available, permission denied, provider unavailable, timeout, stale timestamp, and malformed location result.
 - GPS failure never blocks or rolls back a valid fuel save.
 - Retried/duplicate fuel submission creates one record.
+- Persist the exact pending fuel command envelope (payload, event/record times, GPS snapshot, entry ID, operation ID) before dispatch; restore and replay the same operation after app/WebView process recreation. If the envelope is unreadable, fail closed rather than risk a duplicate.
 - GPS timestamps are parsed as instants; equivalent offset representations are not treated as different events.
 
 Keep GPS point-in-time and best-effort. Do not add continuous tracking.
@@ -292,6 +293,7 @@ Verify:
 - App process death, service recreation, device reboot, and in-place app update recovery.
 - Overlay operation does not unexpectedly foreground MainActivity.
 - Timers derive from persisted timestamps and do not depend on process lifetime.
+- User-approved End Shift from Going to Pickup requires explicit confirmation and a durable zero-fee driver cancellation before shift completion. If the final shift-end write fails, leave the active shift in Idle for retry; At Pickup, Passenger Trip, and Fare Pending remain blocked.
 
 Automated tests should cover deterministic behavior. Physical-device-only behavior must remain explicitly marked as pending until tested on the actual phone.
 
@@ -307,6 +309,8 @@ The current one-second polling in `src/features/drive/useDriveWorkspace.ts` may 
 - Test listener registration/removal, app foregrounding, service restart, event loss, and stale/out-of-order notifications.
 - Keep startup/foreground reconciliation as a fallback so a missed event cannot leave the UI permanently stale.
 - Remove or reduce polling only after the notification path and fallback are proven. If the simpler reliable choice is to retain polling, retain it and document why.
+
+**Implementation decision:** retain the bounded one-second poll while the PWA is visible and a shift is active. Startup/focus/visibility reconciliation, stale-refresh generation checks, and the active-shift guard remain in place. The PWA and native overlay use separate WebViews; a new cross-surface event-delivery subsystem would add lifecycle and missed-event failure modes without improving the current shared-SQLite correctness boundary.
 
 Do not introduce a message broker or cross-process event infrastructure for an in-process app unless actual process boundaries require it.
 
