@@ -3,6 +3,11 @@ import type { EntityId } from '../../domain/shared/EntityId'
 import type { OperationId } from '../../application/shared/OperationId'
 import type { FuelOperationIdentity } from '../../application/driver-operations/DriverOperationsEngine'
 
+export type PendingFuelWriteLoadResult =
+  | { status: 'none' }
+  | { status: 'pending'; attempt: PendingFuelWrite }
+  | { status: 'invalid' }
+
 export interface PendingFuelWrite {
   readonly submission: FuelSubmission
   readonly eventAt: string
@@ -69,21 +74,24 @@ function isPendingFuelWrite(value: unknown): value is PendingFuelWrite {
 
 export function loadPendingFuelWrite(
   storage: FuelWriteStorage,
-): PendingFuelWrite | null {
+): PendingFuelWriteLoadResult {
   try {
     const raw = storage.getItem(STORAGE_KEY)
-    if (!raw) return null
+    if (!raw) return { status: 'none' }
     const parsed: unknown = JSON.parse(raw)
-    if (!isPendingFuelWrite(parsed)) return null
+    if (!isPendingFuelWrite(parsed)) return { status: 'invalid' }
     return {
-      ...parsed,
-      identity: {
-        entryId: parsed.identity.entryId as EntityId,
-        operationId: parsed.identity.operationId as OperationId,
+      status: 'pending',
+      attempt: {
+        ...parsed,
+        identity: {
+          entryId: parsed.identity.entryId as EntityId,
+          operationId: parsed.identity.operationId as OperationId,
+        },
       },
     }
   } catch {
-    return null
+    return { status: 'invalid' }
   }
 }
 
