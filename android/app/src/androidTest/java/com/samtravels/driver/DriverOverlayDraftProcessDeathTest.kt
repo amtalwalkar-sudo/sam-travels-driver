@@ -51,12 +51,11 @@ class DriverOverlayDraftProcessDeathTest {
             device.wait(Until.findObject(By.clazz(WebView::class.java)), 10_000),
         )
         val fareInput = device.wait(
-            Until.findObject(By.clazz(EditText::class.java)),
+            Until.findObject(By.res("fare-amount")),
             5_000,
         )
         assertNotNull("The fare amount input must be visible", fareInput)
-        fareInput!!.click()
-        fareInput.setText("123.45")
+        fareInput!!.setText("123.45")
         device.pressBack()
 
         val preferences = context.getSharedPreferences("driver-fare-drafts", 0)
@@ -87,7 +86,7 @@ class DriverOverlayDraftProcessDeathTest {
             device.wait(Until.findObject(By.clazz(WebView::class.java)), 10_000),
         )
         val fareInput = device.wait(
-            Until.findObject(By.clazz(EditText::class.java)),
+            Until.findObject(By.res("fare-amount")),
             5_000,
         )
         assertNotNull("The restored fare amount input must be visible", fareInput)
