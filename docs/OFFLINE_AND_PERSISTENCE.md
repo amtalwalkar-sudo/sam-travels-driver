@@ -120,3 +120,19 @@ Physical Android phone acceptance remains outstanding and is separate from the p
 ## Verification requirements
 
 Tests must prove that core commands do not call network services, duplicate operation IDs do not duplicate records, and the PWA and native overlay observe the same committed state. Platform-specific persistence tests must cover interrupted transactions, migration failure, quota/storage errors where applicable, and restoration after process recreation.
+
+## Reverse-geocoded address enrichment
+
+Reverse geocoding is optional secondary work. Saving a GPS snapshot and completing its parent shift, trip, cancellation, or fuel operation must never wait for network access or provider success.
+
+The original GPS coordinates, accuracy, and capture timestamp are persisted first. Address metadata and a stable snapshot ID are supplementary fields on the snapshot. Existing records without these fields remain valid and readable. No historical backfill is performed.
+
+One shared manager discovers pending snapshots using bounded repository reads. It uses bounded concurrency and in-flight ID deduplication. A narrow repository update changes only the address metadata on the exact snapshot; it does not call business save methods, create operation receipts, or alter parent business values. A late response is ignored if the exact snapshot no longer exists.
+
+Android uses the existing SQLite database; PWA uses the existing IndexedDB database. No separate geocoding database, outbox, queue table, or new authoritative store is permitted.
+
+Processing is event-triggered only: a newly saved GPS snapshot, a Capacitor Network connectivity event, browser online/offline events, application launch, or foreground return. Online state is only a hint; the actual reverse-geocoding request is the provider reachability check. There are no periodic pings, connectivity polling, retry timers, persisted retry times, exponential backoff, or permanent background service.
+
+On failure, the snapshot remains pending. The failed request is not immediately resubmitted; a later legitimate trigger may try again. A failure for one snapshot does not block the rest of a batch. If the provider is unavailable while internet remains connected, pending work may wait until a later legitimate trigger.
+
+Resolved address metadata is durable and may be displayed immediately on later screen visits. While pending or unresolved, the original coordinates remain visible. Active views receive an update notification so they can replace the coordinates without refresh or record reopening.
