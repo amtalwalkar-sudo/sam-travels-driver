@@ -638,7 +638,7 @@ class DriverOverlayService : Service() {
                     // not only the intermediate MOVE classification. This avoids
                     // a valid quick swipe falling through to a click action.
                     when {
-                        OverlayGesturePolicy.shouldActivateSwipe(dx, dy, dp(SWIPE_ACTIVATION_DP)) -> {
+                        OverlayGesturePolicy.shouldActivateSwipe(dx, dy, dp(SWIPE_ACTIVATION_DP).toFloat()) -> {
                             performCurrentStateAction()
                         }
                         gestureMode == GESTURE_VERTICAL && params.y < -dp(28) -> {
@@ -726,7 +726,7 @@ class DriverOverlayService : Service() {
                 MotionEvent.ACTION_MOVE -> {
                     val dx = event.rawX - downX
                     val dy = event.rawY - downY
-                    if (OverlayGesturePolicy.isBubbleDrag(dx, dy, dp(8))) moved = true
+                    if (OverlayGesturePolicy.isBubbleDrag(dx, dy, dp(8).toFloat())) moved = true
                     if (moved) {
                         params.gravity = Gravity.TOP or Gravity.START
                         params.x = OverlayGesturePolicy.bubbleX(
@@ -930,7 +930,7 @@ class DriverOverlayService : Service() {
         formWebView.requestFocus()
     }
 
-    inner class SharedDriverFormBridge(
+    internal inner class SharedDriverFormBridge(
         private val formType: String,
         private val draftStore: OverlayDraftStore,
         private val initialState: org.json.JSONObject,
