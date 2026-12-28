@@ -24,6 +24,70 @@ class DriverStateDatabaseHistoricalMigrationTest {
         verifyUpgradeFrom(12)
     }
 
+
+    @Test
+    fun seedVersion12OperationalDatabaseAndDraftsForSignedInPlaceUpdate() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        context.stopService(android.content.Intent(context, DriverOverlayService::class.java))
+        context.deleteDatabase(DATABASE_NAME)
+        createHistoricalFixture(context, 12)
+
+        val seeded = context.openOrCreateDatabase(DATABASE_NAME, Context.MODE_PRIVATE, null)
+        try {
+            assertEquals("The published v16 baseline uses schema version 12.", 12, seeded.version)
+            assertOperationalRecordsPreserved(seeded, 12)
+        } finally {
+            seeded.close()
+        }
+
+        val fareDrafts = context.getSharedPreferences("driver-fare-drafts", Context.MODE_PRIVATE)
+        assertTrue(
+            fareDrafts.edit()
+                .putString("draft:legacy-active-shift:legacy-trip:fare", "123.45")
+                .putString("draft:legacy-active-shift:legacy-trip:toll", "10")
+                .commit(),
+        )
+        val cancellationDrafts = context.getSharedPreferences("driver-cancellation-drafts", Context.MODE_PRIVATE)
+        assertTrue(
+            cancellationDrafts.edit()
+                .putString("draft:legacy-active-shift:2026-12-26T08:15:00.000+05:30:type", "driver")
+                .putString("draft:legacy-active-shift:2026-12-26T08:15:00.000+05:30:fee", "0")
+                .commit(),
+        )
+    }
+
+    @Test
+    fun verifyVersion13DatabaseActiveWorkflowAndDraftsAfterSignedInPlaceUpdate() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val helper = DriverStateDatabase(context)
+        try {
+            val upgraded = helper.writableDatabase
+            assertEquals(13, upgraded.version)
+            assertOperationalRecordsPreserved(upgraded, 12)
+        } finally {
+            helper.close()
+        }
+
+        val fareDrafts = context.getSharedPreferences("driver-fare-drafts", Context.MODE_PRIVATE)
+        assertEquals("123.45", fareDrafts.getString("draft:legacy-active-shift:legacy-trip:fare", null))
+        assertEquals("10", fareDrafts.getString("draft:legacy-active-shift:legacy-trip:toll", null))
+        val cancellationDrafts = context.getSharedPreferences("driver-cancellation-drafts", Context.MODE_PRIVATE)
+        assertEquals(
+            "driver",
+            cancellationDrafts.getString(
+                "draft:legacy-active-shift:2026-12-26T08:15:00.000+05:30:type",
+                null,
+            ),
+        )
+        assertEquals(
+            "0",
+            cancellationDrafts.getString(
+                "draft:legacy-active-shift:2026-12-26T08:15:00.000+05:30:fee",
+                null,
+            ),
+        )
+    }
+
     @Test
     fun failedVersion8UpgradeRollsBackEarlierSchemaChanges() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

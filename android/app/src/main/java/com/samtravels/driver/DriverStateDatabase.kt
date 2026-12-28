@@ -341,13 +341,16 @@ internal class DriverStateDatabase(context: Context) :
     }
 
     fun getAllFuelEntries(): List<JSONObject> = readableDatabase.rawQuery(
-        "SELECT * FROM fuel_entries ORDER BY event_at DESC, recorded_at DESC",
+        "SELECT * FROM fuel_entries",
         null,
     ).use { cursor ->
         mutableListOf<JSONObject>().apply {
             while (cursor.moveToNext()) add(cursor.toFuelJson())
         }
-    }
+    }.sortedWith(
+        compareByDescending<JSONObject> { BusinessTime.parse(it.getString("eventAt")) }
+            .thenByDescending { BusinessTime.parse(it.getString("recordedAt")) },
+    )
 
     fun getAllCorrections(): List<JSONObject> = readableDatabase.rawQuery(
         "SELECT * FROM corrections ORDER BY recorded_at ASC, id ASC",
@@ -370,12 +373,7 @@ internal class DriverStateDatabase(context: Context) :
         }
     }
 
-    fun getLatestFuelEntry(): JSONObject? = readableDatabase.rawQuery(
-        "SELECT * FROM fuel_entries ORDER BY event_at DESC, recorded_at DESC LIMIT 1",
-        null,
-    ).use { cursor ->
-        if (cursor.moveToFirst()) cursor.toFuelJson() else null
-    }
+    fun getLatestFuelEntry(): JSONObject? = getAllFuelEntries().firstOrNull()
 
     /** Persist immutable audit data; corrected values remain derived projections. */
     @Synchronized
@@ -586,9 +584,26 @@ internal class DriverStateDatabase(context: Context) :
             }
 
             val latestOdometer = db.rawQuery(
-                "SELECT odometer_km FROM fuel_entries ORDER BY event_at DESC, recorded_at DESC LIMIT 1",
+                "SELECT odometer_km, event_at, recorded_at FROM fuel_entries",
                 null,
-            ).use { cursor -> if (cursor.moveToFirst()) cursor.getDouble(0) else 0.0 }
+            ).use { cursor ->
+                var latestEventAt: Instant? = null
+                var latestRecordedAt: Instant? = null
+                var odometer = 0.0
+                while (cursor.moveToNext()) {
+                    val eventAt = BusinessTime.parse(cursor.getString(1))
+                    val recordedAt = BusinessTime.parse(cursor.getString(2))
+                    val isLater = latestEventAt?.let {
+                        eventAt > it || (eventAt == it && recordedAt > (latestRecordedAt ?: Instant.MIN))
+                    } ?: true
+                    if (isLater) {
+                        latestEventAt = eventAt
+                        latestRecordedAt = recordedAt
+                        odometer = cursor.getDouble(0)
+                    }
+                }
+                odometer
+            }
             var minimumOdometer = latestOdometer
             if (shiftId != null) {
                 val shiftReference = db.rawQuery(

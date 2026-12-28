@@ -18,6 +18,11 @@ describe('fuel entry domain rules', () => {
     expect(calculateFuelQuantity(665.13, 78.25)).toBe(8.5)
   })
 
+  it('rounds calculated quantity to the nearest 0.001 kg', () => {
+    expect(calculateFuelQuantity(1, 3)).toBe(0.333)
+    expect(calculateFuelQuantity(2, 3)).toBe(0.667)
+  })
+
   it('accepts a valid background GPS snapshot', () => {
     expect(
       validateFuelSubmission(

@@ -122,7 +122,7 @@ jobs:
           ANDROID_VERSION_CODE: ${{ github.run_number }}
           ANDROID_VERSION_NAME: 1.0.${{ github.run_number }}
         working-directory: android
-        run: ./gradlew --no-daemon -PandroidVersionCode="$ANDROID_VERSION_CODE" -PandroidVersionName="$ANDROID_VERSION_NAME" assembleRelease
+        run: ./gradlew --no-daemon -PandroidVersionCode="$ANDROID_VERSION_CODE" -PandroidVersionName="$ANDROID_VERSION_NAME" assembleRelease :app:assembleDebugAndroidTest
 
       - name: Verify signed APK identity and metadata
         env:
@@ -149,6 +149,29 @@ jobs:
           test "$APK_VERSION_CODE" -eq "$GITHUB_RUN_NUMBER"
           test "$APK_VERSION_CODE" -gt 16
           echo "APK signature matches the published app; package and increasing version code are verified."
+
+      - name: Sign database-update instrumentation APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          TEST_APK="android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+          SIGNED_TEST_APK="$RUNNER_TEMP/sam-travels-update-tests.apk"
+          APK_SIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          test -s "$TEST_APK"
+          "$APK_SIGNER" sign \
+            --ks "$RUNNER_TEMP/sam-travels-release.jks" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$KEYSTORE_PASSWORD" \
+            --key-pass "pass:$KEY_PASSWORD" \
+            --out "$SIGNED_TEST_APK" \
+            "$TEST_APK"
+          "$APK_SIGNER" verify --verbose "$SIGNED_TEST_APK"
+          TEST_CERT_SHA256="$("$APK_SIGNER" verify --print-certs "$SIGNED_TEST_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ { gsub(/:/, "", $2); print tolower($2); exit }')"
+          EXPECTED_CERT_SHA256="b278b9e8fac39f7dc7fa3e0cae195b01b879211e79ffcd1a5cd71073b3334d1f"
+          test "$TEST_CERT_SHA256" = "$EXPECTED_CERT_SHA256"
+          echo "Database-update instrumentation APK is signed with the published app certificate."
 
       - name: Prepare and verify published v16 APK before emulator startup
         run: |
@@ -199,7 +222,28 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -no-snapshot-save
           working-directory: ${{ github.workspace }}
           script: |
-            set -eu; PREVIOUS_APK="android/app/build/outputs/apk/release/sam-travels-v16.apk"; CURRENT_APK="android/app/build/outputs/apk/release/app-release.apk"; AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"; test -s "$PREVIOUS_APK"; test -s "$CURRENT_APK"; PREVIOUS_VERSION_CODE="$("$AAPT" dump badging "$PREVIOUS_APK" | sed -n "1s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p")"; CURRENT_VERSION_CODE="$("$AAPT" dump badging "$CURRENT_APK" | sed -n "1s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p")"; adb install "$PREVIOUS_APK"; adb install -r "$CURRENT_APK"; INSTALLED_VERSION_CODE="$(adb shell dumpsys package com.samtravels.driver | grep -m1 -o 'versionCode=[0-9]*' | cut -d= -f2 | tr -d '\r')"; test "$INSTALLED_VERSION_CODE" -eq "$CURRENT_VERSION_CODE"; echo "PackageManager accepted the signed in-place update from version $PREVIOUS_VERSION_CODE to $CURRENT_VERSION_CODE."
+            set -eu
+            PREVIOUS_APK="android/app/build/outputs/apk/release/sam-travels-v16.apk"
+            CURRENT_APK="android/app/build/outputs/apk/release/app-release.apk"
+            TEST_APK="$RUNNER_TEMP/sam-travels-update-tests.apk"
+            AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+            test -s "$PREVIOUS_APK"
+            test -s "$CURRENT_APK"
+            test -s "$TEST_APK"
+            PREVIOUS_VERSION_CODE="$("$AAPT" dump badging "$PREVIOUS_APK" | sed -n "1s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p")"
+            CURRENT_VERSION_CODE="$("$AAPT" dump badging "$CURRENT_APK" | sed -n "1s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p")"
+            adb install "$PREVIOUS_APK"
+            adb install -r -t "$TEST_APK"
+            SEED_OUTPUT="$(adb shell am instrument -w -r -e class com.samtravels.driver.DriverStateDatabaseHistoricalMigrationTest#seedVersion12OperationalDatabaseAndDraftsForSignedInPlaceUpdate com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner 2>&1)"
+            printf '%s\n' "$SEED_OUTPUT"
+            printf '%s' "$SEED_OUTPUT" | grep -Eq "OK \\(1 tests?\\)"
+            adb install -r "$CURRENT_APK"
+            VERIFY_OUTPUT="$(adb shell am instrument -w -r -e class com.samtravels.driver.DriverStateDatabaseHistoricalMigrationTest#verifyVersion13DatabaseActiveWorkflowAndDraftsAfterSignedInPlaceUpdate com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner 2>&1)"
+            printf '%s\n' "$VERIFY_OUTPUT"
+            printf '%s' "$VERIFY_OUTPUT" | grep -Eq "OK \\(1 tests?\\)"
+            INSTALLED_VERSION_CODE="$(adb shell dumpsys package com.samtravels.driver | grep -m1 -o 'versionCode=[0-9]*' | cut -d= -f2 | tr -d '\r')"
+            test "$INSTALLED_VERSION_CODE" -eq "$CURRENT_VERSION_CODE"
+            echo "Signed in-place update from v$PREVIOUS_VERSION_CODE to v$CURRENT_VERSION_CODE preserved the populated operational database, migrated schema v12 to v13, and retained fare/cancellation drafts."
 
       - name: Upload signed release APK artifact
         uses: actions/upload-artifact@v4

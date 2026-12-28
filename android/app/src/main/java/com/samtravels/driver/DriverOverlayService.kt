@@ -300,7 +300,18 @@ class DriverOverlayService : Service() {
         }
     }
 
-    /** Convert Android coordinates into the shared persisted snapshot shape. */
+    private fun isUsableLocation(location: android.location.Location): Boolean {
+        val ageMillis = System.currentTimeMillis() - location.time
+        return location.latitude.isFinite() &&
+            location.latitude in -90.0..90.0 &&
+            location.longitude.isFinite() &&
+            location.longitude in -180.0..180.0 &&
+            ageMillis in 0L..120_000L &&
+            (!location.hasAccuracy() ||
+                (location.accuracy.isFinite() && location.accuracy >= 0f))
+    }
+
+    /** Convert a validated recent Android fix into the shared persisted snapshot shape. */
     private fun locationSnapshot(location: android.location.Location): org.json.JSONObject =
         org.json.JSONObject()
             .put("latitude", location.latitude)
@@ -319,12 +330,11 @@ class DriverOverlayService : Service() {
                 null
             } else {
                 val manager = getSystemService(LOCATION_SERVICE) as LocationManager
-                val now = System.currentTimeMillis()
                 val location = manager.getProviders(true)
                     .mapNotNull { provider ->
                         runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
                     }
-                    .filter { now - it.time in 0L..120_000L }
+                    .filter(::isUsableLocation)
                     .maxByOrNull { it.time }
                 location?.let(::locationSnapshot)
             }
@@ -365,7 +375,7 @@ class DriverOverlayService : Service() {
                 if (!completed) {
                     completed = true
                     mainHandler.removeCallbacks(timeout)
-                    onResult(location?.let(::locationSnapshot) ?: bestEffortLocationSnapshot())
+                    onResult(location?.takeIf(::isUsableLocation)?.let(::locationSnapshot) ?: bestEffortLocationSnapshot())
                 }
             }
         } catch (_: SecurityException) {
@@ -797,6 +807,7 @@ class DriverOverlayService : Service() {
                 )
                 return@requestEngineCommand
             }
+            publishDriverStateChanged("workflow")
             when (result.optString("nextAction")) {
                 "open-fare-form" -> openFareFormSafely()
                 else -> {
@@ -805,6 +816,20 @@ class DriverOverlayService : Service() {
                 }
             }
         }
+    }
+
+    private fun publishDriverStateChanged(entity: String) {
+        val shift = runCatching { database.getActiveShift() }.getOrNull()
+        val event = Intent(ACTION_DRIVER_STATE_CHANGED)
+            .setPackage(packageName)
+            .putExtra(EXTRA_DRIVER_STATE_ENTITY, entity)
+            .putExtra(EXTRA_DRIVER_STATE_SOURCE, "overlay")
+        shift?.let {
+            event.putExtra(EXTRA_DRIVER_STATE_SHIFT_ID, it.optString("id"))
+            event.putExtra(EXTRA_DRIVER_STATE, it.optString("driverState"))
+            event.putExtra(EXTRA_STATE_ENTERED_AT, it.optString("stateEnteredAt"))
+        }
+        sendBroadcast(event)
     }
 
     /**
@@ -999,6 +1024,7 @@ class DriverOverlayService : Service() {
                 requestEngineCommand(command) { result ->
                     formSubmitting = false
                     if (result.optBoolean("ok")) {
+                        publishDriverStateChanged(formType)
                         android.util.Log.i(
                             "DriverOverlay",
                             "Shared $formType form committed; persisted state=" + currentState() + ".",
@@ -1212,6 +1238,12 @@ class DriverOverlayService : Service() {
         const val ACTION_STOP = "com.samtravels.driver.overlay.STOP"
         const val ACTION_EXPAND = "com.samtravels.driver.overlay.EXPAND"
         const val ACTION_MINIMIZE = "com.samtravels.driver.overlay.MINIMIZE"
+        const val ACTION_DRIVER_STATE_CHANGED = "com.samtravels.driver.STATE_CHANGED"
+        const val EXTRA_DRIVER_STATE_ENTITY = "entity"
+        const val EXTRA_DRIVER_STATE_SOURCE = "source"
+        const val EXTRA_DRIVER_STATE_SHIFT_ID = "shiftId"
+        const val EXTRA_DRIVER_STATE = "driverState"
+        const val EXTRA_STATE_ENTERED_AT = "stateEnteredAt"
         const val EXTRA_OVERLAY_ACTION = "samTravelsOverlayAction"
         private const val CHANNEL_ID = "driver-floating-bar"
         private const val NOTIFICATION_ID = 4102

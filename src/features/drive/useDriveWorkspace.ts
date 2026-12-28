@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
+import type { PluginListenerHandle } from '@capacitor/core'
+import {
+  addDriverStateChangeListener,
+} from '../../infrastructure/persistence/native/NativeDriverStateRepository'
 import type { Shift } from '../../domain/shift/Shift'
 import type { Trip } from '../../domain/trip/Trip'
 import { driverOperations } from '../../app/driverOperations'
@@ -9,6 +14,13 @@ export function shouldRefreshDriveWorkspace(
   visibilityState: DocumentVisibilityState,
 ): boolean {
   return activeShift !== null && visibilityState === 'visible'
+}
+
+export function shouldReconcileDriveWorkspaceOnNativeEvent(
+  source: string | undefined,
+  visibilityState: DocumentVisibilityState,
+): boolean {
+  return source === 'overlay' && visibilityState === 'visible'
 }
 
 export function useDriveWorkspace() {
@@ -27,6 +39,7 @@ export function useDriveWorkspace() {
   useEffect(() => {
     let mounted = true
     let refreshGeneration = 0
+    let nativeStateListener: PluginListenerHandle | null = null
     const restore = () => {
       const generation = ++refreshGeneration
       void restoreDriveWorkspace(
@@ -46,6 +59,30 @@ export function useDriveWorkspace() {
     }
 
     restore()
+    if (Capacitor.isNativePlatform()) {
+      void addDriverStateChangeListener((event) => {
+        // Events are wake-up signals only. Always re-read authoritative
+        // SQLite state; never apply stale or out-of-order event payloads.
+        if (
+          shouldReconcileDriveWorkspaceOnNativeEvent(
+            event.source,
+            document.visibilityState,
+          )
+        ) {
+          restore()
+        }
+      })
+        .then((handle) => {
+          if (!mounted) {
+            void handle.remove()
+            return
+          }
+          nativeStateListener = handle
+        })
+        .catch(() => {
+          // Foreground reconciliation and bounded polling remain fallbacks.
+        })
+    }
     // The floating service may change the shared SQLite state while this
     // WebView is backgrounded. Re-read through the same engine on return.
     const refreshWhenForegrounded = () => {
@@ -73,6 +110,7 @@ export function useDriveWorkspace() {
 
     return () => {
       mounted = false
+      if (nativeStateListener) void nativeStateListener.remove()
       window.clearInterval(refreshTimer)
       window.removeEventListener('focus', refreshWhenForegrounded)
       document.removeEventListener('visibilitychange', refreshWhenForegrounded)

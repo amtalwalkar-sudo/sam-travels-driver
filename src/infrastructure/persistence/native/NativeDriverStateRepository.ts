@@ -1,4 +1,5 @@
 import { registerPlugin } from '@capacitor/core'
+import type { PluginListenerHandle } from '@capacitor/core'
 import type { DriverStateRepository } from '../../../application/ports/DriverStateRepository'
 import type { WriteReceipt } from '../../../application/ports/WriteReceipt'
 import type { OperationId } from '../../../application/shared/OperationId'
@@ -9,7 +10,19 @@ import type { Cancellation } from '../../../domain/trip/Cancellation'
 import type { FuelEntry } from '../../../domain/fuel/FuelEntry'
 import type { OperationalCorrection } from '../../../domain/corrections/Correction'
 
+export interface DriverStateChangeEvent {
+  entity: string
+  source?: string
+  shiftId?: string
+  driverState?: string
+  stateEnteredAt?: string
+}
+
 interface DriverStatePlugin {
+  addListener(
+    eventName: 'driverStateChanged',
+    listenerFunc: (event: DriverStateChangeEvent) => void,
+  ): Promise<PluginListenerHandle>
   getActiveShift(): Promise<{ shift: Shift | null }>
   getLatestCompletedShift(): Promise<{ shift: Shift | null }>
   getShiftById(options: { id: string }): Promise<{ shift: Shift | null }>
@@ -49,6 +62,12 @@ interface DriverStatePlugin {
 }
 
 const driverState = registerPlugin<DriverStatePlugin>('DriverState')
+
+export function addDriverStateChangeListener(
+  listener: (event: DriverStateChangeEvent) => void,
+): Promise<PluginListenerHandle> {
+  return driverState.addListener('driverStateChanged', listener)
+}
 
 /** Thin TypeScript adapter. Native failures are surfaced; there is no browser fallback. */
 export class NativeDriverStateRepository implements DriverStateRepository {

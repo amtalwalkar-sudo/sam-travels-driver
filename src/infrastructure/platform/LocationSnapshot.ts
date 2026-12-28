@@ -29,24 +29,32 @@ export async function captureLocationSnapshot(
         navigator.geolocation.getCurrentPosition(
           (position) => {
             try {
-              const snapshot = {
+              const capturedAtMs = position.timestamp
+              const ageMs = Date.now() - capturedAtMs
+              const accuracyMeters = Number.isFinite(position.coords.accuracy)
+                ? position.coords.accuracy
+                : null
+              const valid =
+                Number.isFinite(capturedAtMs) &&
+                ageMs >= 0 &&
+                ageMs <= 120_000 &&
+                Number.isFinite(position.coords.latitude) &&
+                position.coords.latitude >= -90 &&
+                position.coords.latitude <= 90 &&
+                Number.isFinite(position.coords.longitude) &&
+                position.coords.longitude >= -180 &&
+                position.coords.longitude <= 180 &&
+                (accuracyMeters === null || accuracyMeters >= 0)
+              if (!valid) {
+                finish(null)
+                return
+              }
+              finish({
                 latitude: position.coords.latitude,
                 longitude: position.coords.longitude,
-                accuracyMeters: Number.isFinite(position.coords.accuracy)
-                  ? position.coords.accuracy
-                  : null,
-                capturedAt: formatBusinessTimestamp(
-                  new Date(position.timestamp),
-                ),
-              }
-              const valid =
-                Number.isFinite(snapshot.latitude) &&
-                snapshot.latitude >= -90 &&
-                snapshot.latitude <= 90 &&
-                Number.isFinite(snapshot.longitude) &&
-                snapshot.longitude >= -180 &&
-                snapshot.longitude <= 180
-              finish(valid ? snapshot : null)
+                accuracyMeters,
+                capturedAt: formatBusinessTimestamp(new Date(capturedAtMs)),
+              })
             } catch {
               finish(null)
             }
