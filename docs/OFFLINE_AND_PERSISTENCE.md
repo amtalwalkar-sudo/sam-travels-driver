@@ -37,6 +37,7 @@ Fuel remains an ordinary local business record in the authoritative repository/S
 - SQLite operation receipts make a replay return the prior committed result instead of inserting a second fuel record.
 - Clear the pending envelope only after a confirmed commit or a validation result that proves no write was made. If clearing storage fails after a confirmed commit, a later replay remains safe because the operation ID is unchanged.
 - GPS capture is performed once per pending command. A null/unavailable snapshot is retained as null and never blocks the local fuel save.
+- If the retry envelope is malformed or unreadable, fail closed: block new fuel writes rather than discard an operation identity that may correspond to an already-committed record.
 
 The pending envelope is recovery metadata only; SQLite remains the sole operational source of truth.
 
