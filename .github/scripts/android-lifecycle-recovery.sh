@@ -30,14 +30,14 @@ verify_draft_file_on_disk() {
   PREF_FILE="$1"
   EXPECTED_PATTERN="$2"
   PHASE="$3"
-  PREF_XML="$(adb shell run-as com.samtravels.driver cat "shared_prefs/${PREF_FILE}.xml" 2>/dev/null | tr -d '\r' || true)"
-  ENTRY="$(printf "%s\\n" "$PREF_XML" | grep -E "$EXPECTED_PATTERN" || true)"
+  DRAFT_JSON="$(adb shell run-as com.samtravels.driver cat "files/${PREF_FILE}" 2>/dev/null | tr -d '\r' || true)"
+  ENTRY="$(printf "%s\\n" "$DRAFT_JSON" | grep -F "$EXPECTED_PATTERN" || true)"
   if [ -z "$ENTRY" ]; then
-    echo "Draft preference was not durable on disk during $PHASE (file=$PREF_FILE.xml, pattern=$EXPECTED_PATTERN)."
-    printf "%s\\n" "$PREF_XML"
+    echo "Atomic draft JSON was not durable on disk during $PHASE (file=$PREF_FILE, expected=$EXPECTED_PATTERN)."
+    printf "%s\\n" "$DRAFT_JSON"
     exit 1
   fi
-  echo "Verified durable draft preference on disk during $PHASE ($PREF_FILE.xml)."
+  echo "Verified durable AtomicFile draft JSON on disk during $PHASE ($PREF_FILE)."
 }
 
 kill_app_process_and_wait_for_sticky_recovery() {
@@ -95,8 +95,8 @@ run_draft_recovery_scenario() {
     DRAFT_PREF_FILE="driver-fare-drafts"
     DRAFT_PREF_PATTERN='name="draft:process-death-fare-shift:process-death-fare-trip:fare">123\.45</string>'
   else
-    DRAFT_PREF_FILE="driver-cancellation-drafts"
-    DRAFT_PREF_PATTERN='name="draft:process-death-cancellation-shift:[^"]+:fee">0</string>'
+    DRAFT_PREF_FILE="driver-cancellation-drafts.json"
+    DRAFT_PREF_PATTERN='"draft:process-death-cancellation-shift:PLACEHOLDER":{"cancellationType":"driver","feeAmount":"0"'
   fi
   verify_draft_file_on_disk "$DRAFT_PREF_FILE" "$DRAFT_PREF_PATTERN" "after draft preparation"
   kill_app_process_and_wait_for_sticky_recovery
