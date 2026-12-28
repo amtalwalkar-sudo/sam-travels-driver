@@ -12,6 +12,7 @@ export interface FuelEntryFormProps {
   activeShiftStartOdometerKm: number | null
   eventAtLocal: string
   busy: boolean
+  locked: boolean
   message: string
   quantity: number | null
   onOpenFuelForm: () => void
@@ -36,6 +37,7 @@ export function FuelEntryForm({
   activeShiftStartOdometerKm,
   eventAtLocal,
   busy,
+  locked,
   message,
   quantity,
   onOpenFuelForm,
@@ -75,7 +77,7 @@ export function FuelEntryForm({
                 className="fuel-close-button"
                 type="button"
                 onClick={onCloseFuelForm}
-                disabled={busy}
+                disabled={busy || locked}
                 aria-label="Close fuel entry"
               >
                 ×
@@ -113,6 +115,7 @@ export function FuelEntryForm({
                 value={odometerKm}
                 onChange={(event) => onOdometerKmChange(event.target.value)}
                 placeholder="Enter actual dashboard reading"
+                disabled={busy || locked}
               />
 
               <label htmlFor="fuel-price">Price per kg (₹)</label>
@@ -126,6 +129,7 @@ export function FuelEntryForm({
                 value={pricePerKg}
                 onChange={(event) => onPricePerKgChange(event.target.value)}
                 placeholder="e.g. 78.50"
+                disabled={busy || locked}
               />
 
               <label htmlFor="fuel-amount">Refill amount (₹)</label>
@@ -139,6 +143,7 @@ export function FuelEntryForm({
                 value={amountPaid}
                 onChange={(event) => onAmountPaidChange(event.target.value)}
                 placeholder="Enter amount paid"
+                disabled={busy || locked}
               />
 
               <label htmlFor="fuel-quantity">Calculated quantity (kg)</label>
@@ -158,6 +163,7 @@ export function FuelEntryForm({
                 required
                 value={eventAtLocal}
                 onChange={(event) => onEventAtLocalChange(event.target.value)}
+                disabled={busy || locked}
               />
 
               <label
@@ -168,6 +174,7 @@ export function FuelEntryForm({
                   id="fuel-partial-fill"
                   type="checkbox"
                   checked={partialTankFill}
+                  disabled={busy || locked}
                   onChange={(event) =>
                     onPartialTankFillChange(event.target.checked)
                   }
@@ -180,6 +187,11 @@ export function FuelEntryForm({
                 </span>
               </label>
 
+              {locked && (
+                <p className="fuel-form-message" role="status">
+                  Save outcome is uncertain. Keep these values unchanged and retry the same save.
+                </p>
+              )}
               {message && (
                 <p className="fuel-form-message" role="status">
                   {message}
@@ -192,18 +204,19 @@ export function FuelEntryForm({
                   type="submit"
                   disabled={
                     busy ||
-                    !amountPaid.trim() ||
-                    !pricePerKg.trim() ||
-                    !odometerKm.trim()
+                    (!locked &&
+                      (!amountPaid.trim() ||
+                        !pricePerKg.trim() ||
+                        !odometerKm.trim()))
                   }
                 >
-                  {busy ? 'Saving fuel…' : 'Save fuel entry'}
+                  {busy ? 'Saving fuel…' : locked ? 'Retry same fuel save' : 'Save fuel entry'}
                 </button>
                 <button
                   className="fuel-cancel-button"
                   type="button"
                   onClick={onCloseFuelForm}
-                  disabled={busy}
+                  disabled={busy || locked}
                 >
                   Cancel
                 </button>
