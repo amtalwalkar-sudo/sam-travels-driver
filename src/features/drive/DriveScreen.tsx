@@ -122,7 +122,9 @@ export default function DriveScreen() {
                 ) : (
                   <EndShiftForm
                     startOdometerKm={activeShift.startOdometerKm}
-                    unfinishedPickup={activeShift.driverState === 'going-to-pickup'}
+                    unfinishedPickup={
+                      activeShift.driverState === 'going-to-pickup'
+                    }
                     value={drive.endOdometer}
                     onChange={drive.setEndOdometer}
                     busy={drive.ending}
