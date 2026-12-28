@@ -155,6 +155,46 @@ describe('DriverOperationsEngine persistence failure paths', () => {
     expect(store.saveShift).toHaveBeenCalledOnce()
   })
 
+  it('reconciles a shift-end write that committed before its bridge response was lost', async () => {
+    const pickup: Shift = {
+      ...pendingShift,
+      driverState: 'going-to-pickup',
+      stateEnteredAt: '2026-12-25T08:05:00.000Z',
+      pickupLegStartedAt: '2026-12-25T08:00:00.000Z',
+      activeTripId: null,
+    }
+    const completed: Shift = {
+      ...pickup,
+      status: 'completed',
+      driverState: 'idle',
+      endedAt: '2026-12-25T18:00:00.000Z',
+      endOdometerKm: 12100,
+    }
+    const store = repository(pickup, null)
+    store.saveShift = vi.fn(async () => {
+      throw new Error('bridge response lost after SQLite commit')
+    })
+    store.getShiftById = vi.fn(async (id) =>
+      id === completed.id ? completed : null,
+    )
+
+    const result = await new DriverOperationsEngine(store).endShift(
+      '2026-12-25T18:00:00.000Z',
+      12100,
+    )
+
+    expect(result).toMatchObject({
+      ok: true,
+      outcome: 'ended',
+      shift: {
+        status: 'completed',
+        endOdometerKm: 12100,
+      },
+    })
+    expect(store.saveCancellationTransition).toHaveBeenCalledOnce()
+    expect(store.getShiftById).toHaveBeenCalledWith(pickup.id)
+  })
+
   it('propagates cancellation transaction failure rather than reporting success', async () => {
     const pickup = {
       ...pendingShift,
