@@ -34,7 +34,7 @@ Delivery 1 exit evidence is complete: transaction rollback and idempotency tests
 
 No production application behavior or schema was changed for this delivery. Physical Android phone acceptance remains a separate outstanding stage; emulator evidence is not physical-device acceptance. The signed emulator gate accepted an in-place package update from published v16, but did not prove physical-device update or preservation of a populated operational database.
 
-**Delivery 2 status:** the architecture-uncoupling implementation is complete on code commit `e3a78cd8446f038f97df989e888c413abaf63f80`. Its exact-SHA CI and test evidence is recorded below. Delivery 3 remains unstarted and may begin only after the Delivery 2 documentation close commit is committed and its required CI is verified green.
+**Delivery 2 status:** the architecture-uncoupling implementation is complete on code commit `e3a78cd8446f038f97df989e888c413abaf63f80`, with its documentation close committed and verified. **Delivery 3 is now in progress** on `feature/driver-acceptance-final`: fuel retry idempotency/recovery, explicit Going to Pickup shift closure, overlay lifecycle regression, synchronization strategy, and signed update integrity are being completed. Do not advance to the next phase until Delivery 3's exact-SHA PWA/Android CI and documentation close are verified green.
 
 The older checkpoint below has been replaced because its commit and workflow references were stale. Phase checkboxes remain historical roadmap tracking, not proof that the new reliability acceptance gates have passed.
 
@@ -53,7 +53,7 @@ The older checkpoint below has been replaced because its commit and workflow ref
 
 The detailed work-package decisions, test evidence, process IDs, signed-update limits, and deferred boundaries are recorded in the [Implementation Execution Plan](./IMPLEMENTATION_EXECUTION_PLAN.md), [Architecture](./ARCHITECTURE.md), [Android Overlay](./ANDROID_OVERLAY.md), and [Offline and Persistence](./OFFLINE_AND_PERSISTENCE.md).
 
-**Next authorized stage:** Delivery 3 — End-to-end operational reliability and release integrity. It has not started. It may begin only after this Delivery 2 documentation close commit and its exact-SHA CI are verified green.
+**Current authorized stage:** Delivery 3 — End-to-end operational reliability and release integrity (IN PROGRESS). Physical Android acceptance remains a separate final proof stage and is not implied by emulator CI.
 
 ## Phase 1 — Product and architecture foundation
 
