@@ -71,44 +71,49 @@ class DriverStateDatabaseHistoricalMigrationTest {
             helper.close()
         }
 
-        val activeShift = helper.getActiveShift()
-        assertNotNull("The active v12 shift must survive the signed update.", activeShift)
-        assertEquals("fare-pending", activeShift!!.getString("driverState"))
+        val upgradedHelper = DriverStateDatabase(context)
+        try {
+            val activeShift = upgradedHelper.getActiveShift()
+            assertNotNull("The active v12 shift must survive the signed update.", activeShift)
+            assertEquals("fare-pending", activeShift!!.getString("driverState"))
 
-        // The v16 release stores form drafts in SharedPreferences. Opening the
-        // production draft stores must migrate both legacy namespaces into
-        // AtomicFile JSON before the old preferences are cleared.
-        val fareDraft = OverlayDraftStore(context, "fare", activeShift, helper)
-            .restoreInitialState()
-        assertEquals("123.45", fareDraft.getString("fareAmount"))
-        assertEquals("10", fareDraft.getString("tollAmount"))
-        val cancellationDraft = OverlayDraftStore(
-            context,
-            "cancellation",
-            activeShift,
-            helper,
-        ).restoreInitialState()
-        assertEquals("driver", cancellationDraft.getString("cancellationType"))
-        assertEquals("0", cancellationDraft.getString("feeAmount"))
+            // The v16 release stores form drafts in SharedPreferences. Opening
+            // the production draft stores migrates both namespaces into
+            // AtomicFile JSON before the old preferences are cleared.
+            val fareDraft = OverlayDraftStore(context, "fare", activeShift, upgradedHelper)
+                .restoreInitialState()
+            assertEquals("123.45", fareDraft.getString("fareAmount"))
+            assertEquals("10", fareDraft.getString("tollAmount"))
+            val cancellationDraft = OverlayDraftStore(
+                context,
+                "cancellation",
+                activeShift,
+                upgradedHelper,
+            ).restoreInitialState()
+            assertEquals("driver", cancellationDraft.getString("cancellationType"))
+            assertEquals("0", cancellationDraft.getString("feeAmount"))
 
-        val fareJson = org.json.JSONObject(
-            context.filesDir.resolve("driver-fare-drafts.json").readText(),
-        )
-        assertEquals(
-            "123.45",
-            fareJson.getJSONObject("draft:legacy-active-shift:legacy-trip").getString("fareAmount"),
-        )
-        val cancellationJson = org.json.JSONObject(
-            context.filesDir.resolve("driver-cancellation-drafts.json").readText(),
-        )
-        assertEquals(
-            "0",
-            cancellationJson.getJSONObject(
-                "draft:legacy-active-shift:2026-12-26T08:15:00.000+05:30",
-            ).getString("feeAmount"),
-        )
-        assertTrue(context.getSharedPreferences("driver-fare-drafts", 0).all.isEmpty())
-        assertTrue(context.getSharedPreferences("driver-cancellation-drafts", 0).all.isEmpty())
+            val fareJson = org.json.JSONObject(
+                context.filesDir.resolve("driver-fare-drafts.json").readText(),
+            )
+            assertEquals(
+                "123.45",
+                fareJson.getJSONObject("draft:legacy-active-shift:legacy-trip").getString("fareAmount"),
+            )
+            val cancellationJson = org.json.JSONObject(
+                context.filesDir.resolve("driver-cancellation-drafts.json").readText(),
+            )
+            assertEquals(
+                "0",
+                cancellationJson.getJSONObject(
+                    "draft:legacy-active-shift:2026-12-26T08:15:00.000+05:30",
+                ).getString("feeAmount"),
+            )
+            assertTrue(context.getSharedPreferences("driver-fare-drafts", 0).all.isEmpty())
+            assertTrue(context.getSharedPreferences("driver-cancellation-drafts", 0).all.isEmpty())
+        } finally {
+            upgradedHelper.close()
+        }
     }
 
     @Test
