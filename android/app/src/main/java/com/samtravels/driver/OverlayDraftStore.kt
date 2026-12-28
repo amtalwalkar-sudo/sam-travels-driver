@@ -140,21 +140,24 @@ internal class OverlayDraftStore(
             }
         }
 
-        importStore(
-            "driver-fare-drafts",
-            mapOf(
-                "fare" to "fareAmount",
-                "toll" to "tollAmount",
-                "parking" to "parkingAmount",
-            ),
-        )
-        importStore(
-            "driver-cancellation-drafts",
-            mapOf(
-                "type" to "cancellationType",
-                "fee" to "feeAmount",
-            ),
-        )
+        if (formType == "fare") {
+            importStore(
+                "driver-fare-drafts",
+                mapOf(
+                    "fare" to "fareAmount",
+                    "toll" to "tollAmount",
+                    "parking" to "parkingAmount",
+                ),
+            )
+        } else {
+            importStore(
+                "driver-cancellation-drafts",
+                mapOf(
+                    "type" to "cancellationType",
+                    "fee" to "feeAmount",
+                ),
+            )
+        }
         return importedAny
     }
 
