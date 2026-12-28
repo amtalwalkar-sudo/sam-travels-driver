@@ -25,7 +25,11 @@ function isWithin(filePath: string, directory: string): boolean {
   return filePath === directory || filePath.startsWith(directory + '/')
 }
 
-function isShellCompositionFile(filePath: string): boolean {
+function targetsAny(target: string, directories: string[]): boolean {
+  return directories.some((directory) => isWithin(target, directory))
+}
+
+function isShellFile(filePath: string): boolean {
   return (
     filePath === 'src/app/AppShell.tsx' ||
     isWithin(filePath, 'src/app/components') ||
@@ -36,7 +40,7 @@ function isShellCompositionFile(filePath: string): boolean {
   )
 }
 
-function isReactOrPlatformPackage(moduleSpecifier: string): boolean {
+function isPlatformPackage(moduleSpecifier: string): boolean {
   return (
     moduleSpecifier === 'react' ||
     moduleSpecifier.startsWith('react/') ||
@@ -46,55 +50,47 @@ function isReactOrPlatformPackage(moduleSpecifier: string): boolean {
   )
 }
 
-/** Collect static, type-only, re-export, import-type, dynamic, and require imports. */
-function getModuleSpecifiers(
-  sourceText: string,
-  fileName: string,
-): string[] {
-  const sourceFile = ts.createSourceFile(
+function collectImports(sourceText: string, fileName: string): string[] {
+  const source = ts.createSourceFile(
     fileName,
     sourceText,
     ts.ScriptTarget.Latest,
     true,
     fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
   )
-  const specifiers = new Set<string>()
-
-  const addStringLiteral = (node: ts.Node | undefined) => {
-    if (node && ts.isStringLiteralLike(node)) specifiers.add(node.text)
+  const imports = new Set<string>()
+  const add = (node: ts.Node | undefined) => {
+    if (node && ts.isStringLiteralLike(node)) imports.add(node.text)
   }
 
   const visit = (node: ts.Node): void => {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
-      addStringLiteral(node.moduleSpecifier)
+      add(node.moduleSpecifier)
     }
-
+    if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
+      add(node.argument.literal)
+    }
     if (
-      ts.isImportTypeNode(node) &&
-      ts.isLiteralTypeNode(node.argument)
+      ts.isCallExpression(node) &&
+      node.expression.kind === ts.SyntaxKind.ImportKeyword
     ) {
-      addStringLiteral(node.argument.literal)
+      add(node.arguments[0])
     }
-
-    if (ts.isCallExpression(node)) {
-      if (node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-        addStringLiteral(node.arguments[0])
-      } else if (
-        ts.isIdentifier(node.expression) &&
-        node.expression.text === 'require'
-      ) {
-        addStringLiteral(node.arguments[0])
-      }
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === 'require'
+    ) {
+      add(node.arguments[0])
     }
-
     ts.forEachChild(node, visit)
   }
 
-  visit(sourceFile)
-  return [...specifiers]
+  visit(source)
+  return [...imports]
 }
 
-function resolveModuleTarget(
+function resolveTarget(
   importer: string,
   moduleSpecifier: string,
   options: ts.CompilerOptions = compilerOptions,
@@ -108,89 +104,87 @@ function resolveModuleTarget(
   return resolved ? path.resolve(resolved.resolvedFileName) : null
 }
 
-/** Return a violation only when the resolved dependency crosses a forbidden boundary. */
-function getBoundaryViolation(
+function getViolation(
   importer: string,
   moduleSpecifier: string,
   resolvedTarget: string | null,
 ): string | null {
   const source = projectRelative(importer)
   const target = resolvedTarget ? projectRelative(resolvedTarget) : ''
-  const externalPlatform = isReactOrPlatformPackage(moduleSpecifier)
+  const platformPackage = isPlatformPackage(moduleSpecifier)
   const androidPackage = moduleSpecifier.startsWith('@capacitor/android')
   const androidPath = /(^|\/)android\//.test(moduleSpecifier)
 
-  if (isWithin(source, 'src/domain')) {
-    if (
-      externalPlatform ||
+  if (
+    isWithin(source, 'src/domain') &&
+    (platformPackage ||
       androidPath ||
-      [
+      targetsAny(target, [
         'src/application',
         'src/infrastructure',
         'src/features',
         'src/app',
         'src/overlay-engine',
         'android',
-      ].some((directory) => isWithin(target, directory))
-    ) {
-      return 'domain must remain independent of application, infrastructure, UI, and platform'
-    }
+      ]))
+  ) {
+    return 'domain must remain independent of application, infrastructure, UI, and platform'
   }
 
-  if (isWithin(source, 'src/application')) {
-    if (
-      externalPlatform ||
+  if (
+    isWithin(source, 'src/application') &&
+    (platformPackage ||
       androidPath ||
-      [
+      targetsAny(target, [
         'src/infrastructure',
         'src/features',
         'src/app',
         'src/overlay-engine',
         'android',
-      ].some((directory) => isWithin(target, directory))
-    ) {
-      return 'application may depend inward on domain and ports, not infrastructure or presentation'
-    }
+      ]))
+  ) {
+    return 'application may depend inward on domain and ports, not infrastructure or presentation'
   }
 
-  if (isShellCompositionFile(source)) {
-    if (
-      moduleSpecifier.startsWith('@capacitor/') ||
+  if (
+    isShellFile(source) &&
+    (moduleSpecifier.startsWith('@capacitor/') ||
       androidPath ||
-      [
+      targetsAny(target, [
         'src/features',
         'src/application',
         'src/infrastructure',
         'src/overlay-engine',
         'android',
-      ].some((directory) => isWithin(target, directory))
-    ) {
-      return 'app shell, navigation, layout, and surface composition must remain feature-agnostic'
-    }
+      ]))
+  ) {
+    return 'app shell, navigation, layout, and surface composition must remain feature-agnostic'
   }
 
   const sourceFeature = source.match(/^src\/features\/([^/]+)\//)?.[1]
   const targetFeature = target.match(/^src\/features\/([^/]+)\//)?.[1]
 
-  if (sourceFeature) {
-    if (targetFeature && sourceFeature !== targetFeature) {
-      return 'feature must not import another feature internals'
-    }
-    if (
-      androidPackage ||
+  if (sourceFeature && targetFeature && sourceFeature !== targetFeature) {
+    return 'feature must not import another feature internals'
+  }
+
+  if (
+    sourceFeature &&
+    (androidPackage ||
       androidPath ||
-      isWithin(target, 'src/infrastructure/persistence') ||
-      isWithin(target, 'src/overlay-engine') ||
-      isWithin(target, 'android')
-    ) {
-      return 'features must use application contracts, not persistence or Android implementations'
-    }
+      targetsAny(target, [
+        'src/infrastructure/persistence',
+        'src/overlay-engine',
+        'android',
+      ]))
+  ) {
+    return 'features must use application contracts, not persistence or Android implementations'
   }
 
   return null
 }
 
-function getProductionSourceFiles(): string[] {
+function productionFiles(): string[] {
   return ts.sys
     .readDirectory(sourceRoot, ['.ts', '.tsx'])
     .filter(
@@ -200,7 +194,7 @@ function getProductionSourceFiles(): string[] {
     )
 }
 
-const aliasCompilerOptions: ts.CompilerOptions = {
+const aliasOptions: ts.CompilerOptions = {
   ...compilerOptions,
   baseUrl: projectRoot,
   paths: {
@@ -208,13 +202,32 @@ const aliasCompilerOptions: ts.CompilerOptions = {
     '@infra/*': ['src/infrastructure/*'],
     '@features/*': ['src/features/*'],
     '@contracts/*': ['src/application/ports/*'],
-    '@domain/*': ['src/domain/*'],
   },
 }
 
+function expectViolation(
+  importer: string,
+  specifier: string,
+  expected: string,
+  options: ts.CompilerOptions = compilerOptions,
+): void {
+  const target = resolveTarget(importer, specifier, options)
+  expect(getViolation(importer, specifier, target)).toContain(expected)
+}
+
+function expectAllowed(
+  importer: string,
+  specifier: string,
+  options: ts.CompilerOptions = compilerOptions,
+): void {
+  const target = resolveTarget(importer, specifier, options)
+  expect(target).not.toBeNull()
+  expect(getViolation(importer, specifier, target)).toBeNull()
+}
+
 describe('architecture dependency boundaries', () => {
-  it('recognizes type-only imports, re-exports, import types, and dynamic imports', () => {
-    const specifiers = getModuleSpecifiers(
+  it('recognizes type-only, re-export, import-type, and dynamic imports', () => {
+    const imports = collectImports(
       [
         "import type { Shift } from '../../domain/shift/Shift'",
         "export type { DriverStateRepository } from '../../application/ports/DriverStateRepository'",
@@ -224,105 +237,55 @@ describe('architecture dependency boundaries', () => {
       path.join(sourceRoot, 'architecture', 'Fixture.ts'),
     )
 
-    expect(specifiers).toEqual([
+    expect(imports).toEqual([
       '../../domain/shift/Shift',
       '../../application/ports/DriverStateRepository',
       '../../features/fuel/FuelShortcut',
     ])
   })
 
-  it('resolves aliased imports before applying layer rules', () => {
+  it('resolves aliases before checking boundaries', () => {
     const importer = path.join(sourceRoot, 'domain', 'trip', 'Probe.ts')
-    const resolved = resolveModuleTarget(
+    expectViolation(
       importer,
       '@infra/platform/OverlayControl',
-      aliasCompilerOptions,
+      'domain',
+      aliasOptions,
     )
-
-    expect(resolved).not.toBeNull()
-    expect(
-      getBoundaryViolation(importer, '@infra/platform/OverlayControl', resolved),
-    ).toContain('domain')
   })
 
-  it('allows shared domain types and application-facing contracts in features', () => {
+  it('allows domain and shared contract imports in features', () => {
     const importer = path.join(sourceRoot, 'features', 'drive', 'Probe.ts')
-    const domainTarget = resolveModuleTarget(
-      importer,
-      '../../domain/trip/Trip',
-    )
-    const contractTarget = resolveModuleTarget(
-      importer,
-      '@contracts/DriverStateRepository',
-      aliasCompilerOptions,
-    )
-
-    expect(domainTarget).not.toBeNull()
-    expect(contractTarget).not.toBeNull()
-    expect(
-      getBoundaryViolation(importer, '../../domain/trip/Trip', domainTarget),
-    ).toBeNull()
-    expect(
-      getBoundaryViolation(
-        importer,
-        '@contracts/DriverStateRepository',
-        contractTarget,
-      ),
-    ).toBeNull()
+    expectAllowed(importer, '../../domain/trip/Trip')
+    expectAllowed(importer, '@contracts/DriverStateRepository', aliasOptions)
   })
 
-  it('blocks relative and aliased cross-feature imports', () => {
+  it('rejects relative and aliased cross-feature imports', () => {
     const importer = path.join(sourceRoot, 'features', 'drive', 'Probe.ts')
-    const relativeTarget = resolveModuleTarget(
-      importer,
-      '../fuel/FuelShortcut',
-    )
-    const aliasedTarget = resolveModuleTarget(
+    expectViolation(importer, '../fuel/FuelShortcut', 'another feature')
+    expectViolation(
       importer,
       '@features/fuel/FuelShortcut',
-      aliasCompilerOptions,
+      'another feature',
+      aliasOptions,
     )
-
-    expect(
-      getBoundaryViolation(importer, '../fuel/FuelShortcut', relativeTarget),
-    ).toContain('another feature')
-    expect(
-      getBoundaryViolation(
-        importer,
-        '@features/fuel/FuelShortcut',
-        aliasedTarget,
-      ),
-    ).toContain('another feature')
   })
 
-  it('blocks feature access to persistence and overlay-engine implementations', () => {
+  it('rejects feature access to persistence and overlay adapters', () => {
     const importer = path.join(sourceRoot, 'features', 'drive', 'Probe.ts')
-    const persistenceTarget = resolveModuleTarget(
+    expectViolation(
       importer,
       '../../infrastructure/persistence/createDriverStateRepository',
+      'persistence',
     )
-    const overlayTarget = resolveModuleTarget(
+    expectViolation(
       importer,
       '../../overlay-engine/NativeOverlayDriverStateRepository',
+      'persistence',
     )
-
-    expect(
-      getBoundaryViolation(
-        importer,
-        '../../infrastructure/persistence/createDriverStateRepository',
-        persistenceTarget,
-      ),
-    ).toContain('persistence')
-    expect(
-      getBoundaryViolation(
-        importer,
-        '../../overlay-engine/NativeOverlayDriverStateRepository',
-        overlayTarget,
-      ),
-    ).toContain('persistence')
   })
 
-  it('blocks domain/application platform dependencies and shell feature imports', () => {
+  it('rejects inward-layer platform imports and shell feature imports', () => {
     const domainImporter = path.join(sourceRoot, 'domain', 'trip', 'Probe.ts')
     const applicationImporter = path.join(
       sourceRoot,
@@ -336,60 +299,47 @@ describe('architecture dependency boundaries', () => {
       'shell',
       'ShellComposition.ts',
     )
-    const shellFeature = resolveModuleTarget(
+
+    expect(getViolation(domainImporter, 'react', null)).toContain('domain')
+    expect(getViolation(applicationImporter, '@capacitor/core', null)).toContain(
+      'application',
+    )
+    expectViolation(
       shellImporter,
       '../../features/drive/DriveScreen',
+      'feature-agnostic',
     )
-
-    expect(getBoundaryViolation(domainImporter, 'react', null)).toContain(
-      'domain',
-    )
-    expect(
-      getBoundaryViolation(applicationImporter, '@capacitor/core', null),
-    ).toContain('application')
-    expect(
-      getBoundaryViolation(
-        shellImporter,
-        '../../features/drive/DriveScreen',
-        shellFeature,
-      ),
-    ).toContain('feature-agnostic')
   })
 
   it('excludes test fixtures from the production dependency graph', () => {
-    const productionFiles = getProductionSourceFiles()
+    const files = productionFiles()
+    expect(files.some((file) => /\.(test|spec)\.(ts|tsx)$/.test(file))).toBe(
+      false,
+    )
     expect(
-      productionFiles.some((filePath) =>
-        /\.(test|spec)\.(ts|tsx)$/.test(filePath),
-      ),
-    ).toBe(false)
-    expect(
-      productionFiles.some((filePath) =>
-        filePath.endsWith('src/features/drive/useFareActions.ts'),
+      files.some((file) =>
+        file.endsWith('src/features/drive/useFareActions.ts'),
       ),
     ).toBe(true)
   })
 
-  it('keeps the actual production dependency graph within the approved boundaries', () => {
+  it('checks the actual production dependency graph', () => {
     const violations: string[] = []
 
-    for (const importer of getProductionSourceFiles()) {
+    for (const importer of productionFiles()) {
       const sourceText = ts.sys.readFile(importer)
       if (sourceText === undefined) continue
 
-      for (const moduleSpecifier of getModuleSpecifiers(
-        sourceText,
-        importer,
-      )) {
-        const target = resolveModuleTarget(importer, moduleSpecifier)
-        const violation = getBoundaryViolation(
-          importer,
-          moduleSpecifier,
-          target,
-        )
+      for (const specifier of collectImports(sourceText, importer)) {
+        const target = resolveTarget(importer, specifier)
+        const violation = getViolation(importer, specifier, target)
         if (violation) {
           violations.push(
-            projectRelative(importer) + ' -> ' + moduleSpecifier + ': ' + violation,
+            projectRelative(importer) +
+              ' -> ' +
+              specifier +
+              ': ' +
+              violation,
           )
         }
       }
@@ -398,15 +348,16 @@ describe('architecture dependency boundaries', () => {
     expect(violations).toEqual([])
   })
 
-  it('keeps fare and cancellation action hooks independent of OverlayControl', () => {
-    const actionHooks = [
+  it('keeps fare and cancellation hooks independent of OverlayControl', () => {
+    const hooks = [
       path.join(sourceRoot, 'features', 'drive', 'useFareActions.ts'),
       path.join(sourceRoot, 'features', 'drive', 'useCancellationActions.ts'),
     ]
-    for (const importer of actionHooks) {
+
+    for (const importer of hooks) {
       const sourceText = ts.sys.readFile(importer) ?? ''
-      const targets = getModuleSpecifiers(sourceText, importer)
-        .map((specifier) => resolveModuleTarget(importer, specifier))
+      const targets = collectImports(sourceText, importer)
+        .map((specifier) => resolveTarget(importer, specifier))
         .filter((target): target is string => target !== null)
         .map(projectRelative)
 
