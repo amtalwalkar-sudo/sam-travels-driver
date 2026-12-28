@@ -99,8 +99,25 @@ class DriverOverlayDraftProcessDeathTest {
         assertNotNull("The restored fare must remain submittable", save)
         save!!.click()
 
-        // The database assertion below is authoritative for the committed
-        // Idle state; overlay-label visibility is covered by the form suite.
+        // The bridge completes asynchronously. Wait for the authoritative
+        // SQLite state transition, not for a guessed UI delay.
+        val fareCommitDeadline = System.currentTimeMillis() + 15_000L
+        var observedTripStatus: String? = null
+        var observedShiftState: String? = null
+        while (System.currentTimeMillis() < fareCommitDeadline) {
+            val verificationDatabase = DriverStateDatabase(context)
+            try {
+                observedTripStatus = verificationDatabase.getTripById(fareTripId)?.optString("status")
+                observedShiftState = verificationDatabase.getActiveShift()?.optString("driverState")
+            } finally {
+                verificationDatabase.close()
+            }
+            if (observedTripStatus == "completed" && observedShiftState == "idle") break
+            Thread.sleep(250)
+        }
+        assertEquals("The fare must be durably committed after form submission", "completed", observedTripStatus)
+        assertEquals("The committed fare must return the active shift to Idle", "idle", observedShiftState)
+
         val database = DriverStateDatabase(context)
         try {
             val trip = database.getTripById(fareTripId)
@@ -198,8 +215,26 @@ class DriverOverlayDraftProcessDeathTest {
         )
         save!!.click()
 
-        // The database assertion below is authoritative for the committed
-        // Idle state; overlay-label visibility is covered by the form suite.
+        // The bridge completes asynchronously. Wait for the atomic business
+        // record/state transition before checking the durable receipt count.
+        val cancellationCommitDeadline = System.currentTimeMillis() + 15_000L
+        var observedCancellationCount = 0
+        var observedCancellationShiftState: String? = null
+        while (System.currentTimeMillis() < cancellationCommitDeadline) {
+            val verificationDatabase = DriverStateDatabase(context)
+            try {
+                observedCancellationCount = verificationDatabase.getAllCancellations().size
+                observedCancellationShiftState =
+                    verificationDatabase.getActiveShift()?.optString("driverState")
+            } finally {
+                verificationDatabase.close()
+            }
+            if (observedCancellationCount == 1 && observedCancellationShiftState == "idle") break
+            Thread.sleep(250)
+        }
+        assertEquals("The cancellation must be durably committed after form submission", 1, observedCancellationCount)
+        assertEquals("The committed cancellation must return the active shift to Idle", "idle", observedCancellationShiftState)
+
         val database = DriverStateDatabase(context)
         try {
             val cancellations = database.getAllCancellations()
