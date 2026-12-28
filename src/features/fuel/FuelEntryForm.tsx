@@ -13,6 +13,7 @@ export interface FuelEntryFormProps {
   eventAtLocal: string
   busy: boolean
   locked: boolean
+  recoveryBlocked?: boolean
   message: string
   quantity: number | null
   onOpenFuelForm: () => void
@@ -38,6 +39,7 @@ export function FuelEntryForm({
   eventAtLocal,
   busy,
   locked,
+  recoveryBlocked = false,
   message,
   quantity,
   onOpenFuelForm,
@@ -187,10 +189,17 @@ export function FuelEntryForm({
                 </span>
               </label>
 
-              {locked && (
+              {locked && !recoveryBlocked && (
                 <p className="fuel-form-message" role="status">
                   Save outcome is uncertain. Keep these values unchanged and
                   retry the same save.
+                </p>
+              )}
+              {recoveryBlocked && (
+                <p className="fuel-form-message" role="alert">
+                  The previous fuel save cannot be recovered safely. New fuel
+                  writes are blocked to prevent a duplicate. Keep app data
+                  intact and contact support.
                 </p>
               )}
               {message && (
@@ -205,6 +214,7 @@ export function FuelEntryForm({
                   type="submit"
                   disabled={
                     busy ||
+                    recoveryBlocked ||
                     (!locked &&
                       (!amountPaid.trim() ||
                         !pricePerKg.trim() ||
@@ -213,9 +223,11 @@ export function FuelEntryForm({
                 >
                   {busy
                     ? 'Saving fuel…'
-                    : locked
-                      ? 'Retry same fuel save'
-                      : 'Save fuel entry'}
+                    : recoveryBlocked
+                      ? 'Fuel recovery blocked'
+                      : locked
+                        ? 'Retry same fuel save'
+                        : 'Save fuel entry'}
                 </button>
                 <button
                   className="fuel-cancel-button"
