@@ -97,7 +97,7 @@ class DriverOverlayDraftProcessDeathTest {
             5_000,
         )
         assertNotNull("The restored fare amount input must be visible", fareInput)
-        // The host script verifies the exact preference XML value before
+        // The host script verifies the exact AtomicFile JSON value before
         // and after process death. Save Fare being enabled proves the fresh
         // app process hydrated a non-empty value into the real form.
         val save = device.wait(Until.findObject(By.text("Save Fare")), 5_000)
