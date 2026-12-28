@@ -34,19 +34,19 @@ Delivery 1 exit evidence is complete: transaction rollback and idempotency tests
 
 No production application behavior or schema was changed for this delivery. Physical Android phone acceptance remains a separate outstanding stage; emulator evidence is not physical-device acceptance. The signed emulator gate accepted an in-place package update from published v16, but did not prove physical-device update or preservation of a populated operational database.
 
-**Delivery 2 status:** the architecture-uncoupling implementation is complete on code commit `817d67d2518bd5417809800f7c8b627d73276878`. Its exact-SHA CI and test evidence is recorded below. Delivery 3 remains unstarted and may begin only after the Delivery 2 documentation close commit is committed and its required CI is verified green.
+**Delivery 2 status:** the architecture-uncoupling implementation is complete on code commit `e3a78cd8446f038f97df989e888c413abaf63f80`. Its exact-SHA CI and test evidence is recorded below. Delivery 3 remains unstarted and may begin only after the Delivery 2 documentation close commit is committed and its required CI is verified green.
 
 The older checkpoint below has been replaced because its commit and workflow references were stale. Phase checkboxes remain historical roadmap tracking, not proof that the new reliability acceptance gates have passed.
 
 ## Delivery 2 checkpoint — COMPLETE (2026-12-28)
 
-- **Verified code commit:** `817d67d2518bd5417809800f7c8b627d73276878`
-- **Push CI:** `52219579409` — success.
-- **Push Android Build:** `52219579363` — success, including signed APK identity/metadata and emulator in-place update from published v16 to version 936.
-- **PR CI:** `52219584006` — success.
-- **PR Android Build:** `52219584024` — success.
+- **Verified code commit:** `e3a78cd8446f038f97df989e888c413abaf63f80`
+- **Push CI:** `52221396100` — success.
+- **Push Android Build:** `52221396117` — success, including signed APK identity/metadata and emulator in-place update from published v16 to version 936.
+- **PR CI:** `52221401039` — success.
+- **PR Android Build:** `52221401089` — success.
 - **Android instrumentation:** 24/24 passed; host-controlled fare/cancellation process-death recovery, active-state recovery, and emulator reboot/`BOOT_COMPLETED` restoration passed.
-- **Boundaries extracted:** SQLite operation-receipt helper, overlay draft store, pure overlay gesture policy, and controlled fuel form presentation.
+- **Boundaries extracted:** SQLite operation-receipt helper, overlay draft store (with ref-backed latest-value merging for rapid field edits), pure overlay gesture policy, and controlled fuel form presentation.
 - **Persistence bridges:** both TypeScript adapters retain the same `DriverStateRepository` application contract. Capacitor and overlay WebView transports remain separate because their mechanics differ; no speculative common adapter was added.
 - **Behavior preserved:** no business rule, command contract, schema, database identity, transaction boundary, user-visible form, workflow transition, or gesture threshold change.
 - **Physical Android phone acceptance remains outstanding.** Emulator lifecycle evidence and package-manager update acceptance do not prove physical-device behavior or preservation of a populated operational database.

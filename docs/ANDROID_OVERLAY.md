@@ -91,6 +91,17 @@ available coordinates, accuracy, and capture timestamps. Remaining GPS checks
 are freshness/provider behavior on real Android hardware and verification that
 the migration preserves existing user data.
 
+## Delivery 2 verification record — 2026-12-28
+
+Verified code commit: `e3a78cd8446f038f97df989e888c413abaf63f80`.
+
+- Push CI `52221396100`, push Android Build `52221396117`, PR CI `52221401039`, and PR Android Build `52221401089` all completed successfully on this exact code SHA.
+- Android instrumentation main suite passed **24/24**. Host-controlled fare draft process death passed (PID `2768 → 2863`); cancellation draft process death passed (PID `3180 → 3271`); active passenger-trip process death passed (PID `3487 → 3583`); emulator reboot restored the overlay through `BOOT_COMPLETED` (service PID `1891`).
+- The cancellation draft path merges current form edits through a ref-backed draft before calling the native bridge, and the host test confirms the exact zero-fee value in app-private preferences before terminating the process.
+- The push signed-release gate verified the published app signature and package/version metadata, then PackageManager accepted the in-place update from published version 16 to version 940.
+
+These are CI/emulator results. Physical Android phone acceptance and populated-operational-database update preservation remain unverified and deferred.
+
 ## Software verification and physical acceptance
 
 At verified Delivery 1 code commit `c268b8ebe5faa7803f3028f72f5372a5123d955b` (2026-12-28), all four exact-SHA

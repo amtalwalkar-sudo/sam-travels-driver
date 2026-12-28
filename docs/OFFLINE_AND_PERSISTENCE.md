@@ -71,6 +71,17 @@ Verified code commit: `c268b8ebe5faa7803f3028f72f5372a5123d955b`.
 
 No production persistence code, database schema/version, database identity, or workflow semantics changed for Delivery 1. Physical-phone checks remain outstanding and must be reported separately from automated CI. The host cancellation process-death scenario exercises the valid zero-fee path; non-zero fee entry remains additional form-regression coverage.
 
+## Delivery 2 verification record — 2026-12-28
+
+Verified code commit: `e3a78cd8446f038f97df989e888c413abaf63f80`.
+
+- Push CI `52221396100`, push Android Build `52221396117`, PR CI `52221401039`, and PR Android Build `52221401089` all completed successfully on this exact code SHA.
+- Android instrumentation passed 24/24. Host-controlled fare and cancellation draft process-death recovery, active-state recovery, and emulator reboot/`BOOT_COMPLETED` restoration all passed.
+- The overlay form maintains a ref-backed latest draft so rapid sequential field edits are merged before native persistence; the test verifies the durable zero-fee value before killing the process.
+- Signed package verification and emulator in-place update from published v16 to version 940 passed. This does not prove preservation of populated operational SQLite data.
+
+Physical-phone acceptance remains outstanding and is distinct from automated CI/emulator evidence.
+
 ## Verification requirements
 
 Tests must prove that core commands do not call network services, duplicate operation IDs do not duplicate records, and the PWA and native overlay observe the same committed state. Platform-specific persistence tests must cover interrupted transactions, migration failure, quota/storage errors where applicable, and restoration after process recreation.
