@@ -70,8 +70,14 @@ export function validateShiftEnd(
   if (shift.status !== 'active') return 'invalid-end-time'
   if (shift.driverState === 'passenger-onboard') return 'trip-in-progress'
   if (shift.driverState === 'fare-pending') return 'fare-pending'
-  // Go Offline and End Shift are the same operation: only Idle may end a shift.
-  if (shift.driverState !== 'idle') return 'pickup-in-progress'
+  // A driver may end while travelling to pickup, but the engine must first
+  // preserve that unfinished leg as an explicit zero-fee driver cancellation.
+  if (
+    shift.driverState !== 'idle' &&
+    shift.driverState !== 'going-to-pickup'
+  ) {
+    return 'pickup-in-progress'
+  }
   if (shift.activeTripId) return 'trip-in-progress'
   if (!Number.isFinite(Date.parse(endedAt))) return 'invalid-end-time'
   if (Date.parse(endedAt) < Date.parse(shift.startedAt)) {
