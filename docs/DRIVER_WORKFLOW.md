@@ -397,7 +397,7 @@ Validation and persistence:
 - Odometer must not be lower than the previous recorded fuel odometer or the active shift's starting odometer.
 - The active shift association is informational. Saving fuel must not update the shift, trip, driver state, timer, or trip records.
 - Use an atomic, idempotent local write in browser IndexedDB and Android SQLite. Show success only after the durable write completes.
-- On validation or persistence failure, keep the fuel form and entered values available for correction/retry. Never report an uncertain write as saved.
+- On validation failure, keep the fuel form available for correction. Before dispatching a fuel write, persist its exact payload, event/record timestamps, GPS snapshot, entry ID, and operation ID in a temporary local retry journal. If the write result is uncertain, lock the values and retry that same command; restore it after app/WebView process recreation. Clear the journal only after confirmed success or a validation result proving no write occurred. If the journal is unreadable, block new fuel writes rather than risk a duplicate. Never report an uncertain write as saved.
 
 Partial-fill-aware mileage foundation:
 
