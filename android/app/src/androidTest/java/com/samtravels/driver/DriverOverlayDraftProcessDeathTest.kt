@@ -2,6 +2,7 @@ package com.samtravels.driver
 
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import android.webkit.WebView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -194,12 +195,12 @@ class DriverOverlayDraftProcessDeathTest {
         assertEquals(
             "The selected cancellation type must be durably stored before process death",
             "driver",
-            preferences.getString("$key:type", null),
+            awaitPreference(preferences, "$key:type", "driver"),
         )
         assertEquals(
             "The real form bridge must synchronously persist the cancellation fee",
             "0",
-            preferences.getString("$key:fee", null),
+            awaitPreference(preferences, "$key:fee", "0"),
         )
         // Leave the real form open. The host now terminates the app process.
     }
@@ -343,6 +344,25 @@ class DriverOverlayDraftProcessDeathTest {
         } finally {
             database.close()
         }
+    }
+
+    /**
+     * WebView JavaScript-interface callbacks may be scheduled just after the
+     * UIAutomator click returns. Poll the durable preference itself (not UI
+     * state) with a bounded deadline before asserting the saved draft.
+     */
+    private fun awaitPreference(
+        preferences: android.content.SharedPreferences,
+        key: String,
+        expected: String,
+    ): String? {
+        val deadline = SystemClock.uptimeMillis() + 5_000
+        var actual = preferences.getString(key, null)
+        while (actual != expected && SystemClock.uptimeMillis() < deadline) {
+            SystemClock.sleep(50)
+            actual = preferences.getString(key, null)
+        }
+        return actual
     }
 
     private fun seedAtPickupFixture(context: android.content.Context): String {
