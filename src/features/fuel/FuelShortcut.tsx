@@ -53,7 +53,9 @@ export function FuelShortcut() {
   const [odometerKm, setOdometerKm] = useState(() =>
     pendingFuelWrite ? String(pendingFuelWrite.submission.odometerKm) : '',
   )
-  const [partialTankFill, setPartialTankFill] = useState(false)
+  const [partialTankFill, setPartialTankFill] = useState(
+    pendingFuelWrite?.submission.partialTankFill ?? false,
+  )
   const [latestOdometerKm, setLatestOdometerKm] = useState<number | null>(null)
   const [activeShiftStartedAt, setActiveShiftStartedAt] = useState<
     string | null
@@ -86,6 +88,11 @@ export function FuelShortcut() {
       : null
 
   const openFuelForm = useCallback(async () => {
+    if (pendingFuelWriteRef.current !== null) {
+      setOpen(true)
+      void nativeOverlay.minimize()
+      return
+    }
     setMessage('')
     setEventAtLocal(formatBusinessDateTimeInput())
     setOpen(true)
