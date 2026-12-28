@@ -305,9 +305,7 @@ describe('complete driver workflow regression', () => {
     const arrived = await engine.arriveAtPickup('2026-12-26T08:20:00.000Z')
     expect(arrived.ok).toBe(true)
 
-    expect(
-      await engine.endShift('2026-12-26T12:00:00.000Z', 12100),
-    ).toEqual({
+    expect(await engine.endShift('2026-12-26T12:00:00.000Z', 12100)).toEqual({
       ok: false,
       reason: 'pickup-in-progress',
     })
