@@ -8,6 +8,8 @@ afterEach(() => {
 
 describe('captureLocationSnapshot', () => {
   it('returns a point-in-time snapshot when geolocation succeeds', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-26T06:00:10.000Z'))
     const getCurrentPosition = vi.fn((success: PositionCallback) => {
       success({
         coords: {
@@ -36,7 +38,7 @@ describe('captureLocationSnapshot', () => {
     )
   })
 
-  it('returns null when location permission or the provider fails', async () => {
+  it('returns null when location permission is denied', async () => {
     vi.stubGlobal('navigator', {
       geolocation: {
         getCurrentPosition: (
@@ -68,7 +70,7 @@ describe('captureLocationSnapshot', () => {
     await expect(snapshot).resolves.toBeNull()
   })
 
-  it('rejects invalid coordinates as unavailable rather than blocking the operation', async () => {
+  it('rejects invalid coordinates as unavailable', async () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-26T06:00:10.000Z'))
     vi.stubGlobal('navigator', {
@@ -87,7 +89,55 @@ describe('captureLocationSnapshot', () => {
 
     await expect(captureLocationSnapshot()).resolves.toBeNull()
   })
-  it('returns null when geolocation is unavailable or the provider reports no fix', async () => {
+
+  it('treats stale provider timestamps as unavailable', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-26T06:02:00.001Z'))
+    vi.stubGlobal('navigator', {
+      geolocation: {
+        getCurrentPosition: (success: PositionCallback) =>
+          success({
+            coords: {
+              latitude: 19.076,
+              longitude: 72.8777,
+              accuracy: 12,
+            } as GeolocationCoordinates,
+            timestamp: Date.parse('2026-12-26T06:00:00.000Z'),
+          } as GeolocationPosition),
+      },
+    } as unknown as Navigator)
+
+    await expect(captureLocationSnapshot()).resolves.toBeNull()
+  })
+
+  it('rejects future, malformed, and negative-accuracy GPS fixes', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-26T06:00:00.000Z'))
+    const position = (timestamp: number, accuracy: number) =>
+      ({
+        coords: {
+          latitude: 19.076,
+          longitude: 72.8777,
+          accuracy,
+        } as GeolocationCoordinates,
+        timestamp,
+      }) as GeolocationPosition
+
+    for (const invalid of [
+      position(Date.parse('2026-12-26T06:00:01.000Z'), 12),
+      position(Number.NaN, 12),
+      position(Date.parse('2026-12-26T05:59:59.000Z'), -1),
+    ]) {
+      vi.stubGlobal('navigator', {
+        geolocation: {
+          getCurrentPosition: (success: PositionCallback) => success(invalid),
+        },
+      } as unknown as Navigator)
+      await expect(captureLocationSnapshot()).resolves.toBeNull()
+    }
+  })
+
+  it('returns null when GPS is unavailable or has no fix', async () => {
     vi.stubGlobal('navigator', {} as Navigator)
     await expect(captureLocationSnapshot()).resolves.toBeNull()
 
@@ -100,7 +150,8 @@ describe('captureLocationSnapshot', () => {
           ) =>
             error({
               code,
-              message: code === 2 ? 'Position unavailable' : 'Provider timeout',
+              message:
+                code === 2 ? 'Position unavailable' : 'Provider timeout',
               PERMISSION_DENIED: 1,
               POSITION_UNAVAILABLE: 2,
               TIMEOUT: 3,
@@ -110,5 +161,4 @@ describe('captureLocationSnapshot', () => {
       await expect(captureLocationSnapshot()).resolves.toBeNull()
     }
   })
-
 })

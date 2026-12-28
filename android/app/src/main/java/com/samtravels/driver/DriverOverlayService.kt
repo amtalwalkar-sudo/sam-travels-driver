@@ -36,7 +36,6 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
-import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.Executor
@@ -807,7 +806,6 @@ class DriverOverlayService : Service() {
                 )
                 return@requestEngineCommand
             }
-            publishDriverStateChanged("workflow")
             when (result.optString("nextAction")) {
                 "open-fare-form" -> openFareFormSafely()
                 else -> {
@@ -816,20 +814,6 @@ class DriverOverlayService : Service() {
                 }
             }
         }
-    }
-
-    private fun publishDriverStateChanged(entity: String) {
-        val shift = runCatching { database.getActiveShift() }.getOrNull()
-        val event = Intent(ACTION_DRIVER_STATE_CHANGED)
-            .setPackage(packageName)
-            .putExtra(EXTRA_DRIVER_STATE_ENTITY, entity)
-            .putExtra(EXTRA_DRIVER_STATE_SOURCE, "overlay")
-        shift?.let {
-            event.putExtra(EXTRA_DRIVER_STATE_SHIFT_ID, it.optString("id"))
-            event.putExtra(EXTRA_DRIVER_STATE, it.optString("driverState"))
-            event.putExtra(EXTRA_STATE_ENTERED_AT, it.optString("stateEnteredAt"))
-        }
-        sendBroadcast(event)
     }
 
     /**
@@ -1024,7 +1008,6 @@ class DriverOverlayService : Service() {
                 requestEngineCommand(command) { result ->
                     formSubmitting = false
                     if (result.optBoolean("ok")) {
-                        publishDriverStateChanged(formType)
                         android.util.Log.i(
                             "DriverOverlay",
                             "Shared $formType form committed; persisted state=" + currentState() + ".",
@@ -1113,15 +1096,18 @@ class DriverOverlayService : Service() {
     @Synchronized
     private fun elapsedSecondsFor(enteredAt: String): Long {
         if (timerStateEnteredAt != enteredAt || timerElapsedBaselineRealtime == 0L) {
-            timerElapsedBaselineSeconds = runCatching {
-                Duration.between(BusinessTime.parse(enteredAt), Instant.now()).seconds.coerceAtLeast(0)
-            }.getOrDefault(0L)
+            timerElapsedBaselineSeconds = OverlayTimerPolicy.baselineSeconds(
+                enteredAt,
+                Instant.now(),
+            )
             timerStateEnteredAt = enteredAt
             timerElapsedBaselineRealtime = SystemClock.elapsedRealtime()
         }
-        val monotonicDelta = (SystemClock.elapsedRealtime() - timerElapsedBaselineRealtime)
-            .coerceAtLeast(0L)
-        return timerElapsedBaselineSeconds + monotonicDelta / 1000L
+        val monotonicDelta = SystemClock.elapsedRealtime() - timerElapsedBaselineRealtime
+        return OverlayTimerPolicy.elapsedSeconds(
+            timerElapsedBaselineSeconds,
+            monotonicDelta,
+        )
     }
 
     private fun stateBackground(state: String, alpha: Int): GradientDrawable {
@@ -1238,12 +1224,6 @@ class DriverOverlayService : Service() {
         const val ACTION_STOP = "com.samtravels.driver.overlay.STOP"
         const val ACTION_EXPAND = "com.samtravels.driver.overlay.EXPAND"
         const val ACTION_MINIMIZE = "com.samtravels.driver.overlay.MINIMIZE"
-        const val ACTION_DRIVER_STATE_CHANGED = "com.samtravels.driver.STATE_CHANGED"
-        const val EXTRA_DRIVER_STATE_ENTITY = "entity"
-        const val EXTRA_DRIVER_STATE_SOURCE = "source"
-        const val EXTRA_DRIVER_STATE_SHIFT_ID = "shiftId"
-        const val EXTRA_DRIVER_STATE = "driverState"
-        const val EXTRA_STATE_ENTERED_AT = "stateEnteredAt"
         const val EXTRA_OVERLAY_ACTION = "samTravelsOverlayAction"
         private const val CHANNEL_ID = "driver-floating-bar"
         private const val NOTIFICATION_ID = 4102

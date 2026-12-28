@@ -128,6 +128,8 @@ jobs:
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+          ANDROID_VERSION_NAME: 1.0.${{ github.run_number }}
         run: |
           APK_PATH="android/app/build/outputs/apk/release/app-release.apk"
           APK_SIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
@@ -146,9 +148,11 @@ jobs:
           BADGING="$("$AAPT" dump badging "$APK_PATH")"
           printf '%s\n' "$BADGING" | grep -F "package: name='com.samtravels.driver'"
           APK_VERSION_CODE="$(printf '%s\n' "$BADGING" | sed -n "1s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p")"
-          test "$APK_VERSION_CODE" -eq "$GITHUB_RUN_NUMBER"
+          APK_VERSION_NAME="$(printf '%s\n' "$BADGING" | sed -n "1s/.*versionName='\\([^']*\\)'.*/\\1/p")"
+          test "$APK_VERSION_CODE" -eq "$ANDROID_VERSION_CODE"
           test "$APK_VERSION_CODE" -gt 16
-          echo "APK signature matches the published app; package and increasing version code are verified."
+          test "$APK_VERSION_NAME" = "$ANDROID_VERSION_NAME"
+          echo "APK signature, package, versionCode, and versionName are verified."
 
       - name: Sign database-update instrumentation APK
         env:
@@ -232,18 +236,22 @@ jobs:
             test -s "$TEST_APK"
             PREVIOUS_VERSION_CODE="$("$AAPT" dump badging "$PREVIOUS_APK" | sed -n "1s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p")"
             CURRENT_VERSION_CODE="$("$AAPT" dump badging "$CURRENT_APK" | sed -n "1s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p")"
+            CURRENT_VERSION_NAME="$("$AAPT" dump badging "$CURRENT_APK" | sed -n "1s/.*versionName='\\([^']*\\)'.*/\\1/p")"
+            test "$CURRENT_VERSION_NAME" = "1.0.$GITHUB_RUN_NUMBER"
             adb install "$PREVIOUS_APK"
             adb install -r -t "$TEST_APK"
-            SEED_OUTPUT="$(adb shell am instrument -w -r -e class com.samtravels.driver.DriverStateDatabaseHistoricalMigrationTest#seedVersion12OperationalDatabaseAndDraftsForSignedInPlaceUpdate com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner 2>&1)"
+            SEED_OUTPUT="$(adb shell am instrument -w -r -e signedUpdatePhase seed -e class com.samtravels.driver.DriverStateDatabaseHistoricalMigrationTest#seedVersion12OperationalDatabaseAndDraftsForSignedInPlaceUpdate com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner 2>&1)"
             printf '%s\n' "$SEED_OUTPUT"
             printf '%s' "$SEED_OUTPUT" | grep -Eq "OK \\(1 tests?\\)"
             adb install -r "$CURRENT_APK"
-            VERIFY_OUTPUT="$(adb shell am instrument -w -r -e class com.samtravels.driver.DriverStateDatabaseHistoricalMigrationTest#verifyVersion13DatabaseActiveWorkflowAndDraftsAfterSignedInPlaceUpdate com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner 2>&1)"
+            VERIFY_OUTPUT="$(adb shell am instrument -w -r -e signedUpdatePhase verify -e class com.samtravels.driver.DriverStateDatabaseHistoricalMigrationTest#verifyVersion13DatabaseActiveWorkflowAndDraftsAfterSignedInPlaceUpdate com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner 2>&1)"
             printf '%s\n' "$VERIFY_OUTPUT"
             printf '%s' "$VERIFY_OUTPUT" | grep -Eq "OK \\(1 tests?\\)"
             INSTALLED_VERSION_CODE="$(adb shell dumpsys package com.samtravels.driver | grep -m1 -o 'versionCode=[0-9]*' | cut -d= -f2 | tr -d '\r')"
+            INSTALLED_VERSION_NAME="$(adb shell dumpsys package com.samtravels.driver | grep -m1 -o 'versionName=[^ ]*' | cut -d= -f2 | tr -d '\r')"
             test "$INSTALLED_VERSION_CODE" -eq "$CURRENT_VERSION_CODE"
-            echo "Signed in-place update from v$PREVIOUS_VERSION_CODE to v$CURRENT_VERSION_CODE preserved the populated operational database, migrated schema v12 to v13, and retained fare/cancellation drafts."
+            test "$INSTALLED_VERSION_NAME" = "$CURRENT_VERSION_NAME"
+            echo "Signed in-place update from v$PREVIOUS_VERSION_CODE to v$CURRENT_VERSION_CODE ($CURRENT_VERSION_NAME) preserved the populated operational database, migrated schema v12 to v13, and retained fare/cancellation drafts."
 
       - name: Upload signed release APK artifact
         uses: actions/upload-artifact@v4

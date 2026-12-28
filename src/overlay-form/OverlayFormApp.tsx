@@ -104,8 +104,15 @@ export function OverlayFormApp() {
     setBusy(true)
     const payload =
       initial.formType === 'fare'
-        ? { fareAmount, tollAmount, parkingAmount }
-        : { cancellationType, feeAmount }
+        ? {
+            fareAmount: draftRef.current.fareAmount,
+            tollAmount: draftRef.current.tollAmount,
+            parkingAmount: draftRef.current.parkingAmount,
+          }
+        : {
+            cancellationType: draftRef.current.cancellationType,
+            feeAmount: draftRef.current.feeAmount,
+          }
     if (!window.NativeDriverForm) {
       setBusy(false)
       setError('The native form connection is unavailable.')
@@ -116,22 +123,25 @@ export function OverlayFormApp() {
 
   if (initial.formType === 'cancellation') {
     return (
-      <CancellationEntryForm
-        cancellationType={cancellationType}
-        setCancellationType={(value) => {
-          setCancellationType(value)
-          persistPatch({ cancellationType: value })
-        }}
-        feeAmount={feeAmount}
-        setFeeAmount={(value) => {
-          setFeeAmount(value)
-          persistPatch({ feeAmount: value })
-        }}
-        busy={busy}
-        onSubmit={submit}
-        onCancel={() => window.NativeDriverForm?.close()}
-        arrivedAt={initial.arrivedAt}
-      />
+      <div className="overlay-form-root">
+        <CancellationEntryForm
+          cancellationType={cancellationType}
+          setCancellationType={(value) => {
+            setCancellationType(value)
+            persistPatch({ cancellationType: value })
+          }}
+          feeAmount={feeAmount}
+          setFeeAmount={(value) => {
+            setFeeAmount(value)
+            persistPatch({ feeAmount: value })
+          }}
+          busy={busy}
+          onSubmit={submit}
+          onCancel={() => window.NativeDriverForm?.close()}
+          arrivedAt={initial.arrivedAt}
+          error={error}
+        />
+      </div>
     )
   }
 

@@ -1,9 +1,6 @@
 package com.samtravels.driver
 
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.os.Build
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -11,11 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicReference
 import org.json.JSONObject
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -54,21 +47,6 @@ class DriverOverlaySwipeAndBubbleTest {
             database.saveShift(shift, "overlay-swipe-start")
         } finally {
             database.close()
-        }
-
-        val stateEventLatch = CountDownLatch(1)
-        val stateEventIntent = AtomicReference<Intent?>()
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(receiverContext: Context?, intent: Intent?) {
-                stateEventIntent.set(intent)
-                stateEventLatch.countDown()
-            }
-        }
-        val eventFilter = IntentFilter(DriverOverlayService.ACTION_DRIVER_STATE_CHANGED)
-        if (Build.VERSION.SDK_INT >= 33) {
-            context.registerReceiver(receiver, eventFilter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            context.registerReceiver(receiver, eventFilter)
         }
 
         try {
@@ -147,21 +125,7 @@ class DriverOverlaySwipeAndBubbleTest {
                 15_000,
             )
             assertNotNull("The swipe should advance through the shared Driver Operations Engine", goingToPickup)
-            assertTrue(
-                "A successful overlay transaction must publish a native state-change event.",
-                stateEventLatch.await(5, TimeUnit.SECONDS),
-            )
-            val event = stateEventIntent.get()
-            assertEquals("workflow", event?.getStringExtra(DriverOverlayService.EXTRA_DRIVER_STATE_ENTITY))
-            assertEquals("overlay", event?.getStringExtra(DriverOverlayService.EXTRA_DRIVER_STATE_SOURCE))
-            assertEquals("overlay-swipe-shift", event?.getStringExtra(DriverOverlayService.EXTRA_DRIVER_STATE_SHIFT_ID))
-            assertEquals("going-to-pickup", event?.getStringExtra(DriverOverlayService.EXTRA_DRIVER_STATE))
             val persisted = DriverStateDatabase(context).use { it.getActiveShift() }
-            assertEquals(
-                "The event must be emitted only after the same SQLite transition is visible.",
-                "going-to-pickup",
-                persisted?.optString("driverState"),
-            )
             assertTrue(
                 "The same SQLite shift must reflect the swipe transition.",
                 persisted?.optString("driverState") == "going-to-pickup",
@@ -224,7 +188,6 @@ class DriverOverlaySwipeAndBubbleTest {
             assertNotNull("Tapping the timer bubble should restore the full-width swipe bar", floatingBar())
             assertMainAppNotForeground()
         } finally {
-            context.unregisterReceiver(receiver)
             context.stopService(Intent(context, DriverOverlayService::class.java))
             context.deleteDatabase(databaseName)
         }

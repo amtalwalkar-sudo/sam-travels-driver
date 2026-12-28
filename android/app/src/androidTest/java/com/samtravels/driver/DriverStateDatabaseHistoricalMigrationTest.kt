@@ -9,6 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -27,6 +28,7 @@ class DriverStateDatabaseHistoricalMigrationTest {
 
     @Test
     fun seedVersion12OperationalDatabaseAndDraftsForSignedInPlaceUpdate() {
+        requireSignedUpdatePhase("seed")
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         context.stopService(android.content.Intent(context, DriverOverlayService::class.java))
         context.deleteDatabase(DATABASE_NAME)
@@ -58,6 +60,7 @@ class DriverStateDatabaseHistoricalMigrationTest {
 
     @Test
     fun verifyVersion13DatabaseActiveWorkflowAndDraftsAfterSignedInPlaceUpdate() {
+        requireSignedUpdatePhase("verify")
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val helper = DriverStateDatabase(context)
         try {
@@ -538,4 +541,13 @@ class DriverStateDatabaseHistoricalMigrationTest {
     companion object {
         private const val DATABASE_NAME = "sam-travels-driver.db"
     }
+    private fun requireSignedUpdatePhase(expected: String) {
+        val actual = InstrumentationRegistry.getArguments().getString("signedUpdatePhase")
+        assumeTrue(
+            "This historical database fixture is run only by the signed in-place update gate.",
+            actual == expected,
+        )
+    }
+
+
 }

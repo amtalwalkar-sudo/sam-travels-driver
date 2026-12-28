@@ -1,9 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { Capacitor } from '@capacitor/core'
-import type { PluginListenerHandle } from '@capacitor/core'
-import {
-  addDriverStateChangeListener,
-} from '../../infrastructure/persistence/native/NativeDriverStateRepository'
 import type { Shift } from '../../domain/shift/Shift'
 import type { Trip } from '../../domain/trip/Trip'
 import { driverOperations } from '../../app/driverOperations'
@@ -14,13 +9,6 @@ export function shouldRefreshDriveWorkspace(
   visibilityState: DocumentVisibilityState,
 ): boolean {
   return activeShift !== null && visibilityState === 'visible'
-}
-
-export function shouldReconcileDriveWorkspaceOnNativeEvent(
-  source: string | undefined,
-  visibilityState: DocumentVisibilityState,
-): boolean {
-  return source === 'overlay' && visibilityState === 'visible'
 }
 
 export function useDriveWorkspace() {
@@ -39,7 +27,6 @@ export function useDriveWorkspace() {
   useEffect(() => {
     let mounted = true
     let refreshGeneration = 0
-    let nativeStateListener: PluginListenerHandle | null = null
     const restore = () => {
       const generation = ++refreshGeneration
       void restoreDriveWorkspace(
@@ -59,30 +46,6 @@ export function useDriveWorkspace() {
     }
 
     restore()
-    if (Capacitor.isNativePlatform()) {
-      void addDriverStateChangeListener((event) => {
-        // Events are wake-up signals only. Always re-read authoritative
-        // SQLite state; never apply stale or out-of-order event payloads.
-        if (
-          shouldReconcileDriveWorkspaceOnNativeEvent(
-            event.source,
-            document.visibilityState,
-          )
-        ) {
-          restore()
-        }
-      })
-        .then((handle) => {
-          if (!mounted) {
-            void handle.remove()
-            return
-          }
-          nativeStateListener = handle
-        })
-        .catch(() => {
-          // Foreground reconciliation and bounded polling remain fallbacks.
-        })
-    }
     // The floating service may change the shared SQLite state while this
     // WebView is backgrounded. Re-read through the same engine on return.
     const refreshWhenForegrounded = () => {
@@ -90,10 +53,11 @@ export function useDriveWorkspace() {
     }
     window.addEventListener('focus', refreshWhenForegrounded)
     document.addEventListener('visibilitychange', refreshWhenForegrounded)
-    // The Android overlay writes directly through the same SQLite-backed
-    // operations engine while this WebView can remain visible underneath it.
-    // Focus/visibility events do not fire when a floating overlay changes
-    // state, so reconcile the workspace periodically while the PWA is visible.
+    // Keep the bounded visible-active poll: the overlay runs in its own
+    // WebView, so a cross-surface notification could be missed while the main
+    // Activity is backgrounded or recreated. Startup and focus/visibility
+    // reconciliation plus this same-SQLite read avoid stale state without a
+    // second event-delivery subsystem.
     const refreshTimer = window.setInterval(() => {
       // The overlay can only change workflow state during an active shift.
       // Avoid restoring the setup screen every second: that would repeatedly
@@ -110,7 +74,6 @@ export function useDriveWorkspace() {
 
     return () => {
       mounted = false
-      if (nativeStateListener) void nativeStateListener.remove()
       window.clearInterval(refreshTimer)
       window.removeEventListener('focus', refreshWhenForegrounded)
       document.removeEventListener('visibilitychange', refreshWhenForegrounded)

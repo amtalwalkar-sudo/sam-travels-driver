@@ -71,6 +71,60 @@ class DriverStateDatabaseFuelReliabilityTest {
     }
 
 
+
+    @Test
+    fun equivalentOffsetEventTimestampsShareOneInstantOrdering() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        context.stopService(Intent(context, DriverOverlayService::class.java))
+        context.deleteDatabase(DATABASE_NAME)
+        val database = DriverStateDatabase(context)
+        try {
+            database.saveFuelEntry(
+                fuelEntry(
+                    "fuel-ist-offset",
+                    "2026-12-27T16:00:00.000+05:30",
+                    "2026-12-27T16:01:00.000+05:30",
+                    12010.0,
+                ),
+                "fuel-equivalent-ist",
+            )
+            database.saveFuelEntry(
+                fuelEntry(
+                    "fuel-utc-offset",
+                    "2026-12-27T10:30:00.000Z",
+                    "2026-12-27T10:32:00.000Z",
+                    12020.0,
+                ),
+                "fuel-equivalent-utc",
+            )
+
+            assertEquals("fuel-utc-offset", database.getLatestFuelEntry()?.getString("id"))
+            assertEquals(
+                listOf("fuel-utc-offset", "fuel-ist-offset"),
+                database.getAllFuelEntries().map { it.getString("id") },
+            )
+            val rejected = runCatching {
+                database.saveFuelEntry(
+                    fuelEntry(
+                        "fuel-equivalent-stale-record",
+                        "2026-12-27T16:00:00.000+05:30",
+                        "2026-12-27T10:31:30.000Z",
+                        12015.0,
+                    ),
+                    "fuel-equivalent-invalid",
+                )
+            }.exceptionOrNull()
+            assertTrue(
+                "Equivalent offsets must be compared by their instant and record time.",
+                rejected?.message?.contains("lower than the previous") == true,
+            )
+            assertEquals(2, database.getAllFuelEntries().size)
+        } finally {
+            database.close()
+            context.deleteDatabase(DATABASE_NAME)
+        }
+    }
+
     @Test
     fun fuelSavePersistsGpsSnapshotOfflineWithoutChangingActiveDriverState() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

@@ -12,6 +12,7 @@ interface Props {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   onCancel: () => void
   arrivedAt?: string
+  error?: string
 }
 
 export function CancellationEntryForm(props: Props) {
@@ -109,6 +110,11 @@ export function CancellationEntryForm(props: Props) {
           </button>
         </div>
       </form>
+      {props.error && (
+        <p className="operation-message" role="alert">
+          {props.error}
+        </p>
+      )}
     </ContextualFormSurface>
   )
 }

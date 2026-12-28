@@ -1,5 +1,6 @@
 package com.samtravels.driver
 
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.widget.EditText
@@ -182,15 +183,45 @@ class DriverOverlayFareFormTest {
             )
             fareInput.click()
 
-            val saveAgain = device.wait(
+            val receiptsBeforeSubmit = operationCount(context)
+            setShiftState(context, shiftId, "idle", null)
+            val firstSaveAttempt = device.wait(
                 Until.findObject(By.text("Save Fare")),
                 5_000,
             )
-            if (saveAgain == null) {
+            if (firstSaveAttempt == null) {
                 Log.e("DriverOverlay", dumpAccessibilityWindows())
             }
-            assertNotNull("Save Fare must remain reachable with the numeric keyboard open", saveAgain)
-            saveAgain!!.click()
+            assertNotNull("Save Fare must remain reachable with the numeric keyboard open", firstSaveAttempt)
+            assertTrue("The restored fare draft must enable submission", firstSaveAttempt!!.isEnabled)
+            firstSaveAttempt!!.click()
+
+            val saveError = device.wait(
+                Until.findObject(
+                    By.textContains("Could not save"),
+                ),
+                5_000,
+            )
+            assertNotNull("A rejected fare commit must leave a visible retryable error", saveError)
+            assertEquals(
+                "The fare draft must remain durable after a failed save.",
+                "0",
+                draftPreferences.getString("draft:$shiftId:$tripId:fare", null),
+            )
+            assertEquals(
+                "A rejected fare commit must not create an operation receipt.",
+                receiptsBeforeSubmit,
+                operationCount(context),
+            )
+
+            setShiftState(context, shiftId, "fare-pending", tripId)
+            val retrySave = device.wait(
+                Until.findObject(By.text("Save Fare")),
+                5_000,
+            )
+            assertNotNull("The fare action must be available for retry", retrySave)
+            assertTrue("The retry action must be enabled after the failed commit", retrySave!!.isEnabled)
+            retrySave!!.click()
 
             val idleOverlay = device.wait(
                 Until.findObject(By.textContains("IDLE")),
@@ -205,6 +236,11 @@ class DriverOverlayFareFormTest {
                 assertEquals("completed", savedTrip!!.getString("status"))
                 assertEquals(0.0, savedTrip.getDouble("fareAmount"), 0.0)
                 assertEquals("idle", persistedDatabase.getActiveShift()?.getString("driverState"))
+                assertEquals(
+                    "A failed attempt followed by one retry must create one fare receipt.",
+                    receiptsBeforeSubmit + 1,
+                    operationCount(persistedDatabase),
+                )
             } finally {
                 persistedDatabase.close()
             }
@@ -213,6 +249,40 @@ class DriverOverlayFareFormTest {
             context.deleteDatabase(databaseName)
         }
     }
+
+
+    private fun setShiftState(
+        context: Context,
+        shiftId: String,
+        state: String,
+        activeTripId: String?,
+    ) {
+        val database = DriverStateDatabase(context)
+        try {
+            database.writableDatabase.execSQL(
+                "UPDATE shifts SET driver_state = ?, active_trip_id = ? WHERE id = ?",
+                arrayOf<Any?>(state, activeTripId, shiftId),
+            )
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun operationCount(context: Context): Int {
+        val database = DriverStateDatabase(context)
+        return try {
+            operationCount(database)
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun operationCount(database: DriverStateDatabase): Int =
+        database.readableDatabase.rawQuery("SELECT COUNT(*) FROM operations", null).use { cursor ->
+            cursor.moveToFirst()
+            cursor.getInt(0)
+        }
+
 
     private fun dumpAccessibilityWindows(): String {
         val windows = InstrumentationRegistry.getInstrumentation().uiAutomation.windows

@@ -1,10 +1,6 @@
 package com.samtravels.driver
 
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
-import androidx.core.content.ContextCompat
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
@@ -17,45 +13,9 @@ import org.json.JSONObject
 @CapacitorPlugin(name = "DriverState")
 class DriverStatePlugin : Plugin() {
     private lateinit var database: DriverStateDatabase
-    private var stateChangeReceiverRegistered = false
-    private val overlayStateChangeReceiver = object : BroadcastReceiver() {
-        override fun onReceive(receiverContext: Context?, intent: Intent?) {
-            if (intent?.action != DriverOverlayService.ACTION_DRIVER_STATE_CHANGED) return
-            val event = JSObject()
-                .put("entity", intent.getStringExtra(DriverOverlayService.EXTRA_DRIVER_STATE_ENTITY) ?: "workflow")
-                .put("source", intent.getStringExtra(DriverOverlayService.EXTRA_DRIVER_STATE_SOURCE) ?: "overlay")
-            intent.getStringExtra(DriverOverlayService.EXTRA_DRIVER_STATE_SHIFT_ID)?.let {
-                event.put("shiftId", it)
-            }
-            intent.getStringExtra(DriverOverlayService.EXTRA_DRIVER_STATE)?.let {
-                event.put("driverState", it)
-            }
-            intent.getStringExtra(DriverOverlayService.EXTRA_STATE_ENTERED_AT)?.let {
-                event.put("stateEnteredAt", it)
-            }
-            notifyListeners("driverStateChanged", event)
-        }
-    }
 
     override fun load() {
-        val appContext = context.applicationContext
-        database = DriverStateDatabase(appContext)
-        ContextCompat.registerReceiver(
-            appContext,
-            overlayStateChangeReceiver,
-            IntentFilter(DriverOverlayService.ACTION_DRIVER_STATE_CHANGED),
-            ContextCompat.RECEIVER_NOT_EXPORTED,
-        )
-        stateChangeReceiverRegistered = true
-    }
-
-    override fun handleOnDestroy() {
-        if (stateChangeReceiverRegistered) {
-            context.applicationContext.unregisterReceiver(overlayStateChangeReceiver)
-            stateChangeReceiverRegistered = false
-        }
-        if (::database.isInitialized) database.close()
-        super.handleOnDestroy()
+        database = DriverStateDatabase(context.applicationContext)
     }
 
     @PluginMethod

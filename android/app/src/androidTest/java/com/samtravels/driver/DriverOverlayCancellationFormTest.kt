@@ -1,5 +1,6 @@
 package com.samtravels.driver
 
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.webkit.WebView
@@ -13,6 +14,7 @@ import java.time.Instant
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -114,12 +116,70 @@ class DriverOverlayCancellationFormTest {
             device.pressBack()
             device.waitForIdle()
 
-            val saveButton = device.wait(
+            val draftPreferences = context.getSharedPreferences(
+                "driver-cancellation-drafts",
+                Context.MODE_PRIVATE,
+            )
+            val draftKey = "draft:$shiftId:$pickupStartedAt"
+            val closeForm = device.wait(
+                Until.findObject(By.text("Keep current pickup")),
+                5_000,
+            )
+            assertNotNull("Cancellation form must close without losing the pending pickup", closeForm)
+            closeForm!!.click()
+
+            val cancelAgain = device.wait(
+                Until.findObject(By.text("CANCEL PICKUP")),
+                5_000,
+            )
+            assertNotNull("The At Pickup action must remain available after closing the form", cancelAgain)
+            cancelAgain!!.click()
+            assertNotNull(
+                "The cancellation form must reopen with its saved draft",
+                device.wait(Until.findObject(By.text("Cancel pickup")), 5_000),
+            )
+            device.pressBack()
+            assertEquals("driver", draftPreferences.getString("$draftKey:type", null))
+            assertEquals("0", draftPreferences.getString("$draftKey:fee", null))
+
+            val receiptsBeforeSubmit = operationCount(context)
+            setShiftState(context, shiftId, "idle")
+            val firstSaveAttempt = device.wait(
                 Until.findObject(By.text("Save cancellation")),
                 5_000,
             )
-            assertNotNull("The cancellation save action should be visible", saveButton)
-            saveButton!!.click()
+            assertNotNull("The cancellation save action should be visible", firstSaveAttempt)
+            assertTrue("The restored cancellation draft must enable submission", firstSaveAttempt!!.isEnabled)
+            firstSaveAttempt!!.click()
+
+            val saveError = device.wait(
+                Until.findObject(
+                    By.textContains("Could not save"),
+                ),
+                5_000,
+            )
+            assertNotNull("A rejected cancellation commit must leave a visible retryable error", saveError)
+            assertEquals("driver", draftPreferences.getString("$draftKey:type", null))
+            assertEquals("0", draftPreferences.getString("$draftKey:fee", null))
+            val failedDatabase = DriverStateDatabase(context)
+            try {
+                assertEquals("A failed save must not create a cancellation.", 0, failedDatabase.getAllCancellations().size)
+                assertEquals(
+                    "A failed save must not create an operation receipt.",
+                    receiptsBeforeSubmit,
+                    operationCount(failedDatabase),
+                )
+            } finally {
+                failedDatabase.close()
+            }
+
+            setShiftState(context, shiftId, "at-pickup")
+            val retrySave = device.wait(
+                Until.findObject(By.text("Save cancellation")),
+                5_000,
+            )
+            assertNotNull("The cancellation action must be available for retry", retrySave)
+            retrySave!!.click()
             device.waitForIdle()
 
             // Wait for the durable SQLite transition before checking its visual projection.
@@ -151,6 +211,11 @@ class DriverOverlayCancellationFormTest {
                 assertEquals("driver", cancellations.first().getString("cancellationType"))
                 assertEquals(0.0, cancellations.first().getDouble("feeAmount"), 0.0)
                 assertEquals("idle", persistedDatabase.getActiveShift()?.getString("driverState"))
+                assertEquals(
+                    "A failed attempt followed by one retry must create one cancellation receipt.",
+                    receiptsBeforeSubmit + 1,
+                    operationCount(persistedDatabase),
+                )
             } finally {
                 persistedDatabase.close()
             }
@@ -159,4 +224,33 @@ class DriverOverlayCancellationFormTest {
             context.deleteDatabase(databaseName)
         }
     }
+
+    private fun setShiftState(context: Context, shiftId: String, state: String) {
+        val database = DriverStateDatabase(context)
+        try {
+            database.writableDatabase.execSQL(
+                "UPDATE shifts SET driver_state = ? WHERE id = ?",
+                arrayOf(state, shiftId),
+            )
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun operationCount(context: Context): Int {
+        val database = DriverStateDatabase(context)
+        return try {
+            operationCount(database)
+        } finally {
+            database.close()
+        }
+    }
+
+    private fun operationCount(database: DriverStateDatabase): Int =
+        database.readableDatabase.rawQuery("SELECT COUNT(*) FROM operations", null).use { cursor ->
+            cursor.moveToFirst()
+            cursor.getInt(0)
+        }
+
+
 }

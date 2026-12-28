@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Shift } from '../../domain/shift/Shift'
-import {
-  shouldReconcileDriveWorkspaceOnNativeEvent,
-  shouldRefreshDriveWorkspace,
-} from './useDriveWorkspace'
+import { shouldRefreshDriveWorkspace } from './useDriveWorkspace'
 
 const activeShift = {
   id: 'shift-active' as never,
@@ -20,15 +17,5 @@ describe('shouldRefreshDriveWorkspace', () => {
 
   it('does not poll while the PWA document is hidden', () => {
     expect(shouldRefreshDriveWorkspace(activeShift, 'hidden')).toBe(false)
-  })
-
-  it('reconciles overlay notifications only while the PWA is visible', () => {
-    expect(
-      shouldReconcileDriveWorkspaceOnNativeEvent('overlay', 'visible'),
-    ).toBe(true)
-    expect(
-      shouldReconcileDriveWorkspaceOnNativeEvent('overlay', 'hidden'),
-    ).toBe(false)
-    expect(shouldReconcileDriveWorkspaceOnNativeEvent(undefined, 'visible')).toBe(false)
   })
 })
