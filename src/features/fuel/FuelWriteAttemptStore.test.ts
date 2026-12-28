@@ -51,7 +51,10 @@ describe('FuelWriteAttemptStore', () => {
 
     savePendingFuelWrite(pending, storage)
 
-    expect(loadPendingFuelWrite(storage)).toEqual(pending)
+    expect(loadPendingFuelWrite(storage)).toEqual({
+      status: 'pending',
+      attempt: pending,
+    })
   })
 
   it('clears the pending write only after it has been confirmed', () => {
@@ -60,7 +63,7 @@ describe('FuelWriteAttemptStore', () => {
 
     clearPendingFuelWrite(storage)
 
-    expect(loadPendingFuelWrite(storage)).toBeNull()
+    expect(loadPendingFuelWrite(storage)).toEqual({ status: 'none' })
     expect(storage.removeItem).toHaveBeenCalledOnce()
   })
 
@@ -68,6 +71,6 @@ describe('FuelWriteAttemptStore', () => {
     const storage = memoryStorage()
     storage.setItem('sam-travels-driver:pending-fuel-write:v1', '{not-json')
 
-    expect(loadPendingFuelWrite(storage)).toBeNull()
+    expect(loadPendingFuelWrite(storage)).toEqual({ status: 'invalid' })
   })
 })
