@@ -12,10 +12,9 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
 
 concurrency:
-  # Feature branches are verified by pull requests; pushes build only main/platform.
+  # Feature branches receive push and PR checks; Android jobs run only for Android-relevant changes.
   # Keep one active Android run per branch and event so newer updates supersede stale runs.
   group: android-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}-${{ github.event_name }}
   cancel-in-progress: true
@@ -30,33 +29,53 @@ jobs:
       - name: Check out source and history
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
       - name: Classify changed files
         id: filter
-        if: github.event_name != 'workflow_dispatch'
-        uses: dorny/paths-filter@v3
-        with:
-          # On pushes compare exactly the commits introduced by this push.
-          # On PRs the action compares the PR head with its base branch.
-          base: ${{ github.event_name == 'push' && github.event.before || '' }}
-          filters: |
-            android:
-              - 'android/**'
-              - 'src/**'
-              - 'contracts/**'
-              - 'public/**'
-              - 'package.json'
-              - 'package-lock.json'
-              - 'capacitor.config.*'
-              - 'index.html'
-              - 'vite.config.*'
-              - 'vite.overlay-engine.config.*'
-              - 'tsconfig*.json'
-              - '.github/scripts/**'
-              - '.github/workflows/android-ci.yml'
-              - '.github/workflows/signed-android-release.yml'
-              - '.github/workflows/generate-android.yml'
+        shell: bash
+        env:
+          PUSH_BEFORE: ${{ github.event.before || '' }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+            echo "Manual dispatch: run full Android validation."
+            exit 0
+          fi
+
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            if [[ "$PUSH_BEFORE" =~ ^0+$ ]]; then
+              changed_files="$(git ls-tree -r --name-only HEAD)"
+            else
+              changed_files="$(git diff --name-only "$PUSH_BEFORE" HEAD)"
+            fi
+          else
+            if [[ -z "$PR_HEAD_SHA" ]]; then
+              echo "Pull request head SHA is missing." >&2
+              exit 1
+            fi
+            # Push CI covers all commits introduced by each push. For a PR event,
+            # classify only the latest head commit so a docs-only follow-up does
+            # not rebuild Android for older commits already validated on push.
+            if parent_sha="$(git rev-parse "${PR_HEAD_SHA}^" 2>/dev/null)"; then
+              changed_files="$(git diff --name-only "$parent_sha" "$PR_HEAD_SHA")"
+            else
+              changed_files="$(git ls-tree -r --name-only "$PR_HEAD_SHA")"
+            fi
+          fi
+
+          printf 'Files considered for Android validation:\n%s\n' "$changed_files"
+          if printf '%s\n' "$changed_files" | grep -Eq '^(android/|src/|contracts/|public/|package\.json$|package-lock\.json$|capacitor\.config\.[^/]+$|index\.html$|vite\.config\.[^/]+$|vite\.overlay-engine\.config\.[^/]+$|tsconfig[^/]*\.json$|\.github/scripts/|\.github/workflows/(android-ci|signed-android-release|generate-android)\.yml$)'; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+            echo "Android-relevant files changed; run Android validation."
+          else
+            echo "android=false" >> "$GITHUB_OUTPUT"
+            echo "No Android-relevant files changed; skip APK and emulator jobs."
+          fi
 
       - name: Explain why Android validation is skipped
         if: steps.filter.outputs.android != 'true' && github.event_name != 'workflow_dispatch'
