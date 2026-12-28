@@ -292,10 +292,7 @@ describe('complete driver workflow regression', () => {
     })
     expect(activeShift).toBeNull()
 
-    const nextShift = await engine.startShift(
-      '2026-12-26T08:00:00.000Z',
-      12050,
-    )
+    const nextShift = await engine.startShift('2026-12-26T08:00:00.000Z', 12050)
     expect(nextShift.ok).toBe(true)
     const nextPickup = await engine.startPickupLeg(
       '2026-12-26T08:10:00.000Z',
