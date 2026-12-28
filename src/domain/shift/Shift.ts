@@ -70,9 +70,13 @@ export function validateShiftEnd(
   if (shift.status !== 'active') return 'invalid-end-time'
   if (shift.driverState === 'passenger-onboard') return 'trip-in-progress'
   if (shift.driverState === 'fare-pending') return 'fare-pending'
-  // A driver may end while travelling to pickup, but the engine must first
-  // preserve that unfinished leg as an explicit zero-fee driver cancellation.
-  if (shift.driverState !== 'idle' && shift.driverState !== 'going-to-pickup') {
+  // A driver may end from either pickup state, but the engine must first
+  // preserve the unfinished attempt as an explicit zero-fee driver cancellation.
+  if (
+    shift.driverState !== 'idle' &&
+    shift.driverState !== 'going-to-pickup' &&
+    shift.driverState !== 'at-pickup'
+  ) {
     return 'pickup-in-progress'
   }
   if (shift.activeTripId) return 'trip-in-progress'
