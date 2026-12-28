@@ -3,6 +3,7 @@ package com.samtravels.driver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import android.webkit.WebView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -105,6 +106,12 @@ class DriverOverlayCancellationFormTest {
             assertNotNull("The cancellation type choices should be visible", driverChoice)
             driverChoice!!.click()
 
+            val draftPreferences = context.getSharedPreferences(
+                "driver-cancellation-drafts",
+                Context.MODE_PRIVATE,
+            )
+            val draftKey = "draft:$shiftId:$pickupStartedAt"
+
             // Exercise the form's explicit zero-fee action; the WebView's
             // accessibility tree does not consistently expose the number input.
             val zeroFee = device.wait(
@@ -113,14 +120,18 @@ class DriverOverlayCancellationFormTest {
             )
             assertNotNull("The zero-fee cancellation action should be visible", zeroFee)
             zeroFee!!.click()
+            assertEquals(
+                "The real form bridge must durably persist the zero fee before the keyboard is dismissed.",
+                "0",
+                awaitPreference(draftPreferences, "$draftKey:fee", "0"),
+            )
+            assertEquals(
+                "The selected cancellation type must be durable before the form is dismissed.",
+                "driver",
+                awaitPreference(draftPreferences, "$draftKey:type", "driver"),
+            )
             device.pressBack()
             device.waitForIdle()
-
-            val draftPreferences = context.getSharedPreferences(
-                "driver-cancellation-drafts",
-                Context.MODE_PRIVATE,
-            )
-            val draftKey = "draft:$shiftId:$pickupStartedAt"
             val closeForm = device.wait(
                 Until.findObject(By.text("Keep current pickup")),
                 5_000,
@@ -223,6 +234,20 @@ class DriverOverlayCancellationFormTest {
             context.stopService(Intent(context, DriverOverlayService::class.java))
             context.deleteDatabase(databaseName)
         }
+    }
+
+    private fun awaitPreference(
+        preferences: android.content.SharedPreferences,
+        key: String,
+        expected: String,
+    ): String? {
+        val deadline = SystemClock.uptimeMillis() + 5_000L
+        var actual = preferences.getString(key, null)
+        while (actual != expected && SystemClock.uptimeMillis() < deadline) {
+            SystemClock.sleep(50L)
+            actual = preferences.getString(key, null)
+        }
+        return actual
     }
 
     private fun setShiftState(context: Context, shiftId: String, state: String) {
