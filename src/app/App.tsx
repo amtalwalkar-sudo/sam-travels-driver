@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { OverlayPermissionStartup } from './OverlayPermissionStartup'
 import { FuelShortcut } from '../features/fuel/FuelShortcut'
+import DriveScreen from '../features/drive/DriveScreen'
 import { AppShell } from './AppShell'
 import { featureRegistry, getFeatureById } from './features/featureRegistry'
 import {
@@ -107,12 +108,19 @@ function AppWorkspace() {
   }
 
   return (
-    <AppShell
-      composition={composition}
-      navigationRegistry={navigationRegistry}
-      activeDestinationId={activeDestination.id}
-      onNavigate={setActiveDestinationId}
-    />
+    <>
+      {activeFeature.id !== 'drive' && (
+        <div aria-hidden="true" style={{ display: 'none' }}>
+          <DriveScreen />
+        </div>
+      )}
+      <AppShell
+        composition={composition}
+        navigationRegistry={navigationRegistry}
+        activeDestinationId={activeDestination.id}
+        onNavigate={setActiveDestinationId}
+      />
+    </>
   )
 }
 

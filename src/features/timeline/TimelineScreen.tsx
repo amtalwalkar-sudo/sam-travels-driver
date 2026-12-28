@@ -16,7 +16,6 @@ import type { EntityId } from '../../domain/shared/EntityId'
 import CorrectionEntryForm from './CorrectionEntryForm'
 import type { CorrectionFieldOption } from './CorrectionEntryForm'
 import type { TimelineEntry } from '../../domain/timeline/Timeline'
-import DriveScreen from '../drive/DriveScreen'
 import './timeline.css'
 
 function formatEventTime(value: string): string {
@@ -213,9 +212,6 @@ export default function TimelineScreen() {
 
   return (
     <>
-      <div className="timeline-drive-keepalive" aria-hidden="true">
-        <DriveScreen />
-      </div>
       <section className="timeline-screen" aria-labelledby="timeline-title">
         <header className="timeline-heading">
           <div>
