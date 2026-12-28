@@ -98,9 +98,10 @@ run_draft_recovery_scenario() {
     DRAFT_PREF_VALUE="123.45"
   else
     DRAFT_PREF_FILE="driver-cancellation-drafts"
-    DRAFT_PREF_KEY="draft:process-death-cancellation-shift:2026-01-01T00:00:00Z:fee"
+    DRAFT_PREF_KEY="draft:process-death-cancellation-shift:"
     DRAFT_PREF_VALUE="0"
   fi
+  verify_draft_file_on_disk "$DRAFT_PREF_FILE" "$DRAFT_PREF_KEY" "$DRAFT_PREF_VALUE" "after draft preparation"
   kill_app_process_and_wait_for_sticky_recovery
   unset DRAFT_PREF_FILE DRAFT_PREF_KEY DRAFT_PREF_VALUE
   run_instrumentation_phase "$DRAFT_TEST_CLASS" "$RESTORE_METHOD" "restore-$SCENARIO"
