@@ -148,3 +148,19 @@ The UI is composed from independently responsible feature components inside a sh
 - The PWA and Android overlay share the same design language and operational state, while each surface may compose an appropriate layout for its available space.
 
 This is practical modularity, not a mandate for a plugin framework or speculative infrastructure. Preserve the modular-monolith architecture and existing dependency direction. The Driver Operations Engine remains authoritative; presentation composition never becomes a second source of business rules or state.
+
+## GPS address enrichment — approved additive boundary
+
+Reverse geocoding enriches existing point-in-time GPS snapshots; it is not a new GPS subsystem or a business workflow.
+
+Existing GPS capture creates and saves the original coordinates, accuracy, and capture timestamp without waiting for a network request. A stable snapshot ID and optional provider-independent address metadata associate the enrichment result with that exact capture.
+
+A single shared Address Enrichment Manager reads bounded pending snapshots through repository contracts and delegates coordinate-to-address conversion to a replaceable provider adapter. Geoapify is the initial adapter only. No domain type, GPS capture function, repository consumer, or UI component depends on Geoapify response fields or endpoints.
+
+The manager updates only address metadata on the exact snapshot. Android continues to use the existing SQLite database and PWA continues to use the existing IndexedDB database. No second database, outbox table, or geocoding-specific queue is introduced. Existing business transaction and idempotency paths are not reused for enrichment updates.
+
+Connectivity and lifecycle events are hints to inspect pending work: Capacitor Network events on Android, browser online/offline events on PWA, plus application startup/foreground and newly saved snapshots. No periodic connectivity polling, retry scheduler, persisted retry timestamp, exponential backoff, or permanent background service is allowed. A failed request remains pending and must not immediately self-retry.
+
+The provider receives only coordinates and necessary request parameters. Driver identity and shift/trip/fuel/fare/cancellation details are not sent. Any client-side Geoapify key is public, not secret; use a dedicated restricted key where supported and monitor quota/usage.
+
+Address results are optional presentation metadata. Original coordinates remain authoritative and visible as fallback. UI displays the frozen two-line address format and reacts to persisted updates without reopening the record. Poor GPS accuracy must not be presented as exact street-level certainty.
