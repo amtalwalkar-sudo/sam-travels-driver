@@ -11,12 +11,13 @@ This document is the implementation authority for the work described here. If an
 
 Make the existing driver application dependable under normal operation and failure/recovery conditions, then simplify its internal dependencies without changing what the driver sees or how the accepted workflow behaves.
 
-The work has three engineering deliveries followed by physical Android acceptance:
+The work has four engineering deliveries followed by physical Android acceptance:
 
 1. Persistence and recovery foundation.
 2. Architecture uncoupling, protected by the reliability tests from Delivery 1.
 3. End-to-end fuel/GPS/overlay reliability and release integrity.
-4. Physical-device acceptance (a separate proof stage, not implied by CI).
+4. Architecture boundary hardening, approved by the user on 2026-12-29 (software-only).
+5. Physical-device acceptance (a separate proof stage, not implied by CI).
 
 Use the largest cohesive implementation slices that can be reviewed and tested as one unit. Do not split work into artificial tiny batches, but do not combine unrelated changes merely to increase batch size.
 
@@ -357,7 +358,49 @@ Verified automated evidence:
 
 **Deferred physical-device proof:** overlay gesture feel/docking over other apps, actual GPS provider/permission behavior and capture timestamps, keyboard/IME handoff on the physical phone, physical process-death/reboot recovery, and physical in-place update/data preservation. Emulator CI is not physical-device acceptance. Non-zero cancellation-fee process-death coverage remains additional regression work; the host-controlled recovery proof uses the valid zero-fee path.
 
-## 6. Physical Android acceptance — separate final proof
+## 6. Delivery 4 — Architecture boundary hardening (approved 2026-12-29)
+
+### Objective
+
+Close the concrete feature-to-platform coupling found in the current Drive action hooks and add executable regression protection for the dependency direction already required by this architecture. This is a software-only stage. Physical Android acceptance remains a separate subsequent proof stage.
+
+### Work package 4A — Remove feature-owned overlay presentation dependency
+
+Current evidence at the approved starting commit: `src/features/drive/useFareActions.ts` and `src/features/drive/useCancellationActions.ts` import `nativeOverlay` directly and invoke `restoreSwipeBarAfterFormSubmit()` after a successful business commit. The feature action hooks therefore know about a platform-specific presentation adapter.
+
+- Move ownership of post-submit overlay restoration to the Drive composition/coordinator boundary.
+- Pass a narrow callback/capability into the fare and cancellation action hooks; keep those hooks unaware of the native overlay implementation.
+- Preserve best-effort semantics: a successful durable business commit remains successful even if overlay expansion fails.
+- Preserve the existing ordering and user-visible success/error behavior unless a test demonstrates an existing bug requiring a separately approved change.
+- Do not move business commands or validation out of `DriverOperationsEngine`.
+
+### Work package 4B — Executable dependency-boundary regression suite
+
+- Inspect and codify the existing layer rules: domain is independent of application, infrastructure, React/UI, and platform; application depends inward on domain and ports, not infrastructure or presentation; shell/navigation/surface composition remains feature-agnostic; features do not import another feature's internals or reach directly into persistence/Android implementations.
+- Reuse and strengthen the existing ESLint restrictions where they are the correct enforcement mechanism. Add a focused architecture test only for dependency rules that are not reliably enforced by the existing lint configuration.
+- Check relative and aliased import forms and avoid false positives from test fixtures, type-only imports, or harmless shared contracts.
+- Include a positive control proving legitimate application-facing contracts and shared domain imports remain allowed.
+- Ensure the regression check itself is included in the normal test/lint CI path.
+
+### Work package 4C — Evidence-based review of shared boundaries
+
+- Trace the current shared `DriverStateRepository` contract and shared `driverOperations` instance through the active feature paths.
+- Do not narrow or split either merely because it is broad or globally constructed. Make a change only if a concrete, reproducible dependency or testability problem is found and the smallest correction fits the existing modular-monolith architecture.
+- Record findings and explicit non-changes when no defect is demonstrated.
+
+### Delivery 4 exit gate
+
+- Fare and cancellation action hooks no longer import or call the native overlay implementation directly.
+- The Drive coordinator owns best-effort post-submit overlay restoration, with tests proving restoration failure cannot reverse a committed business result.
+- Automated dependency checks cover the actual layer and feature rules, including a negative prohibited-import case and a positive allowed-contract case.
+- Existing fare/cancellation failure handling, draft retention/cleanup, command behavior, engine authority, transaction/idempotency semantics, forms, workflow transitions, and overlay behavior remain covered and unchanged.
+- The broad repository contract/global engine are changed only if evidence demonstrates a concrete defect; otherwise the review is documented with no speculative refactor.
+- Full TypeScript formatting/typecheck/lint/tests/production build and required Android tests/build pass. Required CI workflows are completed successfully on the exact code and documentation completion commit.
+- Physical-device testing is not part of this delivery and remains the next separate proof stage.
+
+**Initial status: APPROVED / NOT STARTED.** The documentation authorization commit must pass required CI before code implementation begins. Completion evidence will be added only after tests and exact-SHA CI are verified.
+
+## 7. Physical Android acceptance — separate final proof
 
 Automated CI and emulator tests do not prove physical-device behavior.
 
@@ -374,7 +417,7 @@ On the actual Android phone, verify and record:
 
 Never claim a physical check was completed unless it was actually performed on a physical device. The user performs the physical-phone acceptance; report the exact checks still outstanding.
 
-## 7. Required verification and reporting protocol
+## 8. Required verification and reporting protocol
 
 For every delivery:
 
@@ -390,7 +433,7 @@ For every delivery:
 
 Never infer green CI from a queued, in-progress, skipped, cancelled, or older-SHA run. Never describe emulator coverage as physical-device acceptance.
 
-## 8. Scope-change and stop rules
+## 9. Scope-change and stop rules
 
 Stop and ask the user before proceeding if:
 
@@ -409,7 +452,7 @@ When a test fails:
 
 When an extraction is proposed, apply Section 2.2. If it does not directly serve the current delivery's acceptance criteria, defer it.
 
-## 9. Deferred scope (not authorized by this plan)
+## 10. Deferred scope (not authorized by this plan)
 
 - Cloud backup and restore, including Clear Data/reinstall recovery.
 - Multi-driver, multi-vehicle, and fleet management.
@@ -421,7 +464,7 @@ When an extraction is proposed, apply Section 2.2. If it does not directly serve
 
 These items require a separate explicit decision and plan.
 
-## 10. Frozen decision
+## 11. Frozen decision
 
 The user approved the following execution rule:
 

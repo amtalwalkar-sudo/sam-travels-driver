@@ -16,7 +16,7 @@ Pull request: [#42 — Revise driver workflow and resolve Android/PWA acceptance
 
 The authoritative implementation sequence, detailed work packages, acceptance gates, scope exclusions, and stop rules are frozen in [Implementation Execution Plan](./IMPLEMENTATION_EXECUTION_PLAN.md). The assistant must also follow the mandatory [Pre-change Guardrail Contract](./ASSISTANT_CHANGE_GUARDRAILS.md) before every repository modification. The execution plan defines what is authorized; the guardrail contract defines the required preflight, scope control, verification, and reporting procedure. Follow these documents rather than creating additional parallel roadmaps.
 
-**Execution order:** (1) persistence and recovery foundation; (2) architecture uncoupling protected by those tests; (3) end-to-end fuel/GPS/overlay reliability and release integrity; then (4) physical Android acceptance.
+**Execution order:** (1) persistence and recovery foundation; (2) architecture uncoupling protected by those tests; (3) end-to-end fuel/GPS/overlay reliability and release integrity; (4) approved software-only architecture boundary hardening; then (5) separate physical Android acceptance.
 
 **Extraction rule:** During Delivery 1, extract code only when the extraction directly enables a demonstrated persistence/recovery fix or makes that exact behavior testable. Do not refactor unrelated code.
 
@@ -53,7 +53,7 @@ The older checkpoint below has been replaced because its commit and workflow ref
 
 The detailed work-package decisions, test evidence, process IDs, signed-update limits, and deferred boundaries are recorded in the [Implementation Execution Plan](./IMPLEMENTATION_EXECUTION_PLAN.md), [Architecture](./ARCHITECTURE.md), [Android Overlay](./ANDROID_OVERLAY.md), and [Offline and Persistence](./OFFLINE_AND_PERSISTENCE.md).
 
-**Current authorized stage:** Physical Android acceptance — separate final proof stage. Delivery 3 software/automated acceptance is complete; physical-device proof remains outstanding.
+**Current authorized stage:** Delivery 4 — Architecture boundary hardening (approved 2026-12-29; software-only). Physical Android acceptance remains the separate next proof stage and is not part of Delivery 4.
 
 ## Delivery 3 checkpoint — COMPLETE (2026-12-28)
 
@@ -67,6 +67,20 @@ The detailed work-package decisions, test evidence, process IDs, signed-update l
 - Signed update from published v16 preserved the populated operational database, upgraded SQLite v12→v13, preserved active workflow, and migrated legacy fare/cancellation drafts into AtomicFile JSON.
 - Fuel retry identity/recovery, GPS best-effort behavior, End Shift from both pickup states, and synchronization fallback decisions are implemented and covered by the passing PWA/Android suites.
 - **Physical Android phone acceptance remains outstanding.** Actual gesture feel, overlay-over-other-app behavior, GPS hardware/provider/permission behavior, physical keyboard handoff, and physical update/data preservation must still be tested on the phone. Do not label the app release-ready or merge solely on emulator CI.
+
+## Delivery 4 checkpoint — APPROVED / NOT STARTED (2026-12-29)
+
+- **Scope:** remove the demonstrated direct native-overlay dependency from fare/cancellation feature action hooks; enforce the existing inward dependency direction and feature isolation with automated regression checks; review the shared repository contract and engine instance only for demonstrated defects.
+- **Behavior constraint:** preserve the accepted workflow, form behavior, engine authority, operation IDs, idempotency, transaction boundaries, durable-commit semantics, offline operation, and Android SQLite authority.
+- **Implementation approach:** one cohesive software implementation slice, with focused regression tests followed by full TypeScript and Android verification.
+- **Physical-device testing:** explicitly excluded from Delivery 4; remains a separate user-performed acceptance stage after software CI is green.
+- **Starting branch:** `feature/driver-acceptance-final`.
+- **Starting commit:** `e3e5a735e1255705190350ab662fa5bf94174690`.
+- **Baseline push CI:** run `52364768737` — success.
+- **Baseline push Android Build:** run `52364768747` — success.
+- **PR #42:** open, draft, and unmerged at authorization.
+
+No implementation or completion evidence is claimed in this checkpoint. The stage remains not started until this authorization documentation commit's required CI passes.
 
 ## Phase 1 — Product and architecture foundation
 
