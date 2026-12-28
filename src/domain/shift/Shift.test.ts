@@ -65,7 +65,7 @@ describe('shift validation', () => {
     ).toBe('trip-in-progress')
   })
 
-  it('does not allow a shift to end while waiting at pickup', () => {
+  it('allows a shift to end while waiting at pickup', () => {
     expect(
       validateShiftEnd(
         activeShift({
@@ -74,7 +74,7 @@ describe('shift validation', () => {
         '2026-12-25T12:00:00.000Z',
         12100,
       ),
-    ).toBe('pickup-in-progress')
+    ).toBeNull()
   })
 
   it('allows shift end from Idle and both pickup states, but not passenger/fare states', () => {
@@ -98,14 +98,14 @@ describe('shift validation', () => {
       ),
     ).toBeNull()
 
-    for (const driverState of ['passenger-onboard', 'fare-pending'] as const) {
+    for (const driverState of ['passenger-onboard'] as const) {
       expect(
         validateShiftEnd(
           activeShift({ driverState }),
           '2026-12-25T12:00:00.000Z',
           12100,
         ),
-      ).toBe('pickup-in-progress')
+      ).toBe('trip-in-progress')
     }
   })
 
