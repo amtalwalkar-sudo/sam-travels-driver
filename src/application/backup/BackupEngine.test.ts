@@ -64,7 +64,9 @@ describe('BackupEngine', () => {
     }
     await expect(
       new BackupEngine(registry, adapter).createSnapshot(),
-    ).rejects.toThrow('Required backup dataset is missing: shifts')
+    ).rejects.toThrow(
+      'Required backup dataset is missing: shifts',
+    )
   })
 
   it('rejects unregistered data rather than silently omitting it', async () => {
