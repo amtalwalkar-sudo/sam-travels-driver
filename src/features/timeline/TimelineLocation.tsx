@@ -26,6 +26,13 @@ export default function TimelineLocation({ location }: Props) {
               {address.secondaryAddress}
             </span>
           )}
+          {address.matchDistanceMeters !== undefined &&
+            location.accuracyMeters !== null &&
+            address.matchDistanceMeters > location.accuracyMeters && (
+              <small>
+                Nearest mapped address is {Math.round(address.matchDistanceMeters)} m from this GPS point
+              </small>
+            )}
           {address.formattedAddress && (
             <details className="timeline-location-full">
               <summary>Full address</summary>
