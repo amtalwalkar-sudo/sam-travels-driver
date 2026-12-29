@@ -839,3 +839,19 @@ The audit also reconciled the driver workflow, decision register, architecture, 
 - Backup capture does not mutate operational records or block ordinary driver writes. An inconsistent capture is rejected rather than exported.
 - **Not part of Delivery 1:** restore, pre-restore safety copy, atomic replacement/rollback, Android ↔ PWA restore proof, Dropbox, OAuth, backend hosting, managed encryption/key recovery, retention, or scheduling. These remain explicit later work.
 - This delivery's automated Android evidence is emulator CI, not physical-device acceptance. No phone-loss/cloud-recovery claim is made.
+
+## Backup programme — Delivery 2: Restore & Cross-Platform Recovery — COMPLETE
+
+**Implementation head:** `666d0e5b0ba65b72d645505d161581f834438250`.
+
+- PR #43 remains open and unmerged.
+- Final PWA CI `52482350633`: success — formatting, typecheck, lint, production build, **49 test files / 243 tests**.
+- Final Android Build `52482350619`: success — debug APK build and **40/40 Android instrumentation tests** on the emulator.
+- The restore engine validates the complete package before mutation: format/version, source platform, snapshot identity/time, exact registered dataset inventory, schema versions, record counts, and every SHA-256 checksum.
+- A pre-restore safety snapshot is captured through the active platform adapter. The restore engine applies the incoming package, reads it back, and verifies every dataset independent of platform query ordering. Failed replacement or verification triggers reapplication of the safety snapshot; a failed rollback is surfaced as an explicit fatal `BackupRestoreError`.
+- PWA replacement uses one IndexedDB read-write transaction across all six operational stores. Fare/cancellation drafts and pending fuel work in localStorage are restored with compensating rollback. Hash-only operation receipts remain idempotency-compatible after Android-to-PWA restore.
+- Android replacement uses one SQLite transaction across all six operational tables. Native AtomicFile fare/cancellation drafts are replaced under the shared draft lock and have a compensating rollback; WebView drafts and pending fuel work are restored by the native TypeScript adapter.
+- Cross-platform tests cover PWA-origin package restoration through the common restore engine, PWA adapter replacement, Android native restore, record-order differences, checksum corruption, missing datasets, duplicate manifest entries, unsupported package versions, replacement failure, rollback failure, and SQLite transaction rollback.
+- Restore is provider-independent. Dropbox, OAuth, remote hosting, managed encryption/key recovery, retention, and scheduling remain deferred.
+
+**Explicit acceptance limits:** the safety snapshot is held in memory for the restore operation. SQLite/IndexedDB operational replacement is transactional, while localStorage/AtomicFile side stores use compensating rollback on reported failures. Restore-specific process-death/reboot consistency across these separate storage systems has not been proven, and physical-phone restore acceptance remains outstanding. No cloud-backup or device-loss recovery claim is made.

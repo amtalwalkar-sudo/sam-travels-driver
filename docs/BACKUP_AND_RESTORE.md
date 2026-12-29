@@ -57,10 +57,21 @@ A snapshot is accepted only when its required datasets validate and its platform
 - Android Build `52474901569` passed: debug APK build/upload, 37/37 Android instrumentation tests, dedicated fare/cancellation process-death draft checks, and boot/package-replacement lifecycle recovery check.
 - Implementation head: `b18619c8331c8f6e9e3db6c6f1793f963fc4da5b`.
 
-### Delivery 2 — Restore & Cross-Platform Recovery — NOT STARTED
+### Delivery 2 — Restore & Cross-Platform Recovery — COMPLETE
 
-Restore must include a pre-restore safety copy, complete package validation, staging, atomic replacement, rollback, incompatible/corrupt/incomplete package tests, and Android ↔ PWA recovery tests. Unknown or unsupported datasets must never be silently discarded.
+- The central `BackupRestoreEngine` validates the entire incoming package before touching live data: format/version, source platform, snapshot ID and creation time, exact registered dataset inventory, schema versions, record counts, and SHA-256 checksums.
+- The engine captures a pre-restore safety snapshot from the active platform adapter, applies the incoming package, reads it back, and verifies all eight datasets using order-independent record comparison. A failed replacement or verification reapplies the safety snapshot. If rollback also fails, the engine raises an explicit `BackupRestoreError` carrying both failures.
+- PWA replacement clears and repopulates shifts, trips, cancellations, fuel entries, corrections, and operation receipts in one IndexedDB read-write transaction. Fare/cancellation drafts and pending fuel work are restored in localStorage with compensating rollback on failure.
+- Android replacement clears and repopulates the six SQLite-backed datasets in one SQLite transaction. Native fare/cancellation AtomicFile drafts are replaced under the shared draft lock with a compensating rollback. The native TypeScript adapter restores WebView drafts and pending fuel work in localStorage.
+- Operation receipts now support a digest-only portable shape in PWA storage. This preserves idempotency checks after Android-to-PWA restoration.
+- Tests cover valid PWA-origin packages, cross-platform adapter behavior, record-order differences, corrupt checksums, missing datasets, duplicate manifest entries, unsupported format versions, failed replacement, failed rollback, PWA recovery records, native draft rollback, and SQLite rollback.
+- Final implementation head: `666d0e5b0ba65b72d645505d161581f834438250`.
+- Final PWA CI `52482350633`: success — formatting, typecheck, lint, **49 files / 243 tests**, and production build.
+- Final Android Build `52482350619`: success — debug APK build and **40/40 emulator instrumentation tests**.
+- PR #43 remains open and unmerged.
+
+**Known limits:** the pre-restore safety snapshot is in-memory. Operational SQLite/IndexedDB changes are transactional; localStorage/AtomicFile changes use compensating rollback on reported failures. Restore-specific process-death/reboot consistency across these separate storage systems and physical-phone restore acceptance remain unproven. This does not establish remote backup or device-loss recovery.
 
 ### Remote provider — DEFERRED
 
-Dropbox integration follows the restore proof. Dropbox accounts, OAuth, backend hosting, managed encryption/key recovery, retention, and scheduling are not implemented or approved by this delivery.
+Dropbox accounts, OAuth, backend hosting, managed encryption/key recovery, retention, and scheduling remain deferred until separately approved.
