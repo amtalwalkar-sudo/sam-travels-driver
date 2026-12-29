@@ -33,6 +33,7 @@ export interface TimelineEntry {
   readonly title: string
   readonly detail: string
   readonly amount: number | null
+  readonly location?: GeoLocationSnapshot | null
 }
 
 export interface TimelineSource {
@@ -42,17 +43,6 @@ export interface TimelineSource {
   readonly fuelEntries: readonly FuelEntry[]
 }
 
-function locationDetail(
-  location: GeoLocationSnapshot | null | undefined,
-): string {
-  if (!location) return 'GPS snapshot unavailable'
-  const coordinates = `GPS ${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}`
-  const accuracy =
-    location.accuracyMeters === null
-      ? ''
-      : ` (±${Math.round(location.accuracyMeters)} m)`
-  return `${coordinates}${accuracy} · captured ${location.capturedAt}`
-}
 
 export function buildTimeline(
   source: TimelineSource,
@@ -71,11 +61,9 @@ export function buildTimeline(
       recordedAt: null,
       shiftId: shift.id,
       title: 'Shift started',
-      detail: [
-        `Starting odometer: ${shift.startOdometerKm.toLocaleString()} km`,
-        locationDetail(shift.startLocation),
-      ].join(' · '),
+      detail: `Starting odometer: ${shift.startOdometerKm.toLocaleString()} km`,
       amount: null,
+      location: shift.startLocation,
     })
     if (shift.endedAt) {
       entries.push({
@@ -85,11 +73,9 @@ export function buildTimeline(
         recordedAt: null,
         shiftId: shift.id,
         title: 'Shift ended',
-        detail: [
-          `Closing odometer: ${shift.endOdometerKm?.toLocaleString() ?? '—'} km`,
-          locationDetail(shift.endLocation),
-        ].join(' · '),
+        detail: `Closing odometer: ${shift.endOdometerKm?.toLocaleString() ?? '—'} km`,
         amount: null,
+        location: shift.endLocation,
       })
     }
   }
@@ -102,13 +88,9 @@ export function buildTimeline(
       recordedAt: null,
       shiftId: trip.shiftId,
       title: 'Pickup leg started',
-      detail: [
-        'Started travelling to the pickup',
-        locationDetail(trip.locationSnapshots?.pickup),
-      ]
-        .filter(Boolean)
-        .join(' · '),
+      detail: 'Started travelling to the pickup',
       amount: null,
+      location: trip.locationSnapshots?.pickup ?? null,
     })
     if (trip.pickupArrivedAt) {
       entries.push({
@@ -118,11 +100,9 @@ export function buildTimeline(
         recordedAt: null,
         shiftId: trip.shiftId,
         title: 'Arrived at pickup',
-        detail: [
-          'Pickup waiting period started',
-          locationDetail(trip.locationSnapshots?.pickupArrived),
-        ].join(' · '),
+        detail: 'Pickup waiting period started',
         amount: null,
+        location: trip.locationSnapshots?.pickupArrived ?? null,
       })
     }
     entries.push({
@@ -132,13 +112,9 @@ export function buildTimeline(
       recordedAt: null,
       shiftId: trip.shiftId,
       title: 'Passenger trip started',
-      detail: [
-        'Passenger onboard',
-        locationDetail(trip.locationSnapshots?.rideStarted),
-      ]
-        .filter(Boolean)
-        .join(' · '),
+      detail: 'Passenger onboard',
       amount: null,
+      location: trip.locationSnapshots?.rideStarted ?? null,
     })
     if (trip.endedAt) {
       entries.push({
@@ -148,13 +124,9 @@ export function buildTimeline(
         recordedAt: null,
         shiftId: trip.shiftId,
         title: 'Passenger trip ended',
-        detail: [
-          'Fare entry became pending',
-          locationDetail(trip.locationSnapshots?.rideEnded),
-        ]
-          .filter(Boolean)
-          .join(' · '),
+        detail: 'Fare entry became pending',
         amount: null,
+        location: trip.locationSnapshots?.rideEnded ?? null,
       })
     }
     if (trip.fareSubmittedAt) {
@@ -185,6 +157,9 @@ export function buildTimeline(
       title: 'Pickup leg started',
       detail: 'Started travelling to the pickup',
       amount: null,
+      location:
+        effectiveSource.shifts.find((shift) => shift.id === cancellation.shiftId)
+          ?.pickupLocation ?? null,
     })
     if (cancellation.pickupArrivedAt) {
       entries.push({
@@ -194,11 +169,9 @@ export function buildTimeline(
         recordedAt: null,
         shiftId: cancellation.shiftId,
         title: 'Arrived at pickup',
-        detail: [
-          'Pickup waiting period started',
-          locationDetail(cancellation.pickupArrivalLocation),
-        ].join(' · '),
+        detail: 'Pickup waiting period started',
         amount: null,
+        location: cancellation.pickupArrivalLocation,
       })
     }
     entries.push({
@@ -210,13 +183,9 @@ export function buildTimeline(
       title: `${
         cancellation.cancellationType === 'driver' ? 'Driver' : 'Passenger'
       } cancellation`,
-      detail: [
-        `Cancellation fee ₹${cancellation.feeAmount.toFixed(2)}`,
-        locationDetail(cancellation.location),
-      ]
-        .filter(Boolean)
-        .join(' · '),
+      detail: `Cancellation fee ₹${cancellation.feeAmount.toFixed(2)}`,
       amount: cancellation.feeAmount,
+      location: cancellation.location,
     })
   }
 
@@ -233,11 +202,11 @@ export function buildTimeline(
         `₹${fuel.pricePerKg.toFixed(2)}/kg`,
         fuel.partialTankFill ? 'Partial tank fill' : 'Full tank fill',
         `Odometer ${fuel.odometerKm.toLocaleString()} km`,
-        locationDetail(fuel.location),
       ]
         .filter(Boolean)
         .join(' · '),
       amount: fuel.totalAmount,
+      location: fuel.location,
     })
   }
 
