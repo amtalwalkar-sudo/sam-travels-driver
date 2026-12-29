@@ -31,6 +31,45 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Print formatted source for diagnosis
+        run: |
+          echo '<<<FILE:src/app/driverOperations.ts>>>'
+          npx prettier src/app/driverOperations.ts
+          echo '<<<END:src/app/driverOperations.ts>>>'
+          echo '<<<FILE:src/application/location-enrichment/AddressEnrichmentManager.test.ts>>>'
+          npx prettier src/application/location-enrichment/AddressEnrichmentManager.test.ts
+          echo '<<<END:src/application/location-enrichment/AddressEnrichmentManager.test.ts>>>'
+          echo '<<<FILE:src/domain/timeline/Timeline.test.ts>>>'
+          npx prettier src/domain/timeline/Timeline.test.ts
+          echo '<<<END:src/domain/timeline/Timeline.test.ts>>>'
+          echo '<<<FILE:src/domain/timeline/Timeline.ts>>>'
+          npx prettier src/domain/timeline/Timeline.ts
+          echo '<<<END:src/domain/timeline/Timeline.ts>>>'
+          echo '<<<FILE:src/features/timeline/TimelineLocation.tsx>>>'
+          npx prettier src/features/timeline/TimelineLocation.tsx
+          echo '<<<END:src/features/timeline/TimelineLocation.tsx>>>'
+          echo '<<<FILE:src/features/timeline/TimelineScreen.tsx>>>'
+          npx prettier src/features/timeline/TimelineScreen.tsx
+          echo '<<<END:src/features/timeline/TimelineScreen.tsx>>>'
+          echo '<<<FILE:src/infrastructure/geocoding/GeoapifyReverseGeocodingProvider.test.ts>>>'
+          npx prettier src/infrastructure/geocoding/GeoapifyReverseGeocodingProvider.test.ts
+          echo '<<<END:src/infrastructure/geocoding/GeoapifyReverseGeocodingProvider.test.ts>>>'
+          echo '<<<FILE:src/infrastructure/geocoding/GeoapifyReverseGeocodingProvider.ts>>>'
+          npx prettier src/infrastructure/geocoding/GeoapifyReverseGeocodingProvider.ts
+          echo '<<<END:src/infrastructure/geocoding/GeoapifyReverseGeocodingProvider.ts>>>'
+          echo '<<<FILE:src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.location-enrichment.test.ts>>>'
+          npx prettier src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.location-enrichment.test.ts
+          echo '<<<END:src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.location-enrichment.test.ts>>>'
+          echo '<<<FILE:src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts>>>'
+          npx prettier src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts
+          echo '<<<END:src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts>>>'
+          echo '<<<FILE:src/infrastructure/persistence/createDriverStateRepository.ts>>>'
+          npx prettier src/infrastructure/persistence/createDriverStateRepository.ts
+          echo '<<<END:src/infrastructure/persistence/createDriverStateRepository.ts>>>'
+          echo '<<<FILE:src/infrastructure/persistence/native/NativeDriverStateRepository.ts>>>'
+          npx prettier src/infrastructure/persistence/native/NativeDriverStateRepository.ts
+          echo '<<<END:src/infrastructure/persistence/native/NativeDriverStateRepository.ts>>>'
+
       - name: Check formatting
         run: npm run format:check
 
