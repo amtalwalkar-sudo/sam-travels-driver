@@ -84,6 +84,13 @@ permission or a usable fix is unavailable, the engine receives null and still
 commits the operational action. No continuous tracking or network access is
 required.
 
+The overlay service captures GPS directly through Android's
+LocationManager. Its snapshot envelope includes a unique ID and pending status,
+matching the PWA capture contract. The main app's shared address-enrichment
+lifecycle discovers these persisted overlay snapshots when the app starts or
+returns to the foreground; the private overlay WebView does not create a second
+geocoding manager or background geocoding loop.
+
 Shift start/end and pickup-arrival snapshots are represented in the domain
 records and Android SQLite schema, including a versioned migration. Trip and
 cancellation history retain pickup-arrival snapshots, and the timeline displays
