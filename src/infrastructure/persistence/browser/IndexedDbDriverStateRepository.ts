@@ -14,6 +14,7 @@ import type {
   GeoLocationSnapshot,
 } from '../../../domain/shared/GeoLocation'
 import { applyCorrections } from '../../../domain/corrections/Correction'
+import type { BackupDataset, BackupSnapshotAdapter } from '../../../application/backup'
 
 interface StoredOperation {
   operationId: string
@@ -28,9 +29,52 @@ const DATABASE_VERSION = 6
  * Browser-local source of truth. No network access is used by this repository.
  */
 export class IndexedDbDriverStateRepository
-  implements DriverStateRepository, LocationEnrichmentRepository
+  implements DriverStateRepository, LocationEnrichmentRepository, BackupSnapshotAdapter
 {
+  readonly platform = 'pwa' as const
   private databasePromise: Promise<IDBDatabase> | null = null
+
+  async capture(): Promise<Record<string, BackupDataset>> {
+    const database = await this.openDatabase()
+    const storeNames = [
+      'shifts',
+      'trips',
+      'cancellations',
+      'fuelEntries',
+      'corrections',
+      'operations',
+    ] as const
+    const transaction = database.transaction([...storeNames], 'readonly')
+    const completion = new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve()
+      transaction.onabort = () =>
+        reject(transaction.error ?? new Error('Backup snapshot transaction aborted.'))
+      transaction.onerror = () =>
+        reject(transaction.error ?? new Error('Backup snapshot transaction failed.'))
+    })
+    const requests = storeNames.map((name) =>
+      requestResult<unknown[]>(transaction.objectStore(name).getAll()),
+    )
+    const browserRecovery = captureBrowserRecoveryState()
+
+    const [shifts, trips, cancellations, fuelEntries, corrections, operations] =
+      await Promise.all(requests)
+    await completion
+    if (browserRecovery.fingerprint !== captureBrowserRecoveryState().fingerprint) {
+      throw new Error('Browser drafts or pending work changed during backup snapshot.')
+    }
+
+    return {
+      shifts: { schemaVersion: 1, records: shifts },
+      trips: { schemaVersion: 1, records: trips },
+      cancellations: { schemaVersion: 1, records: cancellations },
+      'fuel-entries': { schemaVersion: 1, records: fuelEntries },
+      corrections: { schemaVersion: 1, records: corrections },
+      operations: { schemaVersion: 1, records: operations },
+      'recoverable-drafts': { schemaVersion: 1, records: browserRecovery.drafts },
+      'pending-commands': { schemaVersion: 1, records: browserRecovery.pendingCommands },
+    }
+  }
 
   async getActiveShift(): Promise<Shift | null> {
     const database = await this.openDatabase()
@@ -1030,6 +1074,43 @@ export class IndexedDbDriverStateRepository
       }
     })
     return this.databasePromise
+  }
+}
+
+type BrowserRecoveryState = {
+  drafts: Array<{ key: string; value: string }>
+  pendingCommands: Array<{ key: string; value: string }>
+  fingerprint: string
+}
+
+function captureBrowserRecoveryState(): BrowserRecoveryState {
+  const storage = globalThis.localStorage
+  if (!storage) {
+    throw new Error('Browser recovery storage is unavailable; backup cannot be complete.')
+  }
+  const drafts: BrowserRecoveryState['drafts'] = []
+  const pendingCommands: BrowserRecoveryState['pendingCommands'] = []
+  const fingerprintEntries: Array<[string, string]> = []
+  for (let index = 0; index < storage.length; index += 1) {
+    const key = storage.key(index)
+    if (!key) continue
+    const isDraft =
+      key.startsWith('sam-travels:fare-draft:') ||
+      key.startsWith('sam-travels:cancellation-draft:')
+    const isPendingFuelWrite =
+      key === 'sam-travels-driver:pending-fuel-write:v1'
+    if (!isDraft && !isPendingFuelWrite) continue
+    const value = storage.getItem(key)
+    if (value === null) continue
+    fingerprintEntries.push([key, value])
+    if (isDraft) drafts.push({ key, value })
+    if (isPendingFuelWrite) pendingCommands.push({ key, value })
+  }
+  fingerprintEntries.sort(([left], [right]) => left.localeCompare(right))
+  return {
+    drafts,
+    pendingCommands,
+    fingerprint: JSON.stringify(fingerprintEntries),
   }
 }
 
