@@ -21,7 +21,21 @@ apply from: "variables.gradle"
 allprojects {
     repositories {
         google()
+        // Google-hosted Maven Central mirror provides resilience when the
+        // primary Maven Central endpoint rate-limits GitHub Actions runners.
+        maven {
+            url 'https://maven-central.storage-download.googleapis.com/maven2/'
+        }
         mavenCentral()
+    }
+
+    // Kotlin 1.8+ folds the JDK 7/8 extension classes into kotlin-stdlib.
+    // Older Cordova dependencies still request the split 1.6.x artifacts,
+    // which duplicate classes on Android test variants. Exclude those
+    // obsolete split artifacts consistently across every subproject.
+    configurations.configureEach {
+        exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
+        exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
     }
 }
 

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, 'foundation/**']
+    branches: [main, 'foundation/**', 'feature/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
@@ -44,4 +44,6 @@ jobs:
         run: npm test
 
       - name: Build PWA
+        env:
+          VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
         run: npm run build

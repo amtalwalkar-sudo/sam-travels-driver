@@ -1,7 +1,24 @@
 name: Signed Android Release
 
 on:
-  workflow_dispatch:
+  workflow_call:
+    secrets:
+      ANDROID_KEYSTORE_BASE64_1:
+        required: true
+      ANDROID_KEYSTORE_BASE64_2:
+        required: true
+      ANDROID_KEYSTORE_BASE64_3:
+        required: true
+      ANDROID_KEYSTORE_BASE64_4:
+        required: true
+      ANDROID_KEYSTORE_PASSWORD:
+        required: true
+      ANDROID_KEY_ALIAS:
+        required: true
+      ANDROID_KEY_PASSWORD:
+        required: true
+      VITE_GEOAPIFY_API_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -13,7 +30,12 @@ concurrency:
 jobs:
   release:
     name: Build permanently signed Android APK
-    runs-on: ubuntu-latest
+    if: >-
+      github.ref == 'refs/heads/feature/driver-acceptance-final' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    # Pin the emulator job to the stable 22.04 hosted image. The ubuntu-latest
+    # image rolled to 26.04 and the emulator process never registered with ADB.
+    runs-on: ubuntu-22.04
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -46,6 +68,8 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Build and synchronize web assets
+        env:
+          VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
         run: |
           npm run build
           npx cap sync android
@@ -102,9 +126,115 @@ jobs:
           ANDROID_VERSION_CODE: ${{ github.run_number }}
           ANDROID_VERSION_NAME: 1.0.${{ github.run_number }}
         working-directory: android
-        run: ./gradlew --no-daemon -PandroidVersionCode="$ANDROID_VERSION_CODE" -PandroidVersionName="$ANDROID_VERSION_NAME" assembleRelease
+        run: ./gradlew --no-daemon -PandroidVersionCode="$ANDROID_VERSION_CODE" -PandroidVersionName="$ANDROID_VERSION_NAME" assembleRelease :app:assembleDebugAndroidTest
 
-      - name: Upload signed release APK
+      - name: Verify signed APK identity and metadata
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+          ANDROID_VERSION_NAME: 1.0.${{ github.run_number }}
+        run: |
+          APK_PATH="android/app/build/outputs/apk/release/app-release.apk"
+          APK_SIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          EXPECTED_CERT_SHA256="b278b9e8fac39f7dc7fa3e0cae195b01b879211e79ffcd1a5cd71073b3334d1f"
+          test -s "$APK_PATH"
+          "$APK_SIGNER" verify --verbose "$APK_PATH"
+          APK_CERT_SHA256="$("$APK_SIGNER" verify --print-certs "$APK_PATH" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ { gsub(/:/, "", $2); print tolower($2); exit }')"
+          KEY_CERT_SHA256="$(keytool -exportcert -keystore "$RUNNER_TEMP/sam-travels-release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" | openssl dgst -sha256 | awk '{ print tolower($NF) }')"
+          test -n "$APK_CERT_SHA256"
+          test "$APK_CERT_SHA256" = "$KEY_CERT_SHA256"
+          test "$APK_CERT_SHA256" = "$EXPECTED_CERT_SHA256" || {
+            echo "::error::Signing certificate does not match the published v15/v16 app. This APK would not update that installation."
+            exit 1
+          }
+          BADGING="$("$AAPT" dump badging "$APK_PATH")"
+          printf '%s\n' "$BADGING" | grep -F "package: name='com.samtravels.driver'"
+          APK_VERSION_CODE="$(printf '%s\n' "$BADGING" | sed -n "1s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p")"
+          APK_VERSION_NAME="$(printf '%s\n' "$BADGING" | sed -n "1s/.*versionName='\\([^']*\\)'.*/\\1/p")"
+          test "$APK_VERSION_CODE" -eq "$ANDROID_VERSION_CODE"
+          test "$APK_VERSION_CODE" -gt 16
+          test "$APK_VERSION_NAME" = "$ANDROID_VERSION_NAME"
+          echo "APK signature, package, versionCode, and versionName are verified."
+
+      - name: Sign database-update instrumentation APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          TEST_APK="android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+          SIGNED_TEST_APK="$RUNNER_TEMP/sam-travels-update-tests.apk"
+          APK_SIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          test -s "$TEST_APK"
+          "$APK_SIGNER" sign \
+            --ks "$RUNNER_TEMP/sam-travels-release.jks" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "pass:$KEYSTORE_PASSWORD" \
+            --key-pass "pass:$KEY_PASSWORD" \
+            --out "$SIGNED_TEST_APK" \
+            "$TEST_APK"
+          "$APK_SIGNER" verify --verbose "$SIGNED_TEST_APK"
+          TEST_CERT_SHA256="$("$APK_SIGNER" verify --print-certs "$SIGNED_TEST_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ { gsub(/:/, "", $2); print tolower($2); exit }')"
+          EXPECTED_CERT_SHA256="b278b9e8fac39f7dc7fa3e0cae195b01b879211e79ffcd1a5cd71073b3334d1f"
+          test "$TEST_CERT_SHA256" = "$EXPECTED_CERT_SHA256"
+          echo "Database-update instrumentation APK is signed with the published app certificate."
+
+      - name: Prepare and verify published v16 APK before emulator startup
+        run: |
+          set -euo pipefail
+          PREVIOUS_APK="$RUNNER_TEMP/sam-travels-v16.apk"
+          CURRENT_APK="$RUNNER_TEMP/sam-travels-current.apk"
+          SOURCE_CURRENT_APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/release/app-release.apk"
+          APK_SIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          EXPECTED_CERT_SHA256="b278b9e8fac39f7dc7fa3e0cae195b01b879211e79ffcd1a5cd71073b3334d1f"
+
+          # Keep the signed APK, but remove disposable build caches before the emulator allocates writable images.
+          rm -rf "$HOME/.gradle/caches" "$HOME/.npm" android/.gradle android/build android/app/build/intermediates android/app/build/tmp
+          df -h "$RUNNER_TEMP" "$GITHUB_WORKSPACE" || df -h
+
+          test -s "$SOURCE_CURRENT_APK"
+          cp "$SOURCE_CURRENT_APK" "$CURRENT_APK"
+          curl --fail --location --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
+            --output "$PREVIOUS_APK" \
+            "https://github.com/amtalwalkar-sudo/sam-travels-driver/releases/download/sam-travels-v16/app-release.apk"
+          test -s "$PREVIOUS_APK"
+          "$APK_SIGNER" verify --verbose "$PREVIOUS_APK"
+          PREVIOUS_CERT_SHA256="$("$APK_SIGNER" verify --print-certs "$PREVIOUS_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ { gsub(/:/, "", $2); print tolower($2); exit }')"
+          test "$PREVIOUS_CERT_SHA256" = "$EXPECTED_CERT_SHA256"
+          PREVIOUS_BADGING="$("$AAPT" dump badging "$PREVIOUS_APK")"
+          CURRENT_BADGING="$("$AAPT" dump badging "$CURRENT_APK")"
+          printf '%s\n' "$PREVIOUS_BADGING" | grep -F "package: name='com.samtravels.driver'"
+          printf '%s\n' "$CURRENT_BADGING" | grep -F "package: name='com.samtravels.driver'"
+          PREVIOUS_VERSION_CODE="$(printf '%s\n' "$PREVIOUS_BADGING" | sed -n "1s/.*versionCode='\([0-9][0-9]*\)'.*/\1/p")"
+          CURRENT_VERSION_CODE="$(printf '%s\n' "$CURRENT_BADGING" | sed -n "1s/.*versionCode='\([0-9][0-9]*\)'.*/\1/p")"
+          test "$PREVIOUS_VERSION_CODE" -eq 16
+          test "$CURRENT_VERSION_CODE" -gt "$PREVIOUS_VERSION_CODE"
+          echo "Published v16 APK downloaded and verified before emulator startup."
+          df -h "$RUNNER_TEMP" "$GITHUB_WORKSPACE" || df -h
+
+      - name: Enable KVM for the signed update emulator
+        run: |
+          test -e /dev/kvm
+          sudo chmod 0666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          ls -l /dev/kvm
+
+      - name: Verify in-place update against published v16 APK
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          disable-linux-hw-accel: false
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -no-snapshot-save
+          working-directory: ${{ github.workspace }}
+          script: bash .github/scripts/verify-signed-android-update.sh
+
+      - name: Upload signed release APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: sam-travels-driver-release-${{ github.run_number }}

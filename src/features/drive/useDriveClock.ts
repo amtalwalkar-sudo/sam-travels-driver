@@ -9,18 +9,36 @@ export function formatDuration(totalSeconds: number): string {
     .join(':')
 }
 
+/**
+ * Use the wall clock once to recover elapsed time after a page/process restart,
+ * then use performance.now() so network clock corrections cannot jump a live
+ * timer forwards or backwards while this screen remains active.
+ */
 export function useDriveClock(stateEnteredAt?: string): string {
-  const [clock, setClock] = useState(() => Date.now())
+  const [elapsedMilliseconds, setElapsedMilliseconds] = useState(0)
 
   useEffect(() => {
-    const interval = window.setInterval(() => setClock(Date.now()), 1000)
-    return () => window.clearInterval(interval)
-  }, [])
+    if (!stateEnteredAt) {
+      setElapsedMilliseconds(0)
+      return
+    }
+    const enteredAt = Date.parse(stateEnteredAt)
+    if (!Number.isFinite(enteredAt)) {
+      setElapsedMilliseconds(0)
+      return
+    }
 
-  if (!stateEnteredAt) return formatDuration(0)
-  const elapsed = Math.max(
-    0,
-    Math.floor((clock - Date.parse(stateEnteredAt)) / 1000),
-  )
-  return formatDuration(elapsed)
+    const recoveredElapsed = Math.max(0, Date.now() - enteredAt)
+    const monotonicStart = window.performance.now()
+    setElapsedMilliseconds(recoveredElapsed)
+    const interval = window.setInterval(() => {
+      setElapsedMilliseconds(
+        recoveredElapsed +
+          Math.max(0, window.performance.now() - monotonicStart),
+      )
+    }, 1000)
+    return () => window.clearInterval(interval)
+  }, [stateEnteredAt])
+
+  return formatDuration(Math.floor(elapsedMilliseconds / 1000))
 }

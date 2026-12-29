@@ -2,33 +2,90 @@ name: Android Build
 
 on:
   push:
-    branches: [main, 'platform/android-native-shell']
-    paths:
-      - 'android/**'
-      - '.github/workflows/android-ci.yml'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'capacitor.config.ts'
+    branches:
+      - main
+      - 'platform/android-native-shell'
+      - 'feature/driver-acceptance-final'
   pull_request:
-    branches: [main]
-    paths:
-      - 'android/**'
-      - '.github/workflows/android-ci.yml'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'capacitor.config.ts'
+    branches: [main, 'workflow/**', 'feature/**']
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-${{ github.workflow }}-${{ github.ref }}
+  # Feature branches receive push and PR checks; Android jobs run only for Android-relevant changes.
+  # Keep one active Android run per branch and event so newer updates supersede stale runs.
+  group: android-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
+  detect-android-changes:
+    name: Detect Android-relevant changes
+    runs-on: ubuntu-latest
+    outputs:
+      android: ${{ steps.filter.outputs.android }}
+    steps:
+      - name: Check out source and history
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Classify changed files
+        id: filter
+        shell: bash
+        env:
+          PUSH_BEFORE: ${{ github.event.before || '' }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+            echo "Manual dispatch: run full Android validation."
+            exit 0
+          fi
+
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            if [[ "$PUSH_BEFORE" =~ ^0+$ ]]; then
+              changed_files="$(git ls-tree -r --name-only HEAD)"
+            else
+              changed_files="$(git diff --name-only "$PUSH_BEFORE" HEAD)"
+            fi
+          else
+            if [[ -z "$PR_HEAD_SHA" ]]; then
+              echo "Pull request head SHA is missing." >&2
+              exit 1
+            fi
+            # Push CI covers all commits introduced by each push. For a PR event,
+            # classify only the latest head commit so a docs-only follow-up does
+            # not rebuild Android for older commits already validated on push.
+            if parent_sha="$(git rev-parse "${PR_HEAD_SHA}^" 2>/dev/null)"; then
+              changed_files="$(git diff --name-only "$parent_sha" "$PR_HEAD_SHA")"
+            else
+              changed_files="$(git ls-tree -r --name-only "$PR_HEAD_SHA")"
+            fi
+          fi
+
+          printf 'Files considered for Android validation:\n%s\n' "$changed_files"
+          if printf '%s\n' "$changed_files" | grep -Eq '^(android/|src/|contracts/|public/|package\.json$|package-lock\.json$|capacitor\.config\.[^/]+$|index\.html$|vite\.config\.[^/]+$|vite\.overlay-engine\.config\.[^/]+$|tsconfig[^/]*\.json$|\.github/scripts/|\.github/workflows/(android-ci|signed-android-release|generate-android)\.yml$)'; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+            echo "Android-relevant files changed; run Android validation."
+          else
+            echo "android=false" >> "$GITHUB_OUTPUT"
+            echo "No Android-relevant files changed; skip APK and emulator jobs."
+          fi
+
+      - name: Explain why Android validation is skipped
+        if: steps.filter.outputs.android != 'true' && github.event_name != 'workflow_dispatch'
+        run: echo "No Android-relevant files changed; PWA CI remains responsible for general validation."
+
   debug-apk:
     name: Build Android debug APK
-    runs-on: ubuntu-latest
+    needs: detect-android-changes
+    if: needs.detect-android-changes.outputs.android == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -43,6 +100,8 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Build and synchronize web assets
+        env:
+          VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
         run: |
           npm run build
           npx cap sync android
@@ -52,16 +111,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: ''
 
-      - name: Install Android SDK components
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Build debug APK
+      - name: Build Android debug APK
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
 
@@ -72,3 +129,92 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+
+  signed-release-artifact:
+    name: Signed APK and update compatibility gate
+    if: >-
+      github.ref == 'refs/heads/feature/driver-acceptance-final' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs:
+      - debug-apk
+      - database-migration-tests
+    uses: ./.github/workflows/signed-android-release.yml
+    secrets: inherit
+
+  database-migration-tests:
+    name: Android database migration tests
+    needs: detect-android-changes
+    if: needs.detect-android-changes.outputs.android == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install web dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build and synchronize web assets
+        env:
+          VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
+        run: |
+          npm run build
+          npx cap sync android
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+
+      - name: Install Android SDK components
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Enable KVM for the Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run Android database migration tests in an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -no-snapshot-save
+          script: |
+            adb shell settings put global package_verifier_enable 0
+            adb shell settings put global verifier_verify_adb_installs 0
+            cd android && ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            adb install -r -t android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell cmd appops set --user 0 com.samtravels.driver SYSTEM_ALERT_WINDOW allow
+            adb shell cmd appops get --user 0 com.samtravels.driver SYSTEM_ALERT_WINDOW
+            # Persist the emulator's special overlay grant before reboot. Without
+            # an explicit AppOps settings flush, this emulator image resets the
+            # test-only shell grant to default on reboot (unlike a user grant in Settings).
+            adb shell cmd appops write-settings
+            # Invoke AndroidJUnitRunner directly. This executes the real instrumentation
+            # tests on the emulator while bypassing the broken Gradle UTP host plugin.
+            # Run the instrumentation command and validate its complete result in one shell.
+            # adb may exit zero even when AndroidJUnitRunner reports failed tests.
+            sh -c 'set +e; TEST_OUTPUT="$(adb shell am instrument -w -r com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner 2>&1)"; TEST_EXIT=$?; set -e; printf "%s\\n" "$TEST_OUTPUT"; if [ "$TEST_EXIT" -ne 0 ] || printf "%s" "$TEST_OUTPUT" | grep -Eq "FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed" || ! printf "%s" "$TEST_OUTPUT" | grep -Eq "OK \\([0-9]+ tests?\\)"; then echo "Android instrumentation tests failed or did not report a complete passing summary."; adb logcat -d -s DriverOverlay:V AndroidRuntime:E WindowManager:E; exit 1; fi'
+
+            # The lifecycle script seeds a committed active trip, starts the real
+            # receiver recovery path, then kills that same app process (not force-stop).
+            sh .github/scripts/android-lifecycle-recovery.sh

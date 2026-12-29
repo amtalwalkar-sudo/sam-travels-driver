@@ -46,6 +46,14 @@ class OverlayControlPlugin : Plugin() {
     }
 
     @PluginMethod
+    fun consumePendingAction(call: PluginCall) {
+        val intent = activity.intent
+        val action = intent.getStringExtra(DriverOverlayService.EXTRA_OVERLAY_ACTION)
+        intent.removeExtra(DriverOverlayService.EXTRA_OVERLAY_ACTION)
+        call.resolve(JSObject().put("action", action ?: JSObject.NULL))
+    }
+
+    @PluginMethod
     fun start(call: PluginCall) {
         if (!Settings.canDrawOverlays(context)) {
             call.reject("Allow display over other apps before starting the floating bar.")
@@ -58,6 +66,41 @@ class OverlayControlPlugin : Plugin() {
             context.startService(intent)
         }
         call.resolve(JSObject().put("started", true))
+    }
+
+    @PluginMethod
+    fun expand(call: PluginCall) {
+        if (!Settings.canDrawOverlays(context) || !DriverOverlayServiceState.isRunning) {
+            call.resolve(JSObject().put("expanded", false))
+            return
+        }
+        val intent = Intent(context, DriverOverlayService::class.java).apply {
+            action = DriverOverlayService.ACTION_EXPAND
+        }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            context.startForegroundService(intent)
+        } else {
+            context.startService(intent)
+        }
+        call.resolve(JSObject().put("expanded", true))
+    }
+
+
+    @PluginMethod
+    fun minimize(call: PluginCall) {
+        if (!Settings.canDrawOverlays(context) || !DriverOverlayServiceState.isRunning) {
+            call.resolve(JSObject().put("minimized", false))
+            return
+        }
+        val intent = Intent(context, DriverOverlayService::class.java).apply {
+            action = DriverOverlayService.ACTION_MINIMIZE
+        }
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            context.startForegroundService(intent)
+        } else {
+            context.startService(intent)
+        }
+        call.resolve(JSObject().put("minimized", true))
     }
 
     @PluginMethod

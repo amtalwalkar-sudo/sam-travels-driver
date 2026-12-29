@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "interaction": {
+    "amountInputFirst": true,
+    "primaryAction": "last",
+    "cancellationChoiceBeforeFee": true
+  },
+  "fare": {
+    "title": "Fare entry",
+    "heading": "Trip ended · Add fare",
+    "fields": [
+      {
+        "id": "fare-amount",
+        "label": "Fare amount (₹)",
+        "hint": "Fare amount (₹) — required",
+        "placeholder": "Enter fare",
+        "required": true,
+        "min": 0,
+        "step": 0.01
+      },
+      {
+        "id": "toll-amount",
+        "label": "Toll (₹) — optional",
+        "hint": "Toll (₹) — optional",
+        "placeholder": "0",
+        "required": false,
+        "min": 0,
+        "step": 0.01
+      },
+      {
+        "id": "parking-amount",
+        "label": "Parking (₹) — optional",
+        "hint": "Parking (₹) — optional",
+        "placeholder": "0",
+        "required": false,
+        "min": 0,
+        "step": 0.01
+      }
+    ],
+    "submitLabel": "Save Fare",
+    "busyLabel": "Saving fare…",
+    "closeLabel": "Close — keep fare pending",
+    "help": "Fare is required. Enter 0 if no fare was collected. Toll and parking can be left blank."
+  },
+  "cancellation": {
+    "title": "Cancel pickup",
+    "heading": "Cancel pickup",
+    "whoCancelledLabel": "Who cancelled?",
+    "types": [
+      {
+        "value": "driver",
+        "label": "Driver cancellation"
+      },
+      {
+        "value": "passenger",
+        "label": "Passenger cancellation"
+      }
+    ],
+    "fee": {
+      "id": "cancellation-fee",
+      "label": "Cancellation fee (₹)",
+      "hint": "Cancellation fee (₹) — enter 0 if none",
+      "placeholder": "Enter fee received",
+      "required": true,
+      "min": 0,
+      "step": 0.01
+    },
+    "zeroFeeLabel": "No fee — ₹0",
+    "submitLabel": "Save cancellation",
+    "busyLabel": "Saving cancellation…",
+    "keepPickupLabel": "Keep current pickup",
+    "help": "This is recorded as a cancellation, not a completed passenger trip."
+  }
+}

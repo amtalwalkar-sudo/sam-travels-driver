@@ -33,6 +33,8 @@ export async function restoreDriveWorkspace(
       const trip = await operations.getActiveTrip()
       if (!isCurrent()) return
       state.setPendingFareTrip(trip)
+    } else {
+      state.setPendingFareTrip(null)
     }
 
     if (!shift) {

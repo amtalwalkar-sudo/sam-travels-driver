@@ -59,10 +59,40 @@ The device-local database is the primary source of truth. Core driver workflows 
 
 See [Offline and Persistence](./OFFLINE_AND_PERSISTENCE.md) for the full rules and verification requirements.
 
+## Delivery 2 extraction boundaries
+
+The completed architecture-uncoupling slice keeps the modular monolith and its inward dependency direction:
+
+- `DriverOperationReceipts` owns operation-receipt lookup, insert, digest, and receipt construction. The caller passes the already-active SQLite connection; the database facade still owns the transaction so the business record and receipt remain atomic.
+- The Capacitor repository and overlay WebView repository remain separate transport adapters. Both satisfy `DriverStateRepository`; their asynchronous typed-plugin and JavaScript-interface JSON mechanics differ, so a common transport wrapper would obscure rather than remove coupling.
+- `OverlayDraftStore` owns app-private fare/cancellation draft keys, restoration, synchronous persistence, and cleanup only after the engine confirms commit. `OverlayFormApp` merges rapid field edits into a ref-backed latest draft before calling the native bridge, preventing stale React closures from overwriting a newer field value. `OverlayGesturePolicy` owns pure threshold and geometry calculations. The Android service remains the lifecycle/composition owner for WindowManager, WebView, foreground service, and state/timer presentation.
+- `FuelEntryForm` is controlled presentation. `FuelShortcut` retains orchestration and its calls to the application engine, location capability, business-time functions, and overlay controller.
+
+These are responsibility boundaries, not new sources of business state. No database, schema, workflow, business-rule, or command-contract change accompanies the extraction.
+
+## Delivery 4 boundary hardening
+
+The Drive feature composition now owns the native overlay presentation boundary:
+
+- `useDriveController` is the coordinator that imports the native overlay adapter and passes a narrow `restoreSwipeBarAfterFormSubmit` callback to the fare and cancellation action hooks.
+- The fare/cancellation hooks do not import or invoke `OverlayControl`. They request restoration only after the Driver Operations Engine reports a successful durable commit.
+- `restoreOverlayAfterCommittedAction` deliberately swallows overlay-presentation failures. A failed expand/restore must not turn an already committed fare or cancellation into a failed business operation.
+
+Dependency direction is protected in two complementary ways:
+
+- ESLint restrictions cover domain, application, shell/navigation/surface composition, and feature boundaries.
+- `src/architecture/dependencyBoundaries.test.ts` parses and resolves the actual production TypeScript dependency graph. It covers relative and configured alias imports, type-only and re-export imports, import types and dynamic imports, excludes test fixtures from the production graph, and contains both prohibited-dependency and allowed-contract controls.
+
+The application composition root connects feature registrations to the generic navigation and surface composition contracts. The shell and navigation modules remain independent of feature internals.
+
+The shared `DriverStateRepository` contract and `driverOperations` instance were reviewed through the active feature paths. The engine is constructed once with the platform-selected repository adapter and remains the common application-facing operational authority. The contract covers the currently implemented shift, trip, fare, cancellation, fuel, timeline, and correction operations. No concrete coupling or testability defect justified splitting the contract or creating additional engine instances; both remain unchanged.
+
+This delivery changes dependency ownership and regression protection only. It does not change business rules, command identity, idempotency, transaction ownership, database schema or identity, or the accepted driver workflow.
+
 ## Business record rules
 
 - Assign stable UUIDs to records and operation IDs to submitted commands.
-- Store event timestamps in UTC and retain the relevant local timezone context for display and interpretation.
+- Create and display business event timestamps in Asia/Kolkata (IST, UTC+05:30), independent of device timezone. Persist offset-aware timestamps and compare parsed instants rather than raw timestamp strings.
 - Keep event time distinct from record creation time.
 - Use additive, versioned schema migrations.
 - Preserve historical records; corrections must be traceable.
@@ -80,13 +110,21 @@ A small technical operation journal is separate. It records processing and recov
 
 The Driver Operations Engine records what happened operationally. A future Financial Intelligence Engine interprets those records for financial reporting, including operating profitability, cash flow, and ownership economics. Financial calculations do not belong in driver screens or operational workflow rules, and the operational engine must remain usable if the financial engine is absent or unavailable.
 
+## Local persistence and lifecycle recovery
+
+Android SQLite remains the sole authoritative operational database. On process recreation, crash recovery, phone reboot, or an in-place app update, the application reopens the existing database and reconstructs the latest committed workflow state, timers, drafts, and history. Persisted timestamps—not process lifetime—drive elapsed timers.
+
+Do not add a second live database, app-independent SAF recovery vault, preservation outbox, or local Clear Data/reinstall recovery mechanism. Clear Data and uninstall/reinstall recovery are explicitly deferred to a future cloud-backup phase. Until that phase is implemented, Android app-private data clearing or uninstall may permanently remove local records.
+
+Keep this implementation deliberately small: reliable SQLite transactions, additive migrations, integrity checks, and deterministic startup restoration. Android process or foreground-service survival must never be assumed.
+
 ## Background work
 
-GPS enrichment, geocoding, backup, and retryable secondary work must not invalidate a committed business transaction. A small durable task queue may be introduced when one of those capabilities is implemented.
+GPS enrichment, geocoding, and retryable integrations must not invalidate a committed business transaction. Failed geocoding remains pending and is reconsidered only on later legitimate capture, connectivity, launch, or foreground triggers; there is no polling scheduler or persisted retry timer.
 
 ## Android lifecycle
 
-Android process lifetime is not guaranteed. The application must restore active shift/trip state from durable storage after process death or restart. A foreground service and notification may be used where Android policy and the feature require them, but uninterrupted execution is never assumed.
+Android process lifetime is not guaranteed. The application must restore active shift/trip state from durable storage after process death, reboot, or app update. Correctness must not depend on a foreground service surviving. Android may stop processes; the app must recover from persisted state when launched again.
 
 ## Scope discipline
 
@@ -110,3 +148,29 @@ The UI is composed from independently responsible feature components inside a sh
 - The PWA and Android overlay share the same design language and operational state, while each surface may compose an appropriate layout for its available space.
 
 This is practical modularity, not a mandate for a plugin framework or speculative infrastructure. Preserve the modular-monolith architecture and existing dependency direction. The Driver Operations Engine remains authoritative; presentation composition never becomes a second source of business rules or state.
+
+## GPS address enrichment — approved additive boundary
+
+Reverse geocoding enriches existing point-in-time GPS snapshots; it is not a new GPS subsystem or a business workflow.
+
+Existing GPS capture creates and saves the original coordinates, accuracy, and capture timestamp without waiting for a network request. A stable snapshot ID and optional provider-independent address metadata associate the enrichment result with that exact capture.
+
+A single shared Address Enrichment Manager reads bounded pending snapshots through repository contracts and delegates coordinate-to-address conversion to a replaceable provider adapter. Geoapify is the initial adapter only. No domain type, GPS capture function, repository consumer, or UI component depends on Geoapify response fields or endpoints.
+
+The manager updates only address metadata on the exact snapshot. Android continues to use the existing SQLite database and PWA continues to use the existing IndexedDB database. No second database, outbox table, or geocoding-specific queue is introduced. Existing business transaction and idempotency paths are not reused for enrichment updates.
+
+Connectivity and lifecycle events are hints to inspect pending work: Capacitor Network events on Android, browser online/offline events on PWA, plus application startup/foreground and newly saved snapshots. No periodic connectivity polling, retry scheduler, persisted retry timestamp, exponential backoff, or permanent background service is allowed. A failed request remains pending and must not immediately self-retry.
+
+The provider receives only coordinates and necessary request parameters. Driver identity and shift/trip/fuel/fare/cancellation details are not sent. Any client-side Geoapify key is public, not secret; use a dedicated restricted key where supported and monitor quota/usage.
+
+Address results are optional presentation metadata. Original coordinates remain authoritative and visible as fallback. UI displays the frozen two-line address format and reacts to persisted updates without reopening the record. Poor GPS accuracy must not be presented as exact street-level certainty. Provider-specific attribution is stored as generic address metadata and rendered without provider-specific UI dependencies. See [Reverse Geocoded GPS Addresses](./REVERSE_GEOCODING.md) for key configuration, restrictions, and provider replacement.
+
+## GPS reverse-geocoded address enrichment
+
+Address enrichment is a secondary application capability around existing GPS snapshots. The shared `AddressEnrichmentManager` depends on a provider-independent reverse-geocoding contract and the existing platform repositories. Geoapify is composed as the initial adapter in `src/app/addressEnrichment.ts`; provider response types and endpoint details stay in `src/infrastructure/geocoding`.
+
+The manager uses bounded result batches (12 per batch, concurrency 3, maximum 60 per trigger), exact snapshot IDs, and narrow address-only repository updates. Android uses Capacitor Network events; PWA uses browser online/offline events. App launch and foreground return are additional triggers. Actual geocoding requests are the provider reachability check—there is no separate ping, periodic polling, retry scheduler, persistent retry timestamp, or permanent background service.
+
+The domain stores only normalized address lines, optional full address, optional match distance, and generic attribution items. Attribution is stored with each resolved address so Timeline renders it without depending on Geoapify. The UI uses the same two-line format everywhere: primary road/locality/place and secondary neighbourhood/city, with coordinates retained as fallback and full address in details.
+
+PWA reuses existing IndexedDB stores without a schema-version change. Android SQLite schema v14 added nullable `fuel_entries.location_snapshot_json`; schema v15 adds `cancellations.pickup_location_json` for atomically transferred pickup-start snapshots. Existing shift/trip/cancellation JSON columns are reused. No historical backfill or separate geocoding table is introduced. See [Reverse Geocoded GPS Addresses](./REVERSE_GEOCODING.md) and [Offline and Persistence](./OFFLINE_AND_PERSISTENCE.md) for configuration and persistence details.

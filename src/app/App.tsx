@@ -1,11 +1,27 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { startAddressEnrichment } from './addressEnrichment'
+import { OverlayPermissionStartup } from './OverlayPermissionStartup'
+import { FuelShortcut } from '../features/fuel/FuelShortcut'
+import DriveScreen from '../features/drive/DriveScreen'
 import { AppShell } from './AppShell'
-import { getFeatureById } from './features/featureRegistry'
-import { navigationRegistry } from './navigation/registry'
-import { resolveActiveDestination } from './navigation/NavigationRegistry'
+import { featureRegistry, getFeatureById } from './features/featureRegistry'
+import {
+  createNavigationRegistry,
+  resolveActiveDestination,
+} from './navigation/NavigationRegistry'
 import { composeSurfaces } from './surfaces/SurfaceComposition'
 import type { SurfaceCompositionConfig } from './surfaces/SurfaceComposition'
 import { createSurfaceRegistry } from './surfaces/SurfaceDefinition'
+
+// The application composition root is the only place that connects feature
+// registrations to navigation. The navigation module itself stays generic.
+const navigationRegistry = createNavigationRegistry(
+  [
+    { id: 'drive', featureId: 'drive', label: 'Drive', order: 0 },
+    { id: 'timeline', featureId: 'timeline', label: 'Timeline', order: 1 },
+  ],
+  featureRegistry.map((feature) => feature.id),
+)
 
 function BrandSlot() {
   return (
@@ -25,7 +41,7 @@ function ConnectionStatusSlot() {
   )
 }
 
-export default function App() {
+function AppWorkspace() {
   const [activeDestinationId, setActiveDestinationId] = useState(
     navigationRegistry.defaultDestinationId,
   )
@@ -80,17 +96,41 @@ export default function App() {
         },
       ],
     },
-    globalControls: [],
-    requiredGlobalControlIds: [],
+    globalControls: [
+      {
+        id: 'fuel',
+        ownerId: 'fuel',
+        component: FuelShortcut,
+        order: 0,
+      },
+    ],
+    requiredGlobalControlIds: ['fuel'],
     contentRegions: composeSurfaces(surfaceRegistry, surfaceComposition),
   }
 
   return (
-    <AppShell
-      composition={composition}
-      navigationRegistry={navigationRegistry}
-      activeDestinationId={activeDestination.id}
-      onNavigate={setActiveDestinationId}
-    />
+    <>
+      {activeFeature.id !== 'drive' && (
+        <div aria-hidden="true" style={{ display: 'none' }}>
+          <DriveScreen />
+        </div>
+      )}
+      <AppShell
+        composition={composition}
+        navigationRegistry={navigationRegistry}
+        activeDestinationId={activeDestination.id}
+        onNavigate={setActiveDestinationId}
+      />
+    </>
+  )
+}
+
+export default function App() {
+  useEffect(() => startAddressEnrichment(), [])
+
+  return (
+    <OverlayPermissionStartup>
+      <AppWorkspace />
+    </OverlayPermissionStartup>
   )
 }

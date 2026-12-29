@@ -26,4 +26,26 @@ describe('FareEntryForm', () => {
     expect(markup).toContain('id="toll-amount"')
     expect(markup).toContain('id="parking-amount"')
   })
+
+  it('shows a retryable error inside the visible fare form surface', () => {
+    const markup = renderToStaticMarkup(
+      <FareEntryForm
+        fareAmount="0"
+        setFareAmount={() => undefined}
+        tollAmount=""
+        setTollAmount={() => undefined}
+        parkingAmount=""
+        setParkingAmount={() => undefined}
+        busy={false}
+        onSubmit={() => undefined}
+        error="Could not save. Your entries are still here; please retry."
+      />,
+    )
+
+    expect(markup).toContain('role="alert"')
+    expect(markup).toContain(
+      'Could not save. Your entries are still here; please retry.',
+    )
+    expect(markup).toContain('Save Fare')
+  })
 })

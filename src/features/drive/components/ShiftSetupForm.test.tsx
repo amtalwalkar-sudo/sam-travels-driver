@@ -10,6 +10,7 @@ describe('ShiftSetupForm', () => {
         setOdometer={() => undefined}
         previousShiftExists
         hasPreviousOdometer
+        previousOdometerKm={12150}
         needsPreviousConfirmation
         odometerConfirmed={false}
         setOdometerConfirmed={() => undefined}
@@ -19,8 +20,9 @@ describe('ShiftSetupForm', () => {
     )
 
     expect(markup).toContain(
-      'I confirm this previous closing odometer reading.',
+      'I have checked and confirm this starting odometer reading.',
     )
+    expect(markup).toContain('Previous shift closing reading: 12,150 km.')
     expect(markup).toContain('type="checkbox"')
     expect(markup).toContain('disabled=""')
   })
