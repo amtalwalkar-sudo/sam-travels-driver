@@ -298,6 +298,9 @@ class DriverStatePlugin : Plugin() {
                     JSONObject().put("schemaVersion", 1).put("records", org.json.JSONArray()),
                 )
             }
+            check(restoreJournal.read() == null) {
+                "A previous restore must be recovered before another restore can start."
+            }
             restoreJournal.begin(safety, jsonDatasets)
             replaceNativeDatasets(jsonDatasets)
             call.resolve(JSObject().put("restored", true))
@@ -326,9 +329,14 @@ class DriverStatePlugin : Plugin() {
         runSafely(call) {
             val pending = restoreJournal.read()
                 ?: throw IllegalStateException("No pending restore journal exists.")
-            replaceNativeDatasets(pending.getJSONObject("safety"))
-            restoreJournal.markRolledBack()
-            call.resolve(JSObject().put("rolledBack", true))
+            try {
+                replaceNativeDatasets(pending.getJSONObject("safety"))
+                restoreJournal.markRolledBack()
+                call.resolve(JSObject().put("rolledBack", true))
+            } catch (error: Exception) {
+                startupRecoveryFailure = error
+                throw error
+            }
         }
     }
 

@@ -1,6 +1,6 @@
 import React from 'react'
 import { Capacitor } from '@capacitor/core'
-import { NativeDriverStateRepository, recoverNativeRestoreAtStartup } from './infrastructure/persistence/native/NativeDriverStateRepository'
+import { recoverNativeRestoreAtStartup } from './infrastructure/persistence/native/NativeDriverStateRepository'
 import { IndexedDbDriverStateRepository } from './infrastructure/persistence/browser/IndexedDbDriverStateRepository'
 import ReactDOM from 'react-dom/client'
 import App from './app/App'

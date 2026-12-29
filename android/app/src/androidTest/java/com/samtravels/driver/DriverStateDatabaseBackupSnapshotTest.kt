@@ -277,4 +277,35 @@ class DriverStateDatabaseBackupSnapshotTest {
         }
         assertEquals(0, OverlayDraftStore.captureBackupDrafts(context).length())
     }
+
+    @Test
+    fun restoreJournalSurvivesRecreationAndRecordsRollbackState() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val journalFile = android.util.AtomicFile(
+            context.filesDir.resolve("driver-restore-recovery.json"),
+        )
+        journalFile.delete()
+        val safety = JSONObject()
+            .put("shifts", JSONObject().put("schemaVersion", 1).put("records", JSONArray()))
+            .put("recoverable-drafts", JSONObject().put("schemaVersion", 1).put("records", JSONArray()))
+        val incoming = JSONObject()
+            .put("shifts", JSONObject().put("schemaVersion", 1).put("records", JSONArray().put(JSONObject().put("id", "incoming"))))
+
+        RestoreRecoveryJournal(context).begin(safety, incoming)
+
+        val restarted = RestoreRecoveryJournal(context)
+        val applying = restarted.read()
+        assertNotNull(applying)
+        assertEquals("applying", applying!!.getString("state"))
+        assertEquals(safety.toString(), applying.getJSONObject("safety").toString())
+        assertEquals(incoming.toString(), applying.getJSONObject("incoming").toString())
+
+        restarted.markRolledBack()
+        assertEquals("rolled-back", RestoreRecoveryJournal(context).read()!!.getString("state"))
+        RestoreRecoveryJournal(context).clear()
+        assertEquals(null, RestoreRecoveryJournal(context).read())
+        journalFile.delete()
+    }
+
+
 }
