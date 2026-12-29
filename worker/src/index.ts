@@ -84,7 +84,8 @@ async function oauthStart(env: Env): Promise<Response> {
   const state = randomToken()
   const verifier = randomToken()
   const challenge = await sha256(verifier)
-  await env.BACKUP_KV.put(`oauth-state:${state}`, JSON.stringify({ verifier, createdAt: Date.now() } satisfies OAuthState), { expirationTtl: STATE_TTL })
+  const issued = await ownerRequest(env, '/issue-state', { stateHash: await sha256(state), verifier, expiresAt: Date.now() + STATE_TTL * 1000 })
+  if (!issued.ok) throw new Error('oauth_state_issue_failed')
   const url = new URL('https://www.dropbox.com/oauth2/authorize')
   url.searchParams.set('client_id', env.DROPBOX_APP_KEY)
   url.searchParams.set('response_type', 'code')
@@ -121,12 +122,10 @@ async function oauthCallback(request: Request, env: Env): Promise<Response> {
   const state = url.searchParams.get('state') ?? ''
   const code = url.searchParams.get('code') ?? ''
   if (!/^[A-Za-z0-9_-]{40,100}$/.test(state) || !code || code.length > 4096) return new Response('Invalid authorization request.', { status: 400 })
-  const stateKey = `oauth-state:${state}`
-  const raw = await env.BACKUP_KV.get(stateKey)
-  if (!raw) return new Response('Invalid or expired authorization request.', { status: 400 })
-  await env.BACKUP_KV.delete(stateKey)
-  const saved = JSON.parse(raw) as OAuthState
-  if (typeof saved.verifier !== 'string' || Date.now() - saved.createdAt > STATE_TTL * 1000) return new Response('Invalid or expired authorization request.', { status: 400 })
+  const consumedState = await ownerRequest(env, '/consume-state', { stateHash: await sha256(state) })
+  if (!consumedState.ok) return new Response('Invalid or expired authorization request.', { status: 400 })
+  const saved = await consumedState.json() as { verifier: string }
+  if (typeof saved.verifier !== 'string') return new Response('Invalid authorization request.', { status: 400 })
   const token = await exchange(code, saved.verifier, env)
   const account = await accountFor(token.access_token)
   const binding = await ownerRequest(env, '/bind', { accountId: account.account_id })

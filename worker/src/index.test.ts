@@ -12,6 +12,7 @@ class OwnerStub {
   epoch = 0
   tickets = new Map<string, { accountId: string; expiresAt: number }>()
   states = new Map<string, { verifier: string; expiresAt: number }>()
+  states = new Map<string, { verifier: string; expiresAt: number }>()
   async fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const path = new URL(String(input)).pathname
     const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>
@@ -22,6 +23,8 @@ class OwnerStub {
       this.owner = id
       return Response.json({ result })
     }
+    if (path === '/issue-state') { this.states.set(String(body.stateHash), { verifier: String(body.verifier), expiresAt: Number(body.expiresAt) }); return Response.json({ issued: true }) }
+    if (path === '/consume-state') { const key = String(body.stateHash); const saved = this.states.get(key); this.states.delete(key); return saved && saved.expiresAt > Date.now() ? Response.json({ verifier: saved.verifier }) : Response.json({}, { status: 401 }) }
     if (path === '/issue-state') { this.states.set(String(body.stateHash), { verifier: String(body.verifier), expiresAt: Number(body.expiresAt) }); return Response.json({ issued: true }) }
     if (path === '/consume-state') { const key = String(body.stateHash); const saved = this.states.get(key); this.states.delete(key); return saved && saved.expiresAt > Date.now() ? Response.json({ verifier: saved.verifier }) : Response.json({}, { status: 401 }) }
     if (path === '/issue-ticket') {
