@@ -38,12 +38,16 @@ export class BackupDatasetRegistry {
       const dataset = snapshot[definition.id]
       if (!dataset) {
         if (definition.required !== false) {
-          throw new Error(`Required backup dataset is missing: ${definition.id}`)
+          throw new Error(
+            `Required backup dataset is missing: ${definition.id}`,
+          )
         }
         continue
       }
       if (dataset.schemaVersion !== definition.schemaVersion) {
-        throw new Error(`Unsupported schema version for dataset: ${definition.id}`)
+        throw new Error(
+          `Unsupported schema version for dataset: ${definition.id}`,
+        )
       }
       definition.validate(dataset.records)
     }
