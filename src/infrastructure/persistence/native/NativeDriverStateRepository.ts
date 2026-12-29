@@ -1,5 +1,7 @@
 import { registerPlugin } from '@capacitor/core'
 import type { DriverStateRepository } from '../../../application/ports/DriverStateRepository'
+import type { LocationEnrichmentRepository } from '../../../application/ports/LocationEnrichmentRepository'
+import type { GeoLocationAddress, GeoLocationSnapshot } from '../../../domain/shared/GeoLocation'
 import type { WriteReceipt } from '../../../application/ports/WriteReceipt'
 import type { OperationId } from '../../../application/shared/OperationId'
 import type { EntityId } from '../../../domain/shared/EntityId'
@@ -10,6 +12,14 @@ import type { FuelEntry } from '../../../domain/fuel/FuelEntry'
 import type { OperationalCorrection } from '../../../domain/corrections/Correction'
 
 interface DriverStatePlugin {
+  getPendingLocationSnapshots(options: {
+    limit: number
+    excludeSnapshotIds: string[]
+  }): Promise<{ snapshots: GeoLocationSnapshot[] }>
+  updateLocationSnapshotAddress(options: {
+    snapshotId: string
+    address: GeoLocationAddress
+  }): Promise<{ updated: boolean }>
   getActiveShift(): Promise<{ shift: Shift | null }>
   getLatestCompletedShift(): Promise<{ shift: Shift | null }>
   getShiftById(options: { id: string }): Promise<{ shift: Shift | null }>
@@ -51,7 +61,31 @@ interface DriverStatePlugin {
 const driverState = registerPlugin<DriverStatePlugin>('DriverState')
 
 /** Thin TypeScript adapter. Native failures are surfaced; there is no browser fallback. */
-export class NativeDriverStateRepository implements DriverStateRepository {
+export class NativeDriverStateRepository
+  implements DriverStateRepository, LocationEnrichmentRepository
+{
+  async getPendingLocationSnapshots(
+    limit: number,
+    excludeSnapshotIds: readonly string[] = [],
+  ): Promise<GeoLocationSnapshot[]> {
+    const result = await driverState.getPendingLocationSnapshots({
+      limit,
+      excludeSnapshotIds: [...excludeSnapshotIds],
+    })
+    return result.snapshots
+  }
+
+  async updateLocationSnapshotAddress(
+    snapshotId: string,
+    address: GeoLocationAddress,
+  ): Promise<boolean> {
+    const result = await driverState.updateLocationSnapshotAddress({
+      snapshotId,
+      address,
+    })
+    return result.updated
+  }
+
   async getActiveShift(): Promise<Shift | null> {
     const result = await driverState.getActiveShift()
     return result.shift
