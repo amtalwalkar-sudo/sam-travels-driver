@@ -67,14 +67,20 @@ function configuration(env: Env) {
     !env.ACTIVE_BACKUP_KEY_ID
   )
     throw new Error('service_not_configured')
-  if (new URL(env.DROPBOX_REDIRECT_URI).protocol !== 'https:')
+  const dropboxCallback = new URL(env.DROPBOX_REDIRECT_URI)
+  if (
+    dropboxCallback.protocol !== 'https:' ||
+    dropboxCallback.pathname !== '/oauth/dropbox/callback'
+  )
     throw new Error('invalid_config')
   const androidReturn = new URL(env.APP_RETURN_URI_ANDROID)
   const pwaReturn = new URL(env.APP_RETURN_URI_PWA)
   if (
-    androidReturn.protocol === 'http:' ||
-    androidReturn.protocol === 'https:' ||
+    androidReturn.protocol !== 'samtravels:' ||
+    androidReturn.hostname !== 'backup' ||
+    androidReturn.pathname !== '/dropbox/callback' ||
     pwaReturn.protocol !== 'https:' ||
+    pwaReturn.pathname !== '/backup/oauth/callback' ||
     !origins(env).includes(pwaReturn.origin)
   )
     throw new Error('invalid_config')
@@ -353,6 +359,9 @@ async function route(request: Request, env: Env): Promise<Response> {
 }
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    const requestOrigin = request.headers.get('Origin')
+    if (requestOrigin && !origins(env).includes(requestOrigin))
+      return json({ error: 'origin_not_allowed' }, 403)
     if (request.method === 'OPTIONS') {
       const origin = request.headers.get('Origin')
       if (origin && !origins(env).includes(origin))
