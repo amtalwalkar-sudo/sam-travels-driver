@@ -165,6 +165,9 @@ internal class DriverStateDatabase(context: Context) :
         // schemas created this table only on fresh installs, so explicitly ensure
         // it exists when upgrading any pre-v13 database.
         if (oldVersion < 13) createOperationsTable(db)
+        if (oldVersion < 14 && !hasColumn(db, "fuel_entries", "location_snapshot_json")) {
+            db.execSQL("ALTER TABLE fuel_entries ADD COLUMN location_snapshot_json TEXT")
+        }
         if (newVersion > DATABASE_VERSION) {
             throw IllegalStateException("Database version $newVersion is newer than this app supports.")
         }
@@ -232,7 +235,8 @@ internal class DriverStateDatabase(context: Context) :
                 location_latitude REAL,
                 location_longitude REAL,
                 location_accuracy_m REAL,
-                location_captured_at TEXT
+                location_captured_at TEXT,
+                location_snapshot_json TEXT
             )""".trimIndent()
         )
         db.execSQL(
@@ -351,6 +355,154 @@ internal class DriverStateDatabase(context: Context) :
         compareByDescending<JSONObject> { BusinessTime.parse(it.getString("eventAt")) }
             .thenByDescending { BusinessTime.parse(it.getString("recordedAt")) },
     )
+
+    @Synchronized
+    fun getPendingLocationSnapshots(
+        limit: Int,
+        excludedSnapshotIds: Set<String> = emptySet(),
+    ): List<JSONObject> {
+        val maximum = limit.coerceIn(1, 100)
+        val found = LinkedHashMap<String, JSONObject>()
+        fun add(snapshot: JSONObject?) {
+            if (snapshot == null || found.size >= maximum) return
+            val id = snapshot.optString("id").takeIf { it.isNotBlank() && it != "null" } ?: return
+            if (id in excludedSnapshotIds || id in found) return
+            if (snapshot.optString("addressStatus") != "pending") return
+            val latitude = snapshot.optDouble("latitude", Double.NaN)
+            val longitude = snapshot.optDouble("longitude", Double.NaN)
+            if (!latitude.isFinite() || latitude !in -90.0..90.0) return
+            if (!longitude.isFinite() || longitude !in -180.0..180.0) return
+            found[id] = snapshot
+        }
+
+        getAllShifts().forEach { shift ->
+            listOf("startLocation", "endLocation", "pickupLocation", "pickupArrivalLocation")
+                .forEach { add(shift.optJSONObject(it)) }
+        }
+        getAllTrips().forEach { trip ->
+            val locations = trip.optJSONObject("locationSnapshots") ?: return@forEach
+            listOf("pickup", "pickupArrived", "rideStarted", "rideEnded")
+                .forEach { add(locations.optJSONObject(it)) }
+        }
+        getAllCancellations().forEach { cancellation ->
+            add(cancellation.optJSONObject("location"))
+            add(cancellation.optJSONObject("pickupArrivalLocation"))
+        }
+        getAllFuelEntries().forEach { fuel -> add(fuel.optJSONObject("location")) }
+        return found.values.take(maximum)
+    }
+
+    @Synchronized
+    fun updateLocationSnapshotAddress(
+        snapshotId: String,
+        address: JSONObject,
+    ): Boolean {
+        require(snapshotId.isNotBlank()) { "GPS snapshot ID cannot be empty." }
+        require(address.optString("primaryAddress").isNotBlank()) {
+            "Primary address is required."
+        }
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            var updated = false
+            fun markResolved(snapshot: JSONObject?): Boolean {
+                if (snapshot == null) return false
+                if (snapshot.optString("id") != snapshotId) return false
+                if (snapshot.optString("addressStatus") != "pending") return false
+                snapshot.put("address", address)
+                snapshot.put("addressStatus", "resolved")
+                return true
+            }
+
+            db.rawQuery(
+                """SELECT id, pickup_location_json, pickup_arrival_location_json,
+                    start_location_json, end_location_json FROM shifts""".trimIndent(),
+                null,
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val values = ContentValues()
+                    val rowId = cursor.getString(0)
+                    val columns = listOf(
+                        "pickup_location_json",
+                        "pickup_arrival_location_json",
+                        "start_location_json",
+                        "end_location_json",
+                    )
+                    columns.forEachIndexed { index, column ->
+                        val raw = cursor.getString(index + 1) ?: return@forEachIndexed
+                        val snapshot = JSONObject(raw)
+                        if (markResolved(snapshot)) values.put(column, snapshot.toString())
+                    }
+                    if (values.size() > 0) {
+                        db.update("shifts", values, "id = ?", arrayOf(rowId))
+                        updated = true
+                    }
+                }
+            }
+
+            db.rawQuery(
+                "SELECT id, location_snapshots_json FROM trips WHERE location_snapshots_json IS NOT NULL",
+                null,
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val snapshots = JSONObject(cursor.getString(1))
+                    var changed = false
+                    listOf("pickup", "pickupArrived", "rideStarted", "rideEnded").forEach { key ->
+                        changed = markResolved(snapshots.optJSONObject(key)) || changed
+                    }
+                    if (changed) {
+                        db.update(
+                            "trips",
+                            ContentValues().put("location_snapshots_json", snapshots.toString()),
+                            "id = ?",
+                            arrayOf(cursor.getString(0)),
+                        )
+                        updated = true
+                    }
+                }
+            }
+
+            db.rawQuery(
+                "SELECT id, location_json, pickup_arrival_location_json FROM cancellations",
+                null,
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val values = ContentValues()
+                    val location = cursor.getString(1)?.let { JSONObject(it) }
+                    val arrival = cursor.getString(2)?.let { JSONObject(it) }
+                    if (markResolved(location)) values.put("location_json", location.toString())
+                    if (markResolved(arrival)) values.put("pickup_arrival_location_json", arrival.toString())
+                    if (values.size() > 0) {
+                        db.update("cancellations", values, "id = ?", arrayOf(cursor.getString(0)))
+                        updated = true
+                    }
+                }
+            }
+
+            db.rawQuery(
+                "SELECT id, location_snapshot_json FROM fuel_entries WHERE location_snapshot_json IS NOT NULL",
+                null,
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    val snapshot = JSONObject(cursor.getString(1))
+                    if (markResolved(snapshot)) {
+                        db.update(
+                            "fuel_entries",
+                            ContentValues().put("location_snapshot_json", snapshot.toString()),
+                            "id = ?",
+                            arrayOf(cursor.getString(0)),
+                        )
+                        updated = true
+                    }
+                }
+            }
+
+            db.setTransactionSuccessful()
+            return updated
+        } finally {
+            db.endTransaction()
+        }
+    }
 
     fun getAllCorrections(): List<JSONObject> = readableDatabase.rawQuery(
         "SELECT * FROM corrections ORDER BY recorded_at ASC, id ASC",
@@ -640,6 +792,7 @@ internal class DriverStateDatabase(context: Context) :
                 if (longitude == null) putNull("location_longitude") else put("location_longitude", longitude)
                 if (accuracyMeters == null) putNull("location_accuracy_m") else put("location_accuracy_m", accuracyMeters)
                 if (locationCapturedAt == null) putNull("location_captured_at") else put("location_captured_at", locationCapturedAt)
+                if (location == null) putNull("location_snapshot_json") else put("location_snapshot_json", location.toString())
             }
             check(db.insertOrThrow("fuel_entries", null, values) != -1L) {
                 "Fuel entry could not be saved."
@@ -1107,7 +1260,7 @@ internal class DriverStateDatabase(context: Context) :
         .put("partialTankFill", getInt(getColumnIndexOrThrow("partial_tank_fill")) == 1)
         .put("eventAt", getString(getColumnIndexOrThrow("event_at")))
         .put("recordedAt", getString(getColumnIndexOrThrow("recorded_at")))
-        .put("location", if (isNull(getColumnIndexOrThrow("location_latitude")) || isNull(getColumnIndexOrThrow("location_longitude")) || isNull(getColumnIndexOrThrow("location_captured_at"))) JSONObject.NULL else JSONObject()
+        .put("location", getString(getColumnIndexOrThrow("location_snapshot_json"))?.let { JSONObject(it) } ?: if (isNull(getColumnIndexOrThrow("location_latitude")) || isNull(getColumnIndexOrThrow("location_longitude")) || isNull(getColumnIndexOrThrow("location_captured_at"))) JSONObject.NULL else JSONObject()
             .put("latitude", getDouble(getColumnIndexOrThrow("location_latitude")))
             .put("longitude", getDouble(getColumnIndexOrThrow("location_longitude")))
             .put("accuracyMeters", if (isNull(getColumnIndexOrThrow("location_accuracy_m"))) JSONObject.NULL else getDouble(getColumnIndexOrThrow("location_accuracy_m")))
@@ -1157,7 +1310,7 @@ internal class DriverStateDatabase(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "sam-travels-driver.db"
-        internal const val DATABASE_VERSION = 13
+        internal const val DATABASE_VERSION = 14
         private val DRIVER_STATES = setOf("idle", "going-to-pickup", "at-pickup", "passenger-onboard", "fare-pending")
     }
 }
