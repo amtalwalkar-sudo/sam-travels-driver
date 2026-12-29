@@ -382,10 +382,17 @@ describe('DriverOperationsEngine', () => {
   })
 
   it('records an unfinished pickup as a zero-fee driver cancellation before ending the shift', async () => {
+    const pickupLocation = {
+      latitude: 19.07,
+      longitude: 72.87,
+      accuracyMeters: 9,
+      capturedAt: '2026-01-01T08:05:00.000Z',
+    }
     const shift = makeShift({
       driverState: 'going-to-pickup',
       stateEnteredAt: '2026-01-01T08:10:00.000Z',
       pickupLegStartedAt: '2026-01-01T08:05:00.000Z',
+      pickupLocation,
     })
     const store = repository(shift)
     const endLocation = {
@@ -415,6 +422,9 @@ describe('DriverOperationsEngine', () => {
       expect.objectContaining({
         driverState: 'idle',
         stateEnteredAt: '2026-01-01T18:00:00.000Z',
+        pickupLocation: null,
+        pickupArrivalLocation: null,
+        endLocation,
       }),
       expect.objectContaining({
         shiftId: shift.id,
@@ -423,7 +433,9 @@ describe('DriverOperationsEngine', () => {
         feeAmount: 0,
         eventAt: '2026-01-01T18:00:00.000Z',
         recordedAt: '2026-01-01T18:00:00.000Z',
-        location: endLocation,
+        location: null,
+        pickupLocation,
+        pickupArrivalLocation: null,
       }),
       expect.any(String),
     )
