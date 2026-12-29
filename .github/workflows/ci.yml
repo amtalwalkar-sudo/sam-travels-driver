@@ -44,4 +44,6 @@ jobs:
         run: npm test
 
       - name: Build PWA
+        env:
+          VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
         run: npm run build
