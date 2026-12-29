@@ -123,4 +123,3 @@ describe('BackupEngine', () => {
     ).toThrow('already registered')
   })
 })
-
