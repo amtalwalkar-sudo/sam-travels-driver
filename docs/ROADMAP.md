@@ -156,7 +156,7 @@ The product and architecture direction is frozen. The authoritative specificatio
 
 - [x] Freeze one Cloudflare Worker, one company-controlled Dropbox App Folder, Dropbox OAuth as the sole backup sign-in/owner identity, centrally recoverable versioned encryption, daily full snapshots, verified upload, simple status/history, and explicit safe restore.
 - [x] Confirm no existing app login, OPAQUE/PIN/ARK implementation, or Worker service exists in the audited PR #43 tree. Do not create a separate app-account system solely for backup.
-- [ ] 4A — Implement Worker, OAuth state/code flow, single-owner binding, protected refresh-token persistence, encryption/key versioning, contracts, and security tests.
+- [x] 4A — Worker/security foundation implemented and CI-validated: OAuth/PKCE, atomic owner binding, encrypted refresh-token persistence, key-versioned AES-GCM primitives, API contracts, runbook, security tests, and Wrangler dry-run. Production deployment/secrets and live Dropbox OAuth remain pending external provisioning.
 - [ ] 4B — Implement restricted Dropbox App Folder storage, verified encrypted upload/download, listing, retries, and safe retention.
 - [ ] 4C — Integrate settings/connect/status UI and platform-appropriate automatic daily backup triggers without affecting offline operations.
 - [ ] 4D — Implement explicit replacement-device restore through the existing validated restore engine.

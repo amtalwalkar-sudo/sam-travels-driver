@@ -90,4 +90,4 @@ Frozen user experience: connect the single company Dropbox account once; backups
 
 Frozen architecture: one Cloudflare Worker; one restricted Dropbox App Folder; one singleton SQLite-backed Durable Object for atomic owner binding, OAuth state/tickets, hashed sessions, session revocation, and the encrypted refresh-token envelope; encrypted snapshot objects and history in Dropbox. No KV or D1 namespace, separate app login, OPAQUE/PIN/ARK backup identity, microservices, live sync, multi-driver support, incremental chains, or automatic restore.
 
-Delivery 4A implementation is underway in [worker/](../worker/README.md). The Worker security foundation and automated tests are being validated on PR #43. Dropbox upload/download and app integration remain later stages 4B–4E.
+Delivery 4A's Worker/security foundation is implemented and CI-validated in [worker/](../worker/README.md). Production deployment and live Dropbox OAuth await external account/secret provisioning; no live backup is claimed. Dropbox token refresh and file upload/download remain Delivery 4B, and app integration remains 4C.

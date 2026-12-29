@@ -60,6 +60,10 @@ Do not deploy with placeholder hostnames. No production secret values are stored
 
 No snapshot upload/download endpoints are exposed until 4B.
 
+## CI verification
+
+The repository CI runs Worker TypeScript checking, Worker unit/security tests, and `npx wrangler@4 deploy --dry-run --outdir /tmp/sam-travels-backup-worker --config worker/wrangler.toml`. The dry-run validates bundling/configuration without deploying or requiring production secrets.
+
 ## Security boundaries and remaining operational work
 
 - All control-plane state is held in the singleton Durable Object using transactions. This avoids KV eventual-consistency races for account binding, OAuth state/tickets, session issuance, and revocation. Only the refresh token ciphertext is stored; plaintext refresh/access tokens never enter persistent storage.

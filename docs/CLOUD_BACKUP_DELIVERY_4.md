@@ -76,6 +76,23 @@ Audited PR #43 head `41ef31672fd21f83420775a82500273d57328347` on 2026-12-30.
 
 Conclusion: for the frozen single-owner backup product, Dropbox OAuth is the only sign-in/authorization experience. Do not create a separate OPAQUE/PIN/ARK account system solely to support backup. This does not claim that Dropbox OAuth has already been implemented; it is the approved Delivery 4 design.
 
+## Delivery 4A implementation record — 2026-12-30
+
+**Status: IMPLEMENTED and CI-validated.** This closes the Worker/security foundation code scope. Production deployment and live Dropbox OAuth remain pending because the repository contains no Cloudflare/Dropbox account credentials or production secrets; no live connection or remote backup is claimed.
+
+- Worker source: `worker/src/`; deployment configuration and secret runbook: `worker/README.md` and `worker/wrangler.toml`.
+- OAuth: fixed HTTPS Dropbox callback, PKCE S256, offline refresh-token access, atomic single-use state, and separate fixed PWA/Android return paths.
+- Ownership: singleton SQLite-backed Durable Object atomically binds the first Dropbox `account_id`; different accounts are rejected without replacing the bound owner.
+- Credentials: refresh token encrypted with AES-256-GCM before persistence; only the encrypted envelope is stored. The short-lived access token is discarded after identity lookup.
+- Sessions: one-time handoff ticket, 30-day opaque bearer session with only its SHA-256 hash stored, and disconnect revocation through the session epoch.
+- Encryption: reusable AES-256-GCM envelope with random 96-bit nonce, 128-bit authentication tag, key ID, and authenticated owner/snapshot context. Backup keyring parsing and old-key decryption are tested.
+- Security tests cover tampering/context binding, key rotation, concurrent first-owner binding, single-use OAuth state/tickets, different-account rejection, session revocation, origin restrictions, and request-size limits.
+- **PWA CI:** run `52629377115` — success on `7a6cc56b7296c7e383a16007a8ac6d5d2b3d7d1e`; formatting, app and Worker typechecks, lint, **52 test files / 258 tests**, Cloudflare Wrangler 4.177.0 dry-run bundle validation, and PWA production build passed.
+- **Android workflow:** run `52629377147` — success on the same SHA. Android-specific build/migration jobs were correctly skipped because the changes are Worker/docs-only.
+- PR #43 remains open and unmerged.
+
+**External provisioning still required before live use:** create the Dropbox App Folder application, set the actual Worker/PWA hostnames, provision the Cloudflare Worker, generate independent secrets and offline escrow copies, and register the exact OAuth callback URI. Placeholder values remain in `wrangler.toml`; never deploy them unchanged. The Worker does not yet refresh Dropbox tokens or upload/list/download snapshots; those are Delivery 4B.
+
 ## 8. Delivery sequence and exit gates
 
 1. **4A — Worker and security foundation:** Worker project/configuration, OAuth state/code flow, single-owner account binding, encrypted refresh-token persistence, key-versioned authenticated encryption, request contracts, secret/deployment runbook, and security tests.
