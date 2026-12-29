@@ -191,4 +191,71 @@ describe('IndexedDB backup snapshot capture', () => {
       },
     ])
   })
+  it('keeps incoming data when a committed journal survives restart', async () => {
+    const repository = new IndexedDbDriverStateRepository()
+    await repository.initialize()
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('sam-travels-driver')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const transaction = database.transaction(
+      ['shifts', 'restoreJournal'],
+      'readwrite',
+    )
+    transaction.objectStore('shifts').put({
+      id: 'committed-shift',
+      status: 'active',
+    })
+    transaction.objectStore('restoreJournal').put({
+      id: 'active',
+      state: 'committed',
+      safety: {},
+      incoming: {},
+      updatedAt: '2026-12-29T00:00:00.000Z',
+    })
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error)
+      transaction.onabort = () => reject(transaction.error)
+    })
+    database.close()
+
+    const restarted = new IndexedDbDriverStateRepository()
+    const snapshot = await restarted.capture()
+
+    expect(snapshot.shifts?.records).toEqual([
+      { id: 'committed-shift', status: 'active' },
+    ])
+  })
+
+  it('blocks startup when a previous restore is marked unrecoverable', async () => {
+    const repository = new IndexedDbDriverStateRepository()
+    await repository.initialize()
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('sam-travels-driver')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const transaction = database.transaction('restoreJournal', 'readwrite')
+    transaction.objectStore('restoreJournal').put({
+      id: 'active',
+      state: 'recovery-failed',
+      safety: {},
+      incoming: {},
+      updatedAt: '2026-12-29T00:00:00.000Z',
+    })
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error)
+      transaction.onabort = () => reject(transaction.error)
+    })
+    database.close()
+
+    await expect(
+      new IndexedDbDriverStateRepository().capture(),
+    ).rejects.toThrow('Previous restore recovery failed')
+  })
+
+
 })

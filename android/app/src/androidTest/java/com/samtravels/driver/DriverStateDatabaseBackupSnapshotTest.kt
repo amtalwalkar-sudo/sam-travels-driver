@@ -301,8 +301,21 @@ class DriverStateDatabaseBackupSnapshotTest {
         assertEquals(incoming.toString(), applying.getJSONObject("incoming").toString())
 
         restarted.markRolledBack()
-        assertEquals("rolled-back", RestoreRecoveryJournal(context).read()!!.getString("state"))
-        RestoreRecoveryJournal(context).clear()
+        assertEquals(
+            "rolled-back",
+            RestoreRecoveryJournal(context).read()!!.getString("state"),
+        )
+        restarted.clear()
+        assertEquals(null, RestoreRecoveryJournal(context).read())
+
+        val committedJournal = RestoreRecoveryJournal(context)
+        committedJournal.begin(safety, incoming)
+        committedJournal.commit()
+        assertEquals(
+            "committed",
+            RestoreRecoveryJournal(context).read()!!.getString("state"),
+        )
+        committedJournal.clear()
         assertEquals(null, RestoreRecoveryJournal(context).read())
         journalFile.delete()
     }
