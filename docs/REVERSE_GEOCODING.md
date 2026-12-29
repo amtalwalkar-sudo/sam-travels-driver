@@ -1,0 +1,37 @@
+# Reverse geocoded GPS addresses
+
+## Runtime boundary
+
+The app saves the original GPS snapshot locally first. Address enrichment is optional secondary work and never participates in shift, trip, cancellation, or fuel business commits.
+
+Geoapify is the first provider adapter. The application manager depends only on the provider-independent reverse-geocoding contract and the local location-enrichment repository. To replace the provider, implement that contract and change the adapter selected in src/app/addressEnrichment.ts. Do not change GPS capture, domain models, persistence consumers, or Timeline UI to accommodate a provider response.
+
+## API key configuration
+
+The build reads the optional Vite variable VITE_GEOAPIFY_API_KEY. The repository includes .env.example as a name-only template.
+
+For GitHub Actions builds, configure a repository Actions secret named VITE_GEOAPIFY_API_KEY. The PWA, Android debug/emulator build, and signed Android release workflows pass this value to the Vite build. If it is absent, the app still builds and operates normally; address enrichment remains disabled and snapshots stay pending until a configured build is installed.
+
+A key embedded in PWA JavaScript or an APK is public and extractable. Storing it as a GitHub secret prevents accidental source-control disclosure; it does not make the runtime key secret. Create a dedicated Geoapify project key for this app, restrict browser/PWA origins to the actual hosted origin, and apply the narrowest supported Android WebView origin restriction (the current Capacitor Android origin is expected to be https://localhost; verify the generated WebView origin before configuring it). Geoapify's documented restrictions do not bind a key cryptographically to an Android package name or signing certificate. Keep conservative project quota limits and monitor usage. Do not use a privileged account credential.
+
+Do not put the key in source code, commit a populated .env file, or send driver identity, shift, trip, fare, cancellation, or fuel data to the provider. Requests contain only coordinates and necessary geocoding parameters.
+
+## Address display and attribution
+
+Timeline displays the primary road/locality/place line and secondary neighbourhood/city line. Full formatted address is expandable when present. Pending or unresolved snapshots continue to show their original coordinates and GPS accuracy. If the provider reports a matched address distance, Timeline discloses that distance rather than presenting a nearby match as the exact GPS point.
+
+The Timeline attribution is shown when resolved addresses are present: Powered by Geoapify and © OpenStreetMap contributors. Keep the required links and attribution visible.
+
+## Processing and failure policy
+
+- Capacitor Network status events trigger Android processing; browser online/offline events are PWA triggers.
+- Application startup and foreground return are additional legitimate triggers.
+- Online state is only a hint. The actual reverse-geocoding request is the provider reachability check; there is no separate ping.
+- Requests use bounded batches and concurrency. Failed snapshots remain pending.
+- No polling, persisted retry timestamp, retry scheduler, exponential backoff, outbox table, or permanent background service exists.
+- A request timeout bounds an individual network call; it is not a retry timer.
+- CI uses fake providers and never calls Geoapify.
+
+## Provider replacement
+
+The provider-specific implementation belongs only in src/infrastructure/geocoding. The provider selection is composed in src/app/addressEnrichment.ts. Keep provider response fields out of the domain contract. The domain stores only the normalized address lines, optional full address, and optional match distance.
