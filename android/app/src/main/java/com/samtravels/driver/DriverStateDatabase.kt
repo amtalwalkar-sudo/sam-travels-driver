@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.time.Instant
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -265,6 +266,55 @@ internal class DriverStateDatabase(context: Context) :
         db.execSQL(
             "CREATE INDEX corrections_target ON corrections(target_type, target_id, field, recorded_at, id)"
         )
+    }
+
+    /**
+     * Reads every SQLite-backed backup dataset inside one SQLite transaction.
+     * Android's SQLiteDatabase transaction reads committed WAL state through
+     * SQLite itself; the main database file is never copied directly.
+     */
+    @Synchronized
+    fun captureBackupDatasets(): JSONObject {
+        val db = readableDatabase
+        val result = JSONObject()
+        fun addDataset(id: String, records: List<JSONObject>) {
+            val values = JSONArray()
+            records.forEach(values::put)
+            result.put(
+                id,
+                JSONObject()
+                    .put("schemaVersion", 1)
+                    .put("records", values),
+            )
+        }
+
+        db.beginTransactionNonExclusive()
+        try {
+            addDataset("shifts", getAllShifts())
+            addDataset("trips", getAllTrips())
+            addDataset("cancellations", getAllCancellations())
+            addDataset("fuel-entries", getAllFuelEntries())
+            addDataset("corrections", getAllCorrections())
+            val operations = mutableListOf<JSONObject>()
+            db.rawQuery(
+                "SELECT operation_id, payload_sha256, committed_at FROM operations ORDER BY operation_id",
+                null,
+            ).use { cursor ->
+                while (cursor.moveToNext()) {
+                    operations.add(
+                        JSONObject()
+                            .put("operationId", cursor.getString(0))
+                            .put("payloadSha256", cursor.getString(1))
+                            .put("committedAt", cursor.getString(2)),
+                    )
+                }
+            }
+            addDataset("operations", operations)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        return result
     }
 
     private fun createOperationsTable(db: SQLiteDatabase) {
