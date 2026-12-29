@@ -7,6 +7,11 @@ export interface Envelope {
   ciphertext: string
 }
 const enc = new TextEncoder()
+function asArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength)
+  copy.set(bytes)
+  return copy.buffer
+}
 export function b64url(bytes: Uint8Array): string {
   let raw = ''
   for (const b of bytes) raw += String.fromCharCode(b)
@@ -66,18 +71,22 @@ export async function encryptBytes(
   if (key.byteLength !== 32 || !/^[A-Za-z0-9._-]{1,64}$/.test(keyId))
     throw new Error('invalid_encryption_key')
   const nonce = crypto.getRandomValues(new Uint8Array(12))
-  const imported = await crypto.subtle.importKey('raw', key, 'AES-GCM', false, [
-    'encrypt',
-  ])
+  const imported = await crypto.subtle.importKey(
+    'raw',
+    asArrayBuffer(key),
+    'AES-GCM',
+    false,
+    ['encrypt'],
+  )
   const cipher = await crypto.subtle.encrypt(
     {
       name: 'AES-GCM',
-      iv: nonce,
-      additionalData: enc.encode(aad),
+      iv: asArrayBuffer(nonce),
+      additionalData: asArrayBuffer(enc.encode(aad)),
       tagLength: 128,
     },
     imported,
-    plaintext,
+    asArrayBuffer(plaintext),
   )
   return {
     format: 'sam-travels-encrypted',
@@ -105,18 +114,22 @@ export async function decryptBytes(
   const ciphertext = unb64url(envelope.ciphertext)
   if (nonce.byteLength !== 12 || ciphertext.byteLength < 16)
     throw new Error('malformed_envelope')
-  const imported = await crypto.subtle.importKey('raw', key, 'AES-GCM', false, [
-    'decrypt',
-  ])
+  const imported = await crypto.subtle.importKey(
+    'raw',
+    asArrayBuffer(key),
+    'AES-GCM',
+    false,
+    ['decrypt'],
+  )
   const clear = await crypto.subtle.decrypt(
     {
       name: 'AES-GCM',
-      iv: nonce,
-      additionalData: enc.encode(aad),
+      iv: asArrayBuffer(nonce),
+      additionalData: asArrayBuffer(enc.encode(aad)),
       tagLength: 128,
     },
     imported,
-    ciphertext,
+    asArrayBuffer(ciphertext),
   )
   return new Uint8Array(clear)
 }
