@@ -1,7 +1,10 @@
 import { registerPlugin } from '@capacitor/core'
 import type { DriverStateRepository } from '../../../application/ports/DriverStateRepository'
 import type { LocationEnrichmentRepository } from '../../../application/ports/LocationEnrichmentRepository'
-import type { GeoLocationAddress, GeoLocationSnapshot } from '../../../domain/shared/GeoLocation'
+import type {
+  GeoLocationAddress,
+  GeoLocationSnapshot,
+} from '../../../domain/shared/GeoLocation'
 import type { WriteReceipt } from '../../../application/ports/WriteReceipt'
 import type { OperationId } from '../../../application/shared/OperationId'
 import type { EntityId } from '../../../domain/shared/EntityId'
