@@ -58,3 +58,36 @@ export class BackupDatasetRegistry {
     }
   }
 }
+
+function validateObjectRecords(records: unknown[]): void {
+  if (
+    !records.every(
+      (record) =>
+        record !== null && typeof record === 'object' && !Array.isArray(record),
+    )
+  ) {
+    throw new Error('Backup dataset records must be objects.')
+  }
+}
+
+/** Stable cross-platform logical inventory shared by Android and PWA snapshots. */
+export function createDefaultBackupDatasetRegistry(): BackupDatasetRegistry {
+  const registry = new BackupDatasetRegistry()
+  for (const id of [
+    'shifts',
+    'trips',
+    'cancellations',
+    'fuel-entries',
+    'corrections',
+    'operations',
+    'recoverable-drafts',
+    'pending-commands',
+  ]) {
+    registry.register({
+      id,
+      schemaVersion: 1,
+      validate: validateObjectRecords,
+    })
+  }
+  return registry
+}
