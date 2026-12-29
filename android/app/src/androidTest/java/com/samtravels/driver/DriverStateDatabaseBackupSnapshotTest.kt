@@ -396,6 +396,11 @@ class DriverStateDatabaseBackupSnapshotTest {
             val pending = RestoreRecoveryJournal(context).read()!!
             assertEquals("applying", pending.getString("state"))
             val durableSafety = pending.getJSONObject("safety")
+            assertEquals(
+                "incoming-shift",
+                pending.getJSONObject("incoming").getJSONObject("shifts")
+                    .getJSONArray("records").getJSONObject(0).getString("id"),
+            )
             restartedDatabase.replaceBackupDatasets(durableSafety) {
                 OverlayDraftStore.replaceBackupDrafts(
                     context,

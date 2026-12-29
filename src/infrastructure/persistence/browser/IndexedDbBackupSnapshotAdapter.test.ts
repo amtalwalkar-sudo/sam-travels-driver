@@ -207,11 +207,25 @@ describe('IndexedDB backup snapshot capture', () => {
       id: 'committed-shift',
       status: 'active',
     })
+    const emptyDataset = { schemaVersion: 1, records: [] }
+    const incoming = {
+      shifts: {
+        schemaVersion: 1,
+        records: [{ id: 'committed-shift', status: 'active' }],
+      },
+      trips: emptyDataset,
+      cancellations: emptyDataset,
+      'fuel-entries': emptyDataset,
+      corrections: emptyDataset,
+      operations: emptyDataset,
+      'recoverable-drafts': emptyDataset,
+      'pending-commands': emptyDataset,
+    }
     transaction.objectStore('restoreJournal').put({
       id: 'active',
       state: 'committed',
-      safety: {},
-      incoming: {},
+      safety: incoming,
+      incoming,
       updatedAt: '2026-12-29T00:00:00.000Z',
     })
     await new Promise<void>((resolve, reject) => {

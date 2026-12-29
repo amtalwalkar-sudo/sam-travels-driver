@@ -1405,6 +1405,10 @@ export class IndexedDbDriverStateRepository
     if (!journal) return
 
     if (journal.state === 'committed') {
+      if (!journal.incoming) {
+        throw new Error('Committed restore journal is missing its incoming package.')
+      }
+      verifyReplacement(journal.incoming, await this.capture(database))
       const cleanup = database.transaction('restoreJournal', 'readwrite')
       cleanup.objectStore('restoreJournal').delete('active')
       await waitForTransaction(
