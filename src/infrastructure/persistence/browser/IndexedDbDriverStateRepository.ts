@@ -1113,7 +1113,9 @@ type BrowserRecoveryState = {
 function captureBrowserRecoveryState(): BrowserRecoveryState {
   const storage = globalThis.localStorage
   if (!storage) {
-    throw new Error('Browser recovery storage is unavailable; backup cannot be complete.')
+    throw new Error(
+      'Browser recovery storage is unavailable; backup cannot be complete.',
+    )
   }
   const drafts: BrowserRecoveryState['drafts'] = []
   const pendingCommands: BrowserRecoveryState['pendingCommands'] = []
