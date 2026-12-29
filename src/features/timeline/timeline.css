@@ -296,3 +296,51 @@
   font-size: 0.76rem;
   line-height: 1.45;
 }
+
+.timeline-location {
+  display: grid;
+  gap: 3px;
+  margin: 8px 0;
+  color: #f1f5f8;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.timeline-location strong {
+  font-weight: 700;
+}
+
+.timeline-location-secondary,
+.timeline-location small,
+.timeline-location-full {
+  color: #aebfca;
+  font-size: 0.76rem;
+}
+
+.timeline-location--unavailable {
+  margin: 8px 0;
+}
+
+.timeline-location-full summary {
+  width: fit-content;
+  margin-top: 3px;
+  cursor: pointer;
+}
+
+.timeline-location-full p {
+  margin: 5px 0 0;
+  color: #d5e0e7;
+  overflow-wrap: anywhere;
+}
+
+.timeline-attribution {
+  margin: 0;
+  color: #8fa4b3;
+  font-size: 0.72rem;
+}
+
+.timeline-attribution a {
+  color: #a9cce5;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
