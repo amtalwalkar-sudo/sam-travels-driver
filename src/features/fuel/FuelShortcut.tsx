@@ -12,6 +12,7 @@ import {
 import { driverOperations } from '../../app/driverOperations'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
 import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
+import { requestAddressEnrichment } from '../../app/addressEnrichment'
 import {
   clearPendingFuelWrite,
   loadPendingFuelWrite,
@@ -247,6 +248,7 @@ export function FuelShortcut() {
         setMessage(messages[result.reason])
         return
       }
+      if (attempt.submission.location) requestAddressEnrichment()
       clearFuelDraft()
       setOpen(false)
       try {
