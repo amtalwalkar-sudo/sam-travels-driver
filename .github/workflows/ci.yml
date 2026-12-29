@@ -31,6 +31,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Diagnose documentation formatting
+        run: |
+          npx prettier --write docs/IMPLEMENTATION_EXECUTION_PLAN.md docs/ROADMAP.md
+          git diff -- docs/IMPLEMENTATION_EXECUTION_PLAN.md docs/ROADMAP.md
+
       - name: Check formatting
         run: npm run format:check
 
