@@ -262,3 +262,13 @@ This is a mandatory stage-boundary gate, not a documentation commit after every 
 
 Physical-phone acceptance and live Geoapify address-quality/origin checks remain
 separate outstanding work. CI uses fake providers and does not call Geoapify.
+
+
+### GPS/geocoding final audit correction — 2026-12-29
+
+- Audited the implementation against the frozen Delivery 5 decisions and corrected Timeline so every provider-matched address is explicitly labelled approximate; GPS accuracy is displayed when available and its absence is called out. Coordinates remain authoritative.
+- Added regression coverage for poor and unavailable GPS accuracy.
+- Reconciled the driver workflow, decision register, architecture, reverse-geocoding, and offline/persistence documents with the approved no-queue/no-cache/no-polling/no-retry-scheduler design and current SQLite schema v15 ownership migration.
+- Final push PWA CI `52444996383` and PR PWA CI `52445002051`: success; formatting, typecheck, lint, **229 tests across 46 files**, and production build.
+- Android-native code was not changed by this audit correction. The prior schema-v15 Android validation remains the recorded evidence; the latest documentation-only Android workflow correctly skipped APK/emulator jobs.
+- Live Geoapify key availability/origin restrictions and physical-phone GPS/provider accuracy remain unverified and are not claimed complete.

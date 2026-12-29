@@ -811,3 +811,15 @@ Physical Android acceptance remains outstanding. Live Geoapify/provider-key chec
 
 Physical-phone acceptance and live Geoapify/provider-key checks remain
 outstanding and are not implied by CI. Automated CI uses fake providers only.
+
+
+### Final audit follow-up — 2026-12-29
+
+The post-implementation audit found that resolved Timeline addresses were not explicitly qualified as approximate when GPS accuracy was poor or unavailable. Timeline now labels every provider-matched address as approximate, preserves the GPS coordinates as the authoritative source, shows the accuracy value when present, and explicitly reports missing accuracy. Regression tests cover poor and unavailable accuracy.
+
+The audit also reconciled the driver workflow, decision register, architecture, reverse-geocoding, and offline/persistence documents with the frozen design: no separate geocoding queue/cache, no historical backfill, no polling, no persisted retry timestamp, no retry scheduler/backoff, and no permanent background geocoding service. Failed snapshots remain pending for later legitimate triggers. Documentation now records Android SQLite schema v15 and the v14→v15 cancellation pickup-location migration.
+
+- Final push PWA CI `52444996383`: success — formatting, typecheck, lint, **229 tests across 46 files**, production build.
+- Final PR PWA CI `52445002051`: success — same checks and test count.
+- No Android-native source changed in this audit follow-up. Previously recorded schema-v15 Android validation remains applicable; the latest docs-only Android workflow skipped Android jobs by design.
+- Live Geoapify requests, runtime key configuration/origin restrictions, and physical-phone GPS/provider behavior remain separate outstanding acceptance checks.
