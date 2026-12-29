@@ -71,7 +71,7 @@ describe('AddressEnrichmentManager', () => {
     const repository = repositoryFor(snapshots)
     const provider: ReverseGeocodingProvider = {
       isConfigured: true,
-      reverseGeocode: vi.fn(async (location) => {
+      reverseGeocode: vi.fn(async (location: GeoLocationSnapshot) => {
         if (location.id === 'failed') throw new Error('Malformed provider response')
         return address
       }),
