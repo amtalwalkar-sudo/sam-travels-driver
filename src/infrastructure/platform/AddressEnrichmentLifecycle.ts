@@ -32,8 +32,8 @@ export class AddressEnrichmentLifecycle {
       void Network.addListener('networkStatusChange', (status) => {
         this.connected = status.connected
         if (this.connected && document.visibilityState === 'visible') {
-      void this.runner.processPending()
-    }
+          void this.runner.processPending()
+        }
       }).then((listener) => {
         if (this.started) this.networkListener = listener
         else void listener.remove()
@@ -44,7 +44,9 @@ export class AddressEnrichmentLifecycle {
       this.connected = typeof navigator !== 'undefined' && navigator.onLine
       window.addEventListener('online', this.handleOnline)
       window.addEventListener('offline', this.handleOffline)
-      if (this.connected) void this.runner.processPending()
+      if (this.connected && document.visibilityState === 'visible') {
+        void this.runner.processPending()
+      }
     }
 
     window.addEventListener('focus', this.handleForeground)
@@ -58,7 +60,9 @@ export class AddressEnrichmentLifecycle {
 
   private readonly handleOnline = () => {
     this.connected = true
-    void this.runner.processPending()
+    if (document.visibilityState === 'visible') {
+      void this.runner.processPending()
+    }
   }
 
   private readonly handleOffline = () => {
