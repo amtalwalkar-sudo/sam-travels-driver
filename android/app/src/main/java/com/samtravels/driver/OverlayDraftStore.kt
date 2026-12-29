@@ -284,4 +284,5 @@ internal class OverlayDraftStore(
                     }
                 }
             }
+    }
 }
