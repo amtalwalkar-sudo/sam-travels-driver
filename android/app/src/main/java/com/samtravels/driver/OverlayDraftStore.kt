@@ -200,7 +200,8 @@ internal class OverlayDraftStore(
 
         fun captureBackupDrafts(context: Context): JSONArray =
             synchronized(OverlayDraftStoreLock) {
-                val records = JSONArray()
+                val draftsByKey = sortedMapOf<String, JSONObject>()
+
                 fun readFile(name: String): JSONObject {
                     val file = AtomicFile(File(context.filesDir, name))
                     return try {
@@ -212,35 +213,75 @@ internal class OverlayDraftStore(
                         JSONObject()
                     }
                 }
-                records.put(
-                    JSONObject()
-                        .put("key", "android:fare-overlay")
-                        .put("value", readFile("driver-fare-drafts.json")),
-                )
-                records.put(
-                    JSONObject()
-                        .put("key", "android:cancellation-overlay")
-                        .put("value", readFile("driver-cancellation-drafts.json")),
-                )
-                listOf(
-                    "driver-fare-drafts",
-                    "driver-cancellation-drafts",
-                ).forEach { preferencesName ->
-                    val values = JSONObject()
+
+                fun addAtomicFile(name: String, draftType: String) {
+                    val storedDrafts = readFile(name)
+                    val keys = storedDrafts.keys()
+                    while (keys.hasNext()) {
+                        val draftKey = keys.next()
+                        require(draftKey.startsWith("draft:")) {
+                            "Unsupported native overlay draft key."
+                        }
+                        val value = storedDrafts.optJSONObject(draftKey)
+                            ?: throw IllegalStateException("Native overlay draft is not an object.")
+                        val localStorageKey =
+                            "sam-travels:$draftType-draft:${draftKey.removePrefix("draft:")}"
+                        draftsByKey[localStorageKey] = JSONObject(value.toString())
+                    }
+                }
+
+                addAtomicFile("driver-fare-drafts.json", "fare")
+                addAtomicFile("driver-cancellation-drafts.json", "cancellation")
+
+                fun mergeLegacyPreferences(
+                    preferencesName: String,
+                    draftType: String,
+                    fieldsBySuffix: Map<String, String>,
+                ) {
                     context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
                         .all.toSortedMap()
-                        .forEach { (key, value) ->
-                            values.put(key, value?.toString() ?: JSONObject.NULL)
+                        .forEach { (legacyKey, rawValue) ->
+                            val suffix = fieldsBySuffix.keys.firstOrNull {
+                                legacyKey.endsWith(":$it")
+                            } ?: return@forEach
+                            val draftKey = legacyKey.removeSuffix(":$suffix")
+                            if (!draftKey.startsWith("draft:")) return@forEach
+                            val localStorageKey =
+                                "sam-travels:$draftType-draft:${draftKey.removePrefix("draft:")}"
+                            val value = draftsByKey.getOrPut(localStorageKey) { JSONObject() }
+                            val field = fieldsBySuffix.getValue(suffix)
+                            if (!value.has(field)) {
+                                value.put(field, rawValue?.toString() ?: "")
+                            }
                         }
-                    if (values.length() > 0) {
+                }
+
+                mergeLegacyPreferences(
+                    "driver-fare-drafts",
+                    "fare",
+                    mapOf(
+                        "fare" to "fareAmount",
+                        "toll" to "tollAmount",
+                        "parking" to "parkingAmount",
+                    ),
+                )
+                mergeLegacyPreferences(
+                    "driver-cancellation-drafts",
+                    "cancellation",
+                    mapOf(
+                        "type" to "cancellationType",
+                        "fee" to "feeAmount",
+                    ),
+                )
+
+                JSONArray().also { records ->
+                    draftsByKey.forEach { (key, value) ->
                         records.put(
                             JSONObject()
-                                .put("key", "android:legacy:$preferencesName")
-                                .put("value", values),
+                                .put("key", key)
+                                .put("value", value.toString()),
                         )
                     }
                 }
-                records
             }
-    }
 }
