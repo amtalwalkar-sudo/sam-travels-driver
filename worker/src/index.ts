@@ -369,7 +369,11 @@ function storageError(error: unknown): Response {
     return json({ error: 'invalid_backup_package' }, 400)
   if (code === 'dropbox_reauthorization_required')
     return json({ error: code }, 409)
-  if (code === 'backup_package_too_large' || code === 'backup_object_too_large')
+  if (
+    code === 'body_too_large' ||
+    code === 'backup_package_too_large' ||
+    code === 'backup_object_too_large'
+  )
     return json({ error: 'backup_too_large' }, 413)
   return json({ error: 'backup_operation_failed' }, 503)
 }

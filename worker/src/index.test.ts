@@ -336,6 +336,27 @@ describe('Dropbox OAuth Worker', () => {
     expect(huge.status).toBe(413)
   })
 
+  it('requires the bound Dropbox session for every backup storage route', async () => {
+    const upload = await worker.fetch(
+      req('/v1/backups', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ snapshot: {} }),
+      }),
+      env,
+      ctx,
+    )
+    const list = await worker.fetch(req('/v1/backups'), env, ctx)
+    const download = await worker.fetch(
+      req('/v1/backups/snapshot-000000000001'),
+      env,
+      ctx,
+    )
+    expect([upload.status, list.status, download.status]).toEqual([
+      401, 401, 401,
+    ])
+  })
+
   it('disconnect revokes every issued session but retains the one-account binding', async () => {
     owner.owner = 'dbid:company-owner'
     const { sha256 } = await import('./crypto')
