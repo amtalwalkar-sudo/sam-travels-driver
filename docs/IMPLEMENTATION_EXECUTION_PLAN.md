@@ -856,7 +856,6 @@ The audit also reconciled the driver workflow, decision register, architecture, 
 
 **Explicit acceptance limits:** the safety snapshot is held in memory for the restore operation. SQLite/IndexedDB operational replacement is transactional, while localStorage/AtomicFile side stores use compensating rollback on reported failures. Restore-specific process-death/reboot consistency across these separate storage systems has not been proven, and physical-phone restore acceptance remains outstanding. No cloud-backup or device-loss recovery claim is made.
 
-
 ## Backup Delivery 4B — Dropbox storage adapter (implementation record)
 
 **Status: implementation committed; exact-head CI verification pending.** This is a backup programme stage on PR #43 and does not change the separate PR #42 driver-acceptance scope.
@@ -870,4 +869,3 @@ The audit also reconciled the driver workflow, decision register, architecture, 
 - Tests cover token refresh/revocation, upload/read-back/list/download, duplicate-ID idempotency, corrupted objects, invalid checksums, token ownership/update, authenticated-route protection, and 30-object retention.
 - Live Dropbox OAuth, production deployment, and external secret provisioning remain unverified. App settings/scheduling (4C) and replacement-device restore orchestration (4D) remain deferred.
 - Exact final commit SHA, PWA CI run, Android workflow result, and test count are to be recorded after the final documentation commit passes.
-
