@@ -52,13 +52,22 @@ export class IndexedDbDriverStateRepository
       transaction.onerror = () =>
         reject(transaction.error ?? new Error('Backup snapshot transaction failed.'))
     })
-    const requests = storeNames.map((name) =>
-      requestResult<unknown[]>(transaction.objectStore(name).getAll()),
-    )
     const browserRecovery = captureBrowserRecoveryState()
-
     const [shifts, trips, cancellations, fuelEntries, corrections, operations] =
-      await Promise.all(requests)
+      await Promise.all([
+        requestResult<unknown[]>(transaction.objectStore('shifts').getAll()),
+        requestResult<unknown[]>(transaction.objectStore('trips').getAll()),
+        requestResult<unknown[]>(
+          transaction.objectStore('cancellations').getAll(),
+        ),
+        requestResult<unknown[]>(
+          transaction.objectStore('fuelEntries').getAll(),
+        ),
+        requestResult<unknown[]>(
+          transaction.objectStore('corrections').getAll(),
+        ),
+        requestResult<unknown[]>(transaction.objectStore('operations').getAll()),
+      ])
     await completion
     if (browserRecovery.fingerprint !== captureBrowserRecoveryState().fingerprint) {
       throw new Error('Browser drafts or pending work changed during backup snapshot.')
