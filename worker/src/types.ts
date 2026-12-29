@@ -1,10 +1,19 @@
 export interface KV {
   get(key: string): Promise<string | null>
-  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>
+  put(
+    key: string,
+    value: string,
+    options?: { expirationTtl?: number },
+  ): Promise<void>
   delete(key: string): Promise<void>
 }
-export interface DurableStub { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> }
-export interface DurableNamespace { idFromName(name: string): unknown; get(id: unknown): DurableStub }
+export interface DurableStub {
+  fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
+}
+export interface DurableNamespace {
+  idFromName(name: string): unknown
+  get(id: unknown): DurableStub
+}
 export interface Env {
   BACKUP_KV: KV
   OWNER_GUARD: DurableNamespace
@@ -18,5 +27,12 @@ export interface Env {
   BACKUP_KEYRING_JSON: string
   ACTIVE_BACKUP_KEY_ID: string
 }
-export interface DropboxToken { access_token: string; refresh_token?: string; token_type: string; expires_in: number }
-export interface DropboxAccount { account_id: string }
+export interface DropboxToken {
+  access_token: string
+  refresh_token?: string
+  token_type: string
+  expires_in: number
+}
+export interface DropboxAccount {
+  account_id: string
+}

@@ -49,14 +49,14 @@ Do not deploy with placeholder IDs/hostnames. No production secret values are st
 
 ## API contract
 
-| Method | Path | Auth | Purpose |
-|---|---|---|---|
-| GET | `/health` | None | Liveness only |
-| GET | `/oauth/dropbox/start?platform=android|pwa` | None | Create OAuth state/PKCE and return authorization URL |
-| GET | `/oauth/dropbox/callback` | Dropbox redirect | Exchange code, bind owner, redirect with one-time ticket |
-| POST | `/oauth/dropbox/complete` | One-time ticket | Consume ticket and issue app session |
-| GET | `/v1/backup/status` | Bearer session | Return connection status and stable account ID |
-| DELETE | `/v1/dropbox/connection` | Bearer session | Revoke token and all sessions; retain account binding |
+| Method | Path                                   | Auth             | Purpose                                                  |
+| ------ | -------------------------------------- | ---------------- | -------------------------------------------------------- | ---------------------------------------------------- |
+| GET    | `/health`                              | None             | Liveness only                                            |
+| GET    | `/oauth/dropbox/start?platform=android | pwa`             | None                                                     | Create OAuth state/PKCE and return authorization URL |
+| GET    | `/oauth/dropbox/callback`              | Dropbox redirect | Exchange code, bind owner, redirect with one-time ticket |
+| POST   | `/oauth/dropbox/complete`              | One-time ticket  | Consume ticket and issue app session                     |
+| GET    | `/v1/backup/status`                    | Bearer session   | Return connection status and stable account ID           |
+| DELETE | `/v1/dropbox/connection`               | Bearer session   | Revoke token and all sessions; retain account binding    |
 
 No snapshot upload/download endpoints are exposed until 4B.
 
