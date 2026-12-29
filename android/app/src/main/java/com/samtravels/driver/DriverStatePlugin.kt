@@ -247,6 +247,7 @@ class DriverStatePlugin : Plugin() {
         }
     }
 
+    // Snapshot export is intentionally local-only; provider credentials never enter this bridge.
     @PluginMethod
     fun exportBackupSnapshot(call: PluginCall) {
         runSafely(call) {
