@@ -93,6 +93,20 @@ Conclusion: for the frozen single-owner backup product, Dropbox OAuth is the onl
 
 **External provisioning still required before live use:** create the Dropbox App Folder application, set the actual Worker/PWA hostnames, provision the Cloudflare Worker, generate independent secrets and offline escrow copies, and register the exact OAuth callback URI. Placeholder values remain in `wrangler.toml`; never deploy them unchanged. The Worker does not yet refresh Dropbox tokens or upload/list/download snapshots; those are Delivery 4B.
 
+## Delivery 4B implementation record — Dropbox storage adapter
+
+**Status: implementation committed; exact-head CI verification pending.**
+
+- Added a Worker-only Dropbox App Folder adapter. It uses the existing singleton owner Durable Object and does not add KV, D1, a second service, or a backup catalogue.
+- Each Dropbox operation obtains a short-lived access token by decrypting the stored refresh token inside the Worker and using Dropbox's refresh-token grant. Access tokens are never persisted or returned to the app. A provider-rotated refresh token is re-encrypted with the dedicated token-encryption key before being saved.
+- The upload endpoint accepts the provider-independent eight-dataset package over HTTPS, validates format/version, exact dataset inventory, schema version 1, object records, record counts, and canonical SHA-256 digests, then encrypts the complete package with the active versioned AES-256-GCM key before writing it to Dropbox.
+- Objects use deterministic `/snapshots/{snapshotId}.json` paths. A duplicate ID or ambiguous upload retry is accepted only after downloading the existing object, authenticating/decrypting it with owner/snapshot/key-version AAD, and matching its plaintext digest to the attempted package.
+- The Worker reads every newly uploaded object back and verifies its authenticated plaintext digest before returning success. Listing returns snapshot IDs, Dropbox modification timestamps, and object sizes. Download authenticates/decrypts and revalidates the full package before returning it to the authorized app session.
+- Retention is capped at 30 objects. Deletion runs only after the just-uploaded object passes read-back verification and appears as the newest Dropbox object; it preserves that new verified copy and keeps the other newest objects. No monthly archive tier is introduced.
+- Dropbox 429 and 5xx responses and network failures receive bounded retries. Upload retries are idempotent; revoked refresh credentials fail with a reauthorization-required response. Request/package size is bounded and Dropbox errors are not exposed as raw provider responses.
+- Automated adapter tests cover refresh-token use, encrypted upload/read-back/list/download, duplicate snapshot IDs, corrupted objects, invalid package checksums, revoked credentials, and 30-object retention. Durable Object tests cover owner-scoped token read/update.
+- No live Dropbox connection or production deployment is claimed. Cloudflare/Dropbox provisioning and production secrets remain external prerequisites. App UI/scheduling is Delivery 4C; replacement-device restore orchestration is Delivery 4D.
+
 ## 8. Delivery sequence and exit gates
 
 1. **4A — Worker and security foundation:** Worker project/configuration, OAuth state/code flow, single-owner account binding, encrypted refresh-token persistence, key-versioned authenticated encryption, request contracts, secret/deployment runbook, and security tests.

@@ -181,6 +181,35 @@ export class OwnerBinding {
         : Response.json({ error: 'owner_conflict' }, { status: 409 })
     }
 
+    if (path === '/get-token') {
+      const accountId = body.accountId
+      if (typeof accountId !== 'string') return Response.json({ error: 'invalid_request' }, { status: 400 })
+      const token = await this.state.storage.transaction(async (tx) => {
+        if ((await tx.get<string>('owner')) !== accountId) return null
+        return tx.get<StoredToken>('dropbox-token')
+      })
+      return token
+        ? Response.json({ refreshToken: token.refreshToken })
+        : Response.json({ error: 'connection_missing' }, { status: 404 })
+    }
+
+    if (path === '/update-token') {
+      const { accountId, refreshToken } = body
+      if (typeof accountId !== 'string' || !refreshToken || typeof refreshToken !== 'object') {
+        return Response.json({ error: 'invalid_request' }, { status: 400 })
+      }
+      const updated = await this.state.storage.transaction(async (tx) => {
+        if ((await tx.get<string>('owner')) !== accountId) return false
+        const existing = await tx.get<StoredToken>('dropbox-token')
+        if (!existing) return false
+        await tx.put<StoredToken>('dropbox-token', { ...existing, refreshToken: refreshToken as Envelope })
+        return true
+      })
+      return updated
+        ? Response.json({ updated: true })
+        : Response.json({ error: 'owner_conflict' }, { status: 409 })
+    }
+
     if (path === '/connection') {
       const token = await this.state.storage.transaction((tx) =>
         tx.get<StoredToken>('dropbox-token'),

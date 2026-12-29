@@ -1,6 +1,6 @@
-# Cloudflare Backup Worker — Delivery 4A
+# Cloudflare Backup Worker — Deliveries 4A and 4B
 
-Delivery 4A implements the single-owner authentication/security foundation. Snapshot upload/download is deliberately not present until 4B.
+Delivery 4A establishes the single-owner authentication/security foundation. Delivery 4B adds the restricted Dropbox App Folder storage adapter. App settings, scheduling, and replacement-device restore orchestration remain later deliveries.
 
 ## Implemented
 
@@ -12,10 +12,15 @@ Delivery 4A implements the single-owner authentication/security foundation. Snap
 - Disconnect deletes the encrypted refresh token and increments the session epoch, invalidating every issued session without releasing the permanent owner binding.
 - Strict origin allow-list, bounded JSON requests, security/no-store headers, fixed routes, and generic errors.
 - Key-versioned AES-256-GCM primitives with 96-bit random nonces, 128-bit tags, key IDs, and authenticated owner/snapshot/version context. Old key versions remain decryptable while retained in the keyring.
+- Each storage operation decrypts the stored refresh token inside the Worker, obtains a short-lived Dropbox access token, and discards it after the request. A rotated refresh token is re-encrypted with the dedicated token key before persistence.
+- Snapshot upload validates the package envelope, exact eight-dataset inventory, schema version 1, record counts, and canonical SHA-256 digests before encryption. Plaintext is never written to Dropbox.
+- Dropbox objects use deterministic `/snapshots/{snapshotId}.json` paths. An ambiguous retry or existing path is accepted only after downloading, decrypting, and verifying the existing object against the same snapshot payload.
+- Upload success is reported only after a read-back decrypt/digest check. Listing returns bounded snapshot metadata; download revalidates the encrypted envelope, authenticated context, package inventory, and dataset digests.
+- Retention is capped at 30 verified snapshot objects. Deletion is attempted only after the just-uploaded object has been read back successfully and appears as the newest Dropbox object. Monthly archives are not created.
 
 ## Bindings and secrets
 
-Only one Cloudflare binding is required: the singleton `OWNER_GUARD` SQLite Durable Object configured in `wrangler.toml`. No KV namespace, D1 database, or separate backup catalogue is used in 4A.
+Only one Cloudflare binding is required: the singleton `OWNER_GUARD` SQLite Durable Object configured in `wrangler.toml`. No KV namespace, D1 database, or separate backup catalogue is used. Snapshot history is discovered from Dropbox.
 
 Set these with Wrangler Secrets. Never commit values or place them in the PWA bundle:
 
@@ -56,9 +61,12 @@ Do not deploy with placeholder hostnames. No production secret values are stored
 | GET    | `/oauth/dropbox/callback`               | Dropbox redirect | Exchange code, bind owner, redirect with one-time ticket |
 | POST   | `/oauth/dropbox/complete`               | One-time ticket  | Consume ticket and issue app session                     |
 | GET    | `/v1/backup/status`                     | Bearer session   | Return connection status and stable account ID           |
+| POST   | `/v1/backups`                           | Bearer session   | Validate, encrypt, upload, read back, verify and retain  |
+| GET    | `/v1/backups`                           | Bearer session   | List stored snapshot metadata                            |
+| GET    | `/v1/backups/{snapshotId}`              | Bearer session   | Download, decrypt and validate one snapshot              |
 | DELETE | `/v1/dropbox/connection`                | Bearer session   | Revoke token and all sessions; retain account binding    |
 
-No snapshot upload/download endpoints are exposed until 4B.
+Upload request body: `{ "snapshot": <BackupPackage> }`. The Worker accepts up to 9 MiB of JSON request data and rejects unsupported format versions, any inventory other than the eight registered dataset IDs, schema versions other than 1, malformed records, count mismatches, and checksum mismatches. Snapshot IDs are restricted to 16–80 URL-safe characters. A repeated ID maps to the same Dropbox object; an existing object is treated as idempotent only if its decrypted content matches exactly.
 
 ## CI verification
 
@@ -67,7 +75,7 @@ The repository CI runs Worker TypeScript checking, Worker unit/security tests, a
 ## Security boundaries and remaining operational work
 
 - All control-plane state is held in the singleton Durable Object using transactions. This avoids KV eventual-consistency races for account binding, OAuth state/tickets, session issuance, and revocation. Only the refresh token ciphertext is stored; plaintext refresh/access tokens never enter persistent storage.
-- The Worker does not yet refresh tokens or call Dropbox file APIs; those are 4B.
+- Access tokens are short-lived and are refreshed server-side for each Dropbox operation. They are not stored in the Durable Object. The refresh token remains encrypted with the separate `TOKEN_ENCRYPTION_KEY`.
 - Configure Cloudflare rate limiting before public production exposure. Delivery 4E adds the remaining abuse/failure acceptance tests.
 - Delivery 4C must store the 30-day bearer session only in platform secure storage. Never put it in URLs, analytics, logs, or ordinary browser localStorage.
 - There is no public owner-reset endpoint. Changing the bound Dropbox account requires a separately authorized operational reset with an audit trail.

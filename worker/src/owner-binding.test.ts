@@ -84,6 +84,25 @@ describe('single-owner Durable Object atomicity', () => {
     ])
   })
 
+  it('returns and atomically updates only the bound owner encrypted refresh token', async () => {
+    const { storage, post } = setup()
+    await post('/bind', { accountId: 'dbid:company' })
+    const first = {
+      format: 'sam-travels-encrypted',
+      version: 1,
+      algorithm: 'A256GCM',
+      keyId: 'token-v1',
+      nonce: 'AAAAAAAAAAAAAAAA',
+      ciphertext: 'AAAAAAAAAAAAAAAAAAAAAA',
+    }
+    await post('/save-token', { accountId: 'dbid:company', boundAt: new Date().toISOString(), refreshToken: first })
+    expect(await (await post('/get-token', { accountId: 'dbid:other' })).json()).toMatchObject({ error: 'connection_missing' })
+    const replacement = { ...first, ciphertext: 'BBBBBBBBBBBBBBBBBBBBBB' }
+    expect((await post('/update-token', { accountId: 'dbid:company', refreshToken: replacement })).status).toBe(200)
+    expect(storage.values.get('dropbox-token')).toMatchObject({ refreshToken: replacement })
+    expect((await post('/update-token', { accountId: 'dbid:other', refreshToken: first })).status).toBe(409)
+  })
+
   it('keeps the encrypted token server-side and revokes all sessions on disconnect', async () => {
     const { storage, post } = setup()
     await post('/bind', { accountId: 'dbid:company' })
