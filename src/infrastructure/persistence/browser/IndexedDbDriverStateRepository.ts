@@ -1109,13 +1109,13 @@ export class IndexedDbDriverStateRepository
   }
 }
 
-type BrowserRecoveryState = {
+export type BrowserRecoveryState = {
   drafts: Array<{ key: string; value: string }>
   pendingCommands: Array<{ key: string; value: string }>
   fingerprint: string
 }
 
-function captureBrowserRecoveryState(): BrowserRecoveryState {
+export function captureBrowserRecoveryState(): BrowserRecoveryState {
   const storage = globalThis.localStorage
   if (!storage) {
     throw new Error(
