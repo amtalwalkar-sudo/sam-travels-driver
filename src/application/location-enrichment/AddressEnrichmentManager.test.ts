@@ -124,6 +124,7 @@ describe('AddressEnrichmentManager', () => {
 
     const first = manager.processPending()
     const second = manager.processPending()
+    await Promise.resolve()
     expect(provider.reverseGeocode).toHaveBeenCalledTimes(1)
     release?.(address)
     await Promise.all([first, second])
