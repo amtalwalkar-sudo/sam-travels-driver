@@ -31,13 +31,6 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Diagnostic formatted GPS documentation
-        run: |
-          echo "=== PLAN ==="
-          npx prettier docs/IMPLEMENTATION_EXECUTION_PLAN.md
-          echo "=== ROADMAP ==="
-          npx prettier docs/ROADMAP.md
-
       - name: Check formatting
         run: npm run format:check
 

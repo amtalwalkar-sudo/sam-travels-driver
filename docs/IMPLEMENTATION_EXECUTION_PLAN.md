@@ -812,7 +812,6 @@ Physical Android acceptance remains outstanding. Live Geoapify/provider-key chec
 Physical-phone acceptance and live Geoapify/provider-key checks remain
 outstanding and are not implied by CI. Automated CI uses fake providers only.
 
-
 ### Final audit follow-up — 2026-12-29
 
 The post-implementation audit found that resolved Timeline addresses were not explicitly qualified as approximate when GPS accuracy was poor or unavailable. Timeline now labels every provider-matched address as approximate, preserves the GPS coordinates as the authoritative source, shows the accuracy value when present, and explicitly reports missing accuracy. Regression tests cover poor and unavailable accuracy.

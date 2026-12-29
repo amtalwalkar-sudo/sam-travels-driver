@@ -263,7 +263,6 @@ This is a mandatory stage-boundary gate, not a documentation commit after every 
 Physical-phone acceptance and live Geoapify address-quality/origin checks remain
 separate outstanding work. CI uses fake providers and does not call Geoapify.
 
-
 ### GPS/geocoding final audit correction — 2026-12-29
 
 - Audited the implementation against the frozen Delivery 5 decisions and corrected Timeline so every provider-matched address is explicitly labelled approximate; GPS accuracy is displayed when available and its absence is called out. Coordinates remain authoritative.
