@@ -8,6 +8,7 @@ import type { Trip } from '../../../domain/trip/Trip'
 import type { Cancellation } from '../../../domain/trip/Cancellation'
 import type { FuelEntry } from '../../../domain/fuel/FuelEntry'
 import type { OperationalCorrection } from '../../../domain/corrections/Correction'
+import type { GeoLocationAddress, GeoLocationSnapshot } from '../../../domain/shared/GeoLocation'
 import { applyCorrections } from '../../../domain/corrections/Correction'
 
 interface StoredOperation {
@@ -22,7 +23,9 @@ const DATABASE_VERSION = 6
 /**
  * Browser-local source of truth. No network access is used by this repository.
  */
-export class IndexedDbDriverStateRepository implements DriverStateRepository {
+export class IndexedDbDriverStateRepository
+  implements DriverStateRepository, LocationEnrichmentRepository
+{
   private databasePromise: Promise<IDBDatabase> | null = null
 
   async getActiveShift(): Promise<Shift | null> {
@@ -804,6 +807,171 @@ export class IndexedDbDriverStateRepository implements DriverStateRepository {
       () => receipt,
       () => failure,
     )
+  }
+
+  async getPendingLocationSnapshots(
+    limit: number,
+    excludeSnapshotIds: readonly string[] = [],
+  ): Promise<GeoLocationSnapshot[]> {
+    const database = await this.openDatabase()
+    const transaction = database.transaction(
+      ['shifts', 'trips', 'cancellations', 'fuelEntries'],
+      'readonly',
+    )
+    const [shifts, trips, cancellations, fuelEntries] = await Promise.all([
+      requestResult(transaction.objectStore('shifts').getAll()),
+      requestResult(transaction.objectStore('trips').getAll()),
+      requestResult(transaction.objectStore('cancellations').getAll()),
+      requestResult(transaction.objectStore('fuelEntries').getAll()),
+    ])
+    const excluded = new Set(excludeSnapshotIds)
+    const snapshots: GeoLocationSnapshot[] = []
+    const maximum = Math.max(1, Math.min(100, Math.floor(limit)))
+    const add = (location: GeoLocationSnapshot | null | undefined) => {
+      if (
+        snapshots.length >= maximum ||
+        !location?.id ||
+        location.addressStatus !== 'pending' ||
+        excluded.has(location.id)
+      ) {
+        return
+      }
+      excluded.add(location.id)
+      snapshots.push(location)
+    }
+
+    for (const shift of shifts as Shift[]) {
+      add(shift.startLocation)
+      add(shift.endLocation)
+      add(shift.pickupLocation)
+      add(shift.pickupArrivalLocation)
+    }
+    for (const trip of trips as Trip[]) {
+      add(trip.locationSnapshots?.pickup)
+      add(trip.locationSnapshots?.pickupArrived)
+      add(trip.locationSnapshots?.rideStarted)
+      add(trip.locationSnapshots?.rideEnded)
+    }
+    for (const cancellation of cancellations as Cancellation[]) {
+      add(cancellation.location)
+      add(cancellation.pickupArrivalLocation)
+    }
+    for (const fuel of fuelEntries as FuelEntry[]) add(fuel.location)
+    return snapshots
+  }
+
+  async updateLocationSnapshotAddress(
+    snapshotId: string,
+    address: GeoLocationAddress,
+  ): Promise<boolean> {
+    const database = await this.openDatabase()
+    const transaction = database.transaction(
+      ['shifts', 'trips', 'cancellations', 'fuelEntries'],
+      'readwrite',
+    )
+    const shiftsStore = transaction.objectStore('shifts')
+    const tripsStore = transaction.objectStore('trips')
+    const cancellationsStore = transaction.objectStore('cancellations')
+    const fuelStore = transaction.objectStore('fuelEntries')
+    let updated = false
+    let failure: Error | null = null
+
+    const updateSnapshot = (
+      location: GeoLocationSnapshot | null | undefined,
+    ): boolean => {
+      if (
+        !location ||
+        location.id !== snapshotId ||
+        location.addressStatus !== 'pending'
+      ) {
+        return false
+      }
+      location.address = address
+      location.addressStatus = 'resolved'
+      return true
+    }
+
+    transaction.oncomplete = () => resolveResult(updated)
+    transaction.onabort = () =>
+      rejectResult(
+        failure ?? transaction.error ?? new Error('Address update failed.'),
+      )
+    transaction.onerror = () =>
+      rejectResult(transaction.error ?? new Error('Address update failed.'))
+
+    let resolveResult!: (value: boolean) => void
+    let rejectResult!: (reason: Error) => void
+    const completion = new Promise<boolean>((resolve, reject) => {
+      resolveResult = resolve
+      rejectResult = reject
+    })
+
+    const requests = [
+      shiftsStore.getAll(),
+      tripsStore.getAll(),
+      cancellationsStore.getAll(),
+      fuelStore.getAll(),
+    ]
+    let remaining = requests.length
+    const results: unknown[][] = new Array(requests.length)
+
+    requests.forEach((request, index) => {
+      request.onsuccess = () => {
+        results[index] = request.result as unknown[]
+        remaining -= 1
+        if (remaining !== 0) return
+
+        for (const value of results[0] as Shift[]) {
+          let changed = false
+          changed = updateSnapshot(value.startLocation) || changed
+          changed = updateSnapshot(value.endLocation) || changed
+          changed = updateSnapshot(value.pickupLocation) || changed
+          changed = updateSnapshot(value.pickupArrivalLocation) || changed
+          if (changed) {
+            shiftsStore.put(value)
+            updated = true
+          }
+        }
+        for (const value of results[1] as Trip[]) {
+          const locations = value.locationSnapshots
+          if (!locations) continue
+          let changed = false
+          changed = updateSnapshot(locations.pickup) || changed
+          changed = updateSnapshot(locations.pickupArrived) || changed
+          changed = updateSnapshot(locations.rideStarted) || changed
+          changed = updateSnapshot(locations.rideEnded) || changed
+          if (changed) {
+            tripsStore.put(value)
+            updated = true
+          }
+        }
+        for (const value of results[2] as Cancellation[]) {
+          let changed = false
+          changed = updateSnapshot(value.location) || changed
+          changed = updateSnapshot(value.pickupArrivalLocation) || changed
+          if (changed) {
+            cancellationsStore.put(value)
+            updated = true
+          }
+        }
+        for (const value of results[3] as FuelEntry[]) {
+          if (updateSnapshot(value.location)) {
+            fuelStore.put(value)
+            updated = true
+          }
+        }
+      }
+      request.onerror = () => {
+        failure = request.error ?? new Error('Could not read GPS snapshots.')
+        try {
+          transaction.abort()
+        } catch {
+          rejectResult(failure)
+        }
+      }
+    })
+
+    return completion
   }
 
   private openDatabase(): Promise<IDBDatabase> {
