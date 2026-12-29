@@ -33,6 +33,28 @@ function canonicalJson(value: unknown): string {
   return JSON.stringify(value) ?? 'null'
 }
 
+function canonicalRecords(id: string, records: unknown[]): string {
+  const normalized = records.map((record) => {
+    if (
+      (id === 'recoverable-drafts' || id === 'pending-commands') &&
+      record &&
+      typeof record === 'object' &&
+      typeof (record as { value?: unknown }).value === 'string'
+    ) {
+      return {
+        ...(record as Record<string, unknown>),
+        value: JSON.parse((record as { value: string }).value) as unknown,
+      }
+    }
+    return record
+  })
+  return canonicalJson(
+    normalized.sort((a, b) =>
+      canonicalJson(a).localeCompare(canonicalJson(b)),
+    ),
+  )
+}
+
 function verifyReplacement(
   expected: Record<string, BackupDataset>,
   actual: Record<string, BackupDataset>,
@@ -48,12 +70,8 @@ function verifyReplacement(
       !before ||
       !after ||
       before.schemaVersion !== after.schemaVersion ||
-      canonicalJson([...before.records].sort((a, b) =>
-        canonicalJson(a).localeCompare(canonicalJson(b)),
-      )) !==
-        canonicalJson([...after.records].sort((a, b) =>
-          canonicalJson(a).localeCompare(canonicalJson(b)),
-        ))
+      canonicalRecords(id, before.records) !==
+        canonicalRecords(id, after.records)
     ) {
       throw new Error(`Restore verification failed for dataset: ${id}`)
     }
