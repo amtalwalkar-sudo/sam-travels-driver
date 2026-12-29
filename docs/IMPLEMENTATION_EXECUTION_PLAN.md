@@ -3,7 +3,9 @@
 Status: **FROZEN — execution contract**
 Applies to: `feature/driver-acceptance-final`, PR #42
 Baseline reviewed: `46c5374ca3aae1d1de6bd9bffaa567ea78c6caf5` (2026-12-27)
-Scope: reliability and maintainability of the existing single-driver application. Delivery 5 is a separately approved additive feature; all other new features and changes to the accepted driver workflow remain out of scope.
+Scope: reliability and maintainability of the existing single-driver application.
+Delivery 5 is a separately approved additive feature; all other new features and
+changes to the accepted driver workflow remain out of scope.
 
 This document is the implementation authority for the work described here. If an implementation idea is not required by a listed acceptance criterion, it is not part of this plan unless the user explicitly approves a change.
 
@@ -11,12 +13,14 @@ This document is the implementation authority for the work described here. If an
 
 Make the existing driver application dependable under normal operation and failure/recovery conditions, then simplify its internal dependencies without changing what the driver sees or how the accepted workflow behaves.
 
-The work has five engineering deliveries followed by physical Android acceptance:
+The work has five engineering deliveries followed by physical Android
+acceptance:
 
 1. Persistence and recovery foundation.
 2. Architecture uncoupling, protected by the reliability tests from Delivery 1.
 3. End-to-end fuel/GPS/overlay reliability and release integrity.
-4. Architecture boundary hardening, approved by the user on 2026-12-29 (software-only).
+4. Architecture boundary hardening, approved by the user on 2026-12-29
+   (software-only).
 5. GPS reverse-geocoded address enrichment, approved by the user on 2026-12-29.
 6. Physical-device acceptance (a separate proof stage, not implied by CI).
 
