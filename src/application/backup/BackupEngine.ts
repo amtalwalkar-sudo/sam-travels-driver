@@ -34,7 +34,8 @@ export class BackupEngine {
     private readonly registry: BackupDatasetRegistry,
     private readonly adapter: BackupSnapshotAdapter,
     private readonly now: () => Date = () => new Date(),
-    private readonly createId: () => string = () => globalThis.crypto.randomUUID(),
+    private readonly createId: () => string = () =>
+      globalThis.crypto.randomUUID(),
   ) {}
 
   async createSnapshot(): Promise<BackupPackage> {
