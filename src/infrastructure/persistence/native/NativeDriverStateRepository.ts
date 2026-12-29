@@ -1,4 +1,6 @@
 import { registerPlugin } from '@capacitor/core'
+import type { BackupDataset, BackupSnapshotAdapter } from '../../../application/backup'
+import { captureBrowserRecoveryState } from '../shared/BrowserRecoveryState'
 import type { DriverStateRepository } from '../../../application/ports/DriverStateRepository'
 import type { LocationEnrichmentRepository } from '../../../application/ports/LocationEnrichmentRepository'
 import type {
@@ -15,6 +17,7 @@ import type { FuelEntry } from '../../../domain/fuel/FuelEntry'
 import type { OperationalCorrection } from '../../../domain/corrections/Correction'
 
 interface DriverStatePlugin {
+  exportBackupSnapshot(): Promise<{ datasets: Record<string, BackupDataset> }>
   getPendingLocationSnapshots(options: {
     limit: number
     excludeSnapshotIds: string[]
@@ -65,8 +68,32 @@ const driverState = registerPlugin<DriverStatePlugin>('DriverState')
 
 /** Thin TypeScript adapter. Native failures are surfaced; there is no browser fallback. */
 export class NativeDriverStateRepository
-  implements DriverStateRepository, LocationEnrichmentRepository
+  implements DriverStateRepository, LocationEnrichmentRepository, BackupSnapshotAdapter
 {
+  readonly platform = 'android' as const
+
+  async capture(): Promise<Record<string, BackupDataset>> {
+    const browserBefore = captureBrowserRecoveryState()
+    const native = await driverState.exportBackupSnapshot()
+    const browserAfter = captureBrowserRecoveryState()
+    if (browserBefore.fingerprint !== browserAfter.fingerprint) {
+      throw new Error('Browser drafts or pending work changed during backup snapshot.')
+    }
+    const datasets = native.datasets
+    const nativeDrafts = datasets['recoverable-drafts']
+    if (!nativeDrafts) {
+      throw new Error('Native overlay draft snapshot is missing.')
+    }
+    datasets['recoverable-drafts'] = {
+      schemaVersion: 1,
+      records: [...nativeDrafts.records, ...browserBefore.drafts],
+    }
+    datasets['pending-commands'] = {
+      schemaVersion: 1,
+      records: browserBefore.pendingCommands,
+    }
+    return datasets
+  }
   async getPendingLocationSnapshots(
     limit: number,
     excludeSnapshotIds: readonly string[] = [],
