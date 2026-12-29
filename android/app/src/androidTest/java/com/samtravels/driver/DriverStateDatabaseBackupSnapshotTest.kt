@@ -362,14 +362,19 @@ class DriverStateDatabaseBackupSnapshotTest {
                 .put("records", records)
 
             val activeDatabase = database!!
+            OverlayDraftStore(
+                context,
+                "fare",
+                JSONObject().put("id", "safety-shift").put("activeTripId", "safety-trip"),
+                activeDatabase,
+            ).persist("""{"fareAmount":"78","tollAmount":"2","parkingAmount":"0"}""")
             val safety = OverlayDraftStore.captureBackupSnapshot(context) {
                 activeDatabase.saveShift(shift("safety-shift"), "safety-operation")
                 activeDatabase.captureBackupDatasets()
             }.put("pending-commands", dataset(JSONArray()))
-            val incoming = JSONObject(safety.toString()).put(
-                "shifts",
-                dataset(JSONArray().put(shift("incoming-shift"))),
-            )
+            val incoming = JSONObject(safety.toString())
+                .put("shifts", dataset(JSONArray().put(shift("incoming-shift"))))
+                .put("recoverable-drafts", dataset(JSONArray()))
 
             val journal = RestoreRecoveryJournal(context)
             journal.begin(safety, incoming)
@@ -383,6 +388,7 @@ class DriverStateDatabaseBackupSnapshotTest {
                 "incoming-shift",
                 activeDatabase.getAllShifts().single().getString("id"),
             )
+            assertEquals(0, OverlayDraftStore.captureBackupDrafts(context).length())
 
             activeDatabase.close()
             database = DriverStateDatabase(context)
@@ -402,7 +408,17 @@ class DriverStateDatabaseBackupSnapshotTest {
                 "safety-shift",
                 restartedDatabase.getAllShifts().single().getString("id"),
             )
-            assertEquals("rolled-back", RestoreRecoveryJournal(context).read()!!.getString("state"))
+            val restoredDrafts = OverlayDraftStore.captureBackupDrafts(context)
+            assertEquals(1, restoredDrafts.length())
+            assertEquals(
+                "78",
+                JSONObject(restoredDrafts.getJSONObject(0).getString("value"))
+                    .getString("fareAmount"),
+            )
+            assertEquals(
+                "rolled-back",
+                RestoreRecoveryJournal(context).read()!!.getString("state"),
+            )
         } finally {
             database?.close()
             RestoreRecoveryJournal(context).clear()

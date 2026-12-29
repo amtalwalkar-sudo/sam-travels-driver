@@ -1332,11 +1332,14 @@ export class IndexedDbDriverStateRepository
 
   private async recoverPendingRestore(database: IDBDatabase): Promise<void> {
     const read = database.transaction('restoreJournal', 'readonly')
-    const journal = await requestResult<{
-      id: string
-      state: string
-      safety: Record<string, BackupDataset>
-    } | undefined>(read.objectStore('restoreJournal').get('active'))
+    const journal = await requestResult<
+      | {
+          id: string
+          state: string
+          safety: Record<string, BackupDataset>
+        }
+      | undefined
+    >(read.objectStore('restoreJournal').get('active'))
     if (!journal) return
 
     if (journal.state === 'committed') {
@@ -1479,10 +1482,8 @@ function waitForTransaction(
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     transaction.oncomplete = () => resolve()
-    transaction.onabort = () =>
-      reject(transaction.error ?? new Error(message))
-    transaction.onerror = () =>
-      reject(transaction.error ?? new Error(message))
+    transaction.onabort = () => reject(transaction.error ?? new Error(message))
+    transaction.onerror = () => reject(transaction.error ?? new Error(message))
   })
 }
 

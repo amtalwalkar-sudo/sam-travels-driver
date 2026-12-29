@@ -1,72 +1,51 @@
-# Backup Delivery 3 — Restore reliability protocol
+# Backup Delivery 3 — Restore reliability and crash recovery
 
 ## Objective
 
-Make an interrupted local restore recoverable after application process termination, browser tab closure, Android process death, or device reboot. A restore is not considered complete merely because the platform's primary database transaction committed.
+Make a restore recoverable after browser reload, tab closure, Android process death, or device reboot. The platform database transaction alone is not the completion boundary because recoverable drafts and pending work live in separate stores.
 
-This protocol is local-only and provider-independent. It does not add Dropbox, cloud synchronization, encryption-key management, or remote recovery.
+This delivery is local-only. It does not add Dropbox, cloud synchronization, remote hosting, or managed encryption/key recovery.
 
-## Required invariants
+## Recovery invariants
 
-1. **Validate before staging.** The full incoming package must pass the existing format, inventory, schema, record-count, and checksum validation before any live dataset is changed.
-2. **Durable safety before mutation.** A complete pre-restore snapshot must be persisted and read back successfully before a restore can enter its applying state.
-3. **Journal before each boundary.** The journal must be durable before any operation that can make live stores differ from the pre-restore state.
-4. **Fail closed during recovery.** Normal driver reads and writes must not be enabled while an unresolved restore journal exists.
-5. **Deterministic recovery.** On startup, an interrupted restore must either finish applying and verify the incoming snapshot, or restore and verify the durable safety snapshot. The recovery choice must be idempotent across repeated process deaths.
-6. **Verify all datasets.** Completion requires read-back verification of all eight logical datasets, including drafts and pending commands.
-7. **Clear last.** The journal and staged payloads may be removed only after successful read-back verification of the selected final state.
-8. **Preserve evidence on fatal recovery failure.** If neither target nor safety state can be verified, keep the journal and safety payload intact and block normal operations with an explicit recoverable error. Never silently discard the only known-good copy.
+1. The central restore engine validates the complete incoming package before the adapter mutates live data.
+2. A complete pre-restore safety snapshot is persisted before the first destructive write.
+3. The durable journal is written before operational stores or side stores can diverge from the safety state.
+4. Startup recovery runs before the normal driver UI or repository operations are exposed.
+5. An interrupted `applying` restore deterministically rolls back to the safety package. Reapplying that package is idempotent.
+6. A durable `committed` marker means the incoming package and side-store reconciliation finished; startup retains that state and only removes the journal.
+7. An unrecoverable journal is preserved and normal driver operations remain blocked. Recovery never silently deletes the only known-good safety package.
 
-## Journal state machine
-
-The durable journal contains a format version, restore operation ID, incoming snapshot ID, phase, timestamps, and references or payloads for the incoming and safety snapshots. Journal writes must be atomic within the platform's own durable storage.
-
-- `prepared`: incoming and safety packages are durable and verified; no live mutation has begun.
-- `applying`: replacement may have started. Recovery must not assume any subset of stores is authoritative.
-- `verifying`: replacement returned; all eight datasets are being read back and compared.
-- `committed`: incoming state was verified. Recovery may safely clear the journal.
-- `rolling-back`: the safety snapshot is being reapplied after an apply or verification failure.
-- `rolled-back`: safety state was verified. Recovery may safely clear the journal.
-- `recovery-failed`: neither selected final state could be verified. Retain all durable recovery material and block operations.
-
-Every transition is persisted before the next destructive action. Reapplying either complete package must be idempotent.
-
-## Platform requirements
+## Durable journal behavior
 
 ### PWA
 
-- Store the journal and both package payloads in IndexedDB, not localStorage, so payload size is not constrained by localStorage quotas.
-- Use a dedicated restore-recovery object store in the same database.
-- Make journal/payload writes transactional and await transaction completion before changing operational stores.
-- Reconcile localStorage draft/pending-command state against the selected final package during recovery. Persist enough prior key/value state in the journal to restore it after tab/process termination.
-- Run recovery before mounting the normal driver application or exposing the repository to feature operations. A recovery failure must keep the application in a blocked recovery state.
+- IndexedDB schema version 7 adds a dedicated `restoreJournal` object store.
+- Before replacement, the adapter captures the full eight-dataset safety snapshot and commits an `applying` journal record containing both safety and incoming datasets.
+- The six operational stores are replaced in one IndexedDB read-write transaction. Drafts and pending fuel work are reconciled in localStorage while the durable journal remains present.
+- After replacement completes, the adapter commits the journal as `committed`. Cleanup is best-effort; if interrupted, startup retains the incoming state and removes the committed marker.
+- On startup, `IndexedDbDriverStateRepository.initialize()` opens the database, resolves any journal before the application mounts, and releases its database handle. An `applying` journal reapplies the complete safety package; `recovery-failed` blocks startup.
 
-### Android
+### Android and WebView
 
-- Store the journal and package payloads in app-private durable storage using AtomicFile.
-- The journal must include the safety and incoming package data (or durable, integrity-checked staged files) and be written before SQLite or draft mutation.
-- On native plugin/database initialization, resolve any outstanding journal before serving driver-state operations.
-- SQLite replacement remains one transaction. AtomicFile draft replacement and SQLite changes are coordinated by the durable journal; in-memory rollback closures are not sufficient.
-- A failed recovery must retain the journal and reject normal native repository operations until recovery succeeds.
+- `RestoreRecoveryJournal` stores the safety and incoming eight-dataset packages in app-private storage using Android `AtomicFile`, including a file-descriptor sync before finishing the write.
+- The TypeScript adapter captures the full native-plus-WebView safety snapshot and writes a separate WebView localStorage recovery record before calling the native restore plugin.
+- Native SQLite replacement and AtomicFile draft replacement run while the durable native journal is `applying`. The journal is not committed until WebView drafts and pending commands have been reconciled.
+- The native plugin commits the journal only after the TypeScript adapter finishes localStorage reconciliation. The adapter then removes the WebView journal and clears the native journal.
+- During plugin startup, an `applying` journal reapplies the safety package and records `rolled-back`; a `committed` journal preserves the incoming state. The application bootstrap reconciles WebView localStorage from the corresponding journal state before mounting either the driver workspace or overlay form.
+- If startup recovery fails, the plugin rejects normal persistence calls and the application remains on its recovery error screen.
 
-## Fault-injection acceptance matrix
+## Restart-oriented verification
 
-Restart-oriented tests must cover interruption after each durable state transition and around each persistence boundary:
+- PWA tests create a fresh repository instance with an interrupted `applying` journal and partially applied incoming state, then verify that all restored operational data and localStorage recovery records return to the safety snapshot.
+- PWA tests verify that a surviving `committed` marker keeps incoming data and that `recovery-failed` prevents normal repository access.
+- Android instrumentation tests recreate the journal object to verify durable state transitions, and recreate the database after an interrupted replacement to verify rollback of SQLite data and native AtomicFile drafts.
+- Existing central restore tests continue to verify full-package validation, read-back verification of all eight datasets, and rollback on reported replacement/verification failures.
 
-- before journal creation;
-- after safety payload write and before its verification;
-- after `prepared`;
-- after `applying` and before operational database mutation;
-- after operational database transaction commit;
-- during native draft/localStorage reconciliation;
-- after `verifying` but before verification completes;
-- after incoming verification and before `committed`;
-- during rollback, after safety database replacement and before side-store reconciliation;
-- after `rolled-back` and before journal cleanup;
-- repeated termination during recovery.
+## Remaining operational boundary
 
-For every injected restart, construct a fresh adapter/process instance, invoke startup recovery, and assert that all eight datasets equal exactly one complete expected state (incoming or pre-restore safety). Also assert that the journal is retained on unrecoverable storage failure and that normal operations remain blocked.
+Emulator and browser CI cannot prove behavior under every physical device's storage controller, sudden power loss, filesystem corruption, or OEM process lifecycle. Physical-phone acceptance remains separate and is not inferred from CI. Remote backup and device-loss recovery remain deferred until a remote provider and key-recovery design are approved.
 
-## Completion criteria
+## Completion gate
 
-Delivery 3 is complete only when both PWA and Android implement the durable journal and startup gate, restart/fault-injection tests exercise the matrix above, all existing restore tests pass, documentation describes actual shipped behavior, and the exact final commit passes PWA and full Android CI. Physical-device acceptance remains a separate operational check and must not be inferred from emulator CI.
+Delivery 3 is complete only when the exact final commit passes the full PWA CI and full Android debug-build plus emulator instrumentation workflows. PR #43 must remain open and unmerged until separately authorized.

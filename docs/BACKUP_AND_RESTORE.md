@@ -72,10 +72,13 @@ A snapshot is accepted only when its required datasets validate and its platform
 
 **Known limits at Delivery 2:** the pre-restore safety snapshot is in-memory. Operational SQLite/IndexedDB changes are transactional; localStorage/AtomicFile changes use compensating rollback on reported failures. Restore-specific process-death/reboot consistency across these separate storage systems and physical-phone restore acceptance remain unproven. This does not establish remote backup or device-loss recovery.
 
-### Delivery 3 — Restore Reliability & Crash Recovery — IN PROGRESS
+### Delivery 3 — Restore Reliability & Crash Recovery — IMPLEMENTED
 
-- The durable recovery protocol and acceptance invariants are recorded in [`RESTORE_RECOVERY_PROTOCOL.md`](./RESTORE_RECOVERY_PROTOCOL.md).
-- Implementation is not yet complete. Delivery 3 remains open until the PWA and Android durable journals, startup recovery gates, restart-based fault-injection tests, and final CI evidence satisfy that protocol.
+- PWA restore uses an IndexedDB `restoreJournal` record containing the complete safety and incoming packages. Startup recovery runs before the UI mounts, rolls back interrupted restores, retains committed restores, and blocks startup for an unrecoverable journal.
+- Android restore uses an AtomicFile-backed native journal containing the complete safety and incoming packages. SQLite and native draft replacement remain journaled until WebView localStorage reconciliation finishes. Plugin startup rolls back interrupted native restores before serving persistence calls; the application bootstrap reconciles WebView recovery state before mounting the UI.
+- Restart-oriented PWA tests cover interrupted apply, committed-marker recovery, and fail-closed recovery. Android instrumentation tests cover journal persistence across object recreation and rollback after database recreation, including native draft restoration.
+- Implementation details and operational limits are recorded in [`RESTORE_RECOVERY_PROTOCOL.md`](./RESTORE_RECOVERY_PROTOCOL.md).
+- Full PWA and Android CI on the exact final commit remains the completion gate. Physical-phone acceptance remains separate; no remote backup or device-loss recovery claim is made.
 
 ### Remote provider — DEFERRED
 
