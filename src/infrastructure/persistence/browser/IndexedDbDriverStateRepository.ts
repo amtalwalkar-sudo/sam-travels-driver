@@ -38,7 +38,7 @@ async function digestPayload(payload: string): Promise<string> {
 }
 
 const DATABASE_NAME = 'sam-travels-driver'
-const DATABASE_VERSION = 6
+const DATABASE_VERSION = 7
 
 /**
  * Browser-local source of truth. No network access is used by this repository.
@@ -53,7 +53,6 @@ export class IndexedDbDriverStateRepository
   private databasePromise: Promise<IDBDatabase> | null = null
 
   async capture(): Promise<Record<string, BackupDataset>> {
-    const database = await this.openDatabase()
     const storeNames = [
       'shifts',
       'trips',
@@ -142,6 +141,66 @@ export class IndexedDbDriverStateRepository
 
   async replace(datasets: Record<string, BackupDataset>): Promise<void> {
     const database = await this.openDatabase()
+    const safety = await this.capture()
+    const journal = database.transaction('restoreJournal', 'readwrite')
+    journal.objectStore('restoreJournal').put({
+      id: 'active',
+      state: 'applying',
+      safety,
+      incoming: structuredClone(datasets),
+      updatedAt: new Date().toISOString(),
+    })
+    await new Promise<void>((resolve, reject) => {
+      journal.oncomplete = () => resolve()
+      journal.onabort = () => reject(journal.error ?? new Error('Could not persist restore journal.'))
+      journal.onerror = () => reject(journal.error ?? new Error('Could not persist restore journal.'))
+    })
+    try {
+      await this.applyReplacement(datasets, database)
+      const committed = database.transaction('restoreJournal', 'readwrite')
+      committed.objectStore('restoreJournal').put({
+        id: 'active', state: 'committed', safety, incoming: structuredClone(datasets),
+        updatedAt: new Date().toISOString(),
+      })
+      await new Promise<void>((resolve, reject) => {
+        committed.oncomplete = () => resolve()
+        committed.onabort = () => reject(committed.error ?? new Error('Could not commit restore journal.'))
+        committed.onerror = () => reject(committed.error ?? new Error('Could not commit restore journal.'))
+      })
+      const cleanup = database.transaction('restoreJournal', 'readwrite')
+      cleanup.objectStore('restoreJournal').delete('active')
+      await new Promise<void>((resolve, reject) => {
+        cleanup.oncomplete = () => resolve()
+        cleanup.onabort = () => reject(cleanup.error ?? new Error('Could not clear restore journal.'))
+        cleanup.onerror = () => reject(cleanup.error ?? new Error('Could not clear restore journal.'))
+      })
+    } catch (error) {
+      try {
+        await this.applyReplacement(safety, database)
+        const cleanup = database.transaction('restoreJournal', 'readwrite')
+        cleanup.objectStore('restoreJournal').delete('active')
+        await new Promise<void>((resolve, reject) => {
+          cleanup.oncomplete = () => resolve()
+          cleanup.onabort = () => reject(cleanup.error ?? new Error('Could not clear rolled-back restore journal.'))
+          cleanup.onerror = () => reject(cleanup.error ?? new Error('Could not clear rolled-back restore journal.'))
+        })
+      } catch (rollbackError) {
+        const failed = database.transaction('restoreJournal', 'readwrite')
+        failed.objectStore('restoreJournal').put({
+          id: 'active', state: 'recovery-failed', safety,
+          incoming: structuredClone(datasets), updatedAt: new Date().toISOString(),
+        })
+        await new Promise<void>((resolve) => { failed.oncomplete = () => resolve(); failed.onabort = () => resolve(); failed.onerror = () => resolve() })
+        throw new AggregateError([error, rollbackError], 'Restore failed and durable recovery could not reapply the safety snapshot.')
+      }
+      throw error
+    }
+  }
+
+  private async applyReplacement(
+    datasets: Record<string, BackupDataset>,
+    database: IDBDatabase,
+  ): Promise<void> {
     const storeNames = [
       'shifts',
       'trips',
@@ -1243,6 +1302,37 @@ export class IndexedDbDriverStateRepository
     return completion
   }
 
+  private async recoverPendingRestore(database: IDBDatabase): Promise<void> {
+    const read = database.transaction('restoreJournal', 'readonly')
+    const journal = await requestResult<{
+      id: string
+      state: string
+      safety: Record<string, BackupDataset>
+    } | undefined>(read.objectStore('restoreJournal').get('active'))
+    if (!journal) return
+    if (journal.state === 'committed') {
+      const cleanup = database.transaction('restoreJournal', 'readwrite')
+      cleanup.objectStore('restoreJournal').delete('active')
+      await new Promise<void>((resolve, reject) => {
+        cleanup.oncomplete = () => resolve()
+        cleanup.onabort = () => reject(cleanup.error ?? new Error('Could not finish committed restore cleanup.'))
+        cleanup.onerror = () => reject(cleanup.error ?? new Error('Could not finish committed restore cleanup.'))
+      })
+      return
+    }
+    if (journal.state !== 'applying' || !journal.safety) {
+      throw new Error('A previous restore is in an unrecoverable state. Driver data is locked until recovery succeeds.')
+    }
+    await this.applyReplacement(journal.safety, database)
+    const cleanup = database.transaction('restoreJournal', 'readwrite')
+    cleanup.objectStore('restoreJournal').delete('active')
+    await new Promise<void>((resolve, reject) => {
+      cleanup.oncomplete = () => resolve()
+      cleanup.onabort = () => reject(cleanup.error ?? new Error('Could not clear recovered restore journal.'))
+      cleanup.onerror = () => reject(cleanup.error ?? new Error('Could not clear recovered restore journal.'))
+    })
+  }
+
   private openDatabase(): Promise<IDBDatabase> {
     if (this.databasePromise) return this.databasePromise
     this.databasePromise = new Promise((resolve, reject) => {
@@ -1281,8 +1371,16 @@ export class IndexedDbDriverStateRepository
           fuelEntries.createIndex('eventAt', 'eventAt', { unique: false })
           fuelEntries.createIndex('shiftId', 'shiftId', { unique: false })
         }
+        if (!database.objectStoreNames.contains('restoreJournal')) {
+          database.createObjectStore('restoreJournal', { keyPath: 'id' })
+        }
       }
-      request.onsuccess = () => resolve(request.result)
+      request.onsuccess = () => {
+        this.recoverPendingRestore(request.result).then(
+          () => resolve(request.result),
+          reject,
+        )
+      }
       request.onerror = () => {
         reject(request.error ?? new Error('Could not open local database.'))
       }
