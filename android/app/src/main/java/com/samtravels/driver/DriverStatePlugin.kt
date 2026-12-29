@@ -6,7 +6,6 @@ import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
-import org.json.JSONArray
 import com.getcapacitor.annotation.CapacitorPlugin
 import org.json.JSONObject
 
@@ -254,20 +253,9 @@ class DriverStatePlugin : Plugin() {
             // AtomicFile writes are independently atomic. Comparing the complete
             // draft inventory before and after the SQLite read rejects a mixed
             // snapshot if an overlay draft changes while SQLite is being read.
-            val draftsBefore = OverlayDraftStore.captureBackupDrafts(context)
-            val datasets = database.captureBackupDatasets()
-            val draftsAfter = OverlayDraftStore.captureBackupDrafts(context)
-            if (draftsBefore.toString() != draftsAfter.toString()) {
-                throw IllegalStateException(
-                    "Native overlay drafts changed during backup snapshot.",
-                )
+            val datasets = OverlayDraftStore.captureBackupSnapshot(context) {
+                database.captureBackupDatasets()
             }
-            datasets.put(
-                "recoverable-drafts",
-                JSObject()
-                    .put("schemaVersion", 1)
-                    .put("records", draftsBefore),
-            )
             call.resolve(JSObject().put("datasets", JSObject(datasets.toString())))
         }
     }
