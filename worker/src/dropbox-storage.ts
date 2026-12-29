@@ -366,8 +366,8 @@ export class DropboxStorage {
   }
   async download(snapshotId: string): Promise<Pkg> {
     if (!idOk(snapshotId)) throw new Error('invalid_snapshot_id')
-    const entry = (await this.listEntries()).find((e) =>
-      e.name === snapshotId + '.json',
+    const entry = (await this.listEntries()).find(
+      (e) => e.name === snapshotId + '.json',
     )
     if (!entry) throw new Error('backup_not_found')
     const envelope = await this.readEnvelope(entry.path_lower),
