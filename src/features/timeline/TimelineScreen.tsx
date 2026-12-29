@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { driverOperations } from '../../app/driverOperations'
+import { LOCATION_ADDRESS_UPDATED_EVENT } from '../../application/ports/LocationEnrichmentEvents'
 import { buildTimeline } from '../../domain/timeline/Timeline'
 import {
   BUSINESS_TIME_ZONE,
@@ -92,7 +93,7 @@ export default function TimelineScreen() {
     }
     const interval = window.setInterval(refreshWhenVisible, 15000)
     window.addEventListener('focus', refreshWhenVisible)
-    window.addEventListener('sam-travels:location-address-updated', refreshWhenVisible)
+    window.addEventListener(LOCATION_ADDRESS_UPDATED_EVENT, refreshWhenVisible)
     document.addEventListener('visibilitychange', refreshWhenVisible)
     return () => {
       mounted = false
