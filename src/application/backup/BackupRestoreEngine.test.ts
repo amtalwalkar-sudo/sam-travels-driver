@@ -193,5 +193,4 @@ describe('BackupRestoreEngine', () => {
     ).rejects.toThrow('Required backup dataset is missing: trips')
     expect(capture).not.toHaveBeenCalled()
   })
-
 })

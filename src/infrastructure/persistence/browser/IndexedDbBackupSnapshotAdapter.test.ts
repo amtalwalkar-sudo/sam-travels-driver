@@ -191,5 +191,4 @@ describe('IndexedDB backup snapshot capture', () => {
       },
     ])
   })
-
 })
