@@ -1,4 +1,5 @@
 import type { DriverStateRepository } from '../../../application/ports'
+import type { LocationEnrichmentRepository } from '../../../application/ports/LocationEnrichmentRepository'
 import type { PersistenceFailure } from '../../../application/ports'
 import type { WriteReceipt } from '../../../application/ports/WriteReceipt'
 import type { OperationId } from '../../../application/shared/OperationId'
