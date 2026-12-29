@@ -822,3 +822,21 @@ The audit also reconciled the driver workflow, decision register, architecture, 
 - Final PR PWA CI `52445002051`: success — same checks and test count.
 - No Android-native source changed in this audit follow-up. Previously recorded schema-v15 Android validation remains applicable; the latest docs-only Android workflow skipped Android jobs by design.
 - Live Geoapify requests, runtime key configuration/origin restrictions, and physical-phone GPS/provider behavior remain separate outstanding acceptance checks.
+
+
+## Backup programme — Delivery 1: Snapshot Foundation & Export
+
+**Status: COMPLETE for the approved provider-independent snapshot scope.** Dropbox, authentication, managed encryption/key recovery, remote retention, scheduling, and restore remain deferred to their separately approved phases.
+
+- **Implementation head:** `b18619c8331c8f6e9e3db6c6f1793f963fc4da5b`.
+- **PR #43:** `backup/phase-1-snapshot-foundation`; remains open and unmerged.
+- **PWA CI:** run `52474901586` — success on the implementation head. Formatting, typecheck, lint, PWA build, **48 test files / 235 tests** passed.
+- **Android Build:** run `52474901569` — success on the implementation head. Debug APK build/upload passed; Android emulator instrumentation reported **37/37 tests** passed. Dedicated fare/cancellation process-death preparation and restore checks and the boot/package-replacement lifecycle recovery check also passed.
+- The shared registry requires eight logical datasets: shifts, trips, cancellations, fuel entries, corrections, idempotency operation receipts, recoverable drafts, and pending commands.
+- PWA capture reads all six IndexedDB operational stores in one read-only transaction. It captures fare/cancellation drafts and the pending fuel write from localStorage, then rejects the snapshot if that recovery state changed during capture.
+- Android capture reads the same six logical datasets in one SQLite transaction. SQLite performs the read, so committed WAL state is included; the implementation never copies only the main database file. The native AtomicFile fare/cancellation drafts and legacy draft preferences are captured under a shared draft lock while the SQLite snapshot is taken.
+- Native and browser draft records use the same stable key/value envelope. PWA and Android operation receipts use the same `operationId`, `payloadSha256`, and `committedAt` record shape.
+- Both adapters return the same eight-dataset inventory to the central versioned package engine. The manifest includes snapshot identity, creation time, platform, dataset schema versions, record counts, and per-dataset SHA-256 checksums. Missing, invalid, or unregistered datasets fail closed.
+- Backup capture does not mutate operational records or block ordinary driver writes. An inconsistent capture is rejected rather than exported.
+- **Not part of Delivery 1:** restore, pre-restore safety copy, atomic replacement/rollback, Android ↔ PWA restore proof, Dropbox, OAuth, backend hosting, managed encryption/key recovery, retention, or scheduling. These remain explicit later work.
+- This delivery's automated Android evidence is emulator CI, not physical-device acceptance. No phone-loss/cloud-recovery claim is made.

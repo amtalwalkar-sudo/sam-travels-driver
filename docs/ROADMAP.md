@@ -271,3 +271,14 @@ separate outstanding work. CI uses fake providers and does not call Geoapify.
 - Final push PWA CI `52444996383` and PR PWA CI `52445002051`: success; formatting, typecheck, lint, **229 tests across 46 files**, and production build.
 - Android-native code was not changed by this audit correction. The prior schema-v15 Android validation remains the recorded evidence; the latest documentation-only Android workflow correctly skipped APK/emulator jobs.
 - Live Geoapify key availability/origin restrictions and physical-phone GPS/provider accuracy remain unverified and are not claimed complete.
+
+
+## Backup Delivery 1 — Snapshot Foundation & Export — COMPLETE
+
+- Implementation head: `b18619c8331c8f6e9e3db6c6f1793f963fc4da5b`; PR #43 remains open and unmerged.
+- PWA CI `52474901586`: success — formatting, typecheck, lint, **235 tests across 48 files**, and PWA build.
+- Android Build `52474901569`: success — debug APK build/upload, **37/37 Android instrumentation tests**, fare/cancellation process-death draft checks, and boot/package-replacement lifecycle recovery check.
+- Both platforms now capture the shared eight-dataset logical inventory through their own persistence adapters. IndexedDB uses one read-only transaction; Android uses one SQLite transaction and a coordinated AtomicFile draft boundary that includes committed WAL state through SQLite.
+- Drafts and pending fuel work are included. Operation receipts and recoverable drafts are normalized to shared cross-platform record shapes. Versioned package manifests and fail-closed dataset validation/checksums are provided by the central engine.
+- Restore, Android ↔ PWA recovery, Dropbox, OAuth, managed encryption/key recovery, retention, and scheduling remain deferred. Delivery 2 is still blocked until explicitly started.
+- Emulator CI is not physical-phone acceptance and does not establish remote backup or device-loss recovery.
