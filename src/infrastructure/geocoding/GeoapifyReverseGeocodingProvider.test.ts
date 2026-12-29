@@ -26,12 +26,14 @@ describe('GeoapifyReverseGeocodingProvider', () => {
         suburb: 'Ghatkopar West',
         city: 'Mumbai',
         formatted: 'LBS Marg, Ghatkopar West, Mumbai, Maharashtra, India',
+        distance: 14,
       }),
     ).toEqual({
       primaryAddress: 'LBS Marg',
       secondaryAddress: 'Ghatkopar West, Mumbai',
       formattedAddress:
         'LBS Marg, Ghatkopar West, Mumbai, Maharashtra, India',
+      matchDistanceMeters: 14,
     })
   })
 
