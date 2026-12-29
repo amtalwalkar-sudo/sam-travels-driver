@@ -165,7 +165,6 @@ The provider receives only coordinates and necessary request parameters. Driver 
 
 Address results are optional presentation metadata. Original coordinates remain authoritative and visible as fallback. UI displays the frozen two-line address format and reacts to persisted updates without reopening the record. Poor GPS accuracy must not be presented as exact street-level certainty. Provider-specific attribution is stored as generic address metadata and rendered without provider-specific UI dependencies. See [Reverse Geocoded GPS Addresses](./REVERSE_GEOCODING.md) for key configuration, restrictions, and provider replacement.
 
-
 ## GPS reverse-geocoded address enrichment
 
 Address enrichment is a secondary application capability around existing GPS snapshots. The shared `AddressEnrichmentManager` depends on a provider-independent reverse-geocoding contract and the existing platform repositories. Geoapify is composed as the initial adapter in `src/app/addressEnrichment.ts`; provider response types and endpoint details stay in `src/infrastructure/geocoding`.
