@@ -49,6 +49,14 @@ internal class RestoreRecoveryJournal(context: Context) {
     }
 
     @Synchronized
+    fun markRolledBack() {
+        val current = read() ?: throw IllegalStateException("Restore journal disappeared during rollback.")
+        current.put("state", "rolled-back")
+        current.put("updatedAt", System.currentTimeMillis())
+        write(current)
+    }
+
+    @Synchronized
     fun clear() {
         file.delete()
     }

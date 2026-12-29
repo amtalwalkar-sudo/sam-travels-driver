@@ -25,7 +25,12 @@ interface DriverStatePlugin {
   }>
   restoreBackupSnapshot(options: {
     datasets: Record<string, BackupDataset>
+    safetyDatasets: Record<string, BackupDataset>
   }): Promise<{ restored: boolean }>
+  getBackupRestoreState(): Promise<{ state: string | null }>
+  commitBackupRestore(): Promise<{ committed: boolean }>
+  rollbackBackupRestore(): Promise<{ rolledBack: boolean }>
+  clearBackupRestoreJournal(): Promise<{ cleared: boolean }>
   getPendingLocationSnapshots(options: {
     limit: number
     excludeSnapshotIds: string[]
@@ -138,6 +143,9 @@ export class NativeDriverStateRepository
       ...(datasets['pending-commands']?.records ?? []),
     ] as Array<{ key: string; value: string }>
     const previous = captureBrowserRecoveryState()
+    const safetyDatasets = await this.capture()
+    const browserJournalKey = 'sam-travels-driver:restore-recovery:v1'
+    storage.setItem(browserJournalKey, JSON.stringify(previous))
     const next = new Map<string, string>()
     recoveryRecords.forEach(({ key, value }) => {
       if (
@@ -158,13 +166,21 @@ export class NativeDriverStateRepository
       next.set(key, value)
     })
 
-    await driverState.restoreBackupSnapshot({ datasets })
     try {
+      await driverState.restoreBackupSnapshot({ datasets, safetyDatasets })
       ;[...previous.drafts, ...previous.pendingCommands].forEach(({ key }) =>
         storage.removeItem(key),
       )
       next.forEach((value, key) => storage.setItem(key, value))
+      await driverState.commitBackupRestore()
+      storage.removeItem(browserJournalKey)
+      await driverState.clearBackupRestoreJournal()
     } catch (error) {
+      try {
+        await driverState.rollbackBackupRestore()
+      } catch {
+        // A durable native journal remains for startup recovery.
+      }
       try {
         const current = captureBrowserRecoveryState()
         ;[...current.drafts, ...current.pendingCommands].forEach(({ key }) =>
@@ -173,8 +189,10 @@ export class NativeDriverStateRepository
         ;[...previous.drafts, ...previous.pendingCommands].forEach(
           ({ key, value }) => storage.setItem(key, value),
         )
+        storage.removeItem(browserJournalKey)
+        await driverState.clearBackupRestoreJournal()
       } catch {
-        // Keep the initial error; the restore engine will report rollback failure.
+        // Preserve the durable journal; startup recovery must fail closed.
       }
       throw error
     }
@@ -299,6 +317,34 @@ export class NativeDriverStateRepository
       operationId,
     })
     return result.receipt
+  }
+}
+
+/** Reconciles WebView localStorage with the durable native restore journal before UI mount. */
+export async function recoverNativeRestoreAtStartup(): Promise<void> {
+  const storage = globalThis.localStorage
+  if (!storage) throw new Error('Browser recovery storage is unavailable.')
+  const browserJournalKey = 'sam-travels-driver:restore-recovery:v1'
+  const nativeState = await driverState.getBackupRestoreState()
+  const raw = storage.getItem(browserJournalKey)
+  if (raw !== null) {
+    const previous = JSON.parse(raw) as {
+      drafts: Array<{ key: string; value: string }>
+      pendingCommands: Array<{ key: string; value: string }>
+    }
+    if (nativeState.state !== 'committed') {
+      const current = captureBrowserRecoveryState()
+      ;[...current.drafts, ...current.pendingCommands].forEach(({ key }) =>
+        storage.removeItem(key),
+      )
+      ;[...previous.drafts, ...previous.pendingCommands].forEach(
+        ({ key, value }) => storage.setItem(key, value),
+      )
+    }
+    storage.removeItem(browserJournalKey)
+  }
+  if (nativeState.state !== null) {
+    await driverState.clearBackupRestoreJournal()
   }
 }
 

@@ -25,15 +25,10 @@ class DriverStatePlugin : Plugin() {
                 when (pending.optString("state")) {
                     "applying" -> {
                         val safety = pending.getJSONObject("safety")
-                        database.replaceBackupDatasets(safety) {
-                            OverlayDraftStore.replaceBackupDrafts(
-                                context,
-                                safety.getJSONObject("recoverable-drafts").getJSONArray("records"),
-                            )
-                        }
-                        restoreJournal.clear()
+                        replaceNativeDatasets(safety)
+                        restoreJournal.markRolledBack()
                     }
-                    "committed" -> restoreJournal.clear()
+                    "committed", "rolled-back" -> Unit
                     else -> throw IllegalStateException("Restore journal is invalid; driver data is locked.")
                 }
             }
@@ -292,24 +287,65 @@ class DriverStatePlugin : Plugin() {
             val datasets = call.getObject("datasets")
                 ?: throw IllegalArgumentException("Backup datasets are required.")
             val jsonDatasets = JSONObject(datasets.toString())
-            val safety = OverlayDraftStore.captureBackupSnapshot(context) {
-                database.captureBackupDatasets()
-            }.put(
-                "pending-commands",
-                JSONObject().put("schemaVersion", 1).put("records", org.json.JSONArray()),
-            )
-            restoreJournal.begin(safety, jsonDatasets)
-            database.replaceBackupDatasets(jsonDatasets) {
-                OverlayDraftStore.replaceBackupDrafts(
-                    context,
-                    jsonDatasets.getJSONObject("recoverable-drafts")
-                        .getJSONArray("records"),
+            val suppliedSafety = call.getObject("safetyDatasets")
+            val safety = if (suppliedSafety != null) {
+                JSONObject(suppliedSafety.toString())
+            } else {
+                OverlayDraftStore.captureBackupSnapshot(context) {
+                    database.captureBackupDatasets()
+                }.put(
+                    "pending-commands",
+                    JSONObject().put("schemaVersion", 1).put("records", org.json.JSONArray()),
                 )
             }
-            restoreJournal.commit()
-            restoreJournal.clear()
+            restoreJournal.begin(safety, jsonDatasets)
+            replaceNativeDatasets(jsonDatasets)
             call.resolve(JSObject().put("restored", true))
             notifyListeners("driverStateChanged", JSObject().put("entity", "restore"))
+        }
+    }
+
+    @PluginMethod
+    fun getBackupRestoreState(call: PluginCall) {
+        runSafely(call) {
+            val state = restoreJournal.read()?.optString("state")
+            call.resolve(JSObject().put("state", state ?: JSObject.NULL))
+        }
+    }
+
+    @PluginMethod
+    fun commitBackupRestore(call: PluginCall) {
+        runSafely(call) {
+            restoreJournal.commit()
+            call.resolve(JSObject().put("committed", true))
+        }
+    }
+
+    @PluginMethod
+    fun rollbackBackupRestore(call: PluginCall) {
+        runSafely(call) {
+            val pending = restoreJournal.read()
+                ?: throw IllegalStateException("No pending restore journal exists.")
+            replaceNativeDatasets(pending.getJSONObject("safety"))
+            restoreJournal.markRolledBack()
+            call.resolve(JSObject().put("rolledBack", true))
+        }
+    }
+
+    @PluginMethod
+    fun clearBackupRestoreJournal(call: PluginCall) {
+        runSafely(call) {
+            restoreJournal.clear()
+            call.resolve(JSObject().put("cleared", true))
+        }
+    }
+
+    private fun replaceNativeDatasets(datasets: JSONObject) {
+        database.replaceBackupDatasets(datasets) {
+            OverlayDraftStore.replaceBackupDrafts(
+                context,
+                datasets.getJSONObject("recoverable-drafts").getJSONArray("records"),
+            )
         }
     }
 
