@@ -312,12 +312,13 @@ export class DropboxStorage {
       (a, b) => Date.parse(b.server_modified) - Date.parse(a.server_modified),
     )
     const current = entries.find((e) => e.path_lower === path.toLowerCase())
+    if (!current) throw new Error('dropbox_upload_verification_failed')
     const newest = entries.reduce(
       (time, e) => Math.max(time, Date.parse(e.server_modified) || 0),
       0,
     )
+    let retainedCount = entries.length
     if (
-      current &&
       Date.parse(current.server_modified) >= newest &&
       entries.length > RETENTION
     ) {
@@ -333,11 +334,12 @@ export class DropboxStorage {
           if (!del.ok && del.status !== 409)
             throw new Error('dropbox_retention_failed')
         }
+      retainedCount = RETENTION
     }
     return {
       snapshotId: p.manifest.snapshotId,
       verified: true,
-      retainedCount: Math.min(entries.length, RETENTION),
+      retainedCount,
     }
   }
   async list(): Promise<
@@ -365,7 +367,7 @@ export class DropboxStorage {
   async download(snapshotId: string): Promise<Pkg> {
     if (!idOk(snapshotId)) throw new Error('invalid_snapshot_id')
     const entry = (await this.listEntries()).find((e) =>
-      e.name.endsWith('-' + snapshotId + '.json'),
+      e.name === snapshotId + '.json',
     )
     if (!entry) throw new Error('backup_not_found')
     const envelope = await this.readEnvelope(entry.path_lower),
