@@ -24,7 +24,7 @@ export class AddressEnrichmentManager {
     if (!this.provider.isConfigured) return Promise.resolve()
     if (this.processing) return this.processing
 
-    const task = this.processBatches()
+    const task = this.processBatches().catch(() => undefined)
     this.processing = task
     void task.finally(() => {
       if (this.processing === task) this.processing = null
