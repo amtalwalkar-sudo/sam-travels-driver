@@ -13,7 +13,7 @@ export function b64url(bytes: Uint8Array): string {
   return btoa(raw)
     .replace(/=/g, '')
     .replace(/\\+/g, '-')
-    .replace(/\\/ / g, '_')
+    .replace(/\//g, '_')
 }
 export function unb64url(value: string): Uint8Array {
   if (!/^[A-Za-z0-9_-]+$/.test(value)) throw new Error('invalid_base64url')

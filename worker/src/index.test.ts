@@ -21,7 +21,6 @@ class OwnerStub {
     string,
     { verifier: string; returnUri: string; expiresAt: number }
   >()
-  states = new Map<string, { verifier: string; expiresAt: number }>()
   async fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const path = new URL(String(input)).pathname
     const body = JSON.parse(String(init?.body ?? '{}')) as Record<
@@ -53,21 +52,6 @@ class OwnerStub {
             verifier: saved.verifier,
             returnUri: saved.returnUri,
           })
-        : Response.json({}, { status: 401 })
-    }
-    if (path === '/issue-state') {
-      this.states.set(String(body.stateHash), {
-        verifier: String(body.verifier),
-        expiresAt: Number(body.expiresAt),
-      })
-      return Response.json({ issued: true })
-    }
-    if (path === '/consume-state') {
-      const key = String(body.stateHash)
-      const saved = this.states.get(key)
-      this.states.delete(key)
-      return saved && saved.expiresAt > Date.now()
-        ? Response.json({ verifier: saved.verifier })
         : Response.json({}, { status: 401 })
     }
     if (path === '/issue-ticket') {
@@ -102,7 +86,8 @@ const env: Env = {
   DROPBOX_APP_KEY: 'app-key',
   DROPBOX_APP_SECRET: 'app-secret',
   DROPBOX_REDIRECT_URI: 'https://backup.example.com/oauth/dropbox/callback',
-  APP_RETURN_URI: 'samtravels://backup/dropbox/callback',
+  APP_RETURN_URI_ANDROID: 'samtravels://backup/dropbox/callback',
+  APP_RETURN_URI_PWA: 'https://app.example.com/backup/oauth/callback',
   ALLOWED_APP_ORIGINS: 'https://app.example.com,capacitor://localhost',
   TOKEN_ENCRYPTION_KEY: b64(new Uint8Array(32).fill(9)),
   BACKUP_KEYRING_JSON: JSON.stringify({

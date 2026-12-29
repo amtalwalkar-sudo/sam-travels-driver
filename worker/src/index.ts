@@ -392,20 +392,15 @@ export default {
     try {
       return cors(request, await route(request, env), env)
     } catch (error) {
+      const message = error instanceof Error ? error.message : ''
       const status =
-        error instanceof Error && error.message === 'service_not_configured'
-          ? 503
-          : 500
-      return cors(
-        request,
-        json(
-          {
-            error: status === 503 ? 'service_not_configured' : 'request_failed',
-          },
-          status,
-        ),
-        env,
-      )
+        message === 'service_not_configured' ? 503 :
+        message === 'body_too_large' ? 413 :
+        message === 'invalid_content_type' || message === 'invalid_request' ? 400 : 500
+      const code = status === 503 ? 'service_not_configured' :
+        status === 413 ? 'request_too_large' :
+        status === 400 ? 'invalid_request' : 'request_failed'
+      return cors(request, json({ error: code }, status), env)
     }
   },
 }
