@@ -541,8 +541,7 @@ If a stage is only partially complete, document it as partial and do not advance
 
 Status: **COMPLETE — software and automated acceptance (2026-12-29).** Live provider validation and physical-phone acceptance remain separate outstanding checks.
 
-**Status: APPROVED — preparation and implementation authorized by the user.**
-This is a bounded additive feature; it must not alter existing driver workflows
+This is a bounded additive feature; it does not alter existing driver workflows
 or operational business rules.
 
 ### Objective
@@ -582,7 +581,10 @@ cancellation, or fuel operation.
   not proof of provider reachability. A real geocoding request tests service
   reachability; no separate ping.
 - Process pending snapshots on new capture, connectivity becoming available,
-  application launch, and foreground return. No periodic connectivity polling,
+  application launch, and foreground return. Native overlay snapshots are
+  persisted with the same pending envelope and are discovered by the main
+  application lifecycle trigger on launch/foreground; the overlay WebView
+  does not start a second geocoding manager. No periodic connectivity polling,
   retry timer, persisted retry timestamp, exponential backoff, or permanent
   background service.
 - Failed requests remain pending and do not immediately self-retry. A later
@@ -624,6 +626,9 @@ Verify exact current terms before release.
 - Inspect PWA IndexedDB schema/version/normalizers, Android SQLite JSON
   columns/mappers, the Capacitor bridge, overlay location reads, Timeline
   projections, and all location display components.
+- Include the native floating overlay direct Android LocationManager capture
+  path. Its snapshots must use the same stable-ID and pending-status envelope
+  as snapshots captured by the PWA geolocation helper.
 - Decide from actual persistence semantics whether the feature can be added to
   existing JSON payloads without schema changes. If a schema migration is
   genuinely required, make it additive and test historical fixtures; do not
@@ -678,11 +683,12 @@ Verify exact current terms before release.
 
 **5F — regression, provider and integration verification**
 
-- Test all existing capture call sites, legacy reads, stable IDs, exact-snapshot
-  updates, PWA/Android persistence, provider normalization, provider replacement
-  with a fake adapter, invalid coordinates, bounded concurrency, in-flight
-  deduplication, late/deleted snapshots, offline triggers, failed-request loop
-  prevention, automatic UI updates, and attribution.
+- Test all existing capture call sites, including the native overlay snapshot
+  envelope and missing-accuracy behavior; legacy reads, stable IDs,
+  exact-snapshot updates, PWA/Android persistence, provider normalization,
+  provider replacement with a fake adapter, invalid coordinates, bounded
+  concurrency, in-flight deduplication, late/deleted snapshots, offline triggers,
+  failed-request loop prevention, automatic UI updates, and attribution.
 - Existing workflow, fuel, cancellation, persistence/idempotency, lifecycle, and
   architecture tests remain mandatory.
 - CI must not call Geoapify. Live provider spot-checks are a separate controlled
@@ -700,8 +706,9 @@ Verify exact current terms before release.
 - Address changes affect only the intended snapshot metadata.
 - Timeline and other location displays update automatically.
 - Legacy data and all existing business workflows remain compatible.
-- Full required PWA and Android CI passes on the exact code commit and again on
-  the documentation-close commit.
+- Full PWA and Android CI passes on the exact code-completion commit. PWA CI
+  must also pass on the documentation-close commit; the path-aware Android
+  workflow may correctly skip a documentation-only commit.
 - PR #42 remains open, Draft, and unmerged.
 - Physical-phone validation remains separate and is not implied by CI.
 
@@ -709,20 +716,27 @@ Verify exact current terms before release.
 
 **Status: COMPLETE for the approved software and automated acceptance scope.**
 
-- **Code completion commit:** `1874524cdf71c182e4dcf04f4267818469f505f3`
-- **Push PWA CI:** run `52419488214` — completed, success.
-- **PR PWA CI:** run `52419492454` — completed, success.
-- **Push Android Build:** run `52419488290` — completed, success, including the signed APK and in-place update compatibility gate.
-- **PR Android Build:** run `52419492664` — completed, success. The signed-release gate is intentionally skipped on pull-request events; the push run executed it successfully.
+- **Code completion commit:** `03f377f2191006d2e9388b51f4cbc8c8e738fcca`
+- **Push PWA CI:** run `52431975266` — completed, success.
+- **PR PWA CI:** run `52431982319` — completed, success.
+- **Push Android Build:** run `52431975353` — completed, success, including the signed APK and in-place update compatibility gate.
+- **PR Android Build:** run `52431982287` — completed, success. The signed-release gate is intentionally skipped on pull-request events; the push run executed it successfully.
 
 **Verified automated evidence:**
 
 - PWA formatting, TypeScript typecheck, lint, production build, and **221 tests across 45 test files** passed. Tests cover the shared manager, provider adapter mapping/errors, PWA IndexedDB discovery/update, Timeline location presentation, and provider-independent attribution.
 - Android debug APK and signed release APK builds passed.
-- Android instrumentation suite: **31/31 tests passed**, including fresh schema, v8→v14, v12→v14, and v13→v14 upgrade paths, plus address snapshot persistence and exact-ID update behavior.
+- Android instrumentation suite: **33/33 tests passed**, including fresh schema, v8→v14, v12→v14, and v13→v14 upgrade paths, plus address snapshot persistence and exact-ID update behavior.
 - Host-controlled Android process-death and reboot checks passed for the existing fare/cancellation draft and active workflow recovery paths, including the BOOT_COMPLETED overlay recovery check.
-- The signed in-place update gate passed: it installed the published v16 package, updated to the new signed package without uninstalling or clearing app data, verified package/signature continuity, and verified the operational database upgrade from schema v12 to v14 with existing records/drafts preserved.
+- The signed in-place update gate passed: it installed the published v16 package, updated to the new signed package without uninstalling or clearing app data, verified package/signature continuity, and verified the operational database upgrade from schema v12 to v14 with existing records/drafts preserved. The signed update produced versionCode 1420 / versionName 1.0.1420.
 - PWA and Android address-enrichment tests use fake providers. CI does not call Geoapify or consume its quota.
+- The native overlay direct LocationManager snapshot path now creates a unique
+  snapshot ID and pending status, so those GPS points are also discoverable by
+  the shared enrichment manager. A regression test covers identity, pending
+  status, coordinates, timestamp, and a missing accuracy reading.
+- The PWA, Android debug, and signed Android release build workflows inject the
+  optional VITE_GEOAPIFY_API_KEY Actions secret. If it is not configured,
+  enrichment stays disabled and coordinates remain available.
 
 **Outstanding checks (not claimed complete):**
 
