@@ -586,7 +586,11 @@ export class IndexedDbDriverStateRepository
     operationRequest.onsuccess = () => {
       const prior = operationRequest.result as StoredOperation | undefined
       if (prior) {
-        if (prior.payload !== payload) {
+        if (
+          prior.payloadSha256
+            ? prior.payloadSha256 !== payloadSha256
+            : prior.payload !== payload
+        ) {
           failure = new Error(
             'Operation ID was already used for a different command.',
           )
@@ -702,7 +706,11 @@ export class IndexedDbDriverStateRepository
     operationRequest.onsuccess = () => {
       const prior = operationRequest.result as StoredOperation | undefined
       if (prior) {
-        if (prior.payload !== payload) {
+        if (
+          prior.payloadSha256
+            ? prior.payloadSha256 !== payloadSha256
+            : prior.payload !== payload
+        ) {
           failure = new Error(
             'Operation ID was already used for a different command.',
           )
@@ -805,7 +813,11 @@ export class IndexedDbDriverStateRepository
     operationRequest.onsuccess = () => {
       const prior = operationRequest.result as StoredOperation | undefined
       if (prior) {
-        if (prior.payload !== payload) {
+        if (
+          prior.payloadSha256
+            ? prior.payloadSha256 !== payloadSha256
+            : prior.payload !== payload
+        ) {
           failure = new Error(
             'Operation ID was already used for a different command.',
           )
@@ -935,7 +947,11 @@ export class IndexedDbDriverStateRepository
     operationRequest.onsuccess = () => {
       const prior = operationRequest.result as StoredOperation | undefined
       if (prior) {
-        if (prior.payload !== payload) {
+        if (
+          prior.payloadSha256
+            ? prior.payloadSha256 !== payloadSha256
+            : prior.payload !== payload
+        ) {
           failure = new Error(
             'Operation ID was already used for a different command.',
           )
