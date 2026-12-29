@@ -147,4 +147,37 @@ describe('BackupRestoreEngine', () => {
       'invalid or unsupported',
     )
   })
+  it('verifies cross-platform datasets independent of adapter query ordering', async () => {
+    const registry = createDefaultBackupDatasetRegistry()
+    const source = {
+      platform: 'pwa' as const,
+      capture: async () => ({
+        ...inventory(),
+        shifts: {
+          schemaVersion: 1,
+          records: [{ id: 'shift-b' }, { id: 'shift-a' }],
+        },
+      }),
+    }
+    const incoming = await new BackupEngine(registry, source).createSnapshot()
+    let current = inventory()
+    const target: BackupRestoreAdapter = {
+      platform: 'android',
+      capture: async () => ({
+        ...structuredClone(current),
+        shifts: {
+          schemaVersion: 1,
+          records: [{ id: 'shift-a' }, { id: 'shift-b' }],
+        },
+      }),
+      replace: async (next) => {
+        current = structuredClone(next)
+      },
+    }
+
+    await expect(
+      new BackupRestoreEngine(registry, target).restore(incoming),
+    ).resolves.toEqual({ restoredSnapshotId: incoming.manifest.snapshotId })
+  })
+
 })

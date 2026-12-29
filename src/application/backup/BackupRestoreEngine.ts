@@ -38,6 +38,12 @@ function stableJson(value: unknown): string {
   return JSON.stringify(value) ?? 'null'
 }
 
+function canonicalRecords(records: unknown[]): unknown[] {
+  return [...records].sort((left, right) =>
+    stableJson(left).localeCompare(stableJson(right)),
+  )
+}
+
 async function sha256(value: unknown): Promise<string> {
   const digest = await globalThis.crypto.subtle.digest(
     'SHA-256',
@@ -148,8 +154,10 @@ export class BackupRestoreEngine {
       this.registry.assertComplete(actual)
       for (const definition of this.registry.all()) {
         if (
-          stableJson(actual[definition.id]) !==
-          stableJson(incoming.datasets[definition.id])
+          stableJson(canonicalRecords(actual[definition.id].records)) !==
+          stableJson(
+            canonicalRecords(incoming.datasets[definition.id].records),
+          )
         ) {
           throw new Error(
             `Restore verification failed for dataset: ${definition.id}`,
