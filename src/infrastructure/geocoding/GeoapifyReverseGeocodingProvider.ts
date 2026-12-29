@@ -17,6 +17,7 @@ interface GeoapifyAddressResult {
   city?: string
   state?: string
   formatted?: string
+  distance?: number
 }
 
 interface GeoapifyResponse {
@@ -69,6 +70,9 @@ export function normalizeGeoapifyAddress(
   }
   const formattedAddress = clean(result.formatted)
   if (formattedAddress) address.formattedAddress = formattedAddress
+  if (Number.isFinite(result.distance) && (result.distance ?? 0) >= 0) {
+    address.matchDistanceMeters = result.distance
+  }
   return address
 }
 
