@@ -88,6 +88,14 @@ describe('IndexedDB backup snapshot capture', () => {
     ])
     expect(snapshot.corrections?.records).toEqual([{ id: 'correction-1' }])
     expect(snapshot.operations?.records).toHaveLength(1)
+    expect(snapshot.operations?.records[0]).toMatchObject({
+      operationId: 'operation-1',
+      committedAt: '2026-12-29T00:00:00.000Z',
+    })
+    expect(
+      (snapshot.operations?.records[0] as { payloadSha256: string })
+        .payloadSha256,
+    ).toMatch(/^[a-f0-9]{64}$/)
     expect(snapshot['recoverable-drafts']?.records).toHaveLength(1)
     expect(snapshot['pending-commands']?.records).toHaveLength(1)
   })
