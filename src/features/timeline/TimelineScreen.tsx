@@ -103,6 +103,14 @@ export default function TimelineScreen() {
     }
   }, [refreshVersion])
 
+  const addressAttributions = Array.from(
+    new Map(
+      entries
+        .flatMap((entry) => entry.location?.address?.attribution ?? [])
+        .map((item) => [`${item.label}:${item.url ?? ''}`, item]),
+    ).values(),
+  )
+
   const effectiveSource = source ? applyCorrections(source, corrections) : null
 
   function correctionTargetFor(
@@ -305,20 +313,20 @@ export default function TimelineScreen() {
             ))}
           </ol>
         )}
-        {entries.some((entry) => entry.location?.addressStatus === 'resolved') && (
+        {addressAttributions.length > 0 && (
           <p className="timeline-attribution">
-            Address data ©{' '}
-            <a
-              href="https://www.openstreetmap.org/copyright"
-              target="_blank"
-              rel="noreferrer"
-            >
-              OpenStreetMap contributors
-            </a>
-            {' · '}
-            <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">
-              Powered by Geoapify
-            </a>
+            {addressAttributions.map((item, index) => (
+              <span key={`${item.label}:${item.url ?? ''}`}>
+                {item.url ? (
+                  <a href={item.url} target="_blank" rel="noreferrer">
+                    {item.label}
+                  </a>
+                ) : (
+                  item.label
+                )}
+                {index < addressAttributions.length - 1 ? ' · ' : ''}
+              </span>
+            ))}
           </p>
         )}
         <p className="timeline-footnote">
