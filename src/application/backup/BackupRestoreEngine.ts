@@ -25,12 +25,15 @@ export class BackupRestoreError extends Error {
 }
 
 function stableJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`
+  if (Array.isArray(value)) {
+    return `[${value.map(stableJson).join(',')}]`
+  }
   if (value && typeof value === 'object') {
     const object = value as Record<string, unknown>
-    return `{${Object.keys(object).sort().map((key) =>
-      `${JSON.stringify(key)}:${stableJson(object[key])}`,
-    ).join(',')}}`
+    const entries = Object.keys(object)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${stableJson(object[key])}`)
+    return `{${entries.join(',')}}`
   }
   return JSON.stringify(value) ?? 'null'
 }
@@ -107,12 +110,15 @@ export async function validateBackupPackage(
     if (entry.recordCount !== dataset.records.length) {
       throw new Error(`Backup record count mismatch: ${entry.id}`)
     }
-    if (entry.sha256 !== await sha256(dataset.records)) {
+    if (entry.sha256 !== (await sha256(dataset.records))) {
       throw new Error(`Backup checksum mismatch: ${entry.id}`)
     }
   }
   for (const definition of definitions) {
-    if (!manifestIds.has(definition.id) || !Object.hasOwn(datasets, definition.id)) {
+    if (
+      !manifestIds.has(definition.id) ||
+      !Object.hasOwn(datasets, definition.id)
+    ) {
       throw new Error(`Required backup dataset is missing: ${definition.id}`)
     }
   }
@@ -132,7 +138,10 @@ export class BackupRestoreEngine {
 
   async restore(value: unknown): Promise<{ restoredSnapshotId: string }> {
     const incoming = await validateBackupPackage(this.registry, value)
-    const safety = await new BackupEngine(this.registry, this.adapter).createSnapshot()
+    const safety = await new BackupEngine(
+      this.registry,
+      this.adapter,
+    ).createSnapshot()
     try {
       await this.adapter.replace(structuredClone(incoming.datasets))
       const actual = await this.adapter.capture()

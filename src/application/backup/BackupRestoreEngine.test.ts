@@ -20,7 +20,9 @@ const inventory = (): Record<string, BackupDataset> => ({
   'pending-commands': { schemaVersion: 1, records: [] },
 })
 
-function adapter(initial: Record<string, BackupDataset>): BackupRestoreAdapter {
+function adapter(
+  initial: Record<string, BackupDataset>,
+): BackupRestoreAdapter {
   let current = structuredClone(initial)
   return {
     platform: 'android',
@@ -49,7 +51,10 @@ describe('BackupRestoreEngine', () => {
       shifts: { schemaVersion: 1, records: [{ id: 'old-shift' }] },
     })
 
-    const result = await new BackupRestoreEngine(registry, target).restore(incoming)
+    const result = await new BackupRestoreEngine(
+      registry,
+      target,
+    ).restore(incoming)
 
     expect(result.restoredSnapshotId).toBe('portable-snapshot')
     expect(await target.capture()).toEqual(inventory())
@@ -57,7 +62,10 @@ describe('BackupRestoreEngine', () => {
 
   it('rejects corrupt checksums before capturing safety state or mutating data', async () => {
     const registry = createDefaultBackupDatasetRegistry()
-    const source = { platform: 'pwa' as const, capture: async () => inventory() }
+    const source = {
+      platform: 'pwa' as const,
+      capture: async () => inventory(),
+    }
     const incoming = await new BackupEngine(registry, source).createSnapshot()
     incoming.datasets.shifts!.records[0] = { id: 'tampered' }
     const target = adapter(inventory())
@@ -72,7 +80,10 @@ describe('BackupRestoreEngine', () => {
 
   it('reapplies the pre-restore safety snapshot when replacement fails', async () => {
     const registry = createDefaultBackupDatasetRegistry()
-    const source = { platform: 'pwa' as const, capture: async () => inventory() }
+    const source = {
+      platform: 'pwa' as const,
+      capture: async () => inventory(),
+    }
     const incoming = await new BackupEngine(registry, source).createSnapshot()
     const before = inventory()
     let current = structuredClone(before)
@@ -101,7 +112,10 @@ describe('BackupRestoreEngine', () => {
 
   it('reports an explicit fatal state if rollback itself fails', async () => {
     const registry = createDefaultBackupDatasetRegistry()
-    const source = { platform: 'pwa' as const, capture: async () => inventory() }
+    const source = {
+      platform: 'pwa' as const,
+      capture: async () => inventory(),
+    }
     const incoming = await new BackupEngine(registry, source).createSnapshot()
     const target: BackupRestoreAdapter = {
       platform: 'android',
@@ -118,7 +132,10 @@ describe('BackupRestoreEngine', () => {
 
   it('rejects duplicate manifest entries and unsupported format versions', async () => {
     const registry = createDefaultBackupDatasetRegistry()
-    const source = { platform: 'pwa' as const, capture: async () => inventory() }
+    const source = {
+      platform: 'pwa' as const,
+      capture: async () => inventory(),
+    }
     const incoming = await new BackupEngine(registry, source).createSnapshot()
     incoming.manifest.datasets.push(incoming.manifest.datasets[0]!)
     await expect(validateBackupPackage(registry, incoming)).rejects.toThrow(
