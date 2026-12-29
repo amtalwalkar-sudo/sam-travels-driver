@@ -1399,6 +1399,7 @@ export class IndexedDbDriverStateRepository
           id: string
           state: string
           safety: Record<string, BackupDataset>
+          incoming: Record<string, BackupDataset>
         }
       | undefined
     >(read.objectStore('restoreJournal').get('active'))
