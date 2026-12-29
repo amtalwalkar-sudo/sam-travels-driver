@@ -1,9 +1,16 @@
+export interface GeoLocationAttribution {
+  label: string
+  url?: string
+}
+
 export interface GeoLocationAddress {
   primaryAddress: string
   secondaryAddress: string
   formattedAddress?: string
   /** Distance from the GPS point to the matched provider result, when supplied. */
   matchDistanceMeters?: number
+  /** Provider/source attribution travels with the stored address, not the UI. */
+  attribution?: GeoLocationAttribution[]
 }
 
 export interface GeoLocationSnapshot {
