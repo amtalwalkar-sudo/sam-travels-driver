@@ -266,10 +266,12 @@ class DriverStatePlugin : Plugin() {
         runSafely(call) {
             val datasets = call.getObject("datasets")
                 ?: throw IllegalArgumentException("Backup datasets are required.")
-            database.replaceBackupDatasets(JSONObject(datasets.toString())) {
+            val jsonDatasets = JSONObject(datasets.toString())
+            database.replaceBackupDatasets(jsonDatasets) {
                 OverlayDraftStore.replaceBackupDrafts(
                     context,
-                    datasets.getJSONArray("recoverable-drafts").let { it.getJSONArray("records") },
+                    jsonDatasets.getJSONObject("recoverable-drafts")
+                        .getJSONArray("records"),
                 )
             }
             call.resolve(JSObject().put("restored", true))
