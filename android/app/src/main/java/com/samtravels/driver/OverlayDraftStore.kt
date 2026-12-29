@@ -83,7 +83,7 @@ internal class OverlayDraftStore(
 
     /** Called only after the engine has confirmed the business commit. */
     fun clearAfterCommit(): Boolean = synchronized(OverlayDraftStoreLock) {
-        return runCatching {
+        runCatching {
             val drafts = readDrafts()
             drafts.remove(draftKey)
             if (drafts.length() == 0) {
@@ -117,7 +117,7 @@ internal class OverlayDraftStore(
             context.getSharedPreferences(legacyPreferencesName, Context.MODE_PRIVATE)
                 .edit().clear().commit()
         }
-        return drafts
+        drafts
     }
 
     private fun importLegacyDrafts(drafts: JSONObject): Boolean {
