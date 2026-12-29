@@ -17,7 +17,7 @@ export function b64url(bytes: Uint8Array): string {
   for (const b of bytes) raw += String.fromCharCode(b)
   return btoa(raw)
     .replace(/=/g, '')
-    .replace(/\\+/g, '-')
+    .replace(/\+/g, '-')
     .replace(/\//g, '_')
 }
 export function unb64url(value: string): Uint8Array {

@@ -95,6 +95,7 @@ This register captures decisions that future implementation must preserve. New p
 - The 2026-12-30 Delivery 4 authentication audit found no implemented app authentication, OPAQUE, PIN, ARK, device-enrollment, or Worker code. Those items were requirements only, not shipped capabilities.
 - For the frozen single-owner backup scope, Dropbox OAuth is the sole user-facing identity/authorization step. Do not add a separate OPAQUE/PIN/ARK login or recovery system solely for backup. The earlier OPAQUE/PIN/ARK requirements are superseded for this scope; revisit only if a future product requirement needs identity independent of Dropbox.
 - Delivery 4's centrally recoverable encryption keys are Worker-held, versioned secrets with a documented offline continuity/escrow procedure. The driver never manages keys. See [Cloud Backup Delivery 4](./CLOUD_BACKUP_DELIVERY_4.md).
+- Delivery 4A uses one singleton SQLite-backed Durable Object inside the single Cloudflare Worker for atomic owner binding, one-time OAuth state/tickets, hashed app sessions, revocation, and the encrypted refresh-token envelope. No KV/D1 namespace or separate backup database is required.
 
 ## 10. Deferred capabilities
 
