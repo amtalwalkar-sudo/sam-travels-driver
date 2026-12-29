@@ -137,6 +137,16 @@ On failure, the snapshot remains pending. The failed request is not immediately 
 
 Resolved address metadata is durable and may be displayed immediately on later screen visits. While pending or unresolved, the original coordinates remain visible. Active views receive an update notification so they can replace the coordinates without refresh or record reopening.
 
+### Capture adapter and identity contract
+
+The browser and native overlay retain different acquisition adapters because they run in different execution surfaces, but they emit the same canonical pending-snapshot wire shape: `id`, `addressStatus`, `latitude`, `longitude`, `accuracyMeters`, and `capturedAt`. A missing accuracy is represented as JSON `null`; no address exists until enrichment succeeds. The TypeScript capture API exposes the required new-capture fields through `PendingGeoLocationSnapshot`; the native overlay helper validates its fix and emits the matching JSON envelope. Both IDs are UUIDs created once at the actual capture boundary.
+
+Normal shift, trip, cancellation, and fuel actions use the browser capture adapter once for the action they own. Floating-overlay swipe and cancellation commands use the native Android adapter once, pass that snapshot through the shared `DriverOperationsEngine`, and persist it in the same Android SQLite database. The two surfaces are alternative ways to initiate an action; the native overlay does not follow its own capture with a browser capture. A separate real capture always receives a separate ID, even when its coordinates happen to be identical.
+
+A single captured snapshot may be referenced by more than one parent record as the workflow carries it forward. Those references retain the same ID and represent one capture, not new fixes. Both persistence adapters deduplicate pending work by snapshot ID and update every reference to that exact ID. Different IDs are never merged by coordinate or proximity.
+
+The main application's existing enrichment manager reads pending Android snapshots through the native repository backed by the same SQLite file used by the overlay service. The overlay WebView does not create a second manager or database. PWA IndexedDB and Android SQLite remain platform-local stores implementing the same logical snapshot and enrichment contract.
+
 ## GPS address enrichment persistence — Delivery 5
 
 GPS coordinates remain the authoritative snapshot. Address metadata is stored inside the existing parent-record location JSON; there is no separate geocoding database, outbox, or queue table.

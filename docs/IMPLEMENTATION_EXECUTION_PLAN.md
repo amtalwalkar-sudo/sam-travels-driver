@@ -745,3 +745,21 @@ Verify exact current terms before release.
 - If `VITE_GEOAPIFY_API_KEY` is not configured in the build environment, enrichment remains disabled and snapshots safely remain pending.
 
 PR #42 remains open, Draft, and unmerged. No physical-device acceptance is implied by CI.
+
+
+### Delivery 5 GPS capture-path consistency correction — verified 2026-12-29
+
+**Status: COMPLETE for the approved software and automated acceptance scope.**
+
+- **Code completion commit:** `bcaad5fc61a23aa8b70f61243aac636d645cfef1`.
+- **Push PWA CI:** run `52435718990` — success; formatting, typecheck, lint, production build, **222 tests across 45 test files**.
+- **PR PWA CI:** run `52435723401` — success.
+- **Push Android Build:** run `52435718984` — success; debug APK, **34/34 instrumentation tests**, signed release APK, and in-place update compatibility gate all passed.
+- **PR Android Build:** run `52435723404` — success; debug APK and **34/34 instrumentation tests** passed. Signed release gate is correctly skipped on pull-request events.
+- The signed update gate verified the package/signature and installed the published v16 APK before updating in place to versionCode **1427** / versionName **1.0.1427**. It preserved the populated operational database, migrated SQLite schema v12→v14, and retained fare/cancellation drafts without uninstalling or clearing app data.
+- Added a strict `PendingGeoLocationSnapshot` type so new browser captures cannot omit their stable ID or pending status. Existing `GeoLocationSnapshot` remains backward-compatible for legacy persisted records.
+- Hardened the native overlay snapshot creation boundary and asserted that its JSON field set matches the canonical pending snapshot envelope. Missing accuracy remains explicit JSON null.
+- Added native SQLite regression coverage proving that repeated references to one snapshot ID are enriched as one capture, while an independent capture with identical coordinates keeps a separate ID and remains pending.
+- Full capture-path audit confirmed normal UI and floating overlay are alternative action surfaces: browser capture is used by normal actions; native `LocationManager` capture is used by overlay commands. Each command passes one snapshot into the same application engine and existing platform persistence. The shared enrichment manager discovers both via the existing repository/database paths; no second manager, database, or GPS capture was added.
+
+Physical Android acceptance remains outstanding. Live Geoapify/provider-key checks remain separate and were not exercised by CI. PR #42 remains open, Draft, and unmerged.
