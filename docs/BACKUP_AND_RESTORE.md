@@ -4,7 +4,9 @@
 
 Backup is a recovery copy of local-first operational data. It is not a cloud database, multi-device synchronization, or a second operational source of truth. Driver operations continue to commit locally and never wait for backup availability.
 
-Provider-specific account setup, Dropbox OAuth, managed encryption keys, key recovery, hosting, retention policy, and user onboarding are deliberately deferred. This delivery builds the provider-independent snapshot foundation only.
+The provider-independent snapshot and restore foundation is implemented in Deliveries 1–3. Remote provider integration is now approved under the frozen [Cloud Backup Delivery 4 specification](./CLOUD_BACKUP_DELIVERY_4.md): one Cloudflare Worker, one company-controlled Dropbox App Folder, Dropbox OAuth as the sole backup sign-in/owner identity, centrally recoverable versioned encryption, automatic daily full snapshots, verified uploads, and explicit safe restore. This remains a backup/recovery path—not cloud sync or a second operational source of truth.
+
+The 2026-12-30 repository audit found no existing app login, OPAQUE/PIN/ARK implementation, or Worker service. Delivery 4 therefore does not reuse or create a separate app-account system; Dropbox OAuth supplies the approved backup identity.
 
 ## Common logical package
 
@@ -80,6 +82,12 @@ A snapshot is accepted only when its required datasets validate and its platform
 - Implementation details and operational limits are recorded in [`RESTORE_RECOVERY_PROTOCOL.md`](./RESTORE_RECOVERY_PROTOCOL.md).
 - Full PWA and Android CI on the exact final commit remains the completion gate. Physical-phone acceptance remains separate; no remote backup or device-loss recovery claim is made.
 
-### Remote provider — DEFERRED
+### Delivery 4 — Dropbox cloud backup — APPROVED / SPECIFICATION FROZEN
 
-Dropbox accounts, OAuth, backend hosting, managed encryption/key recovery, retention, and scheduling remain deferred until separately approved.
+The complete approved scope, security boundaries, authentication audit, staged implementation sequence, and exit gates are maintained in [CLOUD_BACKUP_DELIVERY_4.md](./CLOUD_BACKUP_DELIVERY_4.md).
+
+Frozen user experience: connect the single company Dropbox account once; backups then run automatically when due and when the platform permits. No user-visible encryption keys or recovery phrases. On a replacement device, connect the same Dropbox account and explicitly choose a verified compatible snapshot to restore.
+
+Frozen architecture: one Cloudflare Worker; one restricted Dropbox App Folder; one minimal KV record for encrypted refresh-token/connection state; encrypted snapshot objects and history in Dropbox. No D1 catalogue, separate app login, OPAQUE/PIN/ARK backup identity, microservices, live sync, multi-driver support, incremental chains, or automatic restore.
+
+Delivery 4 implementation is not yet started. Its stages 4A–4E and end-to-end acceptance gates are defined in the specification.
