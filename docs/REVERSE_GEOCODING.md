@@ -36,7 +36,6 @@ Attribution is normalized into generic per-address metadata by the provider adap
 
 The provider-specific implementation belongs only in src/infrastructure/geocoding. The provider selection is composed in src/app/addressEnrichment.ts. Keep provider response fields out of the domain contract. The domain stores normalized address lines, optional full address, optional match distance, and generic attribution items. It does not store Geoapify response objects.
 
-
 ## Processing limits
 
 The shared manager processes at most 12 snapshots in one batch, with concurrency 3, and at most 60 snapshots per legitimate trigger. It discovers pending snapshots from the existing parent-record stores and does not create a separate queue. A request timeout bounds each provider call; it is not a retry timer. Failed snapshots remain pending until another legitimate trigger.
@@ -44,6 +43,7 @@ The shared manager processes at most 12 snapshots in one batch, with concurrency
 ## Live validation status
 
 Automated CI uses fake providers only; it never calls Geoapify. Before physical-phone acceptance, configure the dedicated `VITE_GEOAPIFY_API_KEY` build secret and verify:
+
 - Reverse-geocoding quality at representative locations in the intended Maharashtra operating area.
 - The actual PWA origin restriction and Android WebView origin restriction on the installed app.
 - Provider quota limits and required attribution in the deployed UI.
