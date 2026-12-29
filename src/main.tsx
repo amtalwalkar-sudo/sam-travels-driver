@@ -1,7 +1,11 @@
 import React from 'react'
 import { Capacitor } from '@capacitor/core'
-import { recoverNativeRestoreAtStartup } from './infrastructure/persistence/native/NativeDriverStateRepository'
-import { IndexedDbDriverStateRepository } from './infrastructure/persistence/browser/IndexedDbDriverStateRepository'
+import {
+  recoverNativeRestoreAtStartup,
+} from './infrastructure/persistence/native/NativeDriverStateRepository'
+import {
+  IndexedDbDriverStateRepository,
+} from './infrastructure/persistence/browser/IndexedDbDriverStateRepository'
 import ReactDOM from 'react-dom/client'
 import App from './app/App'
 import { OverlayFormApp } from './overlay-form/OverlayFormApp'
@@ -28,11 +32,11 @@ async function bootstrap() {
       </React.StrictMode>,
     )
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown recovery failure.'
+    const message = error instanceof Error ? error.message : 'Recovery failed.'
     root.render(
       <main role="alert" className="app-recovery-error">
         <h1>Local data recovery required</h1>
-        <p>The driver workspace is locked because restore recovery could not be verified.</p>
+        <p>Restore recovery failed. The driver workspace is locked.</p>
         <p>{message}</p>
       </main>,
     )

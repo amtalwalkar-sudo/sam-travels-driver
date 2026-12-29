@@ -148,7 +148,7 @@ export class IndexedDbDriverStateRepository
     const existing = await requestResult<unknown>(journalStore.get('active'))
     if (existing) {
       throw new Error(
-        'A previous restore journal must be recovered before another restore can start.',
+        'Recover the previous restore before starting another restore.',
       )
     }
 
@@ -197,7 +197,7 @@ export class IndexedDbDriverStateRepository
           'Could not persist failed recovery state.',
         ).catch(() => undefined)
         const failure = new Error(
-          'Restore failed and durable recovery could not reapply the safety snapshot.',
+          'Restore failed; durable safety recovery also failed.',
         )
         ;(failure as Error & { cause?: unknown }).cause = {
           restoreError: error,
@@ -209,7 +209,7 @@ export class IndexedDbDriverStateRepository
     }
 
     // The committed marker is authoritative. If cleanup is interrupted, startup
-    // observes committed and retains the restored data before deleting the marker.
+    // keeps committed data and then deletes the marker.
     const cleanup = database.transaction('restoreJournal', 'readwrite')
     cleanup.objectStore('restoreJournal').delete('active')
     await waitForTransaction(
@@ -330,7 +330,7 @@ export class IndexedDbDriverStateRepository
         )
         previousEntries.forEach(({ key, value }) => storage.setItem(key, value))
       } catch {
-        // Preserve the original restore error; the caller reports rollback failure.
+        // Preserve the original error; the caller reports rollback failure.
       }
       try {
         transaction.abort()
@@ -1344,7 +1344,7 @@ export class IndexedDbDriverStateRepository
 
     if (journal.state !== 'applying' || !journal.safety) {
       throw new Error(
-        'A previous restore is in an unrecoverable state. Driver data is locked until recovery succeeds.',
+        'Previous restore recovery failed. Driver data remains locked.',
       )
     }
 
@@ -1353,7 +1353,10 @@ export class IndexedDbDriverStateRepository
     await this.applyReplacement(journal.safety, database)
     const cleanup = database.transaction('restoreJournal', 'readwrite')
     cleanup.objectStore('restoreJournal').delete('active')
-    await waitForTransaction(cleanup, 'Could not clear recovered restore journal.')
+    await waitForTransaction(
+      cleanup,
+      'Could not clear recovered restore journal.',
+    )
   }
 
   private openDatabase(): Promise<IDBDatabase> {
