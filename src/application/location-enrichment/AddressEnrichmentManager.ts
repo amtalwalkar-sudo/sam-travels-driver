@@ -91,7 +91,11 @@ export class AddressEnrichmentManager {
       )
       if (!updated) return 'failed'
 
-      this.onAddressUpdated()
+      try {
+        this.onAddressUpdated()
+      } catch {
+        // The address is already durable; a UI notification must not undo it.
+      }
       return 'resolved'
     } catch (error) {
       return error instanceof ReverseGeocodingUnavailableError
