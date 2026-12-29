@@ -53,14 +53,15 @@ export function normalizeGeoapifyAddress(
   ])[0]
   if (!primary) return null
 
-  const secondaryParts = uniqueParts([
-    clean(result.neighbourhood),
-    clean(result.suburb),
-    clean(result.city_district),
-    clean(result.district),
-    clean(result.city),
-    clean(result.state),
-  ]).filter((part) => part.toLocaleLowerCase() !== primary.toLocaleLowerCase())
+  const locality =
+    clean(result.neighbourhood) ??
+    clean(result.suburb) ??
+    clean(result.city_district) ??
+    clean(result.district)
+  const city = clean(result.city) ?? clean(result.district) ?? clean(result.state)
+  const secondaryParts = uniqueParts([locality, city]).filter(
+    (part) => part.toLocaleLowerCase() !== primary.toLocaleLowerCase(),
+  )
 
   const address: GeoLocationAddress = {
     primaryAddress: primary,
