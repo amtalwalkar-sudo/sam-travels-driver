@@ -1,5 +1,6 @@
 import type { GeoLocationSnapshot } from '../../domain/shared/GeoLocation'
 import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
+import { createEntityId } from '../../domain/shared/EntityId'
 
 /**
  * Best-effort, point-in-time location capture. Permission, provider and timeout
@@ -50,6 +51,8 @@ export async function captureLocationSnapshot(
                 return
               }
               finish({
+                id: createEntityId(),
+                addressStatus: 'pending',
                 latitude: position.coords.latitude,
                 longitude: position.coords.longitude,
                 accuracyMeters,
