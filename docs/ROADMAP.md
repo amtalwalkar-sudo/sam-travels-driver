@@ -166,7 +166,6 @@ The product and architecture direction is frozen. The authoritative specificatio
 
 Clear Data/reinstall recovery remains unavailable until Delivery 4 passes its end-to-end acceptance gates. Until then, clearing app data or uninstalling can permanently remove app-private data.
 
-
 ### Backup Delivery 4B — Dropbox storage adapter — implementation record
 
 - The Worker storage adapter now refreshes Dropbox access tokens from the encrypted Durable Object refresh token; access tokens are ephemeral. Rotated refresh tokens are re-encrypted with the dedicated token key before persistence.

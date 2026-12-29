@@ -101,7 +101,10 @@ function appReturnUri(env: Env, platform: string): string | null {
   if (platform === 'pwa') return env.APP_RETURN_URI_PWA
   return null
 }
-async function bodyJson(request: Request, maxBytes = MAX_BODY): Promise<Record<string, unknown>> {
+async function bodyJson(
+  request: Request,
+  maxBytes = MAX_BODY,
+): Promise<Record<string, unknown>> {
   if (
     !(request.headers.get('Content-Type') ?? '')
       .toLowerCase()
@@ -343,17 +346,31 @@ async function disconnect(request: Request, env: Env): Promise<Response> {
   if (!response.ok) return json({ error: 'unauthorized' }, 401)
   return json({ disconnected: true })
 }
-async function storageFor(request: Request, env: Env): Promise<DropboxStorage | Response> {
+async function storageFor(
+  request: Request,
+  env: Env,
+): Promise<DropboxStorage | Response> {
   const accountId = await sessionAccount(request, env)
   if (!accountId) return json({ error: 'unauthorized' }, 401)
-  return new DropboxStorage(env, (path, value) => ownerRequest(env, path, value), accountId)
+  return new DropboxStorage(
+    env,
+    (path, value) => ownerRequest(env, path, value),
+    accountId,
+  )
 }
 function storageError(error: unknown): Response {
   const code = error instanceof Error ? error.message : ''
   if (code === 'backup_not_found') return json({ error: code }, 404)
-  if (code.startsWith('invalid_') || code === 'backup_checksum_mismatch' || code === 'invalid_backup_inventory') return json({ error: 'invalid_backup_package' }, 400)
-  if (code === 'dropbox_reauthorization_required') return json({ error: code }, 409)
-  if (code === 'backup_package_too_large' || code === 'backup_object_too_large') return json({ error: 'backup_too_large' }, 413)
+  if (
+    code.startsWith('invalid_') ||
+    code === 'backup_checksum_mismatch' ||
+    code === 'invalid_backup_inventory'
+  )
+    return json({ error: 'invalid_backup_package' }, 400)
+  if (code === 'dropbox_reauthorization_required')
+    return json({ error: code }, 409)
+  if (code === 'backup_package_too_large' || code === 'backup_object_too_large')
+    return json({ error: 'backup_too_large' }, 413)
   return json({ error: 'backup_operation_failed' }, 503)
 }
 async function backupUpload(request: Request, env: Env): Promise<Response> {
@@ -361,21 +378,34 @@ async function backupUpload(request: Request, env: Env): Promise<Response> {
   if (storage instanceof Response) return storage
   try {
     const body = await bodyJson(request, 9 * 1024 * 1024)
-    if (!('snapshot' in body)) return json({ error: 'invalid_backup_package' }, 400)
+    if (!('snapshot' in body))
+      return json({ error: 'invalid_backup_package' }, 400)
     return json(await storage.upload(body.snapshot))
-  } catch (error) { return storageError(error) }
+  } catch (error) {
+    return storageError(error)
+  }
 }
 async function backupList(request: Request, env: Env): Promise<Response> {
   const storage = await storageFor(request, env)
   if (storage instanceof Response) return storage
-  try { return json({ snapshots: await storage.list() }) }
-  catch (error) { return storageError(error) }
+  try {
+    return json({ snapshots: await storage.list() })
+  } catch (error) {
+    return storageError(error)
+  }
 }
-async function backupDownload(request: Request, env: Env, snapshotId: string): Promise<Response> {
+async function backupDownload(
+  request: Request,
+  env: Env,
+  snapshotId: string,
+): Promise<Response> {
   const storage = await storageFor(request, env)
   if (storage instanceof Response) return storage
-  try { return json({ snapshot: await storage.download(snapshotId) }) }
-  catch (error) { return storageError(error) }
+  try {
+    return json({ snapshot: await storage.download(snapshotId) })
+  } catch (error) {
+    return storageError(error)
+  }
 }
 async function route(request: Request, env: Env): Promise<Response> {
   const path = new URL(request.url).pathname
