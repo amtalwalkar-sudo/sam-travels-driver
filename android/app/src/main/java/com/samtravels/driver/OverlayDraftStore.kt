@@ -1,3 +1,7 @@
+
+/** Shared lock used by draft writes and backup capture across store instances. */
+private object OverlayDraftStoreLock
+
 package com.samtravels.driver
 
 import android.content.Context
@@ -5,6 +9,7 @@ import android.util.AtomicFile
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -59,7 +64,7 @@ internal class OverlayDraftStore(
         return initial
     }
 
-    fun persist(value: String) {
+    fun persist(value: String) = synchronized(OverlayDraftStoreLock) {
         val draft = JSONObject(value)
         val drafts = readDrafts()
         val savedDraft = JSONObject()
@@ -78,7 +83,7 @@ internal class OverlayDraftStore(
     }
 
     /** Called only after the engine has confirmed the business commit. */
-    fun clearAfterCommit(): Boolean {
+    fun clearAfterCommit(): Boolean = synchronized(OverlayDraftStoreLock) {
         return runCatching {
             val drafts = readDrafts()
             drafts.remove(draftKey)
@@ -91,7 +96,7 @@ internal class OverlayDraftStore(
         }.getOrDefault(false)
     }
 
-    private fun readDrafts(): JSONObject {
+    private fun readDrafts(): JSONObject = synchronized(OverlayDraftStoreLock) {
         val drafts = try {
             draftFile.openRead().bufferedReader(Charsets.UTF_8).use { reader ->
                 val content = reader.readText()
@@ -175,3 +180,54 @@ internal class OverlayDraftStore(
         }
     }
 }
+    companion object {
+        /**
+         * Captures both AtomicFile draft stores plus legacy preference values.
+         * It deliberately does not migrate or clear legacy preferences.
+         */
+        fun captureBackupDrafts(context: Context): JSONArray =
+            synchronized(OverlayDraftStoreLock) {
+                val records = JSONArray()
+                fun readFile(name: String): JSONObject {
+                    val file = AtomicFile(File(context.filesDir, name))
+                    return try {
+                        file.openRead().bufferedReader(Charsets.UTF_8).use { reader ->
+                            val content = reader.readText()
+                            if (content.isBlank()) JSONObject() else JSONObject(content)
+                        }
+                    } catch (_: FileNotFoundException) {
+                        JSONObject()
+                    }
+                }
+                records.put(
+                    JSONObject()
+                        .put("key", "android:fare-overlay")
+                        .put("value", readFile("driver-fare-drafts.json")),
+                )
+                records.put(
+                    JSONObject()
+                        .put("key", "android:cancellation-overlay")
+                        .put("value", readFile("driver-cancellation-drafts.json")),
+                )
+                listOf(
+                    "driver-fare-drafts",
+                    "driver-cancellation-drafts",
+                ).forEach { preferencesName ->
+                    val values = JSONObject()
+                    context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
+                        .all.toSortedMap()
+                        .forEach { (key, value) ->
+                            values.put(key, value?.toString() ?: JSONObject.NULL)
+                        }
+                    if (values.length() > 0) {
+                        records.put(
+                            JSONObject()
+                                .put("key", "android:legacy:$preferencesName")
+                                .put("value", values),
+                        )
+                    }
+                }
+                records
+            }
+    }
+
