@@ -32,6 +32,8 @@ jobs:
         run: npx prettier --write worker
 
       - name: Commit formatting changes
+        env:
+          TARGET_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
         run: |
           if git diff --quiet -- worker; then
             echo "Worker files already formatted."
@@ -41,5 +43,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add worker
           git commit -m "style(backup): format Worker foundation"
-          git pull --rebase origin "${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          git pull --rebase origin "${TARGET_BRANCH}"
+          git push origin "HEAD:refs/heads/${TARGET_BRANCH}"
