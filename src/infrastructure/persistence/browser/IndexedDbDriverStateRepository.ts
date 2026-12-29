@@ -83,6 +83,30 @@ export class IndexedDbDriverStateRepository
         ),
       ])
     await completion
+    const operationReceipts = await Promise.all(
+      operations.map(async (value) => {
+        const operation = value as StoredOperation
+        if (
+          typeof operation.operationId !== 'string' ||
+          typeof operation.payload !== 'string' ||
+          typeof operation.committedAt !== 'string'
+        ) {
+          throw new Error('An idempotency receipt has an invalid shape.')
+        }
+        const digest = await globalThis.crypto.subtle.digest(
+          'SHA-256',
+          new TextEncoder().encode(operation.payload),
+        )
+        const payloadSha256 = [...new Uint8Array(digest)]
+          .map((byte) => byte.toString(16).padStart(2, '0'))
+          .join('')
+        return {
+          operationId: operation.operationId,
+          payloadSha256,
+          committedAt: operation.committedAt,
+        }
+      }),
+    )
     if (
       browserRecovery.fingerprint !== captureBrowserRecoveryState().fingerprint
     ) {
@@ -97,7 +121,7 @@ export class IndexedDbDriverStateRepository
       cancellations: { schemaVersion: 1, records: cancellations },
       'fuel-entries': { schemaVersion: 1, records: fuelEntries },
       corrections: { schemaVersion: 1, records: corrections },
-      operations: { schemaVersion: 1, records: operations },
+      operations: { schemaVersion: 1, records: operationReceipts },
       'recoverable-drafts': {
         schemaVersion: 1,
         records: browserRecovery.drafts,
