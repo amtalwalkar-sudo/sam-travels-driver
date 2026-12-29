@@ -99,4 +99,74 @@ describe('IndexedDB backup snapshot capture', () => {
     expect(snapshot['recoverable-drafts']?.records).toHaveLength(1)
     expect(snapshot['pending-commands']?.records).toHaveLength(1)
   })
+  it('atomically replaces operational stores and restores browser recovery records', async () => {
+    const repository = new IndexedDbDriverStateRepository()
+    await repository.capture()
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('sam-travels-driver')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(['shifts'], 'readwrite')
+      transaction.objectStore('shifts').put({ id: 'old-shift', status: 'completed' })
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error)
+      transaction.onabort = () => reject(transaction.error)
+    })
+    database.close()
+    localStorage.setItem(
+      'sam-travels:fare-draft:old-shift:old-trip',
+      JSON.stringify({ fareAmount: '10' }),
+    )
+
+    await repository.replace({
+      shifts: { schemaVersion: 1, records: [{ id: 'restored-shift', status: 'active' }] },
+      trips: { schemaVersion: 1, records: [] },
+      cancellations: { schemaVersion: 1, records: [] },
+      'fuel-entries': { schemaVersion: 1, records: [] },
+      corrections: { schemaVersion: 1, records: [] },
+      operations: {
+        schemaVersion: 1,
+        records: [{
+          operationId: 'restored-operation',
+          payloadSha256: 'a'.repeat(64),
+          committedAt: '2026-12-29T00:00:00.000Z',
+        }],
+      },
+      'recoverable-drafts': {
+        schemaVersion: 1,
+        records: [{
+          key: 'sam-travels:cancellation-draft:restored-shift:pickup-1',
+          value: JSON.stringify({ cancellationType: 'passenger', feeAmount: '0' }),
+        }],
+      },
+      'pending-commands': {
+        schemaVersion: 1,
+        records: [{
+          key: 'sam-travels-driver:pending-fuel-write:v1',
+          value: JSON.stringify({ id: 'pending-fuel' }),
+        }],
+      },
+    })
+
+    const snapshot = await repository.capture()
+    expect(snapshot.shifts?.records).toEqual([
+      { id: 'restored-shift', status: 'active' },
+    ])
+    expect(snapshot.operations?.records).toEqual([{
+      operationId: 'restored-operation',
+      payloadSha256: 'a'.repeat(64),
+      committedAt: '2026-12-29T00:00:00.000Z',
+    }])
+    expect(snapshot['recoverable-drafts']?.records).toEqual([{
+      key: 'sam-travels:cancellation-draft:restored-shift:pickup-1',
+      value: JSON.stringify({ cancellationType: 'passenger', feeAmount: '0' }),
+    }])
+    expect(snapshot['pending-commands']?.records).toEqual([{
+      key: 'sam-travels-driver:pending-fuel-write:v1',
+      value: JSON.stringify({ id: 'pending-fuel' }),
+    }])
+  })
+
 })

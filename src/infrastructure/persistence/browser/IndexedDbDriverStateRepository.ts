@@ -16,14 +16,25 @@ import type {
 import { applyCorrections } from '../../../domain/corrections/Correction'
 import type {
   BackupDataset,
-  BackupSnapshotAdapter,
+  BackupRestoreAdapter,
 } from '../../../application/backup'
 import { captureBrowserRecoveryState } from '../shared/BrowserRecoveryState'
 
 interface StoredOperation {
   operationId: string
-  payload: string
+  payload?: string
+  payloadSha256?: string
   committedAt: string
+}
+
+async function digestPayload(payload: string): Promise<string> {
+  const digest = await globalThis.crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(payload),
+  )
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
 }
 
 const DATABASE_NAME = 'sam-travels-driver'
@@ -36,7 +47,7 @@ export class IndexedDbDriverStateRepository
   implements
     DriverStateRepository,
     LocationEnrichmentRepository,
-    BackupSnapshotAdapter
+    BackupRestoreAdapter
 {
   readonly platform = 'pwa' as const
   private databasePromise: Promise<IDBDatabase> | null = null
@@ -88,21 +99,17 @@ export class IndexedDbDriverStateRepository
         const operation = value as StoredOperation
         if (
           typeof operation.operationId !== 'string' ||
-          typeof operation.payload !== 'string' ||
+          (typeof operation.payload !== 'string' &&
+            typeof operation.payloadSha256 !== 'string') ||
           typeof operation.committedAt !== 'string'
         ) {
           throw new Error('An idempotency receipt has an invalid shape.')
         }
-        const digest = await globalThis.crypto.subtle.digest(
-          'SHA-256',
-          new TextEncoder().encode(operation.payload),
-        )
-        const payloadSha256 = [...new Uint8Array(digest)]
-          .map((byte) => byte.toString(16).padStart(2, '0'))
-          .join('')
         return {
           operationId: operation.operationId,
-          payloadSha256,
+          payloadSha256:
+            operation.payloadSha256 ??
+            (await digestPayload(operation.payload!)),
           committedAt: operation.committedAt,
         }
       }),
@@ -130,6 +137,129 @@ export class IndexedDbDriverStateRepository
         schemaVersion: 1,
         records: browserRecovery.pendingCommands,
       },
+    }
+  }
+
+  async replace(
+    datasets: Record<string, BackupDataset>,
+  ): Promise<void> {
+    const database = await this.openDatabase()
+    const storeNames = [
+      'shifts',
+      'trips',
+      'cancellations',
+      'fuelEntries',
+      'corrections',
+      'operations',
+    ] as const
+    const storage = globalThis.localStorage
+    if (!storage) {
+      throw new Error('Browser recovery storage is unavailable.')
+    }
+
+    const previous = captureBrowserRecoveryState()
+    const nextRecovery = new Map<string, string>()
+    const addRecoveryRecords = (
+      records: unknown[],
+      allowed: (key: string) => boolean,
+    ) => {
+      for (const record of records) {
+        if (
+          !record ||
+          typeof record !== 'object' ||
+          typeof (record as { key?: unknown }).key !== 'string' ||
+          typeof (record as { value?: unknown }).value !== 'string'
+        ) {
+          throw new Error('Backup recovery record has an invalid shape.')
+        }
+        const { key, value } = record as { key: string; value: string }
+        if (!allowed(key) || nextRecovery.has(key)) {
+          throw new Error(
+            'Backup recovery record key is unsupported or duplicated.',
+          )
+        }
+        try {
+          JSON.parse(value)
+        } catch {
+          throw new Error('Backup recovery record contains invalid JSON.')
+        }
+        nextRecovery.set(key, value)
+      }
+    }
+    addRecoveryRecords(datasets['recoverable-drafts']?.records ?? [], (key) =>
+      key.startsWith('sam-travels:fare-draft:') ||
+      key.startsWith('sam-travels:cancellation-draft:'),
+    )
+    addRecoveryRecords(datasets['pending-commands']?.records ?? [], (key) =>
+      key === 'sam-travels-driver:pending-fuel-write:v1',
+    )
+
+    const previousEntries = [
+      ...previous.drafts,
+      ...previous.pendingCommands,
+    ]
+    const transaction = database.transaction([...storeNames], 'readwrite')
+    const completion = new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve()
+      transaction.onabort = () =>
+        reject(transaction.error ?? new Error('Restore transaction aborted.'))
+      transaction.onerror = () =>
+        reject(transaction.error ?? new Error('Restore transaction failed.'))
+    })
+
+    try {
+      const recordsByStore = [
+        datasets.shifts!.records,
+        datasets.trips!.records,
+        datasets.cancellations!.records,
+        datasets['fuel-entries']!.records,
+        datasets.corrections!.records,
+        datasets.operations!.records.map((record) => {
+          const value = record as {
+            operationId?: unknown
+            payloadSha256?: unknown
+            committedAt?: unknown
+          }
+          if (
+            typeof value.operationId !== 'string' ||
+            typeof value.payloadSha256 !== 'string' ||
+            !/^[a-f0-9]{64}$/.test(value.payloadSha256) ||
+            typeof value.committedAt !== 'string'
+          ) {
+            throw new Error('Backup idempotency receipt has an invalid shape.')
+          }
+          return {
+            operationId: value.operationId,
+            payloadSha256: value.payloadSha256,
+            committedAt: value.committedAt,
+          } satisfies StoredOperation
+        }),
+      ]
+      storeNames.forEach((name, index) => {
+        const store = transaction.objectStore(name)
+        store.clear()
+        recordsByStore[index]!.forEach((record) => store.put(record))
+      })
+
+      previousEntries.forEach(({ key }) => storage.removeItem(key))
+      nextRecovery.forEach((value, key) => storage.setItem(key, value))
+      await completion
+    } catch (error) {
+      try {
+        const current = captureBrowserRecoveryState()
+        ;[...current.drafts, ...current.pendingCommands].forEach(({ key }) =>
+          storage.removeItem(key),
+        )
+        previousEntries.forEach(({ key, value }) => storage.setItem(key, value))
+      } catch {
+        // Preserve the original restore error; the caller reports rollback failure.
+      }
+      try {
+        transaction.abort()
+      } catch {
+        // The transaction may already have aborted or completed.
+      }
+      throw error
     }
   }
 
@@ -281,6 +411,8 @@ export class IndexedDbDriverStateRepository
     correction: OperationalCorrection,
     operationId: OperationId,
   ): Promise<WriteReceipt> {
+    const payload = JSON.stringify(correction)
+    const payloadSha256 = await digestPayload(payload)
     const database = await this.openDatabase()
     const transaction = database.transaction(
       ['corrections', 'operations', 'trips', 'cancellations', 'fuelEntries'],
@@ -291,7 +423,7 @@ export class IndexedDbDriverStateRepository
     const trips = transaction.objectStore('trips')
     const cancellations = transaction.objectStore('cancellations')
     const fuelEntries = transaction.objectStore('fuelEntries')
-    const payload = JSON.stringify(correction)
+
     const committedAt = new Date().toISOString()
     let receipt: WriteReceipt | null = null
     let failure: Error | null = null
@@ -300,7 +432,11 @@ export class IndexedDbDriverStateRepository
     operationRequest.onsuccess = () => {
       const prior = operationRequest.result as StoredOperation | undefined
       if (prior) {
-        if (prior.payload !== payload) {
+        if (
+          prior.payloadSha256
+            ? prior.payloadSha256 !== payloadSha256
+            : prior.payload !== payload
+        ) {
           failure = new Error(
             'Operation ID was already used for a different command.',
           )
@@ -383,6 +519,7 @@ export class IndexedDbDriverStateRepository
           operations.add({
             operationId,
             payload,
+            payloadSha256,
             committedAt,
           } satisfies StoredOperation)
           receipt = { operationId, committedAt, outcome: 'committed' }
@@ -430,6 +567,8 @@ export class IndexedDbDriverStateRepository
     entry: FuelEntry,
     operationId: OperationId,
   ): Promise<WriteReceipt> {
+    const payload = JSON.stringify(entry)
+    const payloadSha256 = await digestPayload(payload)
     const database = await this.openDatabase()
     const transaction = database.transaction(
       ['fuelEntries', 'operations', 'shifts'],
@@ -438,7 +577,7 @@ export class IndexedDbDriverStateRepository
     const fuelEntries = transaction.objectStore('fuelEntries')
     const operations = transaction.objectStore('operations')
     const shifts = transaction.objectStore('shifts')
-    const payload = JSON.stringify(entry)
+
     const committedAt = new Date().toISOString()
     let receipt: WriteReceipt | null = null
     let failure: Error | null = null
@@ -545,6 +684,8 @@ export class IndexedDbDriverStateRepository
     cancellation: Cancellation,
     operationId: OperationId,
   ): Promise<WriteReceipt> {
+    const payload = JSON.stringify({ shift, cancellation })
+    const payloadSha256 = await digestPayload(payload)
     const database = await this.openDatabase()
     const transaction = database.transaction(
       ['shifts', 'cancellations', 'operations'],
@@ -553,7 +694,7 @@ export class IndexedDbDriverStateRepository
     const shifts = transaction.objectStore('shifts')
     const cancellations = transaction.objectStore('cancellations')
     const operations = transaction.objectStore('operations')
-    const payload = JSON.stringify({ shift, cancellation })
+
     const committedAt = new Date().toISOString()
     let receipt: WriteReceipt | null = null
     let failure: Error | null = null
@@ -628,6 +769,7 @@ export class IndexedDbDriverStateRepository
           operations.add({
             operationId,
             payload,
+            payloadSha256,
             committedAt,
           } satisfies StoredOperation)
           receipt = { operationId, committedAt, outcome: 'committed' }
@@ -645,6 +787,8 @@ export class IndexedDbDriverStateRepository
     shift: Shift,
     operationId: OperationId,
   ): Promise<WriteReceipt> {
+    const payload = JSON.stringify(shift)
+    const payloadSha256 = await digestPayload(payload)
     const database = await this.openDatabase()
     const transaction = database.transaction(
       ['shifts', 'operations'],
@@ -652,7 +796,7 @@ export class IndexedDbDriverStateRepository
     )
     const shifts = transaction.objectStore('shifts')
     const operations = transaction.objectStore('operations')
-    const payload = JSON.stringify(shift)
+
     const committedAt = new Date().toISOString()
     let receipt: WriteReceipt | null = null
     let failure: Error | null = null
@@ -752,6 +896,7 @@ export class IndexedDbDriverStateRepository
           operations.add({
             operationId,
             payload,
+            payloadSha256,
             committedAt,
           } satisfies StoredOperation)
           receipt = { operationId, committedAt, outcome: 'committed' }
@@ -771,6 +916,8 @@ export class IndexedDbDriverStateRepository
     trip: Trip,
     operationId: OperationId,
   ): Promise<WriteReceipt> {
+    const payload = JSON.stringify({ shift, trip })
+    const payloadSha256 = await digestPayload(payload)
     const database = await this.openDatabase()
     const transaction = database.transaction(
       ['shifts', 'trips', 'operations'],
@@ -779,7 +926,7 @@ export class IndexedDbDriverStateRepository
     const shifts = transaction.objectStore('shifts')
     const trips = transaction.objectStore('trips')
     const operations = transaction.objectStore('operations')
-    const payload = JSON.stringify({ shift, trip })
+
     const committedAt = new Date().toISOString()
     let receipt: WriteReceipt | null = null
     let failure: Error | null = null
@@ -900,6 +1047,7 @@ export class IndexedDbDriverStateRepository
           operations.add({
             operationId,
             payload,
+            payloadSha256,
             committedAt,
           } satisfies StoredOperation)
           receipt = { operationId, committedAt, outcome: 'committed' }
