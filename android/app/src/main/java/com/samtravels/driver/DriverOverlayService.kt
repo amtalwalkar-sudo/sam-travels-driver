@@ -37,7 +37,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import java.time.Instant
-import java.util.UUID
 import java.util.concurrent.Executor
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
@@ -312,13 +311,7 @@ class DriverOverlayService : Service() {
 
     /** Convert a validated recent Android fix into the shared persisted snapshot shape. */
     private fun locationSnapshot(location: android.location.Location): org.json.JSONObject =
-        org.json.JSONObject()
-            .put("id", UUID.randomUUID().toString())
-            .put("addressStatus", "pending")
-            .put("latitude", location.latitude)
-            .put("longitude", location.longitude)
-            .put("accuracyMeters", if (location.hasAccuracy()) location.accuracy.toDouble() else org.json.JSONObject.NULL)
-            .put("capturedAt", BusinessTime.format(Instant.ofEpochMilli(location.time)))
+        DriverOverlayLocationSnapshot.create(location)
 
     /** Recent cached fallback; never blocks an operational command. */
     private fun bestEffortLocationSnapshot(): org.json.JSONObject? {
