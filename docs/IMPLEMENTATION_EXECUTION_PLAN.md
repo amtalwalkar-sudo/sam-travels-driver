@@ -539,6 +539,8 @@ If a stage is only partially complete, document it as partial and do not advance
 
 ## Delivery 5 — GPS reverse-geocoded address enrichment (approved 2026-12-29)
 
+Status: **COMPLETE — software and automated acceptance (2026-12-29).** Live provider validation and physical-phone acceptance remain separate outstanding checks.
+
 **Status: APPROVED — preparation and implementation authorized by the user.**
 This is a bounded additive feature; it must not alter existing driver workflows
 or operational business rules.
@@ -645,7 +647,7 @@ Verify exact current terms before release.
 - Implement Geoapify reverse geocoding in one adapter and normalize its response
   into the frozen two-line representation.
 - Validate coordinate ranges before requests; handle no-result, malformed
-  response, HTTP/network errors, quota/rate-limit responses, and cancellation.
+  response, HTTP/network errors, quota/rate-limit responses, and request timeout/abort.
 - Bound batch size and concurrency; deduplicate in-flight snapshot IDs; keep
   failure isolation and no-immediate-retry semantics.
 - Isolate provider key/configuration and keep it out of committed source.
@@ -702,3 +704,31 @@ Verify exact current terms before release.
   the documentation-close commit.
 - PR #42 remains open, Draft, and unmerged.
 - Physical-phone validation remains separate and is not implied by CI.
+
+
+### Delivery 5 verified completion record — 2026-12-29
+
+**Status: COMPLETE for the approved software and automated acceptance scope.**
+
+- **Code completion commit:** `1874524cdf71c182e4dcf04f4267818469f505f3`
+- **Push PWA CI:** run `52419488214` — completed, success.
+- **PR PWA CI:** run `52419492454` — completed, success.
+- **Push Android Build:** run `52419488290` — completed, success, including the signed APK and in-place update compatibility gate.
+- **PR Android Build:** run `52419492664` — completed, success. The signed-release gate is intentionally skipped on pull-request events; the push run executed it successfully.
+
+**Verified automated evidence:**
+
+- PWA formatting, TypeScript typecheck, lint, production build, and **221 tests across 45 test files** passed. Tests cover the shared manager, provider adapter mapping/errors, PWA IndexedDB discovery/update, Timeline location presentation, and provider-independent attribution.
+- Android debug APK and signed release APK builds passed.
+- Android instrumentation suite: **31/31 tests passed**, including fresh schema, v8→v14, v12→v14, and v13→v14 upgrade paths, plus address snapshot persistence and exact-ID update behavior.
+- Host-controlled Android process-death and reboot checks passed for the existing fare/cancellation draft and active workflow recovery paths, including the BOOT_COMPLETED overlay recovery check.
+- The signed in-place update gate passed: it installed the published v16 package, updated to the new signed package without uninstalling or clearing app data, verified package/signature continuity, and verified the operational database upgrade from schema v12 to v14 with existing records/drafts preserved.
+- PWA and Android address-enrichment tests use fake providers. CI does not call Geoapify or consume its quota.
+
+**Outstanding checks (not claimed complete):**
+
+- Physical-phone installation/update and real GPS/address display testing.
+- Live Geoapify spot checks around the intended Maharashtra operating area, API-key origin restriction verification, and confirmation of actual account quota/attribution settings. The runtime key is a public client key and must be restricted; it is not a server-side secret.
+- If `VITE_GEOAPIFY_API_KEY` is not configured in the build environment, enrichment remains disabled and snapshots safely remain pending.
+
+PR #42 remains open, Draft, and unmerged. No physical-device acceptance is implied by CI.
