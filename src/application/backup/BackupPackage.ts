@@ -2,7 +2,6 @@ export const BACKUP_FORMAT = 'sam-travels-driver-backup' as const
 export const BACKUP_FORMAT_VERSION = 1
 
 export interface BackupDataset<T = unknown> {
-  id: string
   schemaVersion: number
   records: T[]
 }
@@ -13,7 +12,12 @@ export interface BackupManifest {
   snapshotId: string
   createdAt: string
   platform: 'android' | 'pwa'
-  datasets: Array<{ id: string; schemaVersion: number; recordCount: number; sha256: string }>
+  datasets: Array<{
+    id: string
+    schemaVersion: number
+    recordCount: number
+    sha256: string
+  }>
 }
 
 export interface BackupPackage {
