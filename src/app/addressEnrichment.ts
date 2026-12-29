@@ -2,6 +2,7 @@ import { AddressEnrichmentManager } from '../application/location-enrichment/Add
 import { GeoapifyReverseGeocodingProvider } from '../infrastructure/geocoding/GeoapifyReverseGeocodingProvider'
 import { AddressEnrichmentLifecycle } from '../infrastructure/platform/AddressEnrichmentLifecycle'
 import { locationEnrichmentRepository } from './driverOperations'
+import { LOCATION_ADDRESS_UPDATED_EVENT } from '../application/ports/LocationEnrichmentEvents'
 
 const provider = new GeoapifyReverseGeocodingProvider(
   import.meta.env.VITE_GEOAPIFY_API_KEY ?? '',
@@ -9,6 +10,11 @@ const provider = new GeoapifyReverseGeocodingProvider(
 const manager = new AddressEnrichmentManager(
   locationEnrichmentRepository,
   provider,
+  () => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(LOCATION_ADDRESS_UPDATED_EVENT))
+    }
+  },
 )
 const lifecycle = new AddressEnrichmentLifecycle(manager)
 
