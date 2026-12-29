@@ -27,8 +27,7 @@ export default function TimelineLocation({ location }: Props) {
             </span>
           )}
           {address.matchDistanceMeters !== undefined &&
-            location.accuracyMeters !== null &&
-            address.matchDistanceMeters > location.accuracyMeters && (
+            address.matchDistanceMeters > 0 && (
               <small>
                 Nearest mapped address is {Math.round(address.matchDistanceMeters)} m from this GPS point
               </small>
