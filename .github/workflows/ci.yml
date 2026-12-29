@@ -31,9 +31,6 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Diagnose backup test formatting
-        run: npx prettier --write src/application/backup/BackupEngine.test.ts && git diff -- src/application/backup/BackupEngine.test.ts
-
       - name: Check formatting
         run: npm run format:check
 
