@@ -53,6 +53,7 @@ export class IndexedDbDriverStateRepository
   private databasePromise: Promise<IDBDatabase> | null = null
 
   async capture(): Promise<Record<string, BackupDataset>> {
+    const database = await this.openDatabase()
     const storeNames = [
       'shifts',
       'trips',
