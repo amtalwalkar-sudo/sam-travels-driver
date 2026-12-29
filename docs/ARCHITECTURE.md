@@ -120,7 +120,7 @@ Keep this implementation deliberately small: reliable SQLite transactions, addit
 
 ## Background work
 
-GPS enrichment, geocoding, and retryable integrations must not invalidate a committed business transaction. Secondary work is retried independently and must not invalidate a committed business transaction.
+GPS enrichment, geocoding, and retryable integrations must not invalidate a committed business transaction. Failed geocoding remains pending and is reconsidered only on later legitimate capture, connectivity, launch, or foreground triggers; there is no polling scheduler or persisted retry timer.
 
 ## Android lifecycle
 
@@ -164,3 +164,14 @@ Connectivity and lifecycle events are hints to inspect pending work: Capacitor N
 The provider receives only coordinates and necessary request parameters. Driver identity and shift/trip/fuel/fare/cancellation details are not sent. Any client-side Geoapify key is public, not secret; use a dedicated restricted key where supported and monitor quota/usage.
 
 Address results are optional presentation metadata. Original coordinates remain authoritative and visible as fallback. UI displays the frozen two-line address format and reacts to persisted updates without reopening the record. Poor GPS accuracy must not be presented as exact street-level certainty. Provider-specific attribution is stored as generic address metadata and rendered without provider-specific UI dependencies. See [Reverse Geocoded GPS Addresses](./REVERSE_GEOCODING.md) for key configuration, restrictions, and provider replacement.
+
+
+## GPS reverse-geocoded address enrichment
+
+Address enrichment is a secondary application capability around existing GPS snapshots. The shared `AddressEnrichmentManager` depends on a provider-independent reverse-geocoding contract and the existing platform repositories. Geoapify is composed as the initial adapter in `src/app/addressEnrichment.ts`; provider response types and endpoint details stay in `src/infrastructure/geocoding`.
+
+The manager uses bounded result batches (12 per batch, concurrency 3, maximum 60 per trigger), exact snapshot IDs, and narrow address-only repository updates. Android uses Capacitor Network events; PWA uses browser online/offline events. App launch and foreground return are additional triggers. Actual geocoding requests are the provider reachability check—there is no separate ping, periodic polling, retry scheduler, persistent retry timestamp, or permanent background service.
+
+The domain stores only normalized address lines, optional full address, optional match distance, and generic attribution items. Attribution is stored with each resolved address so Timeline renders it without depending on Geoapify. The UI uses the same two-line format everywhere: primary road/locality/place and secondary neighbourhood/city, with coordinates retained as fallback and full address in details.
+
+PWA reuses existing IndexedDB stores without a schema-version change. Android SQLite schema v14 adds nullable `fuel_entries.location_snapshot_json`; existing shift/trip/cancellation JSON columns are reused. No historical backfill or separate geocoding table is introduced. See [Reverse Geocoded GPS Addresses](./REVERSE_GEOCODING.md) and [Offline and Persistence](./OFFLINE_AND_PERSISTENCE.md) for configuration and persistence details.
