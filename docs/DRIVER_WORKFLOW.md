@@ -157,40 +157,33 @@ The exact visual appearance, dimensions, animation, swipe distance, and haptic f
 
 ## 7. GPS snapshots and reverse geocoding
 
-Capture a best-effort GPS snapshot at each meaningful event:
+Capture one best-effort, point-in-time GPS snapshot at each meaningful event:
 
 - Shift start and shift end.
-- Idle to Going to Pickup (pickup-leg departure).
+- Idle to Going to Pickup (pickup-leg departure, including the next pickup after a completed trip or cancellation).
 - Going to Pickup to At Pickup (arrival at the passenger pickup point).
 - At Pickup to Passenger Trip (passenger boarding).
 - End Trip (passenger destination).
 - Cancellation at pickup.
-- Entry into the next Going to Pickup leg after a completed trip or cancellation.
+- CNG fuel refill.
 
-If a location fix is unavailable, preserve the event and record the GPS snapshot as unavailable.
+A PWA action uses browser geolocation. A floating-overlay swipe or cancellation uses Android `LocationManager`. These are alternative acquisition paths for their respective action surfaces, not two captures for one action. Both produce the same canonical pending snapshot shape: `id`, `addressStatus`, `latitude`, `longitude`, `accuracyMeters`, and `capturedAt`. The parent shift, trip, cancellation, or fuel record supplies the business relationship; the snapshot does not duplicate parent or transition identifiers.
 
-A snapshot should include:
+If no usable fix is available, preserve the business event with a null/unavailable location. Never invent coordinates or locality names. GPS is descriptive context and must never block an operational event. Poor or missing accuracy does not invalidate the capture or business event; any resolved address must be explicitly presented as approximate, with the original GPS coordinates remaining authoritative.
 
-- Stable snapshot ID.
-- Latitude and longitude.
-- Capture timestamp.
-- Accuracy in metres.
-- Provider/source metadata and freshness.
-- Related shift, trip or cancellation, and transition/event IDs.
-- Reverse-geocoding status.
-- Resolved locality and state when available.
+## Reverse geocoding
 
-A GPS snapshot is descriptive context, not a prerequisite for the operational event. If permission is denied, the fix is unavailable, or accuracy is poor, record the appropriate status and continue the business operation. Never invent coordinates or locality names.
-
-Reverse geocoding:
-
-- Coordinates are saved locally immediately, even while offline.
-- Locality and state names are descriptive metadata resolved later from the saved coordinates.
-- If internet is unavailable, create a small durable pending geocoding task. Process it when connectivity becomes available.
-- Use connectivity-aware, constraint-based background work with bounded retries/backoff. Do not poll GPS, repeatedly wake the device, hold a wake lock, or keep a service alive solely to geocode.
-- Cache successful coordinate-to-place resolutions where appropriate and avoid duplicate requests.
-- A geocoding failure leaves the original coordinates intact and can be retried later.
-- Geocoding, network, or background-task failure never rolls back or blocks a committed shift/trip/cancellation/fare operation.
+- Coordinates are persisted locally with the parent business record before any network request.
+- Address enrichment is optional secondary work. The normalized address and pending/resolved status are stored inside the existing snapshot.
+- Geoapify is the initial provider behind a provider-independent adapter. Replacing it must not change capture, domain, persistence, or Timeline contracts.
+- The single shared Address Enrichment Manager discovers pending snapshots from existing parent-record stores. There is no separate geocoding database, outbox, queue table, or per-feature manager.
+- PWA captures can request processing after their parent record commits. Native-overlay captures are discovered by the main app's manager on the next app launch/foreground or another legitimate connectivity/lifecycle trigger; the overlay WebView does not start another manager.
+- Process pending work on new PWA capture, connectivity becoming available, application launch, and foreground return. Online state is only a hint; the actual provider request is the reachability check.
+- Processing is bounded (12 snapshots per batch, concurrency 3, maximum 60 per trigger) and deduplicated by snapshot ID while in flight. Distinct captures are never merged by matching coordinates.
+- Failed or unresolved snapshots remain pending. There is no polling, cache, persisted retry timestamp, retry scheduler, exponential backoff, separate queue, or permanent background geocoding service. A later legitimate trigger may try again.
+- Enrichment updates only address metadata on the exact existing snapshot. Coordinates, accuracy, capture timestamp, parent business values, and operation identity remain unchanged.
+- Timeline automatically refreshes from persisted address updates. It shows the agreed primary road/locality/place and secondary neighbourhood/city lines, optional full address in details, and required Geoapify/OpenStreetMap attribution. Coordinates remain the fallback while pending or unresolved.
+- Never present a provider-matched address as a verified GPS point. Poor or unavailable GPS accuracy must be clearly qualified as approximate.
 - Do not introduce continuous GPS tracking in this release.
 
 ## 8. Offline, recovery, and integrity rules
@@ -237,7 +230,7 @@ The PWA and overlay may have different presentation code, but must not duplicate
 - Closing odometer is mandatory and checked against the starting odometer.
 - Shift timestamps are stored but no shift timer is displayed.
 - Every meaningful transition attempts a GPS snapshot without blocking the workflow.
-- Offline snapshots are queued for later reverse geocoding; the queue does not continuously wake the device or drain battery through polling.
+- Offline snapshots retain a pending status inside their existing parent records and are discovered on later legitimate connectivity/lifecycle triggers; no separate queue or background retry service exists.
 - Process death/restart restores the active state and timer without inventing completion.
 - Duplicate taps and uncertain retries cannot create duplicate business records.
 

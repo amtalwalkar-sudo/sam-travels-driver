@@ -20,6 +20,7 @@ export default function TimelineLocation({ location }: Props) {
     <div className="timeline-location">
       {address ? (
         <>
+          <small>Approximate mapped address — GPS coordinates remain authoritative</small>
           <strong>{address.primaryAddress}</strong>
           {address.secondaryAddress && (
             <span className="timeline-location-secondary">
@@ -52,8 +53,10 @@ export default function TimelineLocation({ location }: Props) {
           </span>
         </>
       )}
-      {location.accuracyMeters !== null && (
+      {location.accuracyMeters !== null ? (
         <small>GPS accuracy ±{Math.round(location.accuracyMeters)} m</small>
+      ) : (
+        <small>GPS accuracy unavailable</small>
       )}
     </div>
   )

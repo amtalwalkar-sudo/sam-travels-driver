@@ -83,7 +83,7 @@ This register captures decisions that future implementation must preserve. New p
 
 - GPS is optional descriptive context, captured only at meaningful workflow transitions. No continuous tracking in the first release.
 - GPS failure, denied permission, poor accuracy, or geocoding failure never blocks a valid operational action.
-- Save coordinates locally first; reverse geocoding may run later through a durable, connectivity-aware queue with bounded retries.
+- Persist coordinates immediately inside the existing parent record. A shared manager later enriches the exact snapshot through a replaceable provider adapter; no separate queue/cache, historical backfill, polling, retry scheduler, persisted retry timestamp, or backoff is used. Failed snapshots remain pending until a later legitimate capture, connectivity, launch, or foreground trigger.
 - External integrations are secondary adapters behind stable contracts, not dependencies of the core workflow.
 
 ## 9. Security and release
