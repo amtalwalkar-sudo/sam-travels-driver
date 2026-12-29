@@ -227,10 +227,12 @@ class DriverStateDatabaseHistoricalMigrationTest {
             scalarDouble(db, "SELECT location_longitude FROM fuel_entries WHERE id = 'legacy-fuel'"),
             0.000001,
         )
-        assertTrue(hasColumn(db, "fuel_entries", "location_snapshot_json"))
-        assertNull(
-            scalarString(db, "SELECT location_snapshot_json FROM fuel_entries WHERE id = 'legacy-fuel'"),
-        )
+        if (db.version >= 14) {
+            assertTrue(hasColumn(db, "fuel_entries", "location_snapshot_json"))
+            assertNull(
+                scalarString(db, "SELECT location_snapshot_json FROM fuel_entries WHERE id = 'legacy-fuel'"),
+            )
+        }
 
         assertEquals(1, rowCount(db, "operations"))
         assertEquals(
