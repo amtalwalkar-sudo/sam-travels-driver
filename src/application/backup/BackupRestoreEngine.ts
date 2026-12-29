@@ -155,9 +155,7 @@ export class BackupRestoreEngine {
       for (const definition of this.registry.all()) {
         if (
           stableJson(canonicalRecords(actual[definition.id]!.records)) !==
-          stableJson(
-            canonicalRecords(incoming.datasets[definition.id]!.records),
-          )
+          stableJson(canonicalRecords(incoming.datasets[definition.id]!.records))
         ) {
           throw new Error(
             `Restore verification failed for dataset: ${definition.id}`,

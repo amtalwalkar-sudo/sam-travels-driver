@@ -120,4 +120,160 @@ class DriverStateDatabaseBackupSnapshotTest {
             cancellationFile.delete()
         }
     }
+
+    @Test
+    fun restoresPortableDatasetsAndOperationReceiptsInOneSqliteTransaction() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        context.stopService(Intent(context, DriverOverlayService::class.java))
+        context.deleteDatabase("sam-travels-driver.db")
+        val database = DriverStateDatabase(context)
+        try {
+            val startedAt = "2026-12-29T08:00:00.000+05:30"
+            fun shift(id: String) = JSONObject()
+                .put("id", id)
+                .put("startedAt", startedAt)
+                .put("startOdometerKm", 12000.0)
+                .put("endedAt", JSONObject.NULL)
+                .put("endOdometerKm", JSONObject.NULL)
+                .put("status", "active")
+                .put("driverState", "idle")
+                .put("stateEnteredAt", startedAt)
+                .put("pickupLegStartedAt", startedAt)
+                .put("pickupLocation", JSONObject.NULL)
+                .put("pickupArrivalLocation", JSONObject.NULL)
+                .put("startLocation", JSONObject.NULL)
+                .put("endLocation", JSONObject.NULL)
+                .put("activeTripId", JSONObject.NULL)
+            database.saveShift(shift("old-shift"), "old-shift-operation")
+
+            fun dataset(records: JSONArray) = JSONObject()
+                .put("schemaVersion", 1)
+                .put("records", records)
+            val datasets = JSONObject()
+                .put("shifts", dataset(JSONArray().put(shift("restored-shift"))))
+                .put("trips", dataset(JSONArray()))
+                .put("cancellations", dataset(JSONArray()))
+                .put("fuel-entries", dataset(JSONArray()))
+                .put("corrections", dataset(JSONArray()))
+                .put(
+                    "operations",
+                    dataset(
+                        JSONArray().put(
+                            JSONObject()
+                                .put("operationId", "restored-operation")
+                                .put("payloadSha256", "a".repeat(64))
+                                .put("committedAt", startedAt),
+                        ),
+                    ),
+                )
+                .put("recoverable-drafts", dataset(JSONArray()))
+                .put("pending-commands", dataset(JSONArray()))
+
+            database.replaceBackupDatasets(datasets) { {} }
+
+            val restored = database.captureBackupDatasets()
+            val shifts = restored.getJSONObject("shifts").getJSONArray("records")
+            assertEquals(1, shifts.length())
+            assertEquals("restored-shift", shifts.getJSONObject(0).getString("id"))
+            val receipts = restored.getJSONObject("operations").getJSONArray("records")
+            assertEquals(1, receipts.length())
+            assertEquals(
+                "restored-operation",
+                receipts.getJSONObject(0).getString("operationId"),
+            )
+        } finally {
+            database.close()
+            context.deleteDatabase("sam-travels-driver.db")
+        }
+    }
+
+    @Test
+    fun invalidRestoreRollsBackAllSqliteDatasetDeletes() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        context.stopService(Intent(context, DriverOverlayService::class.java))
+        context.deleteDatabase("sam-travels-driver.db")
+        val database = DriverStateDatabase(context)
+        try {
+            val startedAt = "2026-12-29T08:00:00.000+05:30"
+            database.saveShift(
+                JSONObject()
+                    .put("id", "preserved-shift")
+                    .put("startedAt", startedAt)
+                    .put("startOdometerKm", 12000.0)
+                    .put("endedAt", JSONObject.NULL)
+                    .put("endOdometerKm", JSONObject.NULL)
+                    .put("status", "active")
+                    .put("driverState", "idle")
+                    .put("stateEnteredAt", startedAt)
+                    .put("pickupLegStartedAt", startedAt)
+                    .put("pickupLocation", JSONObject.NULL)
+                    .put("pickupArrivalLocation", JSONObject.NULL)
+                    .put("startLocation", JSONObject.NULL)
+                    .put("endLocation", JSONObject.NULL)
+                    .put("activeTripId", JSONObject.NULL),
+                "preserved-operation",
+            )
+            val before = database.captureBackupDatasets()
+            fun dataset(records: JSONArray) = JSONObject()
+                .put("schemaVersion", 1)
+                .put("records", records)
+            val invalid = JSONObject()
+                .put("shifts", dataset(JSONArray().put(JSONObject().put("id", "invalid"))))
+                .put("trips", dataset(JSONArray()))
+                .put("cancellations", dataset(JSONArray()))
+                .put("fuel-entries", dataset(JSONArray()))
+                .put("corrections", dataset(JSONArray()))
+                .put("operations", dataset(JSONArray()))
+                .put("recoverable-drafts", dataset(JSONArray()))
+                .put("pending-commands", dataset(JSONArray()))
+
+            var rejected = false
+            try {
+                database.replaceBackupDatasets(invalid) { {} }
+            } catch (_: Exception) {
+                rejected = true
+            }
+
+            assertEquals(true, rejected)
+            assertEquals(before.toString(), database.captureBackupDatasets().toString())
+        } finally {
+            database.close()
+            context.deleteDatabase("sam-travels-driver.db")
+        }
+    }
+
+    @Test
+    fun nativeDraftRestoreReturnsACompensatingRollback() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val fareFile = android.util.AtomicFile(context.filesDir.resolve("driver-fare-drafts.json"))
+        val cancellationFile = android.util.AtomicFile(context.filesDir.resolve("driver-cancellation-drafts.json"))
+        fareFile.delete()
+        cancellationFile.delete()
+        val records = JSONArray().put(
+            JSONObject()
+                .put(
+                    "key",
+                    "sam-travels:fare-draft:restored-shift:restored-trip",
+                )
+                .put(
+                    "value",
+                    JSONObject().put("fareAmount", "321").toString(),
+                ),
+        )
+
+        val rollback = OverlayDraftStore.replaceBackupDrafts(context, records)
+        try {
+            val captured = OverlayDraftStore.captureBackupDrafts(context)
+            assertEquals(1, captured.length())
+            assertEquals(
+                "sam-travels:fare-draft:restored-shift:restored-trip",
+                captured.getJSONObject(0).getString("key"),
+            )
+        } finally {
+            rollback()
+            fareFile.delete()
+            cancellationFile.delete()
+        }
+        assertEquals(0, OverlayDraftStore.captureBackupDrafts(context).length())
+    }
 }
