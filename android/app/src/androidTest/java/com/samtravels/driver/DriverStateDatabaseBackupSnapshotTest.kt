@@ -47,7 +47,7 @@ class DriverStateDatabaseBackupSnapshotTest {
                 "corrections",
                 "operations",
             )
-            assertEquals(expected.toSet(), (0 until snapshot.length()).map(snapshot::names).flatten().toSet())
+            assertEquals(expected.toSet(), snapshot.keys().asSequence().toSet())
             expected.forEach { id ->
                 val dataset = snapshot.getJSONObject(id)
                 assertEquals(1, dataset.getInt("schemaVersion"))
