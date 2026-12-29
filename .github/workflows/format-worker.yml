@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - backup/phase-1-snapshot-foundation
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: write
