@@ -40,7 +40,7 @@ describe('BackupEngine', () => {
     registry.register({ id: 'shifts', schemaVersion: 1, required: false, validate: validateObjects })
     const adapter: BackupSnapshotAdapter = {
       platform: 'android',
-      capture: async () => ({ future-data: { schemaVersion: 1, records: [] } }),
+      capture: async () => ({ 'future-data': { schemaVersion: 1, records: [] } }),
     }
     await expect(new BackupEngine(registry, adapter).createSnapshot()).rejects.toThrow('Unregistered backup dataset encountered: future-data')
   })
