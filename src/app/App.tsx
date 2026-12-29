@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { startAddressEnrichment } from './addressEnrichment'
 import { OverlayPermissionStartup } from './OverlayPermissionStartup'
 import { FuelShortcut } from '../features/fuel/FuelShortcut'
 import DriveScreen from '../features/drive/DriveScreen'
@@ -125,6 +126,8 @@ function AppWorkspace() {
 }
 
 export default function App() {
+  useEffect(() => startAddressEnrichment(), [])
+
   return (
     <OverlayPermissionStartup>
       <AppWorkspace />
