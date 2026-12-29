@@ -201,12 +201,13 @@ describe('buildTimeline', () => {
     ).toBeNull()
   })
   it('keeps resolved provider-independent address metadata on the exact event', () => {
+    const tripLocations = trip.locationSnapshots
+    if (!tripLocations) throw new Error('Test trip locations are required.')
     const resolvedTrip: Trip = {
       ...trip,
       locationSnapshots: {
-        ...trip.locationSnapshots,
         pickup: {
-          ...trip.locationSnapshots.pickup!,
+          ...tripLocations.pickup!,
           id: 'snapshot-1',
           addressStatus: 'resolved',
           address: {
@@ -215,6 +216,9 @@ describe('buildTimeline', () => {
             formattedAddress: 'LBS Marg, Ghatkopar West, Mumbai, Maharashtra',
           },
         },
+        pickupArrived: tripLocations.pickupArrived ?? null,
+        rideStarted: tripLocations.rideStarted,
+        rideEnded: tripLocations.rideEnded,
       },
     }
     const entry = buildTimeline({
