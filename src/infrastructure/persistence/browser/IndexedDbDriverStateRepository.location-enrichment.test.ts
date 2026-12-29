@@ -1,9 +1,7 @@
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GeoLocationSnapshot } from '../../../domain/shared/GeoLocation'
-import {
-  IndexedDbDriverStateRepository,
-} from './IndexedDbDriverStateRepository'
+import { IndexedDbDriverStateRepository } from './IndexedDbDriverStateRepository'
 
 const databaseName = 'sam-travels-driver'
 
@@ -86,7 +84,7 @@ describe('IndexedDbDriverStateRepository location enrichment', () => {
     ).toHaveLength(6)
   })
 
-  it('updates one snapshot without changing independent captures', async () => {
+  it('updates one snapshot and preserves independent captures', async () => {
     const repository = new IndexedDbDriverStateRepository()
     await repository.getPendingLocationSnapshots(1)
     await putRecords()
