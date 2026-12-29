@@ -1,29 +1,9 @@
-import 'fake-indexeddb/auto'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { IDBFactory } from 'fake-indexeddb'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GeoLocationSnapshot } from '../../../domain/shared/GeoLocation'
 import { IndexedDbDriverStateRepository } from './IndexedDbDriverStateRepository'
 
 const databaseName = 'sam-travels-driver'
-
-function snapshot(id: string, latitude: number): GeoLocationSnapshot {
-  return {
-    id,
-    latitude,
-    longitude: 72.8777,
-    accuracyMeters: 12,
-    capturedAt: '2026-12-26T06:00:00.000+05:30',
-    addressStatus: 'pending',
-  }
-}
-
-function deleteDatabase(): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.deleteDatabase(databaseName)
-    request.onsuccess = () => resolve()
-    request.onerror = () => reject(request.error)
-    request.onblocked = () => reject(new Error('IndexedDB deletion was blocked.'))
-  })
-}
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -68,8 +48,8 @@ async function putRecords(): Promise<void> {
 }
 
 describe('IndexedDbDriverStateRepository location enrichment', () => {
-  beforeEach(deleteDatabase)
-  afterEach(deleteDatabase)
+  beforeEach(() => vi.stubGlobal('indexedDB', new IDBFactory()))
+  afterEach(() => vi.unstubAllGlobals())
 
   it('finds bounded unique pending snapshots across all record types', async () => {
     const repository = new IndexedDbDriverStateRepository()
