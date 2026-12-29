@@ -8,8 +8,13 @@ export class BackupDatasetRegistry {
     if (!/^[a-z][a-z0-9-]*$/.test(definition.id)) {
       throw new Error(`Invalid backup dataset id: ${definition.id}`)
     }
-    if (!Number.isSafeInteger(definition.schemaVersion) || definition.schemaVersion < 1) {
-      throw new Error(`Invalid schema version for dataset: ${definition.id}`)
+    if (
+      !Number.isSafeInteger(definition.schemaVersion) ||
+      definition.schemaVersion < 1
+    ) {
+      throw new Error(
+        `Invalid schema version for dataset: ${definition.id}`,
+      )
     }
     if (this.definitions.has(definition.id)) {
       throw new Error(`Backup dataset already registered: ${definition.id}`)
@@ -22,21 +27,29 @@ export class BackupDatasetRegistry {
   }
 
   all(): BackupDatasetDefinition[] {
-    return [...this.definitions.values()].sort((left, right) => left.id.localeCompare(right.id))
+    return [...this.definitions.values()].sort((left, right) =>
+      left.id.localeCompare(right.id),
+    )
   }
 
-  assertComplete(snapshot: Record<string, { schemaVersion: number; records: unknown[] }>): void {
+  assertComplete(
+    snapshot: Record<string, { schemaVersion: number; records: unknown[] }>,
+  ): void {
     const registered = new Set(this.definitions.keys())
     for (const definition of this.definitions.values()) {
       const dataset = snapshot[definition.id]
       if (!dataset) {
         if (definition.required !== false) {
-          throw new Error(`Required backup dataset is missing: ${definition.id}`)
+          throw new Error(
+            `Required backup dataset is missing: ${definition.id}`,
+          )
         }
         continue
       }
       if (dataset.schemaVersion !== definition.schemaVersion) {
-        throw new Error(`Unsupported schema version for dataset: ${definition.id}`)
+        throw new Error(
+          `Unsupported schema version for dataset: ${definition.id}`,
+        )
       }
       definition.validate(dataset.records)
     }
