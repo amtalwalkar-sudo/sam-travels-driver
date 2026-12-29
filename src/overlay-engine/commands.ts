@@ -8,7 +8,10 @@ import {
 } from '../domain/shared/GeoLocation'
 
 export type OverlayCommand =
-  | { action: 'swipe'; location?: GeoLocationCapture | GeoLocationSnapshot | null }
+  | {
+      action: 'swipe'
+      location?: GeoLocationCapture | GeoLocationSnapshot | null
+    }
   | { action: 'submitFare'; payload: FareSubmission }
   | {
       action: 'submitCancellation'
