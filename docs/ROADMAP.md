@@ -150,15 +150,21 @@ The detailed work-package decisions, test evidence, process IDs, signed-update l
 - [ ] Verify app process death, device restart, in-place update, timer restoration, and active-work recovery from the existing SQLite database.
 - [ ] Provide useful diagnostics without exposing secrets or sensitive data.
 
-## Phase 6 — Cloud backup and disaster recovery (deferred)
+## Phase 6 — Cloud backup and disaster recovery (Delivery 4 approved; implementation pending)
 
-- [ ] Design cloud backup and restore after the current offline-first driver workflow is stable.
-- [ ] Define backup frequency, retention, encryption/key management, account/device identity, and conflict handling before implementation.
-- [ ] Restore the latest compatible cloud-backed state after Clear Data or reinstall, with a simple and safe onboarding experience.
+The product and architecture direction is frozen. The authoritative specification, repository authentication audit, staged delivery plan, security controls, and acceptance gates are in [CLOUD_BACKUP_DELIVERY_4.md](./CLOUD_BACKUP_DELIVERY_4.md).
+
+- [x] Freeze one Cloudflare Worker, one company-controlled Dropbox App Folder, Dropbox OAuth as the sole backup sign-in/owner identity, centrally recoverable versioned encryption, daily full snapshots, verified upload, simple status/history, and explicit safe restore.
+- [x] Confirm no existing app login, OPAQUE/PIN/ARK implementation, or Worker service exists in the audited PR #43 tree. Do not create a separate app-account system solely for backup.
+- [ ] 4A — Implement Worker, OAuth state/code flow, single-owner binding, protected refresh-token persistence, encryption/key versioning, contracts, and security tests.
+- [ ] 4B — Implement restricted Dropbox App Folder storage, verified encrypted upload/download, listing, retries, and safe retention.
+- [ ] 4C — Integrate settings/connect/status UI and platform-appropriate automatic daily backup triggers without affecting offline operations.
+- [ ] 4D — Implement explicit replacement-device restore through the existing validated restore engine.
+- [ ] 4E — Complete security/key-continuity drills, failure testing, physical Android acceptance, documentation, and exact-head CI.
 - [ ] Keep cloud backup optional for normal operations; shift, trip, fare, cancellation, fuel, timeline, and drafts must continue to work offline.
-- [ ] Do not implement local SAF recovery folders, a local recovery vault, preservation outbox, or a manual local restore flow as an interim solution.
+- [ ] Do not implement local SAF recovery folders, a local recovery vault, or a preservation outbox.
 
-Clear Data/reinstall recovery is deliberately not part of the current build. Until cloud backup is implemented, clearing app data or uninstalling can permanently remove app-private data.
+Clear Data/reinstall recovery remains unavailable until Delivery 4 passes its end-to-end acceptance gates. Until then, clearing app data or uninstalling can permanently remove app-private data.
 
 ## Phase 7 — Security and release acceptance
 
