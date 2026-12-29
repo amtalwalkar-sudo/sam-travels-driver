@@ -49,7 +49,9 @@ describe('captureLocationSnapshot', () => {
     })
     stubGeolocation(getCurrentPosition)
 
-    await expect(captureLocationSnapshot()).resolves.toEqual({
+    await expect(captureLocationSnapshot()).resolves.toMatchObject({
+      id: expect.any(String),
+      addressStatus: 'pending',
       latitude: 19.076,
       longitude: 72.8777,
       accuracyMeters: 12,
