@@ -86,7 +86,11 @@ interface DriverStatePlugin {
     datasets: Record<string, BackupDataset>
     safetyDatasets: Record<string, BackupDataset>
   }): Promise<{ restored: boolean }>
-  getBackupRestoreState(): Promise<{ state: string | null }>
+  getBackupRestoreState(): Promise<{
+    state: string | null
+    safetyDatasets?: Record<string, BackupDataset>
+    incomingDatasets?: Record<string, BackupDataset>
+  }>
   commitBackupRestore(): Promise<{ committed: boolean }>
   rollbackBackupRestore(): Promise<{ rolledBack: boolean }>
   clearBackupRestoreJournal(): Promise<{ cleared: boolean }>
@@ -204,7 +208,10 @@ export class NativeDriverStateRepository
     const previous = captureBrowserRecoveryState()
     const safetyDatasets = await this.capture()
     const browserJournalKey = 'sam-travels-driver:restore-recovery:v1'
-    storage.setItem(browserJournalKey, JSON.stringify(previous))
+    storage.setItem(
+      browserJournalKey,
+      JSON.stringify({ previous, safetyDatasets }),
+    )
     const next = new Map<string, string>()
     recoveryRecords.forEach(({ key, value }) => {
       if (
@@ -249,6 +256,7 @@ export class NativeDriverStateRepository
         ;[...previous.drafts, ...previous.pendingCommands].forEach(
           ({ key, value }) => storage.setItem(key, value),
         )
+        verifyReplacement(safetyDatasets, await this.capture())
         storage.removeItem(browserJournalKey)
         await driverState.clearBackupRestoreJournal()
       } catch {
@@ -387,12 +395,26 @@ export async function recoverNativeRestoreAtStartup(): Promise<void> {
   const browserJournalKey = 'sam-travels-driver:restore-recovery:v1'
   const nativeState = await driverState.getBackupRestoreState()
   const raw = storage.getItem(browserJournalKey)
-  if (raw !== null) {
-    const previous = JSON.parse(raw) as {
-      drafts: Array<{ key: string; value: string }>
-      pendingCommands: Array<{ key: string; value: string }>
+  const browserJournal = raw === null
+    ? null
+    : (JSON.parse(raw) as {
+        previous: {
+          drafts: Array<{ key: string; value: string }>
+          pendingCommands: Array<{ key: string; value: string }>
+        }
+        safetyDatasets: Record<string, BackupDataset>
+      })
+
+  if (nativeState.state === 'committed') {
+    const expected = nativeState.incomingDatasets
+    if (!expected) {
+      throw new Error('Committed native restore is missing its incoming package.')
     }
-    if (nativeState.state !== 'committed') {
+    verifyReplacement(expected, await new NativeDriverStateRepository().capture())
+  } else if (nativeState.state !== null || browserJournal !== null) {
+    const safety = browserJournal?.safetyDatasets ?? nativeState.safetyDatasets
+    const previous = browserJournal?.previous
+    if (previous) {
       const current = captureBrowserRecoveryState()
       ;[...current.drafts, ...current.pendingCommands].forEach(({ key }) =>
         storage.removeItem(key),
@@ -400,9 +422,25 @@ export async function recoverNativeRestoreAtStartup(): Promise<void> {
       ;[...previous.drafts, ...previous.pendingCommands].forEach(
         ({ key, value }) => storage.setItem(key, value),
       )
+    } else if (safety) {
+      const records = [
+        ...(safety['recoverable-drafts']?.records ?? []),
+        ...(safety['pending-commands']?.records ?? []),
+      ] as Array<{ key: string; value: string }>
+      const current = captureBrowserRecoveryState()
+      ;[...current.drafts, ...current.pendingCommands].forEach(({ key }) =>
+        storage.removeItem(key),
+      )
+      records.forEach(({ key, value }) => storage.setItem(key, value))
     }
-    storage.removeItem(browserJournalKey)
+
+    if (!safety) {
+      throw new Error('Interrupted native restore is missing its safety package.')
+    }
+    verifyReplacement(safety, await new NativeDriverStateRepository().capture())
   }
+
+  if (browserJournal !== null) storage.removeItem(browserJournalKey)
   if (nativeState.state !== null) {
     await driverState.clearBackupRestoreJournal()
   }

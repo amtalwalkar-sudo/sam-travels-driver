@@ -118,8 +118,10 @@ export class IndexedDbDriverStateRepository
     this.databasePromise = null
   }
 
-  async capture(): Promise<Record<string, BackupDataset>> {
-    const database = await this.openDatabase()
+  async capture(
+    databaseOverride?: IDBDatabase,
+  ): Promise<Record<string, BackupDataset>> {
+    const database = databaseOverride ?? (await this.openDatabase())
     const storeNames = [
       'shifts',
       'trips',
@@ -1421,6 +1423,7 @@ export class IndexedDbDriverStateRepository
     // Reapplying the same safety package is idempotent. Keep the journal until
     // every dataset and browser recovery record has been restored.
     await this.applyReplacement(journal.safety, database)
+    verifyReplacement(journal.safety, await this.capture(database))
     const cleanup = database.transaction('restoreJournal', 'readwrite')
     cleanup.objectStore('restoreJournal').delete('active')
     await waitForTransaction(

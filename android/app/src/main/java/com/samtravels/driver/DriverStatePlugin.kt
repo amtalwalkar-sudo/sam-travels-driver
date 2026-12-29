@@ -26,6 +26,7 @@ class DriverStatePlugin : Plugin() {
                     "applying" -> {
                         val safety = pending.getJSONObject("safety")
                         replaceNativeDatasets(safety)
+                        verifyNativeRecovery(safety)
                         restoreJournal.markRolledBack()
                     }
                     "committed", "rolled-back" -> Unit
@@ -311,8 +312,18 @@ class DriverStatePlugin : Plugin() {
     @PluginMethod
     fun getBackupRestoreState(call: PluginCall) {
         runSafely(call) {
-            val state = restoreJournal.read()?.optString("state")
-            call.resolve(JSObject().put("state", state ?: JSObject.NULL))
+            val journal = restoreJournal.read()
+            val result = JSObject().put(
+                "state",
+                journal?.optString("state") ?: JSObject.NULL,
+            )
+            journal?.optJSONObject("safety")?.let {
+                result.put("safetyDatasets", JSObject(it.toString()))
+            }
+            journal?.optJSONObject("incoming")?.let {
+                result.put("incomingDatasets", JSObject(it.toString()))
+            }
+            call.resolve(result)
         }
     }
 
@@ -331,6 +342,7 @@ class DriverStatePlugin : Plugin() {
                 ?: throw IllegalStateException("No pending restore journal exists.")
             try {
                 replaceNativeDatasets(pending.getJSONObject("safety"))
+                verifyNativeRecovery(pending.getJSONObject("safety"))
                 restoreJournal.markRolledBack()
                 call.resolve(JSObject().put("rolledBack", true))
             } catch (error: Exception) {
@@ -346,6 +358,63 @@ class DriverStatePlugin : Plugin() {
             restoreJournal.clear()
             call.resolve(JSObject().put("cleared", true))
         }
+    }
+
+    private fun verifyNativeRecovery(expected: JSONObject) {
+        val actual = OverlayDraftStore.captureBackupSnapshot(context) {
+            database.captureBackupDatasets()
+        }
+        val nativeDatasetIds = listOf(
+            "shifts",
+            "trips",
+            "cancellations",
+            "fuel-entries",
+            "corrections",
+            "operations",
+            "recoverable-drafts",
+        )
+        nativeDatasetIds.forEach { id ->
+            val expectedDataset = expected.getJSONObject(id)
+            val actualDataset = actual.getJSONObject(id)
+            check(expectedDataset.getInt("schemaVersion") == actualDataset.getInt("schemaVersion")) {
+                "Native restore recovery schema verification failed: $id"
+            }
+            val expectedRecords = canonicalNativeRecords(
+                expectedDataset.getJSONArray("records"),
+            )
+            val actualRecords = canonicalNativeRecords(
+                actualDataset.getJSONArray("records"),
+            )
+            check(expectedRecords == actualRecords) {
+                "Native restore recovery verification failed: $id"
+            }
+        }
+    }
+
+    private fun canonicalNativeRecords(records: org.json.JSONArray): List<String> =
+        (0 until records.length()).map { index ->
+            val record = org.json.JSONObject(records.getJSONObject(index).toString())
+            if (record.has("value") && !record.isNull("value")) {
+                val raw = record.optString("value")
+                record.put("value", org.json.JSONObject(raw))
+            }
+            canonicalNativeJson(record)
+        }.sorted()
+
+    private fun canonicalNativeJson(value: Any?): String = when (value) {
+        is org.json.JSONObject -> value.keys().asSequence().toList().sorted().joinToString(
+            prefix = "{",
+            postfix = "}",
+        ) { key ->
+            org.json.JSONObject.quote(key) + ":" + canonicalNativeJson(value.get(key))
+        }
+        is org.json.JSONArray -> (0 until value.length()).joinToString(
+            prefix = "[",
+            postfix = "]",
+        ) { index -> canonicalNativeJson(value.get(index)) }
+        org.json.JSONObject.NULL -> "null"
+        is String -> org.json.JSONObject.quote(value)
+        else -> value.toString()
     }
 
     private fun replaceNativeDatasets(datasets: JSONObject) {
