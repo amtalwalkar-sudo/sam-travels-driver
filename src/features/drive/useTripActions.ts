@@ -4,6 +4,7 @@ import type { Trip } from '../../domain/trip/Trip'
 import { driverOperations } from '../../app/driverOperations'
 import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
 import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
+import { requestAddressEnrichment } from '../../app/addressEnrichment'
 
 interface Options {
   setActiveShift: (shift: Shift | null) => void
@@ -24,6 +25,7 @@ export function useTripActions(options: Options) {
         location,
       )
       if (result.ok) {
+        if (location) requestAddressEnrichment()
         options.setActiveShift(result.shift)
         options.setMessage('Pickup leg started.')
       } else if (result.reason === 'shift-not-active') {
@@ -48,6 +50,7 @@ export function useTripActions(options: Options) {
       const location = await captureLocationSnapshot().catch(() => null)
       const result = await driverOperations.arriveAtPickup(arrivedAt, location)
       if (result.ok) {
+        if (location) requestAddressEnrichment()
         options.setActiveShift(result.shift)
         options.setMessage(
           'Arrived at pickup. Start the trip when the passenger boards.',
@@ -78,6 +81,7 @@ export function useTripActions(options: Options) {
         location,
       )
       if (result.ok) {
+        if (location) requestAddressEnrichment()
         options.setActiveShift(result.shift)
         options.setMessage('Passenger trip started.')
       } else if (result.reason === 'shift-not-active') {
@@ -116,6 +120,7 @@ export function useTripActions(options: Options) {
         location,
       )
       if (result.ok) {
+        if (location) requestAddressEnrichment()
         options.setActiveShift(result.shift)
         options.setPendingFareTrip(result.trip)
         options.setMessage('Trip ended. Fare entry is now required.')
