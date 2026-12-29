@@ -352,11 +352,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   return json({ error: 'not_found' }, 404)
 }
 export default {
-  async fetch(
-    request: Request,
-    env: Env,
-    _context: unknown,
-  ): Promise<Response> {
+  async fetch(request: Request, env: Env): Promise<Response> {
     if (request.method === 'OPTIONS') {
       const origin = request.headers.get('Origin')
       if (origin && !origins(env).includes(origin))
