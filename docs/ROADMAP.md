@@ -209,22 +209,13 @@ At the completion of every defined delivery/stage, and **before starting the nex
 
 This is a mandatory stage-boundary gate, not a documentation commit after every small task within an active stage. Passing code tests alone does not close a stage; its documentation must also be accurate, committed, and verified before the next stage begins.
 
-## Delivery 5 checkpoint — APPROVED / implementation in progress (2026-12-29)
-
-- Reverse-geocoded address enrichment is approved as a bounded additive feature on the existing GPS snapshots.
-- Frozen provider: Geoapify initially, isolated behind a provider-independent adapter so it can be replaced without disturbing GPS capture, domain workflows, repositories' consumers, or UI.
-- Frozen display: two lines (primary road/locality/recognisable place; secondary neighbourhood/city), with optional full address in location details.
-- Frozen reliability rules: new snapshots only; GPS remains source of truth; no historical backfill; one shared manager; bounded batches; exact-snapshot updates; event-triggered connectivity/lifecycle processing; no polling, retry scheduler, persisted retry time, or permanent background service.
-- Scope and acceptance criteria are recorded in docs/IMPLEMENTATION_EXECUTION_PLAN.md, docs/ARCHITECTURE.md, and docs/OFFLINE_AND_PERSISTENCE.md.
-- Code implementation and CI verification are not yet complete. Do not mark this delivery complete until the exact code and documentation commits have green required CI.
-- Physical-phone validation remains separate and outstanding. PR #42 must remain open, Draft, and unmerged.
-
 ### Delivery 5 verified completion — 2026-12-29
 
-- Code completion SHA: `1874524cdf71c182e4dcf04f4267818469f505f3`.
-- Push PWA CI `52419488214` and PR PWA CI `52419492454`: success.
-- Push Android Build `52419488290` and PR Android Build `52419492664`: success. Push run includes the signed APK and in-place update compatibility gate.
+- Code completion SHA: `03f377f2191006d2e9388b51f4cbc8c8e738fcca`.
+- Push PWA CI `52431975266` and PR PWA CI `52431982319`: success.
+- Push Android Build `52431975353` and PR Android Build `52431982287`: success. Push run includes the signed APK and in-place update compatibility gate.
 - PWA: formatting, typecheck, lint, production build, 221 tests across 45 test files.
-- Android: 31/31 instrumentation tests; SQLite v8→v14, v12→v14, v13→v14 migration coverage; process-death/reboot/BOOT_COMPLETED recovery; signed v16 in-place update to the new package with schema v12→v14 preservation.
+- Android: 33/33 instrumentation tests; SQLite v8→v14, v12→v14, v13→v14 migration coverage; process-death/reboot/BOOT_COMPLETED recovery; signed v16 in-place update to versionCode 1420 / versionName 1.0.1420 with schema v12→v14 preservation.
 - Live Geoapify requests were deliberately excluded from CI. Live Maharashtra address-quality and API-key-origin checks remain outstanding until the runtime key is configured.
+- Native floating-overlay GPS snapshots now receive the same unique ID and pending status as PWA-captured snapshots; the main app discovers them on launch/foreground without a second geocoding manager.
 - Physical-phone acceptance remains a separate outstanding stage. PR #42 remains open, Draft, and unmerged.
