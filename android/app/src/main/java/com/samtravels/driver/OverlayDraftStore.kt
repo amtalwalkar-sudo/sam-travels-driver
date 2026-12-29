@@ -183,6 +183,21 @@ internal class OverlayDraftStore(
          * Captures both AtomicFile draft stores plus legacy preference values.
          * It deliberately does not migrate or clear legacy preferences.
          */
+        fun captureBackupSnapshot(
+            context: Context,
+            captureSqlite: () -> JSONObject,
+        ): JSONObject = synchronized(OverlayDraftStoreLock) {
+            val drafts = captureBackupDrafts(context)
+            val datasets = captureSqlite()
+            datasets.put(
+                "recoverable-drafts",
+                JSONObject()
+                    .put("schemaVersion", 1)
+                    .put("records", drafts),
+            )
+            datasets
+        }
+
         fun captureBackupDrafts(context: Context): JSONArray =
             synchronized(OverlayDraftStoreLock) {
                 val records = JSONArray()
