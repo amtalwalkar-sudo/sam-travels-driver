@@ -33,8 +33,8 @@ jobs:
 
       - name: Temporary format and show backup restore changes
         run: |
-          npx prettier --write src/application/backup/BackupRestoreEngine.test.ts src/infrastructure/persistence/browser/IndexedDbBackupSnapshotAdapter.test.ts src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts src/infrastructure/persistence/native/NativeDriverStateRepository.ts
-          git diff -- src/application/backup/BackupRestoreEngine.test.ts src/infrastructure/persistence/browser/IndexedDbBackupSnapshotAdapter.test.ts src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts src/infrastructure/persistence/native/NativeDriverStateRepository.ts
+          npx prettier --write src/application/backup/BackupRestoreEngine.ts src/application/backup/BackupRestoreEngine.test.ts src/infrastructure/persistence/browser/IndexedDbBackupSnapshotAdapter.test.ts src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts src/infrastructure/persistence/native/NativeDriverStateRepository.ts
+          git diff -- src/application/backup/BackupRestoreEngine.ts src/application/backup/BackupRestoreEngine.test.ts src/infrastructure/persistence/browser/IndexedDbBackupSnapshotAdapter.test.ts src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts src/infrastructure/persistence/native/NativeDriverStateRepository.ts
 
       - name: Check formatting
         run: npm run format:check
