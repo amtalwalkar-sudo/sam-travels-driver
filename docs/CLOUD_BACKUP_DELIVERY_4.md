@@ -95,7 +95,7 @@ Conclusion: for the frozen single-owner backup product, Dropbox OAuth is the onl
 
 ## Delivery 4B implementation record — Dropbox storage adapter
 
-**Status: implementation committed; exact-head CI verification pending.**
+**Status: IMPLEMENTED and CI-validated.**
 
 - Added a Worker-only Dropbox App Folder adapter. It uses the existing singleton owner Durable Object and does not add KV, D1, a second service, or a backup catalogue.
 - Each Dropbox operation obtains a short-lived access token by decrypting the stored refresh token inside the Worker and using Dropbox's refresh-token grant. Access tokens are never persisted or returned to the app. A provider-rotated refresh token is re-encrypted with the dedicated token-encryption key before being saved.
@@ -104,7 +104,10 @@ Conclusion: for the frozen single-owner backup product, Dropbox OAuth is the onl
 - The Worker reads every newly uploaded object back and verifies its authenticated plaintext digest before returning success. Listing returns snapshot IDs, Dropbox modification timestamps, and object sizes. Download authenticates/decrypts and revalidates the full package before returning it to the authorized app session.
 - Retention is capped at 30 objects. Deletion runs only after the just-uploaded object passes read-back verification and appears as the newest Dropbox object; it preserves that new verified copy and keeps the other newest objects. No monthly archive tier is introduced.
 - Dropbox 429 and 5xx responses and network failures receive bounded retries. Upload retries are idempotent; revoked refresh credentials fail with a reauthorization-required response. Request/package size is bounded and Dropbox errors are not exposed as raw provider responses.
-- Automated adapter tests cover refresh-token use, encrypted upload/read-back/list/download, duplicate snapshot IDs, corrupted objects, invalid package checksums, revoked credentials, and 30-object retention. Durable Object tests cover owner-scoped token read/update.
+- Automated adapter tests cover refresh-token use, encrypted upload/read-back/list/download, duplicate snapshot IDs, corrupted objects, invalid package checksums, revoked credentials, owner-scoped token read/update, authenticated-route protection, and 30-object retention.
+- Final code implementation SHA: `fc9738cd6712fb7e4be09b7ff319e66a856693f2`.
+- PWA CI `52637866863`: SUCCESS on the exact code SHA — formatting, app/Worker typechecks, Wrangler 4.177.0 dry-run, lint, **53 test files / 266 tests**, and production build.
+- Android workflow `52637861367`: SUCCESS on the exact code SHA; Android-specific jobs correctly skipped for Worker/docs-only changes.
 - No live Dropbox connection or production deployment is claimed. Cloudflare/Dropbox provisioning and production secrets remain external prerequisites. App UI/scheduling is Delivery 4C; replacement-device restore orchestration is Delivery 4D.
 
 ## 8. Delivery sequence and exit gates

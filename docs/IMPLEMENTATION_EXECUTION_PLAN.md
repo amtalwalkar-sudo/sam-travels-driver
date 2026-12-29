@@ -858,7 +858,7 @@ The audit also reconciled the driver workflow, decision register, architecture, 
 
 ## Backup Delivery 4B — Dropbox storage adapter (implementation record)
 
-**Status: implementation committed; exact-head CI verification pending.** This is a backup programme stage on PR #43 and does not change the separate PR #42 driver-acceptance scope.
+**Status: COMPLETE for the approved Worker/storage-adapter implementation scope.** This is a backup programme stage on PR #43 and does not change the separate PR #42 driver-acceptance scope.
 
 - Added the Worker-side Dropbox App Folder adapter without adding KV, D1, another service, a backup catalogue, or Dropbox dependencies to the provider-independent snapshot engine.
 - Refresh tokens are decrypted only inside the Worker. Short-lived access tokens are obtained with Dropbox's refresh-token grant and are not persisted. If Dropbox returns a rotated refresh token, it is re-encrypted using the dedicated token-encryption key and atomically updated in the singleton Durable Object.
@@ -868,4 +868,8 @@ The audit also reconciled the driver workflow, decision register, architecture, 
 - Bounded retry covers network failures and Dropbox 429/5xx responses. Revoked refresh credentials fail closed and request reconnection. Upload request size is bounded.
 - Tests cover token refresh/revocation, upload/read-back/list/download, duplicate-ID idempotency, corrupted objects, invalid checksums, token ownership/update, authenticated-route protection, and 30-object retention.
 - Live Dropbox OAuth, production deployment, and external secret provisioning remain unverified. App settings/scheduling (4C) and replacement-device restore orchestration (4D) remain deferred.
-- Exact final commit SHA, PWA CI run, Android workflow result, and test count are to be recorded after the final documentation commit passes.
+- **Code implementation SHA:** `fc9738cd6712fb7e4be09b7ff319e66a856693f2`.
+- **PWA CI:** run `52637866863` — success on the exact code SHA; formatting, app/Worker typecheck, Wrangler 4.177.0 dry-run bundle validation, lint, **53 test files / 266 tests**, and production build.
+- **Android workflow:** run `52637861367` — success on the exact code SHA. Android-specific build/migration jobs were correctly skipped because changes were Worker/docs-only.
+- Live Dropbox OAuth, Cloudflare deployment, and production secrets remain unverified and are not claimed complete. Delivery 4C app integration and Delivery 4D restore orchestration remain deferred.
+- PR #43 remains open and unmerged.
