@@ -142,6 +142,16 @@ export class IndexedDbDriverStateRepository
 
   async replace(datasets: Record<string, BackupDataset>): Promise<void> {
     const database = await this.openDatabase()
+    const journalStore = database
+      .transaction('restoreJournal', 'readonly')
+      .objectStore('restoreJournal')
+    const existing = await requestResult<unknown>(journalStore.get('active'))
+    if (existing) {
+      throw new Error(
+        'A previous restore journal must be recovered before another restore can start.',
+      )
+    }
+
     const safety = await this.capture()
     const journal = database.transaction('restoreJournal', 'readwrite')
     journal.objectStore('restoreJournal').put({
@@ -151,51 +161,61 @@ export class IndexedDbDriverStateRepository
       incoming: structuredClone(datasets),
       updatedAt: new Date().toISOString(),
     })
-    await new Promise<void>((resolve, reject) => {
-      journal.oncomplete = () => resolve()
-      journal.onabort = () => reject(journal.error ?? new Error('Could not persist restore journal.'))
-      journal.onerror = () => reject(journal.error ?? new Error('Could not persist restore journal.'))
-    })
+    await waitForTransaction(journal, 'Could not persist restore journal.')
+
     try {
       await this.applyReplacement(datasets, database)
       const committed = database.transaction('restoreJournal', 'readwrite')
       committed.objectStore('restoreJournal').put({
-        id: 'active', state: 'committed', safety, incoming: structuredClone(datasets),
+        id: 'active',
+        state: 'committed',
+        safety,
+        incoming: structuredClone(datasets),
         updatedAt: new Date().toISOString(),
       })
-      await new Promise<void>((resolve, reject) => {
-        committed.oncomplete = () => resolve()
-        committed.onabort = () => reject(committed.error ?? new Error('Could not commit restore journal.'))
-        committed.onerror = () => reject(committed.error ?? new Error('Could not commit restore journal.'))
-      })
-      const cleanup = database.transaction('restoreJournal', 'readwrite')
-      cleanup.objectStore('restoreJournal').delete('active')
-      await new Promise<void>((resolve, reject) => {
-        cleanup.oncomplete = () => resolve()
-        cleanup.onabort = () => reject(cleanup.error ?? new Error('Could not clear restore journal.'))
-        cleanup.onerror = () => reject(cleanup.error ?? new Error('Could not clear restore journal.'))
-      })
+      await waitForTransaction(committed, 'Could not commit restore journal.')
     } catch (error) {
       try {
         await this.applyReplacement(safety, database)
         const cleanup = database.transaction('restoreJournal', 'readwrite')
         cleanup.objectStore('restoreJournal').delete('active')
-        await new Promise<void>((resolve, reject) => {
-          cleanup.oncomplete = () => resolve()
-          cleanup.onabort = () => reject(cleanup.error ?? new Error('Could not clear rolled-back restore journal.'))
-          cleanup.onerror = () => reject(cleanup.error ?? new Error('Could not clear rolled-back restore journal.'))
-        })
+        await waitForTransaction(
+          cleanup,
+          'Could not clear rolled-back restore journal.',
+        )
       } catch (rollbackError) {
         const failed = database.transaction('restoreJournal', 'readwrite')
         failed.objectStore('restoreJournal').put({
-          id: 'active', state: 'recovery-failed', safety,
-          incoming: structuredClone(datasets), updatedAt: new Date().toISOString(),
+          id: 'active',
+          state: 'recovery-failed',
+          safety,
+          incoming: structuredClone(datasets),
+          updatedAt: new Date().toISOString(),
         })
-        await new Promise<void>((resolve) => { failed.oncomplete = () => resolve(); failed.onabort = () => resolve(); failed.onerror = () => resolve() })
-        throw new AggregateError([error, rollbackError], 'Restore failed and durable recovery could not reapply the safety snapshot.')
+        await waitForTransaction(
+          failed,
+          'Could not persist failed recovery state.',
+        ).catch(() => undefined)
+        const failure = new Error(
+          'Restore failed and durable recovery could not reapply the safety snapshot.',
+        )
+        ;(failure as Error & { cause?: unknown }).cause = {
+          restoreError: error,
+          rollbackError,
+        }
+        throw failure
       }
       throw error
     }
+
+    // The committed marker is authoritative. If cleanup is interrupted, startup
+    // observes committed and retains the restored data before deleting the marker.
+    const cleanup = database.transaction('restoreJournal', 'readwrite')
+    cleanup.objectStore('restoreJournal').delete('active')
+    await waitForTransaction(
+      cleanup,
+      'Could not clear committed restore journal.',
+    ).catch(() => undefined)
   }
 
   private async applyReplacement(
@@ -1311,27 +1331,29 @@ export class IndexedDbDriverStateRepository
       safety: Record<string, BackupDataset>
     } | undefined>(read.objectStore('restoreJournal').get('active'))
     if (!journal) return
+
     if (journal.state === 'committed') {
       const cleanup = database.transaction('restoreJournal', 'readwrite')
       cleanup.objectStore('restoreJournal').delete('active')
-      await new Promise<void>((resolve, reject) => {
-        cleanup.oncomplete = () => resolve()
-        cleanup.onabort = () => reject(cleanup.error ?? new Error('Could not finish committed restore cleanup.'))
-        cleanup.onerror = () => reject(cleanup.error ?? new Error('Could not finish committed restore cleanup.'))
-      })
+      await waitForTransaction(
+        cleanup,
+        'Could not finish committed restore cleanup.',
+      )
       return
     }
+
     if (journal.state !== 'applying' || !journal.safety) {
-      throw new Error('A previous restore is in an unrecoverable state. Driver data is locked until recovery succeeds.')
+      throw new Error(
+        'A previous restore is in an unrecoverable state. Driver data is locked until recovery succeeds.',
+      )
     }
+
+    // Reapplying the same safety package is idempotent. Keep the journal until
+    // every dataset and browser recovery record has been restored.
     await this.applyReplacement(journal.safety, database)
     const cleanup = database.transaction('restoreJournal', 'readwrite')
     cleanup.objectStore('restoreJournal').delete('active')
-    await new Promise<void>((resolve, reject) => {
-      cleanup.oncomplete = () => resolve()
-      cleanup.onabort = () => reject(cleanup.error ?? new Error('Could not clear recovered restore journal.'))
-      cleanup.onerror = () => reject(cleanup.error ?? new Error('Could not clear recovered restore journal.'))
-    })
+    await waitForTransaction(cleanup, 'Could not clear recovered restore journal.')
   }
 
   private openDatabase(): Promise<IDBDatabase> {
@@ -1438,6 +1460,19 @@ function transactionReceipt(
     transaction.onerror = () => {
       reject(transaction.error ?? new Error('Local transaction failed.'))
     }
+  })
+}
+
+function waitForTransaction(
+  transaction: IDBTransaction,
+  message: string,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve()
+    transaction.onabort = () =>
+      reject(transaction.error ?? new Error(message))
+    transaction.onerror = () =>
+      reject(transaction.error ?? new Error(message))
   })
 }
 
