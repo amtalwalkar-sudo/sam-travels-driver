@@ -19,6 +19,39 @@ class DriverStatePlugin : Plugin() {
     }
 
     @PluginMethod
+    fun getPendingLocationSnapshots(call: PluginCall) {
+        runSafely(call) {
+            val limit = (call.getInt("limit") ?: 24).coerceIn(1, 100)
+            val excluded = mutableSetOf<String>()
+            call.getArray("excludeSnapshotIds")?.let { values ->
+                for (index in 0 until values.length()) {
+                    values.optString(index).takeIf { it.isNotBlank() && it != "null" }?.let(excluded::add)
+                }
+            }
+            val snapshots = JSArray()
+            database.getPendingLocationSnapshots(limit, excluded).forEach {
+                snapshots.put(JSObject(it.toString()))
+            }
+            call.resolve(JSObject().put("snapshots", snapshots))
+        }
+    }
+
+    @PluginMethod
+    fun updateLocationSnapshotAddress(call: PluginCall) {
+        runSafely(call) {
+            val snapshotId = call.getString("snapshotId")?.takeIf { it.isNotBlank() }
+                ?: throw IllegalArgumentException("GPS snapshot ID is required.")
+            val address = call.getObject("address")
+                ?: throw IllegalArgumentException("Address payload is required.")
+            val updated = database.updateLocationSnapshotAddress(
+                snapshotId,
+                JSONObject(address.toString()),
+            )
+            call.resolve(JSObject().put("updated", updated))
+        }
+    }
+
+    @PluginMethod
     fun getActiveShift(call: PluginCall) {
         runSafely(call) {
             val result = JSObject()
