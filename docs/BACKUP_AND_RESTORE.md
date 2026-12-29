@@ -70,7 +70,12 @@ A snapshot is accepted only when its required datasets validate and its platform
 - Final Android Build `52482350619`: success — debug APK build and **40/40 emulator instrumentation tests**.
 - PR #43 remains open and unmerged.
 
-**Known limits:** the pre-restore safety snapshot is in-memory. Operational SQLite/IndexedDB changes are transactional; localStorage/AtomicFile changes use compensating rollback on reported failures. Restore-specific process-death/reboot consistency across these separate storage systems and physical-phone restore acceptance remain unproven. This does not establish remote backup or device-loss recovery.
+**Known limits at Delivery 2:** the pre-restore safety snapshot is in-memory. Operational SQLite/IndexedDB changes are transactional; localStorage/AtomicFile changes use compensating rollback on reported failures. Restore-specific process-death/reboot consistency across these separate storage systems and physical-phone restore acceptance remain unproven. This does not establish remote backup or device-loss recovery.
+
+### Delivery 3 — Restore Reliability & Crash Recovery — IN PROGRESS
+
+- The durable recovery protocol and acceptance invariants are recorded in [`RESTORE_RECOVERY_PROTOCOL.md`](./RESTORE_RECOVERY_PROTOCOL.md).
+- Implementation is not yet complete. Delivery 3 remains open until the PWA and Android durable journals, startup recovery gates, restart-based fault-injection tests, and final CI evidence satisfy that protocol.
 
 ### Remote provider — DEFERRED
 
