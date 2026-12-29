@@ -1,10 +1,3 @@
-import { DriverOperationsEngine } from '../application/driver-operations/DriverOperationsEngine'
-import { createDriverStateRepository } from '../infrastructure/persistence/createDriverStateRepository'
-
-/** One engine instance shared by the PWA application surface. */
-const repository = createDriverStateRepository()
-
-export const locationEnrichmentRepository = repository
-
-export const driverOperations = new DriverOperationsEngine(repository)
-
+[36;1mecho '<<<FILE:src/app/driverOperations.ts>>>'[0m
+[36;1mnpx prettier src/app/driverOperations.ts[0m
+[36;1mecho '
