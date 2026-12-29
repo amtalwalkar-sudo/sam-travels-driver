@@ -182,10 +182,9 @@ export class OwnerBinding {
     }
 
     if (path === '/connection') {
-      const token =
-        await this.state.storage.transaction((tx) =>
-          tx.get<StoredToken>('dropbox-token'),
-        )
+      const token = await this.state.storage.transaction((tx) =>
+        tx.get<StoredToken>('dropbox-token'),
+      )
       return Response.json(
         token
           ? {

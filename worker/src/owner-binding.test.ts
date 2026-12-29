@@ -4,11 +4,13 @@ import { OwnerBinding } from './owner-binding'
 class MemoryStorage {
   values = new Map<string, unknown>()
   private queue = Promise.resolve()
-  async transaction<T>(callback: (tx: {
-    get<U>(key: string): Promise<U | undefined>
-    put<U>(key: string, value: U): Promise<void>
-    delete(key: string): Promise<boolean>
-  }) => Promise<T>): Promise<T> {
+  async transaction<T>(
+    callback: (tx: {
+      get<U>(key: string): Promise<U | undefined>
+      put<U>(key: string, value: U): Promise<void>
+      delete(key: string): Promise<boolean>
+    }) => Promise<T>,
+  ): Promise<T> {
     const run = this.queue.then(() =>
       callback({
         get: async <U>(key: string) => this.values.get(key) as U | undefined,
@@ -18,7 +20,10 @@ class MemoryStorage {
         delete: async (key: string) => this.values.delete(key),
       }),
     )
-    this.queue = run.then(() => undefined, () => undefined)
+    this.queue = run.then(
+      () => undefined,
+      () => undefined,
+    )
     return run
   }
 }
@@ -26,11 +31,13 @@ function setup() {
   const storage = new MemoryStorage()
   const durable = new OwnerBinding({ storage })
   const post = (path: string, body: unknown) =>
-    durable.fetch(new Request(`https://owner.internal${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    }))
+    durable.fetch(
+      new Request(`https://owner.internal${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+    )
   return { storage, post }
 }
 
@@ -41,7 +48,9 @@ describe('single-owner Durable Object atomicity', () => {
       post('/bind', { accountId: 'dbid:company' }),
       post('/bind', { accountId: 'dbid:other' }),
     ])
-    expect(results.map((response) => response.status).sort()).toEqual([200, 409])
+    expect(results.map((response) => response.status).sort()).toEqual([
+      200, 409,
+    ])
     expect(storage.values.get('owner')).toMatch(/^dbid:/)
   })
 
@@ -70,7 +79,9 @@ describe('single-owner Durable Object atomicity', () => {
       post('/consume-ticket', { ticketHash: hash }),
       post('/consume-ticket', { ticketHash: hash }),
     ])
-    expect(tickets.map((response) => response.status).sort()).toEqual([200, 401])
+    expect(tickets.map((response) => response.status).sort()).toEqual([
+      200, 401,
+    ])
   })
 
   it('keeps the encrypted token server-side and revokes all sessions on disconnect', async () => {
@@ -95,7 +106,9 @@ describe('single-owner Durable Object atomicity', () => {
       expiresAt: Date.now() + 60000,
     })
     expect((await post('/validate-session', { tokenHash })).status).toBe(200)
-    expect((await post('/disconnect', { accountId: 'dbid:company' })).status).toBe(200)
+    expect(
+      (await post('/disconnect', { accountId: 'dbid:company' })).status,
+    ).toBe(200)
     expect((await post('/validate-session', { tokenHash })).status).toBe(401)
     expect(storage.values.has('dropbox-token')).toBe(false)
     expect(storage.values.get('owner')).toBe('dbid:company')

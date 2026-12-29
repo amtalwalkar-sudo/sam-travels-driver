@@ -331,7 +331,8 @@ async function backupStatus(request: Request, env: Env): Promise<Response> {
     boundAt?: string
   }
   if (!connection.connected) return json({ connected: false })
-  if (connection.accountId !== accountId) return json({ error: 'unauthorized' }, 401)
+  if (connection.accountId !== accountId)
+    return json({ error: 'unauthorized' }, 401)
   return json(connection)
 }
 async function disconnect(request: Request, env: Env): Promise<Response> {

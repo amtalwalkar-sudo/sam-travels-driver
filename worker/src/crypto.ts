@@ -15,10 +15,7 @@ function asArrayBuffer(bytes: Uint8Array): ArrayBuffer {
 export function b64url(bytes: Uint8Array): string {
   let raw = ''
   for (const b of bytes) raw += String.fromCharCode(b)
-  return btoa(raw)
-    .replace(/=/g, '')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
+  return btoa(raw).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_')
 }
 export function unb64url(value: string): Uint8Array {
   if (!/^[A-Za-z0-9_-]+$/.test(value)) throw new Error('invalid_base64url')
