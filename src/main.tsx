@@ -24,7 +24,7 @@ async function bootstrap() {
     } else {
       // Opening the repository runs any durable PWA restore recovery before
       // the application tree can issue normal reads or writes.
-      await new IndexedDbDriverStateRepository().capture()
+      await new IndexedDbDriverStateRepository().initialize()
     }
     root.render(
       <React.StrictMode>

@@ -52,6 +52,13 @@ export class IndexedDbDriverStateRepository
   readonly platform = 'pwa' as const
   private databasePromise: Promise<IDBDatabase> | null = null
 
+  /** Opens and recovers the database before application startup, then releases it. */
+  async initialize(): Promise<void> {
+    const database = await this.openDatabase()
+    database.close()
+    this.databasePromise = null
+  }
+
   async capture(): Promise<Record<string, BackupDataset>> {
     const database = await this.openDatabase()
     const storeNames = [
