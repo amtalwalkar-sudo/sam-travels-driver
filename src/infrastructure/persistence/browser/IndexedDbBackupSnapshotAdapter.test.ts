@@ -33,7 +33,14 @@ describe('IndexedDB backup snapshot capture', () => {
     })
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(
-        ['shifts', 'operations', 'trips', 'cancellations', 'corrections', 'fuelEntries'],
+        [
+          'shifts',
+          'operations',
+          'trips',
+          'cancellations',
+          'corrections',
+          'fuelEntries',
+        ],
         'readwrite',
       )
       transaction.objectStore('shifts').put({ id: 'shift-1', status: 'active' })
@@ -43,9 +50,13 @@ describe('IndexedDB backup snapshot capture', () => {
         committedAt: '2026-12-29T00:00:00.000Z',
       })
       transaction.objectStore('trips').put({ id: 'trip-1', shiftId: 'shift-1' })
-      transaction.objectStore('cancellations').put({ id: 'cancel-1', shiftId: 'shift-1' })
+      transaction
+        .objectStore('cancellations')
+        .put({ id: 'cancel-1', shiftId: 'shift-1' })
       transaction.objectStore('corrections').put({ id: 'correction-1' })
-      transaction.objectStore('fuelEntries').put({ id: 'fuel-1', shiftId: 'shift-1' })
+      transaction
+        .objectStore('fuelEntries')
+        .put({ id: 'fuel-1', shiftId: 'shift-1' })
       transaction.oncomplete = () => resolve()
       transaction.onerror = () => reject(transaction.error)
       transaction.onabort = () => reject(transaction.error)
@@ -63,10 +74,18 @@ describe('IndexedDB backup snapshot capture', () => {
 
     const snapshot = await repository.capture()
 
-    expect(snapshot.shifts?.records).toEqual([{ id: 'shift-1', status: 'active' }])
-    expect(snapshot.trips?.records).toEqual([{ id: 'trip-1', shiftId: 'shift-1' }])
-    expect(snapshot.cancellations?.records).toEqual([{ id: 'cancel-1', shiftId: 'shift-1' }])
-    expect(snapshot['fuel-entries']?.records).toEqual([{ id: 'fuel-1', shiftId: 'shift-1' }])
+    expect(snapshot.shifts?.records).toEqual([
+      { id: 'shift-1', status: 'active' },
+    ])
+    expect(snapshot.trips?.records).toEqual([
+      { id: 'trip-1', shiftId: 'shift-1' },
+    ])
+    expect(snapshot.cancellations?.records).toEqual([
+      { id: 'cancel-1', shiftId: 'shift-1' },
+    ])
+    expect(snapshot['fuel-entries']?.records).toEqual([
+      { id: 'fuel-1', shiftId: 'shift-1' },
+    ])
     expect(snapshot.corrections?.records).toEqual([{ id: 'correction-1' }])
     expect(snapshot.operations?.records).toHaveLength(1)
     expect(snapshot['recoverable-drafts']?.records).toHaveLength(1)
