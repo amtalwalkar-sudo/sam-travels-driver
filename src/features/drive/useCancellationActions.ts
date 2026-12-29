@@ -5,6 +5,7 @@ import type { Shift } from '../../domain/shift/Shift'
 import { driverOperations } from '../../app/driverOperations'
 import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
 import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
+import { requestAddressEnrichment } from '../../app/addressEnrichment'
 import {
   cancellationDraftKey,
   clearCancellationDraft,
@@ -93,6 +94,7 @@ export function useCancellationActions(options: Options) {
         )
         return
       }
+      if (location) requestAddressEnrichment()
       clearCancellationDraft(getCancellationDraftStorage(), key)
       setActiveShift(result.shift)
       setShowCancellationForm(false)
