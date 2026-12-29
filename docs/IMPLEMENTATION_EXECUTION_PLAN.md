@@ -855,3 +855,19 @@ The audit also reconciled the driver workflow, decision register, architecture, 
 - Restore is provider-independent. Dropbox, OAuth, remote hosting, managed encryption/key recovery, retention, and scheduling remain deferred.
 
 **Explicit acceptance limits:** the safety snapshot is held in memory for the restore operation. SQLite/IndexedDB operational replacement is transactional, while localStorage/AtomicFile side stores use compensating rollback on reported failures. Restore-specific process-death/reboot consistency across these separate storage systems has not been proven, and physical-phone restore acceptance remains outstanding. No cloud-backup or device-loss recovery claim is made.
+
+
+## Backup Delivery 4B — Dropbox storage adapter (implementation record)
+
+**Status: implementation committed; exact-head CI verification pending.** This is a backup programme stage on PR #43 and does not change the separate PR #42 driver-acceptance scope.
+
+- Added the Worker-side Dropbox App Folder adapter without adding KV, D1, another service, a backup catalogue, or Dropbox dependencies to the provider-independent snapshot engine.
+- Refresh tokens are decrypted only inside the Worker. Short-lived access tokens are obtained with Dropbox's refresh-token grant and are not persisted. If Dropbox returns a rotated refresh token, it is re-encrypted using the dedicated token-encryption key and atomically updated in the singleton Durable Object.
+- Upload validates the format/version, exact eight-dataset inventory, schema version 1, record object shape, counts, and canonical SHA-256 checksums before encrypting the package with the active versioned AES-256-GCM key.
+- Snapshot IDs map to deterministic App Folder object paths. Ambiguous upload retries and duplicate IDs are accepted only after remote read-back, authenticated decryption, and exact plaintext digest comparison.
+- Authorized listing and download endpoints are implemented. Download validates the authenticated context and revalidates the complete package before returning it. Retention is capped at 30 and is applied only after the newly uploaded object has passed read-back verification and is the newest object.
+- Bounded retry covers network failures and Dropbox 429/5xx responses. Revoked refresh credentials fail closed and request reconnection. Upload request size is bounded.
+- Tests cover token refresh/revocation, upload/read-back/list/download, duplicate-ID idempotency, corrupted objects, invalid checksums, token ownership/update, authenticated-route protection, and 30-object retention.
+- Live Dropbox OAuth, production deployment, and external secret provisioning remain unverified. App settings/scheduling (4C) and replacement-device restore orchestration (4D) remain deferred.
+- Exact final commit SHA, PWA CI run, Android workflow result, and test count are to be recorded after the final documentation commit passes.
+

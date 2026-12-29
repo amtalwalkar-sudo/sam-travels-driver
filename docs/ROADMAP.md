@@ -157,7 +157,7 @@ The product and architecture direction is frozen. The authoritative specificatio
 - [x] Freeze one Cloudflare Worker, one company-controlled Dropbox App Folder, Dropbox OAuth as the sole backup sign-in/owner identity, centrally recoverable versioned encryption, daily full snapshots, verified upload, simple status/history, and explicit safe restore.
 - [x] Confirm no existing app login, OPAQUE/PIN/ARK implementation, or Worker service exists in the audited PR #43 tree. Do not create a separate app-account system solely for backup.
 - [x] 4A — Worker/security foundation implemented and CI-validated: OAuth/PKCE, atomic owner binding, encrypted refresh-token persistence, key-versioned AES-GCM primitives, API contracts, runbook, security tests, and Wrangler dry-run. Production deployment/secrets and live Dropbox OAuth remain pending external provisioning.
-- [x] 4B — Implemented the restricted Dropbox App Folder storage adapter: server-side refresh-token exchange, encrypted snapshot upload/read-back verification, listing/download, idempotent retry, and safe 30-object retention. Exact-head CI evidence is recorded in the Delivery 4B closeout below.
+- [ ] 4B — Dropbox App Folder storage adapter implementation is committed; exact-head CI verification is pending. Do not start 4C until the code and documentation closeout commit pass CI.
 - [ ] 4C — Integrate settings/connect/status UI and platform-appropriate automatic daily backup triggers without affecting offline operations.
 - [ ] 4D — Implement explicit replacement-device restore through the existing validated restore engine.
 - [ ] 4E — Complete security/key-continuity drills, failure testing, physical Android acceptance, documentation, and exact-head CI.
@@ -166,7 +166,7 @@ The product and architecture direction is frozen. The authoritative specificatio
 
 Clear Data/reinstall recovery remains unavailable until Delivery 4 passes its end-to-end acceptance gates. Until then, clearing app data or uninstalling can permanently remove app-private data.
 
-### Backup Delivery 4B — Dropbox storage adapter — implementation record
+### Backup Delivery 4B — Dropbox storage adapter — implementation record (CI pending)
 
 - The Worker storage adapter now refreshes Dropbox access tokens from the encrypted Durable Object refresh token; access tokens are ephemeral. Rotated refresh tokens are re-encrypted with the dedicated token key before persistence.
 - Snapshot uploads validate the shared package format, all eight dataset IDs, schema version 1, record counts, and canonical SHA-256 digests before the Worker encrypts the package with the active AES-GCM key.
