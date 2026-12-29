@@ -33,19 +33,25 @@ function cors(request: Request, response: Response, env: Env): Response {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
 }
 function configuration(env: Env) {
-  if (!env.DROPBOX_APP_KEY || !env.DROPBOX_APP_SECRET || !env.DROPBOX_REDIRECT_URI || !env.APP_RETURN_URI || !env.TOKEN_ENCRYPTION_KEY || !env.BACKUP_KEYRING_JSON || !env.ACTIVE_BACKUP_KEY_ID) throw new Error('service_not_configured')
+  if (!env.DROPBOX_APP_KEY || !env.DROPBOX_APP_SECRET || !env.DROPBOX_REDIRECT_URI || !env.APP_RETURN_URI_ANDROID || !env.APP_RETURN_URI_PWA || !env.TOKEN_ENCRYPTION_KEY || !env.BACKUP_KEYRING_JSON || !env.ACTIVE_BACKUP_KEY_ID) throw new Error('service_not_configured')
   if (new URL(env.DROPBOX_REDIRECT_URI).protocol !== 'https:') throw new Error('invalid_config')
-  const app = new URL(env.APP_RETURN_URI)
-  if (app.protocol === 'http:' || app.protocol === 'https:') throw new Error('invalid_config')
+  const androidReturn = new URL(env.APP_RETURN_URI_ANDROID)
+  const pwaReturn = new URL(env.APP_RETURN_URI_PWA)
+  if (androidReturn.protocol === 'http:' || androidReturn.protocol === 'https:' || pwaReturn.protocol !== 'https:' || !origins(env).includes(pwaReturn.origin)) throw new Error('invalid_config')
   const tokenKey = unb64(env.TOKEN_ENCRYPTION_KEY)
   if (tokenKey.byteLength !== 32) throw new Error('invalid_config')
   const keyring = parseKeyring(env.BACKUP_KEYRING_JSON)
   if (!keyring[env.ACTIVE_BACKUP_KEY_ID]) throw new Error('invalid_config')
 }
-function returnToApp(env: Env, values: Record<string, string>) {
-  const target = new URL(env.APP_RETURN_URI)
+function returnToApp(returnUri: string, values: Record<string, string>) {
+  const target = new URL(returnUri)
   for (const [key, value] of Object.entries(values)) target.searchParams.set(key, value)
   return target.toString()
+}
+function appReturnUri(env: Env, platform: string): string | null {
+  if (platform === 'android') return env.APP_RETURN_URI_ANDROID
+  if (platform === 'pwa') return env.APP_RETURN_URI_PWA
+  return null
 }
 async function bodyJson(request: Request): Promise<Record<string, unknown>> {
   if (!(request.headers.get('Content-Type') ?? '').toLowerCase().startsWith('application/json')) throw new Error('invalid_content_type')
@@ -79,12 +85,15 @@ async function sessionAccount(request: Request, env: Env): Promise<string | null
     return session.accountId
   } catch { await env.BACKUP_KV.delete(key); return null }
 }
-async function oauthStart(env: Env): Promise<Response> {
+async function oauthStart(request: Request, env: Env): Promise<Response> {
   configuration(env)
+  const platform = new URL(request.url).searchParams.get('platform') ?? 'android'
+  const returnUri = appReturnUri(env, platform)
+  if (!returnUri) return json({ error: 'unsupported_platform' }, 400)
   const state = randomToken()
   const verifier = randomToken()
   const challenge = await sha256(verifier)
-  const issued = await ownerRequest(env, '/issue-state', { stateHash: await sha256(state), verifier, expiresAt: Date.now() + STATE_TTL * 1000 })
+  const issued = await ownerRequest(env, '/issue-state', { stateHash: await sha256(state), verifier, returnUri, expiresAt: Date.now() + STATE_TTL * 1000 })
   if (!issued.ok) throw new Error('oauth_state_issue_failed')
   const url = new URL('https://www.dropbox.com/oauth2/authorize')
   url.searchParams.set('client_id', env.DROPBOX_APP_KEY)
@@ -118,18 +127,19 @@ async function accountFor(accessToken: string): Promise<DropboxAccount> {
 async function oauthCallback(request: Request, env: Env): Promise<Response> {
   configuration(env)
   const url = new URL(request.url)
-  if (url.searchParams.has('error')) return new Response(null, { status: 302, headers: { Location: returnToApp(env, { error: 'dropbox_authorization_denied' }), 'Cache-Control': 'no-store' } })
   const state = url.searchParams.get('state') ?? ''
-  const code = url.searchParams.get('code') ?? ''
-  if (!/^[A-Za-z0-9_-]{40,100}$/.test(state) || !code || code.length > 4096) return new Response('Invalid authorization request.', { status: 400 })
+  if (!/^[A-Za-z0-9_-]{40,100}$/.test(state)) return new Response('Invalid authorization request.', { status: 400 })
   const consumedState = await ownerRequest(env, '/consume-state', { stateHash: await sha256(state) })
   if (!consumedState.ok) return new Response('Invalid or expired authorization request.', { status: 400 })
-  const saved = await consumedState.json() as { verifier: string }
-  if (typeof saved.verifier !== 'string') return new Response('Invalid authorization request.', { status: 400 })
+  const saved = await consumedState.json() as { verifier: string; returnUri: string }
+  if (typeof saved.verifier !== 'string' || typeof saved.returnUri !== 'string') return new Response('Invalid authorization request.', { status: 400 })
+  if (url.searchParams.has('error')) return new Response(null, { status: 302, headers: { Location: returnToApp(saved.returnUri, { error: 'dropbox_authorization_denied' }), 'Cache-Control': 'no-store' } })
+  const code = url.searchParams.get('code') ?? ''
+  if (!code || code.length > 4096) return new Response('Invalid authorization request.', { status: 400 })
   const token = await exchange(code, saved.verifier, env)
   const account = await accountFor(token.access_token)
   const binding = await ownerRequest(env, '/bind', { accountId: account.account_id })
-  if (binding.status === 409) return new Response(null, { status: 302, headers: { Location: returnToApp(env, { error: 'different_dropbox_account' }), 'Cache-Control': 'no-store' } })
+  if (binding.status === 409) return new Response(null, { status: 302, headers: { Location: returnToApp(saved.returnUri, { error: 'different_dropbox_account' }), 'Cache-Control': 'no-store' } })
   if (!binding.ok) throw new Error('owner_binding_failed')
   const encrypted = await encryptBytes(enc.encode(token.refresh_token), unb64(env.TOKEN_ENCRYPTION_KEY), 'token-v1', tokenAad(account.account_id))
   await env.BACKUP_KV.put('owner:dropbox-token', JSON.stringify({ accountId: account.account_id, boundAt: new Date().toISOString(), refreshToken: encrypted satisfies Envelope }))
@@ -137,7 +147,7 @@ async function oauthCallback(request: Request, env: Env): Promise<Response> {
   const ticketHash = await sha256(ticket)
   const issue = await ownerRequest(env, '/issue-ticket', { ticketHash, accountId: account.account_id, expiresAt: Date.now() + TICKET_TTL * 1000 })
   if (!issue.ok) throw new Error('ticket_issue_failed')
-  return new Response(null, { status: 302, headers: { Location: returnToApp(env, { ticket }), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } })
+  return new Response(null, { status: 302, headers: { Location: returnToApp(saved.returnUri, { ticket }), 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } })
 }
 async function oauthComplete(request: Request, env: Env): Promise<Response> {
   const body = await bodyJson(request)
@@ -175,7 +185,7 @@ async function disconnect(request: Request, env: Env): Promise<Response> {
 async function route(request: Request, env: Env): Promise<Response> {
   const path = new URL(request.url).pathname
   if (request.method === 'GET' && path === '/health') return json({ status: 'ok', service: 'sam-travels-backup-worker' })
-  if (request.method === 'GET' && path === '/oauth/dropbox/start') return oauthStart(env)
+  if (request.method === 'GET' && path === '/oauth/dropbox/start') return oauthStart(request, env)
   if (request.method === 'GET' && path === '/oauth/dropbox/callback') return oauthCallback(request, env)
   if (request.method === 'POST' && path === '/oauth/dropbox/complete') return oauthComplete(request, env)
   if (request.method === 'GET' && path === '/v1/backup/status') return backupStatus(request, env)

@@ -5,7 +5,7 @@ Delivery 4A implements the single-owner authentication/security foundation. Snap
 ## Implemented
 
 - Dropbox OAuth Code flow with ten-minute state, PKCE S256, and offline refresh-token access.
-- Fixed HTTPS callback and fixed custom-scheme app return URI; callers cannot supply redirect targets.
+- Fixed HTTPS callback and fixed Android custom-scheme and PWA HTTPS return URIs; callers cannot supply redirect targets.
 - Dropbox stable `account_id` binding. One singleton SQLite-backed Durable Object serializes bind-once ownership and one-time handoff-ticket consumption. This is a tiny atomic guard inside the same Worker, not a second service or catalogue.
 - Refresh token encrypted with AES-256-GCM before KV storage. The short-lived access token is discarded after account identity lookup.
 - One-time, three-minute app handoff ticket and 30-day random bearer session. Only SHA-256 session hashes are stored.
@@ -52,7 +52,7 @@ Do not deploy with placeholder IDs/hostnames. No production secret values are st
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | GET | `/health` | None | Liveness only |
-| GET | `/oauth/dropbox/start` | None | Create OAuth state/PKCE and return authorization URL |
+| GET | `/oauth/dropbox/start?platform=android|pwa` | None | Create OAuth state/PKCE and return authorization URL |
 | GET | `/oauth/dropbox/callback` | Dropbox redirect | Exchange code, bind owner, redirect with one-time ticket |
 | POST | `/oauth/dropbox/complete` | One-time ticket | Consume ticket and issue app session |
 | GET | `/v1/backup/status` | Bearer session | Return connection status and stable account ID |

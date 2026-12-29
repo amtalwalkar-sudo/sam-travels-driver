@@ -20,12 +20,12 @@ Dropbox authorization is the identity and ownership boundary for this single-own
 - One Dropbox account is used. The Dropbox app must request restricted **App Folder** access, not full Dropbox access.
 - Dropbox stores encrypted snapshot objects and their minimal metadata. It is the backup destination, not a live database or synchronization service.
 - The existing provider-independent Backup Engine and eight-dataset package remain the source of snapshot contents. The Worker/storage adapter must not duplicate dataset definitions or business logic.
-- One minimal Cloudflare KV namespace may hold the single owner's encrypted Dropbox refresh-token record and small connection/configuration metadata. It is not a backup catalogue or operational database. Snapshot history is discovered from Dropbox; do not add D1 unless a demonstrated requirement cannot be met with Dropbox metadata and this minimal KV record.
+- One minimal Cloudflare KV namespace holds the encrypted Dropbox refresh-token record and hashed app sessions. It is not a backup catalogue or operational database. A singleton SQLite-backed Durable Object inside the same Worker provides atomic single-owner binding, one-time OAuth state/handoff consumption, and session-epoch revocation because KV does not provide compare-and-set or transactional semantics. It is not a separate service. Snapshot history is discovered from Dropbox; do not add D1 unless a demonstrated requirement cannot be met with Dropbox metadata and this minimal KV record.
 - No microservices, message broker, live sync engine, multi-driver provisioning, invitation system, per-driver Dropbox accounts, or speculative fleet support.
 
 ## 3. Authentication and account ownership
 
-- Dropbox OAuth is the sole user-facing sign-in/consent step for backup. Use the server-side OAuth Code flow with offline access/refresh-token capability. Validate OAuth state and bind the callback to the initiating app flow.
+- Dropbox OAuth is the sole user-facing sign-in/consent step for backup. Use the server-side OAuth Code flow with offline access/refresh-token capability. Validate OAuth state and bind the callback to the initiating app flow. Use fixed, separately configured PWA HTTPS and Android custom-scheme return URIs; the client selects only the platform enum, never an arbitrary redirect URL.
 - The Worker exchanges the authorization code, identifies the Dropbox account using the stable Dropbox account identifier, and binds the service to the one approved company account. Do not use display name or email as the ownership key.
 - The Worker retains the refresh token server-side; never return it to browser storage, Android WebView storage, logs, source control, or client configuration. Protect the stored token at rest using the Worker-held key and restrict KV access to the Worker.
 - Every backup/list/download/delete request must be authorized against the bound Dropbox account. Client-supplied owner IDs are never trusted.

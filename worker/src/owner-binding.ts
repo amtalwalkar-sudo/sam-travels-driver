@@ -52,10 +52,10 @@ export class OwnerBinding {
       return result ? Response.json(result) : Response.json({ error: 'invalid_ticket' }, { status: 401 })
     }
     if (path === '/issue-state') {
-      const { stateHash, verifier, expiresAt } = body
-      if (typeof stateHash !== 'string' || !/^[a-f0-9]{64}$/.test(stateHash) || typeof verifier !== 'string' || verifier.length < 40 || typeof expiresAt !== 'number') return Response.json({ error: 'invalid_request' }, { status: 400 })
+      const { stateHash, verifier, returnUri, expiresAt } = body
+      if (typeof stateHash !== 'string' || !/^[a-f0-9]{64}$/.test(stateHash) || typeof verifier !== 'string' || verifier.length < 40 || typeof returnUri !== 'string' || typeof expiresAt !== 'number') return Response.json({ error: 'invalid_request' }, { status: 400 })
       await this.state.storage.transaction(async (tx) => {
-        await tx.put(`oauth:${stateHash}`, { verifier, expiresAt })
+        await tx.put(`oauth:${stateHash}`, { verifier, returnUri, expiresAt })
       })
       return Response.json({ issued: true })
     }
@@ -64,10 +64,10 @@ export class OwnerBinding {
       if (typeof hash !== 'string' || !/^[a-f0-9]{64}$/.test(hash)) return Response.json({ error: 'invalid_request' }, { status: 400 })
       const result = await this.state.storage.transaction(async (tx) => {
         const key = `oauth:${hash}`
-        const saved = await tx.get<{ verifier: string; expiresAt: number }>(key)
+        const saved = await tx.get<{ verifier: string; returnUri: string; expiresAt: number }>(key)
         if (!saved) return null
         await tx.delete(key)
-        return saved.expiresAt > Date.now() ? { verifier: saved.verifier } : null
+        return saved.expiresAt > Date.now() ? { verifier: saved.verifier, returnUri: saved.returnUri } : null
       })
       return result ? Response.json(result) : Response.json({ error: 'invalid_state' }, { status: 401 })
     }
