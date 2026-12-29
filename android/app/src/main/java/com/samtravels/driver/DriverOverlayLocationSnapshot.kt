@@ -2,16 +2,15 @@ package com.samtravels.driver
 
 import android.location.Location
 import java.time.Instant
-import java.util.UUID
 import org.json.JSONObject
 
 /**
- * Emits the wire shape of PendingGeoLocationSnapshot for native overlay fixes.
- * The service validates recency and provider availability before calling this
- * boundary; these checks keep invalid coordinates from becoming persisted data.
+ * Converts one validated Android location fix into a transport-only capture.
+ * It deliberately does not assign an ID or address status: the shared
+ * TypeScript canonicalization boundary does that once for every platform.
  */
 internal object DriverOverlayLocationSnapshot {
-    fun create(location: Location): JSONObject {
+    fun capture(location: Location): JSONObject {
         require(location.latitude.isFinite() && location.latitude in -90.0..90.0) {
             "GPS latitude is invalid."
         }
@@ -25,8 +24,6 @@ internal object DriverOverlayLocationSnapshot {
         ) { "GPS accuracy is invalid." }
 
         return JSONObject()
-            .put("id", UUID.randomUUID().toString())
-            .put("addressStatus", "pending")
             .put("latitude", location.latitude)
             .put("longitude", location.longitude)
             .put(

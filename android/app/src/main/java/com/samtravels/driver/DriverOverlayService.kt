@@ -310,9 +310,9 @@ class DriverOverlayService : Service() {
                 (location.accuracy.isFinite() && location.accuracy >= 0f))
     }
 
-    /** Convert a validated recent Android fix into the shared persisted snapshot shape. */
+    /** Convert a validated recent Android fix into raw capture data for shared canonicalization. */
     private fun locationSnapshot(location: android.location.Location): org.json.JSONObject =
-        DriverOverlayLocationSnapshot.create(location)
+        DriverOverlayLocationSnapshot.capture(location)
 
     /** Recent cached fallback; never blocks an operational command. */
     private fun bestEffortLocationSnapshot(): org.json.JSONObject? {

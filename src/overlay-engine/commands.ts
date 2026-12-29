@@ -1,15 +1,19 @@
 import type { DriverOperationsEngine } from '../application/driver-operations/DriverOperationsEngine'
 import type { CancellationSubmission } from '../domain/trip/Cancellation'
 import type { FareSubmission } from '../domain/trip/Trip'
-import type { GeoLocationSnapshot } from '../domain/shared/GeoLocation'
+import {
+  canonicalizeGeoLocationCapture,
+  type GeoLocationCapture,
+  type GeoLocationSnapshot,
+} from '../domain/shared/GeoLocation'
 
 export type OverlayCommand =
-  | { action: 'swipe'; location?: GeoLocationSnapshot | null }
+  | { action: 'swipe'; location?: GeoLocationCapture | GeoLocationSnapshot | null }
   | { action: 'submitFare'; payload: FareSubmission }
   | {
       action: 'submitCancellation'
       payload: CancellationSubmission
-      location?: GeoLocationSnapshot | null
+      location?: GeoLocationCapture | GeoLocationSnapshot | null
     }
 
 export type OverlayCommandResult = {
@@ -21,7 +25,8 @@ export type OverlayCommandResult = {
 
 /**
  * Routes every floating operational action through the canonical application
- * engine. This file contains orchestration only; state rules live in the engine.
+ * engine. Native Android supplies raw coordinates; this boundary assigns the
+ * one snapshot identity and canonical pending shape before persistence.
  */
 export async function executeOverlayCommand(
   engine: DriverOperationsEngine,
@@ -35,12 +40,14 @@ export async function executeOverlayCommand(
       : { ok: false, reason: result.reason }
   }
 
+  const location = canonicalizeGeoLocationCapture(command.location)
+
   if (command.action === 'submitCancellation') {
     const result = await engine.submitCancellation(
       command.payload,
       now,
       now,
-      command.location ?? null,
+      location,
     )
     return result.ok
       ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
@@ -52,25 +59,25 @@ export async function executeOverlayCommand(
 
   switch (shift.driverState) {
     case 'idle': {
-      const result = await engine.startPickupLeg(now, command.location ?? null)
+      const result = await engine.startPickupLeg(now, location)
       return result.ok
         ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
         : { ok: false, reason: result.reason }
     }
     case 'going-to-pickup': {
-      const result = await engine.arriveAtPickup(now, command.location ?? null)
+      const result = await engine.arriveAtPickup(now, location)
       return result.ok
         ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
         : { ok: false, reason: result.reason }
     }
     case 'at-pickup': {
-      const result = await engine.startTrip(now, command.location ?? null)
+      const result = await engine.startTrip(now, location)
       return result.ok
         ? { ok: true, outcome: result.outcome, nextAction: 'refresh-overlay' }
         : { ok: false, reason: result.reason }
     }
     case 'passenger-onboard': {
-      const result = await engine.endTrip(now, command.location ?? null)
+      const result = await engine.endTrip(now, location)
       return result.ok
         ? { ok: true, outcome: result.outcome, nextAction: 'open-fare-form' }
         : { ok: false, reason: result.reason }

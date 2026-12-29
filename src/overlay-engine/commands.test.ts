@@ -50,7 +50,7 @@ describe('headless overlay command routing', () => {
       now,
     )
 
-    expect(engine.startPickupLeg).toHaveBeenCalledWith(now, location)
+    expect(engine.startPickupLeg).toHaveBeenCalledWith(now, expect.objectContaining({ ...location, id: expect.any(String), addressStatus: 'pending' }))
     expect(result).toEqual({
       ok: true,
       outcome: 'started',
@@ -80,7 +80,7 @@ describe('headless overlay command routing', () => {
       { action: 'swipe', location },
       now,
     )
-    expect(arriving.arriveAtPickup).toHaveBeenCalledWith(now, location)
+    expect(arriving.arriveAtPickup).toHaveBeenCalledWith(now, expect.objectContaining({ ...location, id: expect.any(String), addressStatus: 'pending' }))
     expect(arriving.startTrip).not.toHaveBeenCalled()
     expect(arrivalResult).toEqual({
       ok: true,
@@ -95,7 +95,7 @@ describe('headless overlay command routing', () => {
       }),
     })
     await executeOverlayCommand(atPickup, { action: 'swipe', location }, now)
-    expect(atPickup.startTrip).toHaveBeenCalledWith(now, location)
+    expect(atPickup.startTrip).toHaveBeenCalledWith(now, expect.objectContaining({ ...location, id: expect.any(String), addressStatus: 'pending' }))
   })
 
   it('keeps arrival available when GPS is unavailable', async () => {

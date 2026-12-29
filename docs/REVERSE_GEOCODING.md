@@ -8,17 +8,21 @@ Geoapify is the first provider adapter. The application manager depends only on 
 
 ## Native floating-overlay GPS snapshots
 
-The floating Android service captures locations directly through Android's
-LocationManager, rather than through the PWA geolocation helper. Those snapshots
-are created with a unique ID and addressStatus pending, then persisted by the
-existing Driver Operations Engine into the existing SQLite shift/trip/cancellation
-records. They are not given a separate database or geocoding queue.
+The floating Android service obtains its one point-in-time fix directly through
+Android's LocationManager. It sends only raw coordinates, accuracy, and capture
+time to the private overlay WebView. The shared TypeScript canonicalization
+boundary assigns the stable snapshot ID and pending status. PWA geolocation uses
+that same factory, so both paths produce the identical persisted snapshot shape
+without independently generating identities.
 
-The private overlay WebView does not start another Address Enrichment Manager.
-Pending overlay snapshots are discovered when the main app starts or returns to
-the foreground (or on another legitimate connectivity trigger while it is
-foregrounded). This keeps geocoding event-driven and avoids adding a background
-geocoding service to the floating overlay.
+Both paths then pass through the same Driver Operations Engine and the same
+SQLite source of truth. The private overlay WebView does not start a second
+Address Enrichment Manager. Pending snapshots from either capture path are
+discovered by the existing manager when the main app starts or returns to the
+foreground (or on another legitimate connectivity trigger while foregrounded).
+Address enrichment updates the existing parent record by snapshot ID; it never
+creates a new coordinate or merges separate captures. No separate database,
+geocoding queue, or background geocoding service is added to the floating overlay.
 
 ## API key configuration
 
