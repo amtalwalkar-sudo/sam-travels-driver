@@ -224,22 +224,9 @@ This is a mandatory stage-boundary gate, not a documentation commit after every 
 ### Delivery 5 GPS capture-path consistency correction — 2026-12-29
 
 - Code completion SHA: `bcaad5fc61a23aa8b70f61243aac636d645cfef1`.
-- Push PWA CI `52435718990` and PR PWA CI `52435723401`: success; 222 tests
-  across 45 files on push.
-- Push Android Build `52435718984` and PR Android Build `52435723404`: success.
-  Both debug APK builds and both 34/34 instrumentation suites passed; push also
-  passed the signed APK/update compatibility gate.
-- The signed in-place update from published v16 to versionCode 1427 /
-  versionName 1.0.1427 preserved the populated operational database and
-  fare/cancellation drafts, and migrated SQLite schema v12→v14 without
-  uninstall or data clearing.
-- Both capture adapters now have an explicit, tested canonical pending-snapshot
-  contract with one UUID identity per actual capture. The normal app and native
-  overlay are alternative acquisition routes for their respective action
-  surfaces; no action gets a second browser/native coordinate.
-- Native overlay snapshots persist in the same SQLite database and are
-  discoverable by the main application's one enrichment manager. Independent
-  captures with identical coordinates remain separate; repeated references to
-  one ID are enriched together.
-- Physical-phone acceptance and live Geoapify/provider-key checks remain
-  outstanding. PR #42 remains open, Draft, and unmerged.
+- Push PWA CI `52435718990` and PR PWA CI `52435723401`: success; 222 tests across 45 files on push.
+- Push Android Build `52435718984` and PR Android Build `52435723404`: success. Both debug APK builds and both 34/34 instrumentation suites passed; push also passed the signed APK/update compatibility gate.
+- The signed in-place update from published v16 to versionCode 1427 / versionName 1.0.1427 preserved the populated operational database and fare/cancellation drafts, and migrated SQLite schema v12→v14 without uninstall or data clearing.
+- Both capture adapters now have an explicit, tested canonical pending-snapshot contract with one UUID identity per actual capture. The normal app and native overlay are alternative acquisition routes for their respective action surfaces; no action gets a second browser/native coordinate.
+- Native overlay snapshots persist in the same SQLite database and are discoverable by the main application's one enrichment manager. Independent captures with identical coordinates remain separate; repeated references to one ID are enriched together.
+- Physical-phone acceptance and live Geoapify/provider-key checks remain outstanding. PR #42 remains open, Draft, and unmerged.
