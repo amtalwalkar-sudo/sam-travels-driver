@@ -5,6 +5,17 @@ import { IndexedDbDriverStateRepository } from './IndexedDbDriverStateRepository
 
 const databaseName = 'sam-travels-driver'
 
+function snapshot(id: string, latitude: number): GeoLocationSnapshot {
+  return {
+    id,
+    latitude,
+    longitude: 72.8777,
+    accuracyMeters: 12,
+    capturedAt: '2026-12-26T06:00:00.000+05:30',
+    addressStatus: 'pending',
+  }
+}
+
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(databaseName)
