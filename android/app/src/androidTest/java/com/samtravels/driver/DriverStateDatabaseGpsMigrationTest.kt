@@ -53,6 +53,20 @@ class DriverStateDatabaseGpsMigrationTest {
                 operationColumns.containsAll(setOf("operation_id", "payload_sha256", "committed_at")),
             )
 
+            val fuelColumns = database.writableDatabase.rawQuery(
+                "PRAGMA table_info(fuel_entries)",
+                null,
+            ).use { cursor ->
+                buildSet {
+                    val nameIndex = cursor.getColumnIndexOrThrow("name")
+                    while (cursor.moveToNext()) add(cursor.getString(nameIndex))
+                }
+            }
+            assertTrue(
+                "Fresh databases must persist the complete optional GPS snapshot.",
+                fuelColumns.contains("location_snapshot_json"),
+            )
+
             val fuelEntry = JSONObject()
                 .put("id", "fuel-idempotency-test")
                 .put("fuelType", "cng")
