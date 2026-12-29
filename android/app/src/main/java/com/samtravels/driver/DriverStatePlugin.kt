@@ -262,6 +262,22 @@ class DriverStatePlugin : Plugin() {
     }
 
     @PluginMethod
+    fun restoreBackupSnapshot(call: PluginCall) {
+        runSafely(call) {
+            val datasets = call.getObject("datasets")
+                ?: throw IllegalArgumentException("Backup datasets are required.")
+            database.replaceBackupDatasets(JSONObject(datasets.toString())) {
+                OverlayDraftStore.replaceBackupDrafts(
+                    context,
+                    datasets.getJSONArray("recoverable-drafts").let { it.getJSONArray("records") },
+                )
+            }
+            call.resolve(JSObject().put("restored", true))
+            notifyListeners("driverStateChanged", JSObject().put("entity", "restore"))
+        }
+    }
+
+    @PluginMethod
     fun shareDiagnostics(call: PluginCall) {
         runSafely(call) {
             val databaseHealth = try {

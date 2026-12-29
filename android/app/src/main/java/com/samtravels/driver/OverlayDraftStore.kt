@@ -198,6 +198,78 @@ internal class OverlayDraftStore(
             datasets
         }
 
+        /**
+         * Replaces the native fare/cancellation draft files from the portable
+         * key/value envelope. Returns a compensating rollback for SQLite failure.
+         */
+        fun replaceBackupDrafts(
+            context: Context,
+            records: JSONArray,
+        ): () -> Unit = synchronized(OverlayDraftStoreLock) {
+            fun readRaw(name: String): String? {
+                val file = AtomicFile(File(context.filesDir, name))
+                return try {
+                    file.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
+                } catch (_: FileNotFoundException) {
+                    null
+                }
+            }
+            fun writeRaw(name: String, value: String?) {
+                val file = AtomicFile(File(context.filesDir, name))
+                if (value == null || value == "{}") {
+                    file.delete()
+                    return
+                }
+                val output: FileOutputStream = file.startWrite()
+                try {
+                    output.write(value.toByteArray(Charsets.UTF_8))
+                    file.finishWrite(output)
+                } catch (error: Exception) {
+                    file.failWrite(output)
+                    throw error
+                }
+            }
+
+            val fareName = "driver-fare-drafts.json"
+            val cancellationName = "driver-cancellation-drafts.json"
+            val oldFare = readRaw(fareName)
+            val oldCancellation = readRaw(cancellationName)
+            val fare = JSONObject()
+            val cancellation = JSONObject()
+            val seen = mutableMapOf<String, String>()
+            for (index in 0 until records.length()) {
+                val record = records.getJSONObject(index)
+                val key = record.getString("key")
+                val value = record.getString("value")
+                val previous = seen.put(key, value)
+                require(previous == null || previous == value) {
+                    "Conflicting duplicate backup draft key."
+                }
+                val parsed = JSONObject(value)
+                when {
+                    key.startsWith("sam-travels:fare-draft:") ->
+                        fare.put("draft:" + key.removePrefix("sam-travels:fare-draft:"), parsed)
+                    key.startsWith("sam-travels:cancellation-draft:") ->
+                        cancellation.put("draft:" + key.removePrefix("sam-travels:cancellation-draft:"), parsed)
+                    else -> throw IllegalArgumentException("Unsupported native backup draft key.")
+                }
+            }
+            try {
+                writeRaw(fareName, fare.toString().takeIf { fare.length() > 0 })
+                writeRaw(cancellationName, cancellation.toString().takeIf { cancellation.length() > 0 })
+            } catch (error: Exception) {
+                runCatching { writeRaw(fareName, oldFare) }
+                runCatching { writeRaw(cancellationName, oldCancellation) }
+                throw error
+            }
+            {
+                synchronized(OverlayDraftStoreLock) {
+                    writeRaw(fareName, oldFare)
+                    writeRaw(cancellationName, oldCancellation)
+                }
+            }
+        }
+
         // Match the PWA's stable localStorage key/value envelope for portable restore.
         fun captureBackupDrafts(context: Context): JSONArray =
             synchronized(OverlayDraftStoreLock) {

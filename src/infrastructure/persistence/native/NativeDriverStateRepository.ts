@@ -1,7 +1,7 @@
 import { registerPlugin } from '@capacitor/core'
 import type {
   BackupDataset,
-  BackupSnapshotAdapter,
+  BackupRestoreAdapter,
 } from '../../../application/backup'
 import { captureBrowserRecoveryState } from '../shared/BrowserRecoveryState'
 import type { DriverStateRepository } from '../../../application/ports/DriverStateRepository'
@@ -23,6 +23,9 @@ interface DriverStatePlugin {
   exportBackupSnapshot(): Promise<{
     datasets: Record<string, BackupDataset>
   }>
+  restoreBackupSnapshot(options: {
+    datasets: Record<string, BackupDataset>
+  }): Promise<{ restored: boolean }>
   getPendingLocationSnapshots(options: {
     limit: number
     excludeSnapshotIds: string[]
@@ -76,7 +79,7 @@ export class NativeDriverStateRepository
   implements
     DriverStateRepository,
     LocationEnrichmentRepository,
-    BackupSnapshotAdapter
+    BackupRestoreAdapter
 {
   readonly platform = 'android' as const
 
@@ -125,6 +128,54 @@ export class NativeDriverStateRepository
     }
     return datasets
   }
+  async replace(
+    datasets: Record<string, BackupDataset>,
+  ): Promise<void> {
+    const storage = globalThis.localStorage
+    if (!storage) {
+      throw new Error('Browser recovery storage is unavailable.')
+    }
+    const recoveryRecords = [
+      ...(datasets['recoverable-drafts']?.records ?? []),
+      ...(datasets['pending-commands']?.records ?? []),
+    ] as Array<{ key: string; value: string }>
+    const previous = captureBrowserRecoveryState()
+    const next = new Map<string, string>()
+    recoveryRecords.forEach(({ key, value }) => {
+      if (typeof key !== 'string' || typeof value !== 'string' || next.has(key)) {
+        throw new Error('Backup browser recovery record is invalid or duplicated.')
+      }
+      const allowed =
+        key.startsWith('sam-travels:fare-draft:') ||
+        key.startsWith('sam-travels:cancellation-draft:') ||
+        key === 'sam-travels-driver:pending-fuel-write:v1'
+      if (!allowed) throw new Error('Unsupported browser recovery key.')
+      JSON.parse(value)
+      next.set(key, value)
+    })
+
+    await driverState.restoreBackupSnapshot({ datasets })
+    try {
+      ;[...previous.drafts, ...previous.pendingCommands].forEach(({ key }) =>
+        storage.removeItem(key),
+      )
+      next.forEach((value, key) => storage.setItem(key, value))
+    } catch (error) {
+      try {
+        const current = captureBrowserRecoveryState()
+        ;[...current.drafts, ...current.pendingCommands].forEach(({ key }) =>
+          storage.removeItem(key),
+        )
+        ;[...previous.drafts, ...previous.pendingCommands].forEach(
+          ({ key, value }) => storage.setItem(key, value),
+        )
+      } catch {
+        // Keep the initial error; the restore engine will report rollback failure.
+      }
+      throw error
+    }
+  }
+
   async getPendingLocationSnapshots(
     limit: number,
     excludeSnapshotIds: readonly string[] = [],
