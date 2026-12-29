@@ -1,7 +1,9 @@
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GeoLocationSnapshot } from '../../../domain/shared/GeoLocation'
-import { IndexedDbDriverStateRepository } from './IndexedDbDriverStateRepository'
+import {
+  IndexedDbDriverStateRepository,
+} from './IndexedDbDriverStateRepository'
 
 const databaseName = 'sam-travels-driver'
 
@@ -63,7 +65,7 @@ describe('IndexedDbDriverStateRepository location enrichment', () => {
   beforeEach(() => vi.stubGlobal('indexedDB', new IDBFactory()))
   afterEach(() => vi.unstubAllGlobals())
 
-  it('finds bounded unique pending snapshots across all record types', async () => {
+  it('finds unique pending snapshots across record types', async () => {
     const repository = new IndexedDbDriverStateRepository()
     await repository.getPendingLocationSnapshots(1)
     await putRecords()
@@ -84,7 +86,7 @@ describe('IndexedDbDriverStateRepository location enrichment', () => {
     ).toHaveLength(6)
   })
 
-  it('updates only the exact owning snapshot and preserves independent captures', async () => {
+  it('updates one snapshot without changing independent captures', async () => {
     const repository = new IndexedDbDriverStateRepository()
     await repository.getPendingLocationSnapshots(1)
     await putRecords()
@@ -114,7 +116,9 @@ describe('IndexedDbDriverStateRepository location enrichment', () => {
     const [shift, trip, cancellation, fuel] = await Promise.all([
       requestValue(transaction.objectStore('shifts').get('shift-1')),
       requestValue(transaction.objectStore('trips').get('trip-1')),
-      requestValue(transaction.objectStore('cancellations').get('cancellation-1')),
+      requestValue(
+        transaction.objectStore('cancellations').get('cancellation-1'),
+      ),
       requestValue(transaction.objectStore('fuelEntries').get('fuel-1')),
     ])
     database.close()
@@ -143,7 +147,9 @@ describe('IndexedDbDriverStateRepository location enrichment', () => {
       'readonly',
     )
     const savedCancellation = await requestValue(
-      cancellationTransaction.objectStore('cancellations').get('cancellation-1'),
+      cancellationTransaction
+        .objectStore('cancellations')
+        .get('cancellation-1'),
     )
     refreshed.close()
     expect(savedCancellation.pickupLocation).toMatchObject({
