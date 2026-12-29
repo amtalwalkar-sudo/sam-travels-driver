@@ -84,7 +84,7 @@ describe('IndexedDbDriverStateRepository location enrichment', () => {
     ).toHaveLength(6)
   })
 
-  it('updates only the exact snapshot and every reference to that snapshot ID', async () => {
+  it('updates only the exact owning snapshot and preserves independent captures', async () => {
     const repository = new IndexedDbDriverStateRepository()
     await repository.getPendingLocationSnapshots(1)
     await putRecords()

@@ -237,6 +237,10 @@ class DriverStateDatabaseHistoricalMigrationTest {
             assertNull(
                 scalarString(db, "SELECT location_snapshot_json FROM fuel_entries WHERE id = 'legacy-fuel'"),
             )
+            assertTrue(hasColumn(db, "cancellations", "pickup_location_json"))
+            assertNull(
+                scalarString(db, "SELECT pickup_location_json FROM cancellations WHERE id = 'legacy-cancellation'"),
+            )
         }
 
         assertEquals(1, rowCount(db, "operations"))

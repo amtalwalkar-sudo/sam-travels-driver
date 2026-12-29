@@ -275,12 +275,28 @@ describe('complete driver workflow regression', () => {
 
     const started = await engine.startShift('2026-12-25T08:00:00.000Z', 12000)
     expect(started.ok).toBe(true)
-    const pickup = await engine.startPickupLeg('2026-12-25T08:10:00.000Z', null)
+    const pickupStartLocation = {
+      latitude: 19.076,
+      longitude: 72.8777,
+      accuracyMeters: 12,
+      capturedAt: '2026-12-25T08:10:00.000Z',
+    }
+    const closingLocation = {
+      latitude: 19.08,
+      longitude: 72.88,
+      accuracyMeters: 15,
+      capturedAt: '2026-12-25T12:00:00.000Z',
+    }
+    const pickup = await engine.startPickupLeg(
+      '2026-12-25T08:10:00.000Z',
+      pickupStartLocation,
+    )
     expect(pickup.ok).toBe(true)
 
     const endedDuringPickup = await engine.endShift(
       '2026-12-25T12:00:00.000Z',
       12050,
+      closingLocation,
     )
     expect(endedDuringPickup.ok).toBe(true)
     expect(cancellations).toHaveLength(1)
@@ -290,19 +306,30 @@ describe('complete driver workflow regression', () => {
       pickupLegStartedAt: '2026-12-25T08:10:00.000Z',
       pickupArrivedAt: null,
       eventAt: '2026-12-25T12:00:00.000Z',
+      pickupLocation: pickupStartLocation,
+      location: null,
     })
     expect(completedShift).toMatchObject({
       status: 'completed',
       driverState: 'idle',
       endOdometerKm: 12050,
+      pickupLocation: null,
+      pickupArrivalLocation: null,
+      endLocation: closingLocation,
     })
     expect(activeShift).toBeNull()
 
     const nextShift = await engine.startShift('2026-12-26T08:00:00.000Z', 12050)
     expect(nextShift.ok).toBe(true)
+    const nextPickupStartLocation = {
+      latitude: 19.075,
+      longitude: 72.876,
+      accuracyMeters: 10,
+      capturedAt: '2026-12-26T08:10:00.000Z',
+    }
     const nextPickup = await engine.startPickupLeg(
       '2026-12-26T08:10:00.000Z',
-      null,
+      nextPickupStartLocation,
     )
     expect(nextPickup.ok).toBe(true)
     const arrivalLocation = {
@@ -317,9 +344,16 @@ describe('complete driver workflow regression', () => {
     )
     expect(arrived.ok).toBe(true)
 
+    const secondClosingLocation = {
+      latitude: 19.09,
+      longitude: 72.89,
+      accuracyMeters: 14,
+      capturedAt: '2026-12-26T12:00:00.000Z',
+    }
     const endedAtPickup = await engine.endShift(
       '2026-12-26T12:00:00.000Z',
       12100,
+      secondClosingLocation,
     )
     expect(endedAtPickup.ok).toBe(true)
     expect(cancellations).toHaveLength(2)
@@ -329,12 +363,16 @@ describe('complete driver workflow regression', () => {
       pickupLegStartedAt: '2026-12-26T08:10:00.000Z',
       pickupArrivedAt: '2026-12-26T08:20:00.000Z',
       pickupArrivalLocation: arrivalLocation,
-      pickupLocation: null,
+      pickupLocation: nextPickupStartLocation,
+      location: null,
       eventAt: '2026-12-26T12:00:00.000Z',
     })
     expect(completedShift).toMatchObject({
       status: 'completed',
       endOdometerKm: 12100,
+      pickupLocation: null,
+      pickupArrivalLocation: null,
+      endLocation: secondClosingLocation,
     })
     expect(activeShift).toBeNull()
   })
