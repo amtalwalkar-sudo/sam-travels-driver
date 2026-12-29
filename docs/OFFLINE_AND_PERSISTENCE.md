@@ -137,7 +137,6 @@ On failure, the snapshot remains pending. The failed request is not immediately 
 
 Resolved address metadata is durable and may be displayed immediately on later screen visits. While pending or unresolved, the original coordinates remain visible. Active views receive an update notification so they can replace the coordinates without refresh or record reopening.
 
-
 ## GPS address enrichment persistence — Delivery 5
 
 GPS coordinates remain the authoritative snapshot. Address metadata is stored inside the existing parent-record location JSON; there is no separate geocoding database, outbox, or queue table.
