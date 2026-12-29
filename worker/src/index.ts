@@ -2,7 +2,7 @@ import {
   decryptBytes, encryptBytes, parseKeyring, randomToken, sha256, tokenAad, unb64,
   type Envelope,
 } from './crypto'
-import type { Env, OAuthState, DropboxToken, DropboxAccount } from './types'
+import type { Env, DropboxToken, DropboxAccount } from './types'
 export { OwnerBinding } from './owner-binding'
 
 const STATE_TTL = 600
