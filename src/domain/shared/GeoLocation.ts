@@ -2,6 +2,8 @@ export interface GeoLocationAddress {
   primaryAddress: string
   secondaryAddress: string
   formattedAddress?: string
+  /** Distance from the GPS point to the matched provider result, when supplied. */
+  matchDistanceMeters?: number
 }
 
 export interface GeoLocationSnapshot {
