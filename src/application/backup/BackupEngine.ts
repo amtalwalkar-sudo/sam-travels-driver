@@ -7,10 +7,15 @@ import {
 import { BackupDatasetRegistry } from './BackupDatasetRegistry'
 
 function stableJson(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(',')}]`
+  if (Array.isArray(value)) {
+    return `[${value.map(stableJson).join(',')}]`
+  }
   if (value && typeof value === 'object') {
     const object = value as Record<string, unknown>
-    return `{${Object.keys(object).sort().map((key) => `${JSON.stringify(key)}:${stableJson(object[key])}`).join(',')}}`
+    const entries = Object.keys(object)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${stableJson(object[key])}`)
+    return `{${entries.join(',')}}`
   }
   return JSON.stringify(value) ?? 'null'
 }
@@ -18,7 +23,9 @@ function stableJson(value: unknown): string {
 async function sha256(value: unknown): Promise<string> {
   const bytes = new TextEncoder().encode(stableJson(value))
   const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes)
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('')
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('')
 }
 
 /** Provider-independent export engine. It knows datasets, never Dropbox or OAuth. */
@@ -42,7 +49,6 @@ export class BackupEngine {
       if (!dataset) continue
       const records = structuredClone(dataset.records)
       datasets[definition.id] = {
-        id: definition.id,
         schemaVersion: definition.schemaVersion,
         records,
       }
