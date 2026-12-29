@@ -44,9 +44,7 @@ describe('BackupEngine', () => {
       expect(result.manifest.snapshotId).toBe('snapshot-1')
       expect(result.manifest.datasets).toHaveLength(1)
       expect(result.manifest.datasets[0]?.recordCount).toBe(1)
-      expect(result.manifest.datasets[0]?.sha256).toMatch(
-        /^[a-f0-9]{64}$/,
-      )
+      expect(result.manifest.datasets[0]?.sha256).toMatch(/^[a-f0-9]{64}$/)
       expect(result.datasets.shifts?.records).toEqual([{ id: 's1' }])
     },
   )
@@ -64,9 +62,7 @@ describe('BackupEngine', () => {
     }
     await expect(
       new BackupEngine(registry, adapter).createSnapshot(),
-    ).rejects.toThrow(
-      'Required backup dataset is missing: shifts',
-    )
+    ).rejects.toThrow('Required backup dataset is missing: shifts')
   })
 
   it('rejects unregistered data rather than silently omitting it', async () => {
@@ -85,9 +81,7 @@ describe('BackupEngine', () => {
     }
     await expect(
       new BackupEngine(registry, adapter).createSnapshot(),
-    ).rejects.toThrow(
-      'Unregistered backup dataset encountered: future-data',
-    )
+    ).rejects.toThrow('Unregistered backup dataset encountered: future-data')
   })
 
   it('rejects duplicate dataset registration', () => {
