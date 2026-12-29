@@ -136,3 +136,16 @@ Processing is event-triggered only: a newly saved GPS snapshot, a Capacitor Netw
 On failure, the snapshot remains pending. The failed request is not immediately resubmitted; a later legitimate trigger may try again. A failure for one snapshot does not block the rest of a batch. If the provider is unavailable while internet remains connected, pending work may wait until a later legitimate trigger.
 
 Resolved address metadata is durable and may be displayed immediately on later screen visits. While pending or unresolved, the original coordinates remain visible. Active views receive an update notification so they can replace the coordinates without refresh or record reopening.
+
+
+## GPS address enrichment persistence — Delivery 5
+
+GPS coordinates remain the authoritative snapshot. Address metadata is stored inside the existing parent-record location JSON; there is no separate geocoding database, outbox, or queue table.
+
+- **PWA:** Reuses the existing IndexedDB shift, trip, cancellation, and fuel stores. The nested snapshot gains a stable ID, pending/resolved status, normalized address lines, optional full address, match distance, and generic attribution metadata. No IndexedDB schema-version change is required.
+- **Android:** SQLite schema version is now **14**. Shift, trip, and cancellation snapshots reuse their existing JSON columns. The existing `fuel_entries` table gains nullable `location_snapshot_json`; the v13→v14 migration is additive. Existing fuel rows retain their original coordinate columns and have a null new JSON column; no historical address backfill occurs.
+- Address completion updates only the matching snapshot's address/status metadata. Original latitude, longitude, accuracy, capture timestamp, business records, operation IDs, and receipts are not changed.
+- The repository returns bounded pending-result batches from the existing stores. Processing is bounded to 12 snapshots per batch, concurrency 3, and at most 60 snapshots per legitimate trigger. The local discovery pass scans the existing parent-record stores; it does not create a separate queue or persistent retry schedule.
+- A provider-wide unavailable/quota/authentication response ends the current trigger after the active small batch. Failed snapshots remain pending until a later legitimate capture, connectivity, launch, or foreground trigger.
+
+Automated migration and persistence evidence is recorded in [Implementation Execution Plan](./IMPLEMENTATION_EXECUTION_PLAN.md): Android v8→v14, v12→v14, and v13→v14 fixtures passed; PWA IndexedDB address discovery/update tests passed. Live provider requests and physical-phone acceptance remain outstanding.
