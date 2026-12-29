@@ -1,5 +1,8 @@
 import { registerPlugin } from '@capacitor/core'
-import type { BackupDataset, BackupSnapshotAdapter } from '../../../application/backup'
+import type {
+  BackupDataset,
+  BackupSnapshotAdapter,
+} from '../../../application/backup'
 import { captureBrowserRecoveryState } from '../shared/BrowserRecoveryState'
 import type { DriverStateRepository } from '../../../application/ports/DriverStateRepository'
 import type { LocationEnrichmentRepository } from '../../../application/ports/LocationEnrichmentRepository'
@@ -17,7 +20,9 @@ import type { FuelEntry } from '../../../domain/fuel/FuelEntry'
 import type { OperationalCorrection } from '../../../domain/corrections/Correction'
 
 interface DriverStatePlugin {
-  exportBackupSnapshot(): Promise<{ datasets: Record<string, BackupDataset> }>
+  exportBackupSnapshot(): Promise<{
+    datasets: Record<string, BackupDataset>
+  }>
   getPendingLocationSnapshots(options: {
     limit: number
     excludeSnapshotIds: string[]
@@ -68,7 +73,10 @@ const driverState = registerPlugin<DriverStatePlugin>('DriverState')
 
 /** Thin TypeScript adapter. Native failures are surfaced; there is no browser fallback. */
 export class NativeDriverStateRepository
-  implements DriverStateRepository, LocationEnrichmentRepository, BackupSnapshotAdapter
+  implements
+    DriverStateRepository,
+    LocationEnrichmentRepository,
+    BackupSnapshotAdapter
 {
   readonly platform = 'android' as const
 
@@ -77,7 +85,9 @@ export class NativeDriverStateRepository
     const native = await driverState.exportBackupSnapshot()
     const browserAfter = captureBrowserRecoveryState()
     if (browserBefore.fingerprint !== browserAfter.fingerprint) {
-      throw new Error('Browser drafts or pending work changed during backup snapshot.')
+      throw new Error(
+        'Browser drafts or pending work changed during backup snapshot.',
+      )
     }
     const datasets = native.datasets
     const nativeDrafts = datasets['recoverable-drafts']
