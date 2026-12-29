@@ -182,7 +182,7 @@ Clear Data/reinstall recovery is deliberately not part of the current build. Unt
 ## Phase 9 — Future expansion (deliberately deferred)
 
 - [x] Best-effort point-in-time GPS snapshot attached to CNG fuel records when available; location failure never blocks saving.
-- [ ] Optional GPS snapshots at other meaningful workflow transitions and queued reverse geocoding; no continuous tracking.
+- [x] Optional GPS snapshots at all current meaningful workflow transitions with event-driven reverse geocoded address enrichment; no continuous tracking or historical backfill.
 - [ ] Multi-driver, multi-vehicle, and fleet workflows.
 - [ ] Optional cloud sync and additional external integrations.
 - [ ] Advanced reporting and analytics.
@@ -218,3 +218,14 @@ This is a mandatory stage-boundary gate, not a documentation commit after every 
 - Scope and acceptance criteria are recorded in docs/IMPLEMENTATION_EXECUTION_PLAN.md, docs/ARCHITECTURE.md, and docs/OFFLINE_AND_PERSISTENCE.md.
 - Code implementation and CI verification are not yet complete. Do not mark this delivery complete until the exact code and documentation commits have green required CI.
 - Physical-phone validation remains separate and outstanding. PR #42 must remain open, Draft, and unmerged.
+
+
+### Delivery 5 verified completion — 2026-12-29
+
+- Code completion SHA: `1874524cdf71c182e4dcf04f4267818469f505f3`.
+- Push PWA CI `52419488214` and PR PWA CI `52419492454`: success.
+- Push Android Build `52419488290` and PR Android Build `52419492664`: success. Push run includes the signed APK and in-place update compatibility gate.
+- PWA: formatting, typecheck, lint, production build, 221 tests across 45 test files.
+- Android: 31/31 instrumentation tests; SQLite v8→v14, v12→v14, v13→v14 migration coverage; process-death/reboot/BOOT_COMPLETED recovery; signed v16 in-place update to the new package with schema v12→v14 preservation.
+- Live Geoapify requests were deliberately excluded from CI. Live Maharashtra address-quality and API-key-origin checks remain outstanding until the runtime key is configured.
+- Physical-phone acceptance remains a separate outstanding stage. PR #42 remains open, Draft, and unmerged.
