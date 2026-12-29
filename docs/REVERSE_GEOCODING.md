@@ -6,6 +6,20 @@ The app saves the original GPS snapshot locally first. Address enrichment is opt
 
 Geoapify is the first provider adapter. The application manager depends only on the provider-independent reverse-geocoding contract and the local location-enrichment repository. To replace the provider, implement that contract and change the adapter selected in src/app/addressEnrichment.ts. Do not change GPS capture, domain models, persistence consumers, or Timeline UI to accommodate a provider response.
 
+## Native floating-overlay GPS snapshots
+
+The floating Android service captures locations directly through Android's
+LocationManager, rather than through the PWA geolocation helper. Those snapshots
+are created with a unique ID and addressStatus pending, then persisted by the
+existing Driver Operations Engine into the existing SQLite shift/trip/cancellation
+records. They are not given a separate database or geocoding queue.
+
+The private overlay WebView does not start another Address Enrichment Manager.
+Pending overlay snapshots are discovered when the main app starts or returns to
+the foreground (or on another legitimate connectivity trigger while it is
+foregrounded). This keeps geocoding event-driven and avoids adding a background
+geocoding service to the floating overlay.
+
 ## API key configuration
 
 The build reads the optional Vite variable VITE_GEOAPIFY_API_KEY. The repository includes .env.example as a name-only template.
