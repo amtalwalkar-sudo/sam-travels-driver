@@ -24,7 +24,7 @@ printf '%s' "$SEED_OUTPUT" | grep -Eq "OK \\(1 tests?\\)"
 
 adb install -r "$CURRENT_APK"
 
-VERIFY_OUTPUT="$(adb shell am instrument -w -r -e signedUpdatePhase verify -e class com.samtravels.driver.DriverStateDatabaseHistoricalMigrationTest#verifyVersion13DatabaseActiveWorkflowAndDraftsAfterSignedInPlaceUpdate com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner 2>&1)"
+VERIFY_OUTPUT="$(adb shell am instrument -w -r -e signedUpdatePhase verify -e class com.samtravels.driver.DriverStateDatabaseHistoricalMigrationTest#verifyVersion14DatabaseActiveWorkflowAndDraftsAfterSignedInPlaceUpdate com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner 2>&1)"
 printf '%s\n' "$VERIFY_OUTPUT"
 printf '%s' "$VERIFY_OUTPUT" | grep -Eq "OK \\(1 tests?\\)"
 
@@ -33,4 +33,4 @@ INSTALLED_VERSION_NAME="$(adb shell dumpsys package com.samtravels.driver | grep
 test "$INSTALLED_VERSION_CODE" -eq "$CURRENT_VERSION_CODE"
 test "$INSTALLED_VERSION_NAME" = "$CURRENT_VERSION_NAME"
 
-echo "Signed in-place update from v$PREVIOUS_VERSION_CODE to v$CURRENT_VERSION_CODE ($CURRENT_VERSION_NAME) preserved the populated operational database, migrated schema v12 to v13, and retained fare/cancellation drafts."
+echo "Signed in-place update from v$PREVIOUS_VERSION_CODE to v$CURRENT_VERSION_CODE ($CURRENT_VERSION_NAME) preserved the populated operational database, migrated schema v12 to v14, and retained fare/cancellation drafts."
