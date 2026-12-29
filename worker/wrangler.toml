@@ -1,0 +1,22 @@
+name = "sam-travels-backup"
+main = "src/index.ts"
+compatibility_date = "2026-12-30"
+workers_dev = true
+
+[vars]
+DROPBOX_REDIRECT_URI = "https://REPLACE_WITH_WORKER_HOST/oauth/dropbox/callback"
+APP_RETURN_URI = "samtravels://backup/dropbox/callback"
+ALLOWED_APP_ORIGINS = "capacitor://localhost,http://localhost,https://REPLACE_WITH_PWA_ORIGIN"
+ACTIVE_BACKUP_KEY_ID = "backup-2026-01"
+
+[[kv_namespaces]]
+binding = "BACKUP_KV"
+id = "REPLACE_WITH_CLOUDFLARE_KV_NAMESPACE_ID"
+
+[[durable_objects.bindings]]
+name = "OWNER_GUARD"
+class_name = "OwnerBinding"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["OwnerBinding"]
