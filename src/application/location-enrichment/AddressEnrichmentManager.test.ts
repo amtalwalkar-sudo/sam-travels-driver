@@ -95,7 +95,7 @@ describe('AddressEnrichmentManager', () => {
     const repository = repositoryFor(snapshots)
     const provider: ReverseGeocodingProvider = {
       isConfigured: true,
-      reverseGeocode: vi.fn(async (location) => {
+      reverseGeocode: vi.fn(async (location: GeoLocationSnapshot) => {
         if (location.id === 'snapshot-0') {
           throw new ReverseGeocodingUnavailableError('offline')
         }
