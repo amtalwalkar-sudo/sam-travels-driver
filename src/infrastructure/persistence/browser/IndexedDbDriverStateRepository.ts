@@ -50,13 +50,22 @@ export class IndexedDbDriverStateRepository
       'corrections',
       'operations',
     ] as const
-    const transaction = database.transaction([...storeNames], 'readonly')
+    const transaction = database.transaction(
+      [...storeNames],
+      'readonly',
+    )
     const completion = new Promise<void>((resolve, reject) => {
       transaction.oncomplete = () => resolve()
       transaction.onabort = () =>
-        reject(transaction.error ?? new Error('Backup snapshot transaction aborted.'))
+        reject(
+          transaction.error ??
+            new Error('Backup snapshot transaction aborted.'),
+        )
       transaction.onerror = () =>
-        reject(transaction.error ?? new Error('Backup snapshot transaction failed.'))
+        reject(
+          transaction.error ??
+            new Error('Backup snapshot transaction failed.'),
+        )
     })
     const browserRecovery = captureBrowserRecoveryState()
     const [shifts, trips, cancellations, fuelEntries, corrections, operations] =
