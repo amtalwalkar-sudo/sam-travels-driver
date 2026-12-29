@@ -177,4 +177,21 @@ describe('BackupRestoreEngine', () => {
     ).resolves.toEqual({ restoredSnapshotId: incoming.manifest.snapshotId })
   })
 
+  it('rejects incomplete packages before taking a safety snapshot', async () => {
+    const registry = createDefaultBackupDatasetRegistry()
+    const source = {
+      platform: 'pwa' as const,
+      capture: async () => inventory(),
+    }
+    const incoming = await new BackupEngine(registry, source).createSnapshot()
+    delete incoming.datasets.trips
+    const target = adapter(inventory())
+    const capture = vi.spyOn(target, 'capture')
+
+    await expect(
+      new BackupRestoreEngine(registry, target).restore(incoming),
+    ).rejects.toThrow('Required backup dataset is missing: trips')
+    expect(capture).not.toHaveBeenCalled()
+  })
+
 })
