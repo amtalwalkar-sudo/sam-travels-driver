@@ -272,7 +272,6 @@ separate outstanding work. CI uses fake providers and does not call Geoapify.
 - Android-native code was not changed by this audit correction. The prior schema-v15 Android validation remains the recorded evidence; the latest documentation-only Android workflow correctly skipped APK/emulator jobs.
 - Live Geoapify key availability/origin restrictions and physical-phone GPS/provider accuracy remain unverified and are not claimed complete.
 
-
 ## Backup Delivery 1 — Snapshot Foundation & Export — COMPLETE
 
 - Implementation head: `b18619c8331c8f6e9e3db6c6f1793f963fc4da5b`; PR #43 remains open and unmerged.

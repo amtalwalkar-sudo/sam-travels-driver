@@ -823,7 +823,6 @@ The audit also reconciled the driver workflow, decision register, architecture, 
 - No Android-native source changed in this audit follow-up. Previously recorded schema-v15 Android validation remains applicable; the latest docs-only Android workflow skipped Android jobs by design.
 - Live Geoapify requests, runtime key configuration/origin restrictions, and physical-phone GPS/provider behavior remain separate outstanding acceptance checks.
 
-
 ## Backup programme — Delivery 1: Snapshot Foundation & Export
 
 **Status: COMPLETE for the approved provider-independent snapshot scope.** Dropbox, authentication, managed encryption/key recovery, remote retention, scheduling, and restore remain deferred to their separately approved phases.
