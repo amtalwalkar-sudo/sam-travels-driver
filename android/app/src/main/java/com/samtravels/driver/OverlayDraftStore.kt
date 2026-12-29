@@ -1,7 +1,3 @@
-
-/** Shared lock used by draft writes and backup capture across store instances. */
-private object OverlayDraftStoreLock
-
 package com.samtravels.driver
 
 import android.content.Context
@@ -11,6 +7,9 @@ import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import org.json.JSONArray
 import org.json.JSONObject
+
+/** Shared lock used by draft writes and backup capture across store instances. */
+private object OverlayDraftStoreLock
 
 /**
  * Owns only the durable fare/cancellation draft lifecycle for the overlay.
@@ -179,7 +178,6 @@ internal class OverlayDraftStore(
             throw error
         }
     }
-}
     companion object {
         /**
          * Captures both AtomicFile draft stores plus legacy preference values.
@@ -230,4 +228,4 @@ internal class OverlayDraftStore(
                 records
             }
     }
-
+}
