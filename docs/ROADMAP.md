@@ -219,7 +219,6 @@ This is a mandatory stage-boundary gate, not a documentation commit after every 
 - Code implementation and CI verification are not yet complete. Do not mark this delivery complete until the exact code and documentation commits have green required CI.
 - Physical-phone validation remains separate and outstanding. PR #42 must remain open, Draft, and unmerged.
 
-
 ### Delivery 5 verified completion — 2026-12-29
 
 - Code completion SHA: `1874524cdf71c182e4dcf04f4267818469f505f3`.
