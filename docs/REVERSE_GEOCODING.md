@@ -20,7 +20,7 @@ Do not put the key in source code, commit a populated .env file, or send driver 
 
 Timeline displays the primary road/locality/place line and secondary neighbourhood/city line. Full formatted address is expandable when present. Pending or unresolved snapshots continue to show their original coordinates and GPS accuracy. If the provider reports a matched address distance, Timeline discloses that distance rather than presenting a nearby match as the exact GPS point.
 
-The Timeline attribution is shown when resolved addresses are present: Powered by Geoapify and © OpenStreetMap contributors. Keep the required links and attribution visible.
+Attribution is normalized into generic per-address metadata by the provider adapter and stored with the address. Timeline renders those stored attribution items without naming or depending on a provider. Geoapify results include Powered by Geoapify and © OpenStreetMap contributors. Keep the required links and attribution visible.
 
 ## Processing and failure policy
 
@@ -34,4 +34,4 @@ The Timeline attribution is shown when resolved addresses are present: Powered b
 
 ## Provider replacement
 
-The provider-specific implementation belongs only in src/infrastructure/geocoding. The provider selection is composed in src/app/addressEnrichment.ts. Keep provider response fields out of the domain contract. The domain stores only the normalized address lines, optional full address, and optional match distance.
+The provider-specific implementation belongs only in src/infrastructure/geocoding. The provider selection is composed in src/app/addressEnrichment.ts. Keep provider response fields out of the domain contract. The domain stores normalized address lines, optional full address, optional match distance, and generic attribution items. It does not store Geoapify response objects.
