@@ -31,24 +31,6 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Print formatted documentation for diagnosis
-        run: |
-          echo '<<<FILE:docs/ARCHITECTURE.md>>>'
-          npx prettier docs/ARCHITECTURE.md
-          echo '<<<END:docs/ARCHITECTURE.md>>>'
-          echo '<<<FILE:docs/IMPLEMENTATION_EXECUTION_PLAN.md>>>'
-          npx prettier docs/IMPLEMENTATION_EXECUTION_PLAN.md
-          echo '<<<END:docs/IMPLEMENTATION_EXECUTION_PLAN.md>>>'
-          echo '<<<FILE:docs/OFFLINE_AND_PERSISTENCE.md>>>'
-          npx prettier docs/OFFLINE_AND_PERSISTENCE.md
-          echo '<<<END:docs/OFFLINE_AND_PERSISTENCE.md>>>'
-          echo '<<<FILE:docs/REVERSE_GEOCODING.md>>>'
-          npx prettier docs/REVERSE_GEOCODING.md
-          echo '<<<END:docs/REVERSE_GEOCODING.md>>>'
-          echo '<<<FILE:docs/ROADMAP.md>>>'
-          npx prettier docs/ROADMAP.md
-          echo '<<<END:docs/ROADMAP.md>>>'
-
       - name: Check formatting
         run: npm run format:check
 
