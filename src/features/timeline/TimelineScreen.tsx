@@ -108,7 +108,7 @@ export default function TimelineScreen() {
     new Map(
       entries
         .flatMap((entry) => entry.location?.address?.attribution ?? [])
-        .map((item) => [`${item.label}:${item.url ?? ''}`, item]),
+        .map((item) => [`${item.label}:${item.url ?? ''}`, item] as const),
     ).values(),
   )
 
