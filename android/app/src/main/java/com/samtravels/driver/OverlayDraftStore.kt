@@ -198,6 +198,7 @@ internal class OverlayDraftStore(
             datasets
         }
 
+        // Match the PWA's stable localStorage key/value envelope for portable restore.
         fun captureBackupDrafts(context: Context): JSONArray =
             synchronized(OverlayDraftStoreLock) {
                 val draftsByKey = sortedMapOf<String, JSONObject>()
