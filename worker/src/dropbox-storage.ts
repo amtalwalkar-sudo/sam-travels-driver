@@ -270,10 +270,12 @@ export class DropboxStorage {
       bytes = enc.encode(plain)
     if (bytes.length > LIMIT) throw new Error('backup_package_too_large')
     const keyId = this.env.ACTIVE_BACKUP_KEY_ID,
-      keys = parseKeyring(this.env.BACKUP_KEYRING_JSON)
+      keys = parseKeyring(this.env.BACKUP_KEYRING_JSON),
+      activeKey = keys[keyId]
+    if (!activeKey) throw new Error('active_backup_key_missing')
     const envelope = await encryptBytes(
       bytes,
-      keys[keyId],
+      activeKey,
       keyId,
       backupAad(this.accountId, p.manifest.snapshotId, keyId),
     )
