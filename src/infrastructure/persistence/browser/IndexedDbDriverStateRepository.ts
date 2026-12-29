@@ -14,7 +14,10 @@ import type {
   GeoLocationSnapshot,
 } from '../../../domain/shared/GeoLocation'
 import { applyCorrections } from '../../../domain/corrections/Correction'
-import type { BackupDataset, BackupSnapshotAdapter } from '../../../application/backup'
+import type {
+  BackupDataset,
+  BackupSnapshotAdapter,
+} from '../../../application/backup'
 
 interface StoredOperation {
   operationId: string
@@ -29,7 +32,10 @@ const DATABASE_VERSION = 6
  * Browser-local source of truth. No network access is used by this repository.
  */
 export class IndexedDbDriverStateRepository
-  implements DriverStateRepository, LocationEnrichmentRepository, BackupSnapshotAdapter
+  implements
+    DriverStateRepository,
+    LocationEnrichmentRepository,
+    BackupSnapshotAdapter
 {
   readonly platform = 'pwa' as const
   private databasePromise: Promise<IDBDatabase> | null = null
@@ -66,11 +72,17 @@ export class IndexedDbDriverStateRepository
         requestResult<unknown[]>(
           transaction.objectStore('corrections').getAll(),
         ),
-        requestResult<unknown[]>(transaction.objectStore('operations').getAll()),
+        requestResult<unknown[]>(
+          transaction.objectStore('operations').getAll(),
+        ),
       ])
     await completion
-    if (browserRecovery.fingerprint !== captureBrowserRecoveryState().fingerprint) {
-      throw new Error('Browser drafts or pending work changed during backup snapshot.')
+    if (
+      browserRecovery.fingerprint !== captureBrowserRecoveryState().fingerprint
+    ) {
+      throw new Error(
+        'Browser drafts or pending work changed during backup snapshot.',
+      )
     }
 
     return {
@@ -80,8 +92,14 @@ export class IndexedDbDriverStateRepository
       'fuel-entries': { schemaVersion: 1, records: fuelEntries },
       corrections: { schemaVersion: 1, records: corrections },
       operations: { schemaVersion: 1, records: operations },
-      'recoverable-drafts': { schemaVersion: 1, records: browserRecovery.drafts },
-      'pending-commands': { schemaVersion: 1, records: browserRecovery.pendingCommands },
+      'recoverable-drafts': {
+        schemaVersion: 1,
+        records: browserRecovery.drafts,
+      },
+      'pending-commands': {
+        schemaVersion: 1,
+        records: browserRecovery.pendingCommands,
+      },
     }
   }
 
