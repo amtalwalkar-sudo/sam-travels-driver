@@ -308,4 +308,97 @@ class DriverStateDatabaseBackupSnapshotTest {
     }
 
 
+
+    @Test
+    fun interruptedNativeRestoreIsRolledBackByARecreatedDatabase() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        context.stopService(Intent(context, DriverOverlayService::class.java))
+        context.deleteDatabase("sam-travels-driver.db")
+        val journalFile = android.util.AtomicFile(
+            context.filesDir.resolve("driver-restore-recovery.json"),
+        )
+        val fareFile = android.util.AtomicFile(
+            context.filesDir.resolve("driver-fare-drafts.json"),
+        )
+        val cancellationFile = android.util.AtomicFile(
+            context.filesDir.resolve("driver-cancellation-drafts.json"),
+        )
+        journalFile.delete()
+        fareFile.delete()
+        cancellationFile.delete()
+        var database: DriverStateDatabase? = DriverStateDatabase(context)
+        try {
+            val startedAt = "2026-12-29T08:00:00.000+05:30"
+            fun shift(id: String) = JSONObject()
+                .put("id", id)
+                .put("startedAt", startedAt)
+                .put("startOdometerKm", 12000.0)
+                .put("endedAt", JSONObject.NULL)
+                .put("endOdometerKm", JSONObject.NULL)
+                .put("status", "active")
+                .put("driverState", "idle")
+                .put("stateEnteredAt", startedAt)
+                .put("pickupLegStartedAt", startedAt)
+                .put("pickupLocation", JSONObject.NULL)
+                .put("pickupArrivalLocation", JSONObject.NULL)
+                .put("startLocation", JSONObject.NULL)
+                .put("endLocation", JSONObject.NULL)
+                .put("activeTripId", JSONObject.NULL)
+            fun dataset(records: JSONArray) = JSONObject()
+                .put("schemaVersion", 1)
+                .put("records", records)
+
+            val activeDatabase = database!!
+            val safety = OverlayDraftStore.captureBackupSnapshot(context) {
+                activeDatabase.saveShift(shift("safety-shift"), "safety-operation")
+                activeDatabase.captureBackupDatasets()
+            }.put("pending-commands", dataset(JSONArray()))
+            val incoming = JSONObject(safety.toString()).put(
+                "shifts",
+                dataset(JSONArray().put(shift("incoming-shift"))),
+            )
+
+            val journal = RestoreRecoveryJournal(context)
+            journal.begin(safety, incoming)
+            activeDatabase.replaceBackupDatasets(incoming) {
+                OverlayDraftStore.replaceBackupDrafts(
+                    context,
+                    incoming.getJSONObject("recoverable-drafts").getJSONArray("records"),
+                )
+            }
+            assertEquals(
+                "incoming-shift",
+                activeDatabase.getAllShifts().single().getString("id"),
+            )
+
+            activeDatabase.close()
+            database = DriverStateDatabase(context)
+            val restartedDatabase = database!!
+            val pending = RestoreRecoveryJournal(context).read()!!
+            assertEquals("applying", pending.getString("state"))
+            val durableSafety = pending.getJSONObject("safety")
+            restartedDatabase.replaceBackupDatasets(durableSafety) {
+                OverlayDraftStore.replaceBackupDrafts(
+                    context,
+                    durableSafety.getJSONObject("recoverable-drafts").getJSONArray("records"),
+                )
+            }
+            RestoreRecoveryJournal(context).markRolledBack()
+
+            assertEquals(
+                "safety-shift",
+                restartedDatabase.getAllShifts().single().getString("id"),
+            )
+            assertEquals("rolled-back", RestoreRecoveryJournal(context).read()!!.getString("state"))
+        } finally {
+            database?.close()
+            RestoreRecoveryJournal(context).clear()
+            journalFile.delete()
+            fareFile.delete()
+            cancellationFile.delete()
+            context.deleteDatabase("sam-travels-driver.db")
+        }
+    }
+
+
 }
