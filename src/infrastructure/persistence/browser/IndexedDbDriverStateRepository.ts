@@ -9,7 +9,10 @@ import type { Trip } from '../../../domain/trip/Trip'
 import type { Cancellation } from '../../../domain/trip/Cancellation'
 import type { FuelEntry } from '../../../domain/fuel/FuelEntry'
 import type { OperationalCorrection } from '../../../domain/corrections/Correction'
-import type { GeoLocationAddress, GeoLocationSnapshot } from '../../../domain/shared/GeoLocation'
+import type {
+  GeoLocationAddress,
+  GeoLocationSnapshot,
+} from '../../../domain/shared/GeoLocation'
 import { applyCorrections } from '../../../domain/corrections/Correction'
 
 interface StoredOperation {
