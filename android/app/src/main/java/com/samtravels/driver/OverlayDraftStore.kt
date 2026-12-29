@@ -262,12 +262,13 @@ internal class OverlayDraftStore(
                 runCatching { writeRaw(cancellationName, oldCancellation) }
                 throw error
             }
-            {
+            val rollback: () -> Unit = {
                 synchronized(OverlayDraftStoreLock) {
                     writeRaw(fareName, oldFare)
                     writeRaw(cancellationName, oldCancellation)
                 }
             }
+            rollback
         }
 
         // Match the PWA's stable localStorage key/value envelope for portable restore.

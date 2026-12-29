@@ -20,9 +20,7 @@ const inventory = (): Record<string, BackupDataset> => ({
   'pending-commands': { schemaVersion: 1, records: [] },
 })
 
-function adapter(
-  initial: Record<string, BackupDataset>,
-): BackupRestoreAdapter {
+function adapter(initial: Record<string, BackupDataset>): BackupRestoreAdapter {
   let current = structuredClone(initial)
   return {
     platform: 'android',
@@ -51,10 +49,9 @@ describe('BackupRestoreEngine', () => {
       shifts: { schemaVersion: 1, records: [{ id: 'old-shift' }] },
     })
 
-    const result = await new BackupRestoreEngine(
-      registry,
-      target,
-    ).restore(incoming)
+    const result = await new BackupRestoreEngine(registry, target).restore(
+      incoming,
+    )
 
     expect(result.restoredSnapshotId).toBe('portable-snapshot')
     expect(await target.capture()).toEqual(inventory())

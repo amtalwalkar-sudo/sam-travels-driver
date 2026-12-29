@@ -140,9 +140,7 @@ export class IndexedDbDriverStateRepository
     }
   }
 
-  async replace(
-    datasets: Record<string, BackupDataset>,
-  ): Promise<void> {
+  async replace(datasets: Record<string, BackupDataset>): Promise<void> {
     const database = await this.openDatabase()
     const storeNames = [
       'shifts',
@@ -186,18 +184,18 @@ export class IndexedDbDriverStateRepository
         nextRecovery.set(key, value)
       }
     }
-    addRecoveryRecords(datasets['recoverable-drafts']?.records ?? [], (key) =>
-      key.startsWith('sam-travels:fare-draft:') ||
-      key.startsWith('sam-travels:cancellation-draft:'),
+    addRecoveryRecords(
+      datasets['recoverable-drafts']?.records ?? [],
+      (key) =>
+        key.startsWith('sam-travels:fare-draft:') ||
+        key.startsWith('sam-travels:cancellation-draft:'),
     )
-    addRecoveryRecords(datasets['pending-commands']?.records ?? [], (key) =>
-      key === 'sam-travels-driver:pending-fuel-write:v1',
+    addRecoveryRecords(
+      datasets['pending-commands']?.records ?? [],
+      (key) => key === 'sam-travels-driver:pending-fuel-write:v1',
     )
 
-    const previousEntries = [
-      ...previous.drafts,
-      ...previous.pendingCommands,
-    ]
+    const previousEntries = [...previous.drafts, ...previous.pendingCommands]
     const transaction = database.transaction([...storeNames], 'readwrite')
     const completion = new Promise<void>((resolve, reject) => {
       transaction.oncomplete = () => resolve()

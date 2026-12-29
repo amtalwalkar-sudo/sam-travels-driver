@@ -128,9 +128,7 @@ export class NativeDriverStateRepository
     }
     return datasets
   }
-  async replace(
-    datasets: Record<string, BackupDataset>,
-  ): Promise<void> {
+  async replace(datasets: Record<string, BackupDataset>): Promise<void> {
     const storage = globalThis.localStorage
     if (!storage) {
       throw new Error('Browser recovery storage is unavailable.')
@@ -142,8 +140,14 @@ export class NativeDriverStateRepository
     const previous = captureBrowserRecoveryState()
     const next = new Map<string, string>()
     recoveryRecords.forEach(({ key, value }) => {
-      if (typeof key !== 'string' || typeof value !== 'string' || next.has(key)) {
-        throw new Error('Backup browser recovery record is invalid or duplicated.')
+      if (
+        typeof key !== 'string' ||
+        typeof value !== 'string' ||
+        next.has(key)
+      ) {
+        throw new Error(
+          'Backup browser recovery record is invalid or duplicated.',
+        )
       }
       const allowed =
         key.startsWith('sam-travels:fare-draft:') ||
