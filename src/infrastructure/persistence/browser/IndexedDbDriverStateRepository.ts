@@ -27,6 +27,47 @@ interface StoredOperation {
   committedAt: string
 }
 
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map(canonicalJson).join(',')}]`
+  }
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>
+    return `{${Object.keys(record)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`)
+      .join(',')}}`
+  }
+  return JSON.stringify(value) ?? 'null'
+}
+
+function verifyReplacement(
+  expected: Record<string, BackupDataset>,
+  actual: Record<string, BackupDataset>,
+): void {
+  const ids = Object.keys(expected).sort()
+  if (ids.length !== 8 || Object.keys(actual).length !== ids.length) {
+    throw new Error('Restore verification failed: dataset inventory differs.')
+  }
+  for (const id of ids) {
+    const before = expected[id]
+    const after = actual[id]
+    if (
+      !before ||
+      !after ||
+      before.schemaVersion !== after.schemaVersion ||
+      canonicalJson([...before.records].sort((a, b) =>
+        canonicalJson(a).localeCompare(canonicalJson(b)),
+      )) !==
+        canonicalJson([...after.records].sort((a, b) =>
+          canonicalJson(a).localeCompare(canonicalJson(b)),
+        ))
+    ) {
+      throw new Error(`Restore verification failed for dataset: ${id}`)
+    }
+  }
+}
+
 async function digestPayload(payload: string): Promise<string> {
   const digest = await globalThis.crypto.subtle.digest(
     'SHA-256',
@@ -172,6 +213,7 @@ export class IndexedDbDriverStateRepository
 
     try {
       await this.applyReplacement(datasets, database)
+      verifyReplacement(datasets, await this.capture())
       const committed = database.transaction('restoreJournal', 'readwrite')
       committed.objectStore('restoreJournal').put({
         id: 'active',

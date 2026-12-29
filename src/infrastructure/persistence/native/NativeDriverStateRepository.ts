@@ -19,6 +19,47 @@ import type { Cancellation } from '../../../domain/trip/Cancellation'
 import type { FuelEntry } from '../../../domain/fuel/FuelEntry'
 import type { OperationalCorrection } from '../../../domain/corrections/Correction'
 
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map(canonicalJson).join(',')}]`
+  }
+  if (value && typeof value === 'object') {
+    const record = value as Record<string, unknown>
+    return `{${Object.keys(record)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`)
+      .join(',')}}`
+  }
+  return JSON.stringify(value) ?? 'null'
+}
+
+function verifyReplacement(
+  expected: Record<string, BackupDataset>,
+  actual: Record<string, BackupDataset>,
+): void {
+  const ids = Object.keys(expected).sort()
+  if (ids.length !== 8 || Object.keys(actual).length !== ids.length) {
+    throw new Error('Restore verification failed: dataset inventory differs.')
+  }
+  for (const id of ids) {
+    const before = expected[id]
+    const after = actual[id]
+    if (
+      !before ||
+      !after ||
+      before.schemaVersion !== after.schemaVersion ||
+      canonicalJson([...before.records].sort((a, b) =>
+        canonicalJson(a).localeCompare(canonicalJson(b)),
+      )) !==
+        canonicalJson([...after.records].sort((a, b) =>
+          canonicalJson(a).localeCompare(canonicalJson(b)),
+        ))
+    ) {
+      throw new Error(`Restore verification failed for dataset: ${id}`)
+    }
+  }
+}
+
 interface DriverStatePlugin {
   exportBackupSnapshot(): Promise<{
     datasets: Record<string, BackupDataset>
@@ -172,6 +213,7 @@ export class NativeDriverStateRepository
         storage.removeItem(key),
       )
       next.forEach((value, key) => storage.setItem(key, value))
+      verifyReplacement(datasets, await this.capture())
       await driverState.commitBackupRestore()
       storage.removeItem(browserJournalKey)
       await driverState.clearBackupRestoreJournal()
