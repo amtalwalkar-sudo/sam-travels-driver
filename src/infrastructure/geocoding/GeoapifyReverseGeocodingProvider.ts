@@ -67,6 +67,13 @@ export function normalizeGeoapifyAddress(
   const address: GeoLocationAddress = {
     primaryAddress: primary,
     secondaryAddress: secondaryParts.slice(0, 2).join(', '),
+    attribution: [
+      { label: 'Powered by Geoapify', url: 'https://www.geoapify.com/' },
+      {
+        label: '© OpenStreetMap contributors',
+        url: 'https://www.openstreetmap.org/copyright',
+      },
+    ],
   }
   const formattedAddress = clean(result.formatted)
   if (formattedAddress) address.formattedAddress = formattedAddress
