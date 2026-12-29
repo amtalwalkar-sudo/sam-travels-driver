@@ -230,7 +230,6 @@ This is a mandatory stage-boundary gate, not a documentation commit after every 
 - Native overlay snapshots persist in the same SQLite database and are discoverable by the main application's one enrichment manager. Independent captures with identical coordinates remain separate; repeated references to one ID are enriched together.
 - Physical-phone acceptance and live Geoapify/provider-key checks remain outstanding. PR #42 remains open, Draft, and unmerged.
 
-
 ### Delivery 5 final GPS identity, ownership and schema-v15 hardening — 2026-12-29
 
 **Status: COMPLETE for approved software and automated acceptance scope.**

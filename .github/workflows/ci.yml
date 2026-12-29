@@ -31,15 +31,6 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Diagnostic Prettier output for delivery docs
-        run: |
-          echo "=== PLAN ==="
-          npx prettier docs/IMPLEMENTATION_EXECUTION_PLAN.md
-          echo "=== REVERSE ==="
-          npx prettier docs/REVERSE_GEOCODING.md
-          echo "=== ROADMAP ==="
-          npx prettier docs/ROADMAP.md
-
       - name: Check formatting
         run: npm run format:check
 

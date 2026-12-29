@@ -68,7 +68,6 @@ Automated CI uses fake providers only; it never calls Geoapify. Before physical-
 
 Do not treat a client-side API key as secret: it is extractable from the PWA bundle or APK. The optional key is injected at build time and is not committed to the repository. If absent, enrichment remains disabled and GPS snapshots continue to work normally as pending records.
 
-
 ## Canonical capture identity and single-owner persistence — verified 2026-12-29
 
 Every new GPS capture is normalized through the shared

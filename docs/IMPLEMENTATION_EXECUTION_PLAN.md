@@ -774,7 +774,6 @@ PR #42 remains open, Draft, and unmerged. No physical-device acceptance is impli
 
 Physical Android acceptance remains outstanding. Live Geoapify/provider-key checks remain separate and were not exercised by CI. PR #42 remains open, Draft, and unmerged.
 
-
 ### Delivery 5 final GPS identity, ownership and schema-v15 hardening — verified 2026-12-29
 
 **Status: COMPLETE for the approved implementation and automated acceptance scope.**
