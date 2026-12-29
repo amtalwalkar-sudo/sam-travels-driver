@@ -94,9 +94,30 @@ export class NativeDriverStateRepository
     if (!nativeDrafts) {
       throw new Error('Native overlay draft snapshot is missing.')
     }
+    const draftsByKey = new Map<string, string>()
+    for (const record of [...nativeDrafts.records, ...browserBefore.drafts]) {
+      if (
+        !record ||
+        typeof record !== 'object' ||
+        typeof (record as { key?: unknown }).key !== 'string' ||
+        typeof (record as { value?: unknown }).value !== 'string'
+      ) {
+        throw new Error('A recoverable draft record has an invalid shape.')
+      }
+      const draft = record as { key: string; value: string }
+      const previous = draftsByKey.get(draft.key)
+      if (previous !== undefined && previous !== draft.value) {
+        throw new Error(
+          'Conflicting native and browser drafts prevent a consistent backup.',
+        )
+      }
+      draftsByKey.set(draft.key, draft.value)
+    }
     datasets['recoverable-drafts'] = {
       schemaVersion: 1,
-      records: [...nativeDrafts.records, ...browserBefore.drafts],
+      records: [...draftsByKey.entries()]
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([key, value]) => ({ key, value })),
     }
     datasets['pending-commands'] = {
       schemaVersion: 1,
