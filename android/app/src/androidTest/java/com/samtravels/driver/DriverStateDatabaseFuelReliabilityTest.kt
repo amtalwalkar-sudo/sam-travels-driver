@@ -159,6 +159,8 @@ class DriverStateDatabaseFuelReliabilityTest {
             ).put("shiftId", shiftId).put(
                 "location",
                 JSONObject()
+                    .put("id", "fuel-gps-snapshot")
+                    .put("addressStatus", "pending")
                     .put("latitude", 19.076)
                     .put("longitude", 72.8777)
                     .put("accuracyMeters", 8.0)
@@ -175,6 +177,36 @@ class DriverStateDatabaseFuelReliabilityTest {
             assertEquals(
                 "2026-12-27T09:00:01.000+05:30",
                 persisted.getJSONObject("location").getString("capturedAt"),
+            )
+            val pending = database.getPendingLocationSnapshots(10)
+            assertEquals(1, pending.size)
+            assertEquals("fuel-gps-snapshot", pending.single().getString("id"))
+            assertTrue(
+                database.updateLocationSnapshotAddress(
+                    "fuel-gps-snapshot",
+                    JSONObject()
+                        .put("primaryAddress", "LBS Marg")
+                        .put("secondaryAddress", "Ghatkopar West, Mumbai")
+                        .put("formattedAddress", "LBS Marg, Ghatkopar West, Mumbai"),
+                ),
+            )
+            val enriched = database.getAllFuelEntries().single().getJSONObject("location")
+            assertEquals("resolved", enriched.getString("addressStatus"))
+            assertEquals("LBS Marg", enriched.getJSONObject("address").getString("primaryAddress"))
+            assertEquals(19.076, enriched.getDouble("latitude"), 0.000001)
+            assertEquals(72.8777, enriched.getDouble("longitude"), 0.000001)
+            assertEquals(8.0, enriched.getDouble("accuracyMeters"), 0.0)
+            assertEquals(
+                "2026-12-27T09:00:01.000+05:30",
+                enriched.getString("capturedAt"),
+            )
+            assertTrue(database.getPendingLocationSnapshots(10).isEmpty())
+            assertTrue(
+                "A resolved snapshot cannot be updated a second time.",
+                !database.updateLocationSnapshotAddress(
+                    "fuel-gps-snapshot",
+                    JSONObject().put("primaryAddress", "Different"),
+                ),
             )
             assertEquals(
                 "Fuel save must not change active driver workflow state.",
