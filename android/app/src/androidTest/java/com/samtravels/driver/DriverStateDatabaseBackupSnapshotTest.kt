@@ -96,18 +96,19 @@ class DriverStateDatabaseBackupSnapshotTest {
 
             val records = OverlayDraftStore.captureBackupDrafts(context)
             assertEquals(2, records.length())
-            assertEquals("android:fare-overlay", records.getJSONObject(0).getString("key"))
+            val fareRecord = (0 until records.length())
+                .map(records::getJSONObject)
+                .single { it.getString("key") == "sam-travels:fare-draft:backup-draft-shift:backup-draft-trip" }
+            val cancellationRecord = (0 until records.length())
+                .map(records::getJSONObject)
+                .single { it.getString("key") == "sam-travels:cancellation-draft:backup-draft-shift:2026-12-29T08:15:00.000+05:30" }
             assertEquals(
                 "456",
-                records.getJSONObject(0).getJSONObject("value")
-                    .getJSONObject("draft:backup-draft-shift:backup-draft-trip")
-                    .getString("fareAmount"),
+                JSONObject(fareRecord.getString("value")).getString("fareAmount"),
             )
-            assertEquals("android:cancellation-overlay", records.getJSONObject(1).getString("key"))
             assertEquals(
                 "passenger",
-                records.getJSONObject(1).getJSONObject("value")
-                    .getJSONObject("draft:backup-draft-shift:2026-12-29T08:15:00.000+05:30")
+                JSONObject(cancellationRecord.getString("value"))
                     .getString("cancellationType"),
             )
             assertEquals("456", JSONObject(fareFile.baseFile.readText())
