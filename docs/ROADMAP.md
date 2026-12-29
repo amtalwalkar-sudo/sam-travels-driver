@@ -229,3 +229,37 @@ This is a mandatory stage-boundary gate, not a documentation commit after every 
 - Both capture adapters now have an explicit, tested canonical pending-snapshot contract with one UUID identity per actual capture. The normal app and native overlay are alternative acquisition routes for their respective action surfaces; no action gets a second browser/native coordinate.
 - Native overlay snapshots persist in the same SQLite database and are discoverable by the main application's one enrichment manager. Independent captures with identical coordinates remain separate; repeated references to one ID are enriched together.
 - Physical-phone acceptance and live Geoapify/provider-key checks remain outstanding. PR #42 remains open, Draft, and unmerged.
+
+
+### Delivery 5 final GPS identity, ownership and schema-v15 hardening — 2026-12-29
+
+**Status: COMPLETE for approved software and automated acceptance scope.**
+
+- Final implementation branch head before this documentation update:
+  `df0c6e0e8f885501dddb7e475319e3e133aca20d`.
+- Push PWA CI `52441984693` and PR PWA CI `52441989487`: success. Formatting,
+  typecheck, lint, production build, **227 tests across 46 test files**.
+- Push Android Build `52441984721` and PR Android Build `52441989482`: success.
+  Both debug APK builds and both **35/35 instrumentation suites** passed.
+- The push signed-release gate built and verified the signed APK, then verified
+  an in-place update from the published v16 APK (versionCode `16`) to
+  versionCode `1463`, versionName `1.0.1463`. It preserved the populated
+  operational database and fare/cancellation drafts while migrating SQLite
+  schema v12→v15. No uninstall or data clear was used.
+- Both PWA and native-overlay capture adapters now use one canonical snapshot
+  factory and the same pending snapshot envelope. Android transports a raw fix
+  to that boundary rather than creating a competing snapshot identity.
+- Pickup-start and pickup-arrival snapshots transfer atomically from Shift to
+  Trip or Cancellation. Shift-end location remains on Shift and is not copied
+  into the cancellation. Cancellation pickup snapshots are discoverable and
+  enrichable through the same repository/database enrichment path on IndexedDB
+  and Android SQLite.
+- Independent captures with identical coordinates remain distinct. Address
+  enrichment updates existing captures by ID and does not generate coordinates.
+- Android SQLite v15 adds `cancellations.pickup_location_json`; the v14→v15
+  migration is additive. Timeline preserves a fallback for legacy records
+  created before ownership transfer.
+- PR #42 remains open, Draft, and unmerged.
+
+Physical-phone acceptance and live Geoapify address-quality/origin checks remain
+separate outstanding work. CI uses fake providers and does not call Geoapify.

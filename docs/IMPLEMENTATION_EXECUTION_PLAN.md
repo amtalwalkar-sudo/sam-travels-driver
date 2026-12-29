@@ -773,3 +773,42 @@ PR #42 remains open, Draft, and unmerged. No physical-device acceptance is impli
 - Full capture-path audit confirmed normal UI and floating overlay are alternative action surfaces: browser capture is used by normal actions; native `LocationManager` capture is used by overlay commands. Each command passes one snapshot into the same application engine and existing platform persistence. The shared enrichment manager discovers both via the existing repository/database paths; no second manager, database, or GPS capture was added.
 
 Physical Android acceptance remains outstanding. Live Geoapify/provider-key checks remain separate and were not exercised by CI. PR #42 remains open, Draft, and unmerged.
+
+
+### Delivery 5 final GPS identity, ownership and schema-v15 hardening — verified 2026-12-29
+
+**Status: COMPLETE for the approved implementation and automated acceptance scope.**
+
+- **Implementation head before this documentation update:** `df0c6e0e8f885501dddb7e475319e3e133aca20d`.
+- **Push PWA CI:** `52441984693` — success; formatting, typecheck, lint,
+  production build, **227 tests across 46 test files**.
+- **PR PWA CI:** `52441989487` — success.
+- **Push Android Build:** `52441984721` — success; debug APK,
+  **35/35 instrumentation tests**, signed release APK and in-place update
+  compatibility gate all passed.
+- **PR Android Build:** `52441989482` — success; debug APK and
+  **35/35 instrumentation tests** passed. The signed-release gate is correctly
+  skipped on pull-request events.
+- The signed update gate verified the APK signature/package and updated the
+  published v16 APK (versionCode `16`) in place to versionCode `1463`,
+  versionName `1.0.1463`. The populated operational database and
+  fare/cancellation drafts were preserved while SQLite migrated v12→v15.
+  No uninstall or app-data clearing occurred.
+- Both capture adapters use the shared `canonicalizeGeoLocationCapture`
+  factory and the same pending snapshot envelope. Native Android transports
+  raw coordinates to the shared application boundary; it does not create a
+  second snapshot identity.
+- Starting a trip transfers pickup-start/arrival snapshots from Shift to Trip
+  atomically. Cancelling transfers them from Shift to Cancellation atomically.
+  Shift-end location remains owned by Shift and is not duplicated on the
+  cancellation. Cancellation pickup snapshots are persisted and enriched on
+  both IndexedDB and Android SQLite.
+- Android SQLite schema version is 15. The v14→v15 migration adds
+  `cancellations.pickup_location_json`. Timeline retains a compatibility
+  fallback for legacy pre-transfer records.
+- Independent captures with identical coordinates retain independent IDs;
+  reverse geocoding only enriches existing snapshots by ID.
+- PR #42 remains open, Draft, and unmerged.
+
+Physical-phone acceptance and live Geoapify/provider-key checks remain
+outstanding and are not implied by CI. Automated CI uses fake providers only.

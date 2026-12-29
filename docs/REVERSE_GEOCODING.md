@@ -67,3 +67,44 @@ Automated CI uses fake providers only; it never calls Geoapify. Before physical-
 - Provider quota limits and required attribution in the deployed UI.
 
 Do not treat a client-side API key as secret: it is extractable from the PWA bundle or APK. The optional key is injected at build time and is not committed to the repository. If absent, enrichment remains disabled and GPS snapshots continue to work normally as pending records.
+
+
+## Canonical capture identity and single-owner persistence — verified 2026-12-29
+
+Every new GPS capture is normalized through the shared
+`canonicalizeGeoLocationCapture` domain factory. The PWA capture adapter and
+the native-overlay command adapter use that same factory and produce the same
+pending snapshot shape: one capture ID, latitude, longitude, capture time,
+optional accuracy, and pending address status. The native Android service
+transports the raw location fix; it does not create a second snapshot identity
+or a second coordinate.
+
+Snapshot ownership follows the operational lifecycle:
+
+- A pickup-start or pickup-arrival capture is initially owned by the active
+  shift while the driver is on the pickup leg.
+- Starting a trip transfers those pickup captures to the trip and clears them
+  from the shift in the same persistence transition.
+- Cancelling a pickup transfers its pickup-start and pickup-arrival captures
+  to the cancellation record and clears them from the shift.
+- A separate cancellation-action capture remains the cancellation's
+  `location`. When an unfinished pickup is closed by ending the shift, the
+  end-of-shift capture remains on the shift's `endLocation`; it is not copied
+  into the cancellation.
+- Reverse geocoding enriches the existing snapshot by ID. It never captures a
+  new coordinate, merges distinct captures because their coordinates match,
+  or creates a second location record.
+
+The cancellation pickup-start snapshot is persisted as
+`pickup_location_json` in Android SQLite. The native database schema is now
+version 15, with an additive v14→v15 migration. Browser IndexedDB stores the
+same cancellation property in its existing record. Pending discovery and
+address updates include cancellation-owned pickup snapshots on both platforms.
+
+New transitions have one owning operational record per capture. Legacy records
+remain readable; Timeline retains a fallback for pre-transfer cancellation
+records, and enrichment continues to update legacy references by their
+existing snapshot ID. No destructive historical rewrite is performed.
+
+Automated verification is recorded in the Delivery 5 final hardening section
+of `docs/ROADMAP.md` and `docs/IMPLEMENTATION_EXECUTION_PLAN.md`.
