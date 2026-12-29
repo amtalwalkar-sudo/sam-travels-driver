@@ -20,14 +20,14 @@ class DriverStateDatabaseLocationEnrichmentTest {
         val database = DriverStateDatabase(context)
         try {
             insertFuelSnapshot(database, "fuel-one", snapshot("shared-capture"))
-            insertFuelSnapshot(database, "fuel-two", snapshot("shared-capture"))
             // Identical coordinates do not make two actual captures the same event.
-            insertFuelSnapshot(database, "fuel-three", snapshot("independent-capture"))
+            insertFuelSnapshot(database, "fuel-two", snapshot("independent-capture"))
+            insertCancellationPickupSnapshot(database, snapshot("cancellation-pickup"))
 
             val pending = database.getPendingLocationSnapshots(10)
-            assertEquals(2, pending.size)
+            assertEquals(3, pending.size)
             assertEquals(
-                setOf("shared-capture", "independent-capture"),
+                setOf("shared-capture", "independent-capture", "cancellation-pickup"),
                 pending.map { it.getString("id") }.toSet(),
             )
 
@@ -35,14 +35,17 @@ class DriverStateDatabaseLocationEnrichmentTest {
                 .put("primaryAddress", "LBS Marg")
                 .put("secondaryAddress", "Ghatkopar West, Mumbai")
             assertTrue(database.updateLocationSnapshotAddress("shared-capture", address))
-            assertTrue(database.getPendingLocationSnapshots(10).single()
-                .getString("id") == "independent-capture")
+            assertTrue(database.updateLocationSnapshotAddress("cancellation-pickup", address))
+            assertEquals(
+                setOf("independent-capture"),
+                database.getPendingLocationSnapshots(10).map { it.getString("id") }.toSet(),
+            )
 
             val persisted = database.getAllFuelEntries()
             val sharedReferences = persisted.filter {
                 it.optJSONObject("location")?.optString("id") == "shared-capture"
             }
-            assertEquals(2, sharedReferences.size)
+            assertEquals(1, sharedReferences.size)
             sharedReferences.forEach { entry ->
                 val location = entry.getJSONObject("location")
                 assertEquals("resolved", location.getString("addressStatus"))
@@ -50,6 +53,11 @@ class DriverStateDatabaseLocationEnrichmentTest {
                 assertEquals(19.076, location.getDouble("latitude"), 0.000001)
                 assertEquals(72.8777, location.getDouble("longitude"), 0.000001)
             }
+            val cancellationPickup = database.getAllCancellations().single()
+                .getJSONObject("pickupLocation")
+            assertEquals("resolved", cancellationPickup.getString("addressStatus"))
+            assertEquals("LBS Marg", cancellationPickup.getJSONObject("address").getString("primaryAddress"))
+
             val independent = persisted.single {
                 it.optJSONObject("location")?.optString("id") == "independent-capture"
             }.getJSONObject("location")
@@ -68,6 +76,26 @@ class DriverStateDatabaseLocationEnrichmentTest {
         .put("longitude", 72.8777)
         .put("accuracyMeters", 12.0)
         .put("capturedAt", "2026-12-27T09:00:01.000+05:30")
+
+    private fun insertCancellationPickupSnapshot(
+        database: DriverStateDatabase,
+        location: JSONObject,
+    ) {
+        val values = ContentValues().apply {
+            put("id", "cancellation-1")
+            put("shift_id", "shift-1")
+            put("pickup_leg_started_at", "2026-12-27T08:00:00.000+05:30")
+            putNull("pickup_arrived_at")
+            put("cancellation_type", "driver")
+            put("fee_amount", 0.0)
+            put("event_at", "2026-12-27T08:05:00.000+05:30")
+            put("recorded_at", "2026-12-27T08:05:01.000+05:30")
+            putNull("location_json")
+            put("pickup_location_json", location.toString())
+            putNull("pickup_arrival_location_json")
+        }
+        database.writableDatabase.insertOrThrow("cancellations", null, values)
+    }
 
     private fun insertFuelSnapshot(
         database: DriverStateDatabase,

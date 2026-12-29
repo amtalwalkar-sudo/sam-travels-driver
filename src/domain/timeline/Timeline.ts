@@ -156,10 +156,7 @@ export function buildTimeline(
       title: 'Pickup leg started',
       detail: 'Started travelling to the pickup',
       amount: null,
-      location:
-        effectiveSource.shifts.find(
-          (shift) => shift.id === cancellation.shiftId,
-        )?.pickupLocation ?? null,
+      location: cancellation.pickupLocation ?? null,
     })
     if (cancellation.pickupArrivedAt) {
       entries.push({

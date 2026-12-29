@@ -168,6 +168,9 @@ internal class DriverStateDatabase(context: Context) :
         if (oldVersion < 14 && !hasColumn(db, "fuel_entries", "location_snapshot_json")) {
             db.execSQL("ALTER TABLE fuel_entries ADD COLUMN location_snapshot_json TEXT")
         }
+        if (oldVersion < 15 && !hasColumn(db, "cancellations", "pickup_location_json")) {
+            db.execSQL("ALTER TABLE cancellations ADD COLUMN pickup_location_json TEXT")
+        }
         if (newVersion > DATABASE_VERSION) {
             throw IllegalStateException("Database version $newVersion is newer than this app supports.")
         }
@@ -214,6 +217,7 @@ internal class DriverStateDatabase(context: Context) :
                 event_at TEXT NOT NULL,
                 recorded_at TEXT NOT NULL,
                 location_json TEXT,
+                pickup_location_json TEXT,
                 pickup_arrival_location_json TEXT
             )""".trimIndent()
         )
@@ -386,6 +390,7 @@ internal class DriverStateDatabase(context: Context) :
         }
         getAllCancellations().forEach { cancellation ->
             add(cancellation.optJSONObject("location"))
+            add(cancellation.optJSONObject("pickupLocation"))
             add(cancellation.optJSONObject("pickupArrivalLocation"))
         }
         getAllFuelEntries().forEach { fuel -> add(fuel.optJSONObject("location")) }
@@ -466,14 +471,16 @@ internal class DriverStateDatabase(context: Context) :
             }
 
             db.rawQuery(
-                "SELECT id, location_json, pickup_arrival_location_json FROM cancellations",
+                "SELECT id, location_json, pickup_location_json, pickup_arrival_location_json FROM cancellations",
                 null,
             ).use { cursor ->
                 while (cursor.moveToNext()) {
                     val values = ContentValues()
                     val location = cursor.getString(1)?.let { JSONObject(it) }
-                    val arrival = cursor.getString(2)?.let { JSONObject(it) }
+                    val pickup = cursor.getString(2)?.let { JSONObject(it) }
+                    val arrival = cursor.getString(3)?.let { JSONObject(it) }
                     if (markResolved(location)) values.put("location_json", location.toString())
+                    if (markResolved(pickup)) values.put("pickup_location_json", pickup.toString())
                     if (markResolved(arrival)) values.put("pickup_arrival_location_json", arrival.toString())
                     if (values.size() > 0) {
                         db.update("cancellations", values, "id = ?", arrayOf(cursor.getString(0)))
@@ -886,6 +893,9 @@ internal class DriverStateDatabase(context: Context) :
                 put("event_at", eventAtText); put("recorded_at", recordedAtText)
                 val location = cancellation.optJSONObject("location")
                 if (location == null) putNull("location_json") else put("location_json", location.toString())
+                val pickupLocation = cancellation.optJSONObject("pickupLocation")
+                if (pickupLocation == null) putNull("pickup_location_json")
+                else put("pickup_location_json", pickupLocation.toString())
                 val pickupArrivalLocation = cancellation.optJSONObject("pickupArrivalLocation")
                 if (pickupArrivalLocation == null) putNull("pickup_arrival_location_json")
                 else put("pickup_arrival_location_json", pickupArrivalLocation.toString())
@@ -1282,6 +1292,7 @@ internal class DriverStateDatabase(context: Context) :
         .put("eventAt", getString(getColumnIndexOrThrow("event_at")))
         .put("recordedAt", getString(getColumnIndexOrThrow("recorded_at")))
         .put("location", getString(getColumnIndexOrThrow("location_json"))?.let { JSONObject(it) } ?: JSONObject.NULL)
+        .put("pickupLocation", getString(getColumnIndexOrThrow("pickup_location_json"))?.let { JSONObject(it) } ?: JSONObject.NULL)
         .put("pickupArrivalLocation", getString(getColumnIndexOrThrow("pickup_arrival_location_json"))?.let { JSONObject(it) } ?: JSONObject.NULL)
 
     private fun android.database.Cursor.toShiftJson(): JSONObject = JSONObject()
@@ -1316,7 +1327,7 @@ internal class DriverStateDatabase(context: Context) :
 
     companion object {
         private const val DATABASE_NAME = "sam-travels-driver.db"
-        internal const val DATABASE_VERSION = 14
+        internal const val DATABASE_VERSION = 15
         private val DRIVER_STATES = setOf("idle", "going-to-pickup", "at-pickup", "passenger-onboard", "fare-pending")
     }
 }

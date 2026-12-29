@@ -16,19 +16,24 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DriverStateDatabaseHistoricalMigrationTest {
     @Test
-    fun upgradesVersion8To14AndPreservesOperationalRecordsAndReceipts() {
+    fun upgradesVersion8To15AndPreservesOperationalRecordsAndReceipts() {
         verifyUpgradeFrom(8)
     }
 
     @Test
-    fun upgradesVersion12To14AndPreservesOperationalRecordsCorrectionsAndReceipts() {
+    fun upgradesVersion12To15AndPreservesOperationalRecordsCorrectionsAndReceipts() {
         verifyUpgradeFrom(12)
     }
 
 
     @Test
-    fun upgradesVersion13To14AndPreservesExistingFuelLocation() {
+    fun upgradesVersion13To15AndPreservesExistingFuelLocation() {
         verifyUpgradeFrom(13)
+    }
+
+    @Test
+    fun upgradesVersion14To15AndAddsCancellationPickupLocation() {
+        verifyUpgradeFrom(14)
     }
 
     @Test
@@ -64,13 +69,13 @@ class DriverStateDatabaseHistoricalMigrationTest {
     }
 
     @Test
-    fun verifyVersion14DatabaseActiveWorkflowAndDraftsAfterSignedInPlaceUpdate() {
+    fun verifyVersion15DatabaseActiveWorkflowAndDraftsAfterSignedInPlaceUpdate() {
         requireSignedUpdatePhase("verify")
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val helper = DriverStateDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals(14, upgraded.version)
+            assertEquals(15, upgraded.version)
             assertOperationalRecordsPreserved(upgraded, 12)
         } finally {
             helper.close()
@@ -161,7 +166,7 @@ class DriverStateDatabaseHistoricalMigrationTest {
         val helper = DriverStateDatabase(context)
         try {
             val upgraded = helper.writableDatabase
-            assertEquals("The helper must finish at the current schema version.", 14, upgraded.version)
+            assertEquals("The helper must finish at the current schema version.", 15, upgraded.version)
             assertOperationalRecordsPreserved(upgraded, version)
         } finally {
             helper.close()
@@ -170,7 +175,7 @@ class DriverStateDatabaseHistoricalMigrationTest {
         val reopenedHelper = DriverStateDatabase(context)
         try {
             val reopened = reopenedHelper.writableDatabase
-            assertEquals(14, reopened.version)
+            assertEquals(15, reopened.version)
             assertOperationalRecordsPreserved(reopened, version)
         } finally {
             reopenedHelper.close()
@@ -227,7 +232,7 @@ class DriverStateDatabaseHistoricalMigrationTest {
             scalarDouble(db, "SELECT location_longitude FROM fuel_entries WHERE id = 'legacy-fuel'"),
             0.000001,
         )
-        if (db.version >= 14) {
+        if (db.version >= 15) {
             assertTrue(hasColumn(db, "fuel_entries", "location_snapshot_json"))
             assertNull(
                 scalarString(db, "SELECT location_snapshot_json FROM fuel_entries WHERE id = 'legacy-fuel'"),
@@ -368,6 +373,7 @@ class DriverStateDatabaseHistoricalMigrationTest {
                     location_longitude REAL,
                     location_accuracy_m REAL,
                     location_captured_at TEXT
+                    ${if (version >= 14) ", location_snapshot_json TEXT" else ""}
                 )
                 """.trimIndent(),
             )

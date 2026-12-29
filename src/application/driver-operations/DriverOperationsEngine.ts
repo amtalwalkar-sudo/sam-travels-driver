@@ -404,6 +404,9 @@ export class DriverOperationsEngine {
         driverState: 'idle',
         stateEnteredAt: endedAt,
         pickupLegStartedAt: endedAt,
+        pickupLocation: null,
+        pickupArrivalLocation: null,
+        endLocation,
         activeTripId: null,
       }
       const cancellation: Cancellation = {
@@ -418,7 +421,10 @@ export class DriverOperationsEngine {
         feeAmount: 0,
         eventAt: endedAt,
         recordedAt: endedAt,
-        location: endLocation,
+        // The end-of-shift capture belongs to shift.endLocation; do not
+        // persist the same capture a second time on the cancellation.
+        location: null,
+        pickupLocation: activeShift.pickupLocation ?? null,
         pickupArrivalLocation: activeShift.pickupArrivalLocation ?? null,
       }
       // Commit the unfinished pickup's history before ending the shift. If
@@ -537,12 +543,16 @@ export class DriverOperationsEngine {
         rideEnded: null,
       },
     }
+    // Ownership of pickup snapshots moves from the live shift to the trip
+    // record in this same atomic transition. A capture is persisted once.
     const updatedShift: Shift = {
       ...activeShift,
       driverState: 'passenger-onboard',
       stateEnteredAt: passengerStartedAt,
       pickupLegStartedAt:
         activeShift.pickupLegStartedAt ?? activeShift.stateEnteredAt,
+      pickupLocation: null,
+      pickupArrivalLocation: null,
       activeTripId: trip.id,
     }
     await this.repository.saveTripTransition(
@@ -633,12 +643,15 @@ export class DriverOperationsEngine {
       eventAt,
       recordedAt,
       location,
+      pickupLocation: activeShift.pickupLocation ?? null,
       pickupArrivalLocation: activeShift.pickupArrivalLocation ?? null,
     }
     const updatedShift: Shift = {
       ...activeShift,
       driverState: 'idle',
       stateEnteredAt: recordedAt,
+      pickupLocation: null,
+      pickupArrivalLocation: null,
       pickupLegStartedAt: recordedAt,
       activeTripId: null,
     }

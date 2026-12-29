@@ -150,9 +150,12 @@ describe('complete driver workflow regression', () => {
       '2026-12-25T08:09:00.000Z',
     )
     expect(cancellation.cancellation.location).toEqual(cancellationLocation)
+    expect(cancellation.cancellation.pickupLocation).toEqual(pickupLocation)
     expect(cancellation.cancellation.pickupArrivalLocation).toEqual(
       cancellationArrivalLocation,
     )
+    expect(cancellation.shift.pickupLocation).toBeNull()
+    expect(cancellation.shift.pickupArrivalLocation).toBeNull()
 
     const nextPickup = await engine.startPickupLeg(
       '2026-12-25T08:15:00.000Z',
@@ -175,6 +178,8 @@ describe('complete driver workflow regression', () => {
     expect(tripStarted.ok).toBe(true)
     if (!tripStarted.ok) return
     expect(tripStarted.shift.driverState).toBe('passenger-onboard')
+    expect(tripStarted.shift.pickupLocation).toBeNull()
+    expect(tripStarted.shift.pickupArrivalLocation).toBeNull()
     expect(tripStarted.trip.pickupArrivedAt).toBe('2026-12-25T08:19:00.000Z')
     expect(tripStarted.trip.locationSnapshots).toEqual({
       pickup: pickupLocation,
@@ -324,6 +329,7 @@ describe('complete driver workflow regression', () => {
       pickupLegStartedAt: '2026-12-26T08:10:00.000Z',
       pickupArrivedAt: '2026-12-26T08:20:00.000Z',
       pickupArrivalLocation: arrivalLocation,
+      pickupLocation: null,
       eventAt: '2026-12-26T12:00:00.000Z',
     })
     expect(completedShift).toMatchObject({

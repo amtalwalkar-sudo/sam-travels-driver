@@ -172,6 +172,11 @@ describe('buildTimeline', () => {
       entries.find((entry) => entry.type === 'shift-ended')?.location
         ?.capturedAt,
     ).toBe('2026-12-26T10:00:01.000Z')
+    expect(
+      entries.find(
+        (entry) => entry.id === 'pickup-leg-started:cancellation:cancel-1',
+      )?.location?.capturedAt,
+    ).toBe('2026-12-26T07:00:00.000Z')
     const cancellationArrival = entries.find(
       (entry) => entry.id === 'pickup-arrived:cancellation:cancel-1',
     )

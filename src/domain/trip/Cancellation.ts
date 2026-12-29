@@ -15,6 +15,8 @@ export interface Cancellation {
   readonly eventAt: string
   readonly recordedAt: string
   readonly location?: GeoLocationSnapshot | null
+  /** Snapshot captured when the pickup leg began; owned by this cancellation after transfer. */
+  readonly pickupLocation?: GeoLocationSnapshot | null
   readonly pickupArrivalLocation?: GeoLocationSnapshot | null
 }
 export interface CancellationSubmission {
