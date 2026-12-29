@@ -23,7 +23,7 @@ This delivery is local-only. It does not add Dropbox, cloud synchronization, rem
 - IndexedDB schema version 7 adds a dedicated `restoreJournal` object store.
 - Before replacement, the adapter captures the full eight-dataset safety snapshot and commits an `applying` journal record containing both safety and incoming datasets.
 - The six operational stores are replaced in one IndexedDB read-write transaction. Drafts and pending fuel work are reconciled in localStorage while the durable journal remains present.
-- After replacement completes, the adapter commits the journal as `committed`. Cleanup is best-effort; if interrupted, startup retains the incoming state and removes the committed marker.
+- After replacement completes, the adapter reads back and compares all eight datasets before committing the journal as `committed`. Cleanup is best-effort; if interrupted, startup retains the verified incoming state and removes the committed marker.
 - On startup, `IndexedDbDriverStateRepository.initialize()` opens the database, resolves any journal before the application mounts, and releases its database handle. An `applying` journal reapplies the complete safety package; `recovery-failed` blocks startup.
 
 ### Android and WebView
@@ -31,7 +31,7 @@ This delivery is local-only. It does not add Dropbox, cloud synchronization, rem
 - `RestoreRecoveryJournal` stores the safety and incoming eight-dataset packages in app-private storage using Android `AtomicFile`, including a file-descriptor sync before finishing the write.
 - The TypeScript adapter captures the full native-plus-WebView safety snapshot and writes a separate WebView localStorage recovery record before calling the native restore plugin.
 - Native SQLite replacement and AtomicFile draft replacement run while the durable native journal is `applying`. The journal is not committed until WebView drafts and pending commands have been reconciled.
-- The native plugin commits the journal only after the TypeScript adapter finishes localStorage reconciliation. The adapter then removes the WebView journal and clears the native journal.
+- The TypeScript adapter reads back and compares all eight datasets, including WebView drafts and pending commands, before asking the native plugin to commit the journal. The adapter then removes the WebView journal and clears the native journal.
 - During plugin startup, an `applying` journal reapplies the safety package and records `rolled-back`; a `committed` journal preserves the incoming state. The application bootstrap reconciles WebView localStorage from the corresponding journal state before mounting either the driver workspace or overlay form.
 - If startup recovery fails, the plugin rejects normal persistence calls and the application remains on its recovery error screen.
 

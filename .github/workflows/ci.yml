@@ -32,10 +32,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Check formatting
-        run: |
-          npx prettier --write src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts src/infrastructure/persistence/browser/IndexedDbBackupSnapshotAdapter.test.ts src/main.tsx src/infrastructure/persistence/native/NativeDriverStateRepository.ts docs/RESTORE_RECOVERY_PROTOCOL.md docs/BACKUP_AND_RESTORE.md
-          git diff -- src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts src/infrastructure/persistence/browser/IndexedDbBackupSnapshotAdapter.test.ts src/main.tsx src/infrastructure/persistence/native/NativeDriverStateRepository.ts docs/RESTORE_RECOVERY_PROTOCOL.md docs/BACKUP_AND_RESTORE.md
-          npm run format:check
+        run: npm run format:check
 
       - name: Typecheck
         run: npm run typecheck

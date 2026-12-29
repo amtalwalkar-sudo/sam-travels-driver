@@ -408,6 +408,12 @@ class DriverStateDatabaseBackupSnapshotTest {
                 "safety-shift",
                 restartedDatabase.getAllShifts().single().getString("id"),
             )
+            assertEquals(
+                "safety-operation",
+                restartedDatabase.captureBackupDatasets()
+                    .getJSONObject("operations").getJSONArray("records")
+                    .getJSONObject(0).getString("operationId"),
+            )
             val restoredDrafts = OverlayDraftStore.captureBackupDrafts(context)
             assertEquals(1, restoredDrafts.length())
             assertEquals(

@@ -256,6 +256,4 @@ describe('IndexedDB backup snapshot capture', () => {
       new IndexedDbDriverStateRepository().capture(),
     ).rejects.toThrow('Previous restore recovery failed')
   })
-
-
 })
