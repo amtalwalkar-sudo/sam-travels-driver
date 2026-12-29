@@ -154,9 +154,9 @@ export class BackupRestoreEngine {
       this.registry.assertComplete(actual)
       for (const definition of this.registry.all()) {
         if (
-          stableJson(canonicalRecords(actual[definition.id].records)) !==
+          stableJson(canonicalRecords(actual[definition.id]!.records)) !==
           stableJson(
-            canonicalRecords(incoming.datasets[definition.id].records),
+            canonicalRecords(incoming.datasets[definition.id]!.records),
           )
         ) {
           throw new Error(
