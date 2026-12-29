@@ -34,6 +34,13 @@ describe('GeoapifyReverseGeocodingProvider', () => {
       formattedAddress:
         'LBS Marg, Ghatkopar West, Mumbai, Maharashtra, India',
       matchDistanceMeters: 14,
+      attribution: [
+        { label: 'Powered by Geoapify', url: 'https://www.geoapify.com/' },
+        {
+          label: '© OpenStreetMap contributors',
+          url: 'https://www.openstreetmap.org/copyright',
+        },
+      ],
     })
   })
 
