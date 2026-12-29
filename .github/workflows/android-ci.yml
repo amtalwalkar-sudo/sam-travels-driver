@@ -160,6 +160,8 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Build and synchronize web assets
+        env:
+          VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
         run: |
           npm run build
           npx cap sync android
