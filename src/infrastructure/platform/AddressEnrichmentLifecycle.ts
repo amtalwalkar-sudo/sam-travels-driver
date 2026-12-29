@@ -22,17 +22,23 @@ export class AddressEnrichmentLifecycle {
       void Network.getStatus()
         .then((status) => {
           this.connected = status.connected
-          if (this.connected) void this.runner.processPending()
+          if (this.connected && document.visibilityState === 'visible') {
+            void this.runner.processPending()
+          }
         })
         .catch(() => {
           this.connected = false
         })
       void Network.addListener('networkStatusChange', (status) => {
         this.connected = status.connected
-        if (this.connected) void this.runner.processPending()
+        if (this.connected && document.visibilityState === 'visible') {
+      void this.runner.processPending()
+    }
       }).then((listener) => {
         if (this.started) this.networkListener = listener
         else void listener.remove()
+      }).catch(() => {
+        // Browser/native network events remain the fallback trigger.
       })
     } else {
       this.connected = typeof navigator !== 'undefined' && navigator.onLine
