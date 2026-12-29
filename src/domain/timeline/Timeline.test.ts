@@ -134,9 +134,7 @@ describe('buildTimeline', () => {
       recordedAt: fuel.recordedAt,
       detail: expect.stringContaining('Partial tank fill'),
     })
-    expect(entries.find((entry) => entry.type === 'fuel')?.detail).toContain(
-      'GPS snapshot unavailable',
-    )
+    expect(entries.find((entry) => entry.type === 'fuel')?.location).toBeNull()
 
     const fuelWithLocation = {
       ...fuel,
@@ -153,39 +151,76 @@ describe('buildTimeline', () => {
       cancellations: [],
       fuelEntries: [fuelWithLocation],
     }).find((entry) => entry.type === 'fuel')
-    expect(locatedFuel?.detail).toContain('captured 2026-12-26T08:00:02.000Z')
+    expect(locatedFuel?.location?.capturedAt).toBe('2026-12-26T08:00:02.000Z')
     expect(
-      entries.find((entry) => entry.id === 'pickup-leg-started:trip-1')?.detail,
-    ).toContain('GPS 19.07600, 72.87770')
+      entries.find((entry) => entry.id === 'pickup-leg-started:trip-1')?.location,
+    ).toMatchObject({ latitude: 19.076, longitude: 72.8777 })
     expect(
-      entries.find((entry) => entry.id === 'pickup-leg-started:trip-1')?.detail,
-    ).toContain('captured 2026-12-26T06:00:00.000Z')
+      entries.find((entry) => entry.id === 'pickup-leg-started:trip-1')?.location?.capturedAt,
+    ).toBe('2026-12-26T06:00:00.000Z')
     expect(
-      entries.find((entry) => entry.id === 'pickup-arrived:trip-1')?.detail,
-    ).toContain('captured 2026-12-26T06:05:00.000Z')
+      entries.find((entry) => entry.id === 'pickup-arrived:trip-1')?.location?.capturedAt,
+    ).toBe('2026-12-26T06:05:00.000Z')
     expect(
-      entries.find((entry) => entry.type === 'shift-started')?.detail,
-    ).toContain('captured 2026-12-26T05:00:01.000Z')
+      entries.find((entry) => entry.type === 'shift-started')?.location?.capturedAt,
+    ).toBe('2026-12-26T05:00:01.000Z')
     expect(
-      entries.find((entry) => entry.type === 'shift-ended')?.detail,
-    ).toContain('captured 2026-12-26T10:00:01.000Z')
+      entries.find((entry) => entry.type === 'shift-ended')?.location?.capturedAt,
+    ).toBe('2026-12-26T10:00:01.000Z')
     const cancellationArrival = entries.find(
       (entry) => entry.id === 'pickup-arrived:cancellation:cancel-1',
     )
-    expect(cancellationArrival?.detail).toContain(
-      'captured 2026-12-26T07:03:00.000Z',
+    expect(cancellationArrival?.location?.capturedAt).toBe(
+      '2026-12-26T07:03:00.000Z',
     )
-    expect(
-      entries.find((entry) => entry.type === 'trip-started')?.detail,
-    ).toContain('GPS 19.08000, 72.88000')
-    expect(
-      entries.find((entry) => entry.type === 'trip-ended')?.detail,
-    ).toContain('GPS 19.09000, 72.89000')
-    expect(
-      entries.find((entry) => entry.type === 'cancellation')?.detail,
-    ).toContain('GPS 19.07000, 72.87000')
+    expect(entries.find((entry) => entry.type === 'trip-started')?.location).toMatchObject({
+      latitude: 19.08,
+      longitude: 72.88,
+    })
+    expect(entries.find((entry) => entry.type === 'trip-ended')?.location).toMatchObject({
+      latitude: 19.09,
+      longitude: 72.89,
+    })
+    expect(entries.find((entry) => entry.type === 'cancellation')?.location).toMatchObject({
+      latitude: 19.07,
+      longitude: 72.87,
+    })
     expect(
       entries.find((entry) => entry.type === 'shift-started')?.recordedAt,
     ).toBeNull()
   })
+  it('keeps resolved provider-independent address metadata on the exact event', () => {
+    const resolvedTrip: Trip = {
+      ...trip,
+      locationSnapshots: {
+        ...trip.locationSnapshots,
+        pickup: {
+          ...trip.locationSnapshots.pickup!,
+          id: 'snapshot-1',
+          addressStatus: 'resolved',
+          address: {
+            primaryAddress: 'LBS Marg',
+            secondaryAddress: 'Ghatkopar West, Mumbai',
+            formattedAddress: 'LBS Marg, Ghatkopar West, Mumbai, Maharashtra',
+          },
+        },
+      },
+    }
+    const entry = buildTimeline({
+      shifts: [],
+      trips: [resolvedTrip],
+      cancellations: [],
+      fuelEntries: [],
+    }).find((item) => item.id === 'pickup-leg-started:trip-1')
+
+    expect(entry?.location).toMatchObject({
+      id: 'snapshot-1',
+      addressStatus: 'resolved',
+      address: {
+        primaryAddress: 'LBS Marg',
+        secondaryAddress: 'Ghatkopar West, Mumbai',
+      },
+    })
+  })
+
 })
