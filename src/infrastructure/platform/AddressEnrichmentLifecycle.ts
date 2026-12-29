@@ -64,7 +64,14 @@ export class AddressEnrichmentLifecycle {
   }
 
   request(): Promise<void> {
-    return this.checkAndProcess()
+    if (
+      !this.started ||
+      !this.connected ||
+      document.visibilityState !== 'visible'
+    ) {
+      return Promise.resolve()
+    }
+    return this.runner.processPending()
   }
 
   private readonly handleOnline = () => {
