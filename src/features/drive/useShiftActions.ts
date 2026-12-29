@@ -5,6 +5,7 @@ import type { Shift } from '../../domain/shift/Shift'
 import { driverOperations } from '../../app/driverOperations'
 import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
 import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
+import { requestAddressEnrichment } from '../../app/addressEnrichment'
 
 interface Options {
   setActiveShift: (shift: Shift | null) => void
@@ -37,6 +38,7 @@ export function useShiftActions(options: Options) {
         startLocation,
       )
       if (result.ok) {
+        if (startLocation) requestAddressEnrichment()
         options.setActiveShift(result.shift)
         options.setPreviousShift(null)
         options.setEndOdometer('')
@@ -114,6 +116,7 @@ export function useShiftActions(options: Options) {
         }
         return
       }
+      if (endLocation) requestAddressEnrichment()
       options.setActiveShift(null)
       options.setPreviousShift(result.shift)
       options.setOdometer(String(result.shift.endOdometerKm))
