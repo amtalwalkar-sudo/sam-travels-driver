@@ -393,7 +393,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     return backupUpload(request, env)
   if (request.method === 'GET' && path === '/v1/backups')
     return backupList(request, env)
-  const backupMatch = /^\\/v1\\/backups\\/([A-Za-z0-9_-]{16,80})$/.exec(path)
+  const backupMatch = /^\/v1\/backups\/([A-Za-z0-9_-]{16,80})$/.exec(path)
   if (request.method === 'GET' && backupMatch)
     return backupDownload(request, env, backupMatch[1])
   if (request.method === 'DELETE' && path === '/v1/dropbox/connection')
