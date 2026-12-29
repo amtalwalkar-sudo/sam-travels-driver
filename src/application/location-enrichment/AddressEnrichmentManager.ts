@@ -18,6 +18,7 @@ export class AddressEnrichmentManager {
   constructor(
     private readonly repository: LocationEnrichmentRepository,
     private readonly provider: ReverseGeocodingProvider,
+    private readonly onAddressUpdated: () => void = () => undefined,
   ) {}
 
   processPending(): Promise<void> {
@@ -90,9 +91,7 @@ export class AddressEnrichmentManager {
       )
       if (!updated) return 'failed'
 
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('sam-travels:location-address-updated'))
-      }
+      this.onAddressUpdated()
       return 'resolved'
     } catch (error) {
       return error instanceof ReverseGeocodingUnavailableError
