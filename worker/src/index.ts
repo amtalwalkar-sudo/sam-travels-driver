@@ -428,8 +428,9 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (request.method === 'GET' && path === '/v1/backups')
     return backupList(request, env)
   const backupMatch = /^\/v1\/backups\/([A-Za-z0-9_-]{16,80})$/.exec(path)
-  if (request.method === 'GET' && backupMatch)
-    return backupDownload(request, env, backupMatch[1])
+  const snapshotId = backupMatch?.[1]
+  if (request.method === 'GET' && snapshotId)
+    return backupDownload(request, env, snapshotId)
   if (request.method === 'DELETE' && path === '/v1/dropbox/connection')
     return disconnect(request, env)
   return json({ error: 'not_found' }, 404)
