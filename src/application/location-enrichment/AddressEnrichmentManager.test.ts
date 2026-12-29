@@ -4,7 +4,10 @@ import {
   ReverseGeocodingUnavailableError,
   type ReverseGeocodingProvider,
 } from '../ports/ReverseGeocodingProvider'
-import type { GeoLocationSnapshot } from '../../domain/shared/GeoLocation'
+import type {
+  GeoLocationAddress,
+  GeoLocationSnapshot,
+} from '../../domain/shared/GeoLocation'
 import { AddressEnrichmentManager } from './AddressEnrichmentManager'
 
 function snapshot(id: string): GeoLocationSnapshot {
@@ -115,12 +118,12 @@ describe('AddressEnrichmentManager', () => {
 
   it('shares an in-flight run when multiple triggers arrive together', async () => {
     const repository = repositoryFor([snapshot('one')])
-    let release: ((value: typeof address) => void) | undefined
+    let release: ((value: GeoLocationAddress | null) => void) | undefined
     const provider: ReverseGeocodingProvider = {
       isConfigured: true,
       reverseGeocode: vi.fn(
         () =>
-          new Promise((resolve) => {
+          new Promise<GeoLocationAddress | null>((resolve) => {
             release = resolve
           }),
       ),
