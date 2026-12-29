@@ -10,10 +10,6 @@ APP_RETURN_URI_PWA = "https://REPLACE_WITH_PWA_ORIGIN/backup/oauth/callback"
 ALLOWED_APP_ORIGINS = "capacitor://localhost,http://localhost,https://REPLACE_WITH_PWA_ORIGIN"
 ACTIVE_BACKUP_KEY_ID = "backup-2026-01"
 
-[[kv_namespaces]]
-binding = "BACKUP_KV"
-id = "REPLACE_WITH_CLOUDFLARE_KV_NAMESPACE_ID"
-
 [[durable_objects.bindings]]
 name = "OWNER_GUARD"
 class_name = "OwnerBinding"

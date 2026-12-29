@@ -1,5 +1,4 @@
 import {
-  decryptBytes,
   encryptBytes,
   parseKeyring,
   randomToken,
@@ -106,7 +105,12 @@ async function bodyJson(request: Request): Promise<Record<string, unknown>> {
     throw new Error('body_too_large')
   const raw = await request.text()
   if (enc.encode(raw).byteLength > MAX_BODY) throw new Error('body_too_large')
-  const value: unknown = JSON.parse(raw)
+  let value: unknown
+  try {
+    value = JSON.parse(raw)
+  } catch {
+    throw new Error('invalid_request')
+  }
   if (!value || typeof value !== 'object' || Array.isArray(value))
     throw new Error('invalid_request')
   return value as Record<string, unknown>
@@ -131,32 +135,12 @@ async function sessionAccount(
 ): Promise<string | null> {
   const token = bearer(request)
   if (!token) return null
-  const hash = await sha256(token)
-  const key = `session:${hash}`
-  const raw = await env.BACKUP_KV.get(key)
-  if (!raw) return null
-  try {
-    const session = JSON.parse(raw) as {
-      accountId: string
-      epoch: number
-      expiresAt: number
-    }
-    if (session.expiresAt <= Date.now()) {
-      await env.BACKUP_KV.delete(key)
-      return null
-    }
-    const epochResponse = await ownerRequest(env, '/session-epoch', {})
-    if (!epochResponse.ok) return null
-    const current = (await epochResponse.json()) as { epoch: number }
-    if (session.epoch !== current.epoch) {
-      await env.BACKUP_KV.delete(key)
-      return null
-    }
-    return session.accountId
-  } catch {
-    await env.BACKUP_KV.delete(key)
-    return null
-  }
+  const response = await ownerRequest(env, '/validate-session', {
+    tokenHash: await sha256(token),
+  })
+  if (!response.ok) return null
+  const result = (await response.json()) as { accountId: string }
+  return result.accountId
 }
 async function oauthStart(request: Request, env: Env): Promise<Response> {
   configuration(env)
@@ -285,14 +269,12 @@ async function oauthCallback(request: Request, env: Env): Promise<Response> {
     'token-v1',
     tokenAad(account.account_id),
   )
-  await env.BACKUP_KV.put(
-    'owner:dropbox-token',
-    JSON.stringify({
-      accountId: account.account_id,
-      boundAt: new Date().toISOString(),
-      refreshToken: encrypted satisfies Envelope,
-    }),
-  )
+  const savedToken = await ownerRequest(env, '/save-token', {
+    accountId: account.account_id,
+    boundAt: new Date().toISOString(),
+    refreshToken: encrypted satisfies Envelope,
+  })
+  if (!savedToken.ok) throw new Error('token_persistence_failed')
   const ticket = randomToken()
   const ticketHash = await sha256(ticket)
   const issue = await ownerRequest(env, '/issue-ticket', {
@@ -322,36 +304,35 @@ async function oauthComplete(request: Request, env: Env): Promise<Response> {
   })
   if (!consumed.ok) return json({ error: 'invalid_or_expired_ticket' }, 401)
   const { accountId } = (await consumed.json()) as { accountId: string }
-  const epochResponse = await ownerRequest(env, '/session-epoch', {})
-  if (!epochResponse.ok) throw new Error('session_state_unavailable')
-  const { epoch } = (await epochResponse.json()) as { epoch: number }
   const sessionToken = randomToken()
   const expiresAt = Date.now() + SESSION_TTL * 1000
-  await env.BACKUP_KV.put(
-    `session:${await sha256(sessionToken)}`,
-    JSON.stringify({ accountId, epoch, expiresAt }),
-    { expirationTtl: SESSION_TTL },
-  )
+  const issued = await ownerRequest(env, '/issue-session', {
+    tokenHash: await sha256(sessionToken),
+    accountId,
+    expiresAt,
+  })
+  if (!issued.ok) throw new Error('session_issue_failed')
   return json({ sessionToken, expiresAt: new Date(expiresAt).toISOString() })
 }
 async function backupStatus(request: Request, env: Env): Promise<Response> {
   const accountId = await sessionAccount(request, env)
   if (!accountId) return json({ error: 'unauthorized' }, 401)
-  const raw = await env.BACKUP_KV.get('owner:dropbox-token')
-  if (!raw) return json({ connected: false })
-  const saved = JSON.parse(raw) as { accountId: string; boundAt: string }
-  if (saved.accountId !== accountId) return json({ error: 'unauthorized' }, 401)
-  return json({ connected: true, accountId, boundAt: saved.boundAt })
+  const response = await ownerRequest(env, '/connection', {})
+  if (!response.ok) throw new Error('connection_state_unavailable')
+  const connection = (await response.json()) as {
+    connected: boolean
+    accountId?: string
+    boundAt?: string
+  }
+  if (!connection.connected) return json({ connected: false })
+  if (connection.accountId !== accountId) return json({ error: 'unauthorized' }, 401)
+  return json(connection)
 }
 async function disconnect(request: Request, env: Env): Promise<Response> {
   const accountId = await sessionAccount(request, env)
   if (!accountId) return json({ error: 'unauthorized' }, 401)
-  const raw = await env.BACKUP_KV.get('owner:dropbox-token')
-  if (raw && (JSON.parse(raw) as { accountId: string }).accountId !== accountId)
-    return json({ error: 'unauthorized' }, 401)
-  await env.BACKUP_KV.delete('owner:dropbox-token')
-  const revoked = await ownerRequest(env, '/revoke-sessions', {})
-  if (!revoked.ok) throw new Error('session_revocation_failed')
+  const response = await ownerRequest(env, '/disconnect', { accountId })
+  if (!response.ok) return json({ error: 'unauthorized' }, 401)
   return json({ disconnected: true })
 }
 async function route(request: Request, env: Env): Promise<Response> {
@@ -394,12 +375,22 @@ export default {
     } catch (error) {
       const message = error instanceof Error ? error.message : ''
       const status =
-        message === 'service_not_configured' ? 503 :
-        message === 'body_too_large' ? 413 :
-        message === 'invalid_content_type' || message === 'invalid_request' ? 400 : 500
-      const code = status === 503 ? 'service_not_configured' :
-        status === 413 ? 'request_too_large' :
-        status === 400 ? 'invalid_request' : 'request_failed'
+        message === 'service_not_configured'
+          ? 503
+          : message === 'body_too_large'
+            ? 413
+            : message === 'invalid_content_type' ||
+                message === 'invalid_request'
+              ? 400
+              : 500
+      const code =
+        status === 503
+          ? 'service_not_configured'
+          : status === 413
+            ? 'request_too_large'
+            : status === 400
+              ? 'invalid_request'
+              : 'request_failed'
       return cors(request, json({ error: code }, status), env)
     }
   },

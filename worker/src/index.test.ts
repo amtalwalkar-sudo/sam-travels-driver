@@ -1,26 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import worker from './index'
-import type { Env, KV } from './types'
-class MemoryKV implements KV {
-  values = new Map<string, string>()
-  async get(key: string) {
-    return this.values.get(key) ?? null
-  }
-  async put(key: string, value: string) {
-    this.values.set(key, value)
-  }
-  async delete(key: string) {
-    this.values.delete(key)
-  }
-}
+import type { Env } from './types'
+
 class OwnerStub {
   owner: string | null = null
   epoch = 0
-  tickets = new Map<string, { accountId: string; expiresAt: number }>()
+  token: { accountId: string; boundAt: string; refreshToken: unknown } | null =
+    null
   states = new Map<
     string,
     { verifier: string; returnUri: string; expiresAt: number }
   >()
+  tickets = new Map<string, { accountId: string; expiresAt: number }>()
+  sessions = new Map<
+    string,
+    { accountId: string; expiresAt: number; epoch: number }
+  >()
+
   async fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
     const path = new URL(String(input)).pathname
     const body = JSON.parse(String(init?.body ?? '{}')) as Record<
@@ -31,9 +27,8 @@ class OwnerStub {
       const id = String(body.accountId)
       if (this.owner && this.owner !== id)
         return Response.json({}, { status: 409 })
-      const result = this.owner ? 'same' : 'bound'
-      this.owner = id
-      return Response.json({ result })
+      this.owner ??= id
+      return Response.json({ result: 'bound' })
     }
     if (path === '/issue-state') {
       this.states.set(String(body.stateHash), {
@@ -48,10 +43,7 @@ class OwnerStub {
       const saved = this.states.get(key)
       this.states.delete(key)
       return saved && saved.expiresAt > Date.now()
-        ? Response.json({
-            verifier: saved.verifier,
-            returnUri: saved.returnUri,
-          })
+        ? Response.json(saved)
         : Response.json({}, { status: 401 })
     }
     if (path === '/issue-ticket') {
@@ -71,17 +63,65 @@ class OwnerStub {
         return Response.json({}, { status: 401 })
       return Response.json({ accountId: ticket.accountId })
     }
-    if (path === '/session-epoch') return Response.json({ epoch: this.epoch })
-    if (path === '/revoke-sessions')
-      return Response.json({ epoch: ++this.epoch })
+    if (path === '/save-token') {
+      if (this.owner !== body.accountId)
+        return Response.json({}, { status: 409 })
+      this.token = {
+        accountId: String(body.accountId),
+        boundAt: String(body.boundAt),
+        refreshToken: body.refreshToken,
+      }
+      return Response.json({ saved: true })
+    }
+    if (path === '/connection') {
+      return Response.json(
+        this.token
+          ? {
+              connected: true,
+              accountId: this.token.accountId,
+              boundAt: this.token.boundAt,
+            }
+          : { connected: false },
+      )
+    }
+    if (path === '/issue-session') {
+      if (this.owner !== body.accountId)
+        return Response.json({}, { status: 409 })
+      this.sessions.set(String(body.tokenHash), {
+        accountId: String(body.accountId),
+        expiresAt: Number(body.expiresAt),
+        epoch: this.epoch,
+      })
+      return Response.json({ issued: true })
+    }
+    if (path === '/validate-session') {
+      const hash = String(body.tokenHash)
+      const session = this.sessions.get(hash)
+      if (
+        !session ||
+        session.expiresAt <= Date.now() ||
+        session.epoch !== this.epoch ||
+        session.accountId !== this.owner
+      ) {
+        this.sessions.delete(hash)
+        return Response.json({}, { status: 401 })
+      }
+      return Response.json({ accountId: session.accountId })
+    }
+    if (path === '/disconnect') {
+      if (this.owner !== body.accountId)
+        return Response.json({}, { status: 409 })
+      this.token = null
+      this.epoch += 1
+      return Response.json({ disconnected: true })
+    }
     return Response.json({}, { status: 404 })
   }
 }
-const kv = new MemoryKV()
+
 const owner = new OwnerStub()
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes))
 const env: Env = {
-  BACKUP_KV: kv,
   OWNER_GUARD: { idFromName: () => 'owner', get: () => owner },
   DROPBOX_APP_KEY: 'app-key',
   DROPBOX_APP_SECRET: 'app-secret',
@@ -101,17 +141,24 @@ const req = (path: string, init: RequestInit = {}) =>
     headers: { Origin: 'https://app.example.com', ...(init.headers ?? {}) },
   })
 const ctx = { waitUntil: () => undefined }
+
 describe('Dropbox OAuth Worker', () => {
   beforeEach(() => {
-    kv.values.clear()
     owner.owner = null
     owner.epoch = 0
-    owner.tickets.clear()
+    owner.token = null
     owner.states.clear()
+    owner.tickets.clear()
+    owner.sessions.clear()
     vi.restoreAllMocks()
   })
+
   it('starts OAuth with one-time state, PKCE S256, fixed redirect, and offline access', async () => {
-    const response = await worker.fetch(req('/oauth/dropbox/start'), env, ctx)
+    const response = await worker.fetch(
+      req('/oauth/dropbox/start?platform=android'),
+      env,
+      ctx,
+    )
     const { authorizationUrl } = (await response.json()) as {
       authorizationUrl: string
     }
@@ -124,21 +171,48 @@ describe('Dropbox OAuth Worker', () => {
       true,
     )
   })
-  it('binds the company Dropbox identity, stores only encrypted refresh token, and issues a one-use session', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (input: RequestInfo | URL) =>
-        String(input).includes('/oauth2/token')
-          ? Response.json({
-              access_token: 'access-token',
-              refresh_token: 'secret-refresh-token-long-enough',
-              token_type: 'bearer',
-              expires_in: 14400,
-            })
-          : Response.json({ account_id: 'dbid:company-owner' }),
-      ),
+
+  it('returns the PWA callback only for the PWA platform enum', async () => {
+    const response = await worker.fetch(
+      req('/oauth/dropbox/start?platform=pwa'),
+      env,
+      ctx,
     )
-    const start = await worker.fetch(req('/oauth/dropbox/start'), env, ctx)
+    const { authorizationUrl } = (await response.json()) as {
+      authorizationUrl: string
+    }
+    const state = new URL(authorizationUrl).searchParams.get('state')!
+    const { sha256 } = await import('./crypto')
+    const saved = owner.states.get(await sha256(state))
+    expect(saved?.returnUri).toBe(env.APP_RETURN_URI_PWA)
+    expect(
+      (
+        await worker.fetch(
+          req('/oauth/dropbox/start?platform=https://attacker.example'),
+          env,
+          ctx,
+        )
+      ).status,
+    ).toBe(400)
+  })
+
+  it('binds the company Dropbox identity, stores only encrypted refresh token, and issues a one-use session', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
+      String(input).includes('/oauth2/token')
+        ? Response.json({
+            access_token: 'access-token',
+            refresh_token: 'secret-refresh-token-long-enough',
+            token_type: 'bearer',
+            expires_in: 14400,
+          })
+        : Response.json({ account_id: 'dbid:company-owner' }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const start = await worker.fetch(
+      req('/oauth/dropbox/start?platform=android'),
+      env,
+      ctx,
+    )
     const url = new URL(
       ((await start.json()) as { authorizationUrl: string }).authorizationUrl,
     )
@@ -153,9 +227,13 @@ describe('Dropbox OAuth Worker', () => {
     const ticket = new URL(callback.headers.get('Location')!).searchParams.get(
       'ticket',
     )!
-    const stored = kv.values.get('owner:dropbox-token')!
-    expect(stored).not.toContain('secret-refresh-token')
-    expect(stored).toContain('sam-travels-encrypted')
+    expect(JSON.stringify(owner.token)).not.toContain(
+      'secret-refresh-token-long-enough',
+    )
+    expect(owner.token?.refreshToken).toMatchObject({
+      format: 'sam-travels-encrypted',
+      algorithm: 'A256GCM',
+    })
     const complete = await worker.fetch(
       req('/oauth/dropbox/complete', {
         method: 'POST',
@@ -188,23 +266,35 @@ describe('Dropbox OAuth Worker', () => {
       ctx,
     )
     expect(replay.status).toBe(401)
+    const callbackReplay = await worker.fetch(
+      req(
+        `/oauth/dropbox/callback?code=one-time-code&state=${url.searchParams.get('state')}`,
+      ),
+      env,
+      ctx,
+    )
+    expect(callbackReplay.status).toBe(400)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
+
   it('refuses a different Dropbox account and preserves the original binding', async () => {
     owner.owner = 'dbid:company-owner'
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async (input: RequestInfo | URL) =>
-        String(input).includes('/oauth2/token')
-          ? Response.json({
-              access_token: 'access-token',
-              refresh_token: 'different-refresh-token-long-enough',
-              token_type: 'bearer',
-              expires_in: 14400,
-            })
-          : Response.json({ account_id: 'dbid:personal-account' }),
-      ),
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
+      String(input).includes('/oauth2/token')
+        ? Response.json({
+            access_token: 'access-token',
+            refresh_token: 'different-refresh-token-long-enough',
+            token_type: 'bearer',
+            expires_in: 14400,
+          })
+        : Response.json({ account_id: 'dbid:personal-account' }),
     )
-    const start = await worker.fetch(req('/oauth/dropbox/start'), env, ctx)
+    vi.stubGlobal('fetch', fetchMock)
+    const start = await worker.fetch(
+      req('/oauth/dropbox/start?platform=android'),
+      env,
+      ctx,
+    )
     const url = new URL(
       ((await start.json()) as { authorizationUrl: string }).authorizationUrl,
     )
@@ -219,8 +309,9 @@ describe('Dropbox OAuth Worker', () => {
       'different_dropbox_account',
     )
     expect(owner.owner).toBe('dbid:company-owner')
-    expect(kv.values.has('owner:dropbox-token')).toBe(false)
+    expect(owner.token).toBeNull()
   })
+
   it('rejects unauthenticated requests, hostile origins, and oversized bodies', async () => {
     expect(
       (await worker.fetch(req('/v1/backup/status'), env, ctx)).status,
@@ -244,25 +335,21 @@ describe('Dropbox OAuth Worker', () => {
     )
     expect(huge.status).toBe(413)
   })
+
   it('disconnect revokes every issued session but retains the one-account binding', async () => {
     owner.owner = 'dbid:company-owner'
-    const token = 'A'.repeat(43)
     const { sha256 } = await import('./crypto')
-    await kv.put(
-      `session:${await sha256(token)}`,
-      JSON.stringify({
-        accountId: owner.owner,
-        epoch: 0,
-        expiresAt: Date.now() + 60000,
-      }),
-    )
-    await kv.put(
-      'owner:dropbox-token',
-      JSON.stringify({
-        accountId: owner.owner,
-        boundAt: new Date().toISOString(),
-      }),
-    )
+    const token = 'A'.repeat(43)
+    await owner.sessions.set(await sha256(token), {
+      accountId: owner.owner,
+      epoch: 0,
+      expiresAt: Date.now() + 60000,
+    })
+    owner.token = {
+      accountId: owner.owner,
+      boundAt: new Date().toISOString(),
+      refreshToken: {},
+    }
     const disconnected = await worker.fetch(
       req('/v1/dropbox/connection', {
         method: 'DELETE',
