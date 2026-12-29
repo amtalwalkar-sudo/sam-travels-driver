@@ -536,6 +536,8 @@ A stage is not complete merely because its code and tests pass. Before any work 
 6. Commit the documentation update before starting the next stage. If required CI for the documentation commit is still running or fails, wait/fix it before proceeding.
 
 If a stage is only partially complete, document it as partial and do not advance the roadmap checkpoint. This gate applies after every defined stage/delivery and any separately gated substage that the plan explicitly treats as a completion boundary. It does not require a documentation-only commit after every small task within an active stage.
+
+
 ## Delivery 5 — GPS reverse-geocoded address enrichment (approved 2026-12-29)
 
 **Status: APPROVED — preparation and implementation authorized by the user.**
