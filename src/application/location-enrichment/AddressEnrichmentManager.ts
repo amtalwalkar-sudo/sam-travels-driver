@@ -45,10 +45,16 @@ export class AddressEnrichmentManager {
         limit,
         [...attempted],
       )
-      const batch = snapshots.filter(
+      const pending = snapshots.filter(
         (snapshot): snapshot is GeoLocationSnapshot & { id: string } =>
-          Boolean(snapshot.id) &&
-          snapshot.addressStatus === 'pending' &&
+          Boolean(snapshot.id) && snapshot.addressStatus === 'pending',
+      )
+      if (pending.length === 0) return
+      pending.forEach((snapshot) => attempted.add(snapshot.id))
+      attemptedCount += pending.length
+
+      const batch = pending.filter(
+        (snapshot) =>
           Number.isFinite(snapshot.latitude) &&
           snapshot.latitude >= -90 &&
           snapshot.latitude <= 90 &&
@@ -56,10 +62,7 @@ export class AddressEnrichmentManager {
           snapshot.longitude >= -180 &&
           snapshot.longitude <= 180,
       )
-      if (batch.length === 0) return
-
-      batch.forEach((snapshot) => attempted.add(snapshot.id))
-      attemptedCount += batch.length
+      if (batch.length === 0) continue
 
       for (let offset = 0; offset < batch.length; offset += CONCURRENCY) {
         const concurrentBatch = batch.slice(offset, offset + CONCURRENCY)
