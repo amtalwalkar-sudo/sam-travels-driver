@@ -79,6 +79,12 @@ const cancellation: Cancellation = {
   feeAmount: 15,
   eventAt: '2026-12-26T07:05:00.000Z',
   recordedAt: '2026-12-26T07:05:03.000Z',
+  pickupLocation: {
+    latitude: 19.072,
+    longitude: 72.872,
+    accuracyMeters: 13,
+    capturedAt: '2026-12-26T07:00:00.000Z',
+  },
   pickupArrivalLocation: {
     latitude: 19.071,
     longitude: 72.871,

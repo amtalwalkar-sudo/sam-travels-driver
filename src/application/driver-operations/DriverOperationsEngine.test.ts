@@ -407,6 +407,7 @@ describe('DriverOperationsEngine', () => {
         status: 'completed',
         driverState: 'idle',
         endOdometerKm: 12150,
+        endLocation,
       },
     })
     expect(store.saveCancellationTransition).toHaveBeenCalledOnce()
@@ -432,6 +433,7 @@ describe('DriverOperationsEngine', () => {
         driverState: 'idle',
         endedAt: '2026-01-01T18:00:00.000Z',
         endOdometerKm: 12150,
+        endLocation,
       }),
       expect.any(String),
     )
