@@ -49,9 +49,7 @@ function canonicalRecords(id: string, records: unknown[]): string {
     return record
   })
   return canonicalJson(
-    normalized.sort((a, b) =>
-      canonicalJson(a).localeCompare(canonicalJson(b)),
-    ),
+    normalized.sort((a, b) => canonicalJson(a).localeCompare(canonicalJson(b))),
   )
 }
 
@@ -395,22 +393,28 @@ export async function recoverNativeRestoreAtStartup(): Promise<void> {
   const browserJournalKey = 'sam-travels-driver:restore-recovery:v1'
   const nativeState = await driverState.getBackupRestoreState()
   const raw = storage.getItem(browserJournalKey)
-  const browserJournal = raw === null
-    ? null
-    : (JSON.parse(raw) as {
-        previous: {
-          drafts: Array<{ key: string; value: string }>
-          pendingCommands: Array<{ key: string; value: string }>
-        }
-        safetyDatasets: Record<string, BackupDataset>
-      })
+  const browserJournal =
+    raw === null
+      ? null
+      : (JSON.parse(raw) as {
+          previous: {
+            drafts: Array<{ key: string; value: string }>
+            pendingCommands: Array<{ key: string; value: string }>
+          }
+          safetyDatasets: Record<string, BackupDataset>
+        })
 
   if (nativeState.state === 'committed') {
     const expected = nativeState.incomingDatasets
     if (!expected) {
-      throw new Error('Committed native restore is missing its incoming package.')
+      throw new Error(
+        'Committed native restore is missing its incoming package.',
+      )
     }
-    verifyReplacement(expected, await new NativeDriverStateRepository().capture())
+    verifyReplacement(
+      expected,
+      await new NativeDriverStateRepository().capture(),
+    )
   } else if (nativeState.state !== null || browserJournal !== null) {
     const safety = browserJournal?.safetyDatasets ?? nativeState.safetyDatasets
     const previous = browserJournal?.previous
@@ -435,7 +439,9 @@ export async function recoverNativeRestoreAtStartup(): Promise<void> {
     }
 
     if (!safety) {
-      throw new Error('Interrupted native restore is missing its safety package.')
+      throw new Error(
+        'Interrupted native restore is missing its safety package.',
+      )
     }
     verifyReplacement(safety, await new NativeDriverStateRepository().capture())
   }

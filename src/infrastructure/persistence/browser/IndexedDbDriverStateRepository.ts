@@ -57,9 +57,7 @@ function canonicalRecords(id: string, records: unknown[]): string {
     return record
   })
   return canonicalJson(
-    normalized.sort((a, b) =>
-      canonicalJson(a).localeCompare(canonicalJson(b)),
-    ),
+    normalized.sort((a, b) => canonicalJson(a).localeCompare(canonicalJson(b))),
   )
 }
 
@@ -1407,7 +1405,9 @@ export class IndexedDbDriverStateRepository
 
     if (journal.state === 'committed') {
       if (!journal.incoming) {
-        throw new Error('Committed restore journal is missing its incoming package.')
+        throw new Error(
+          'Committed restore journal is missing its incoming package.',
+        )
       }
       verifyReplacement(journal.incoming, await this.capture(database))
       const cleanup = database.transaction('restoreJournal', 'readwrite')

@@ -32,10 +32,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Check formatting
-        run: |
-          npx prettier --write src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts src/infrastructure/persistence/native/NativeDriverStateRepository.ts
-          git diff -- src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts src/infrastructure/persistence/native/NativeDriverStateRepository.ts
-          npm run format:check
+        run: npm run format:check
 
       - name: Typecheck
         run: npm run typecheck

@@ -400,6 +400,11 @@ class DriverStateDatabaseBackupSnapshotTest {
                 .getJSONObject("shifts").getJSONArray("records")
             assertEquals(1, incomingRecords.length())
             assertEquals("incoming-shift", incomingRecords.getJSONObject(0).getString("id"))
+            assertEquals(
+                "safety-operation",
+                pending.getJSONObject("incoming").getJSONObject("operations")
+                    .getJSONArray("records").getJSONObject(0).getString("operationId"),
+            )
             restartedDatabase.replaceBackupDatasets(durableSafety) {
                 OverlayDraftStore.replaceBackupDrafts(
                     context,
