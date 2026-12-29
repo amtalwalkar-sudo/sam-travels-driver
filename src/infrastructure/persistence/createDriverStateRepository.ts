@@ -5,7 +5,8 @@ import { IndexedDbDriverStateRepository } from './browser/IndexedDbDriverStateRe
 import { NativeDriverStateRepository } from './native/NativeDriverStateRepository'
 
 /** Selects the local source of truth once; native errors must never fall back to IndexedDB. */
-export function createDriverStateRepository(): DriverStateRepository & LocationEnrichmentRepository {
+export function createDriverStateRepository(): DriverStateRepository &
+  LocationEnrichmentRepository {
   return Capacitor.isNativePlatform()
     ? new NativeDriverStateRepository()
     : new IndexedDbDriverStateRepository()
