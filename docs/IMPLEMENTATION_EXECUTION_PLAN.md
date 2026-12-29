@@ -705,7 +705,6 @@ Verify exact current terms before release.
 - PR #42 remains open, Draft, and unmerged.
 - Physical-phone validation remains separate and is not implied by CI.
 
-
 ### Delivery 5 verified completion record — 2026-12-29
 
 **Status: COMPLETE for the approved software and automated acceptance scope.**
