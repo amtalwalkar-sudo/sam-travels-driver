@@ -13,9 +13,34 @@ import org.json.JSONObject
 @CapacitorPlugin(name = "DriverState")
 class DriverStatePlugin : Plugin() {
     private lateinit var database: DriverStateDatabase
+    private lateinit var restoreJournal: RestoreRecoveryJournal
+    private var startupRecoveryFailure: Exception? = null
 
     override fun load() {
         database = DriverStateDatabase(context.applicationContext)
+        restoreJournal = RestoreRecoveryJournal(context.applicationContext)
+        try {
+            val pending = restoreJournal.read()
+            if (pending != null) {
+                when (pending.optString("state")) {
+                    "applying" -> {
+                        val safety = pending.getJSONObject("safety")
+                        database.replaceBackupDatasets(safety) {
+                            OverlayDraftStore.replaceBackupDrafts(
+                                context,
+                                safety.getJSONObject("recoverable-drafts").getJSONArray("records"),
+                            )
+                        }
+                        restoreJournal.clear()
+                    }
+                    "committed" -> restoreJournal.clear()
+                    else -> throw IllegalStateException("Restore journal is invalid; driver data is locked.")
+                }
+            }
+        } catch (error: Exception) {
+            startupRecoveryFailure = error
+            LocalDiagnostics.record(context, "backup.restore_recovery.failed", error)
+        }
     }
 
     @PluginMethod
@@ -267,6 +292,13 @@ class DriverStatePlugin : Plugin() {
             val datasets = call.getObject("datasets")
                 ?: throw IllegalArgumentException("Backup datasets are required.")
             val jsonDatasets = JSONObject(datasets.toString())
+            val safety = OverlayDraftStore.captureBackupSnapshot(context) {
+                database.captureBackupDatasets()
+            }.put(
+                "pending-commands",
+                JSONObject().put("schemaVersion", 1).put("records", org.json.JSONArray()),
+            )
+            restoreJournal.begin(safety, jsonDatasets)
             database.replaceBackupDatasets(jsonDatasets) {
                 OverlayDraftStore.replaceBackupDrafts(
                     context,
@@ -274,6 +306,8 @@ class DriverStatePlugin : Plugin() {
                         .getJSONArray("records"),
                 )
             }
+            restoreJournal.commit()
+            restoreJournal.clear()
             call.resolve(JSObject().put("restored", true))
             notifyListeners("driverStateChanged", JSObject().put("entity", "restore"))
         }
@@ -301,6 +335,9 @@ class DriverStatePlugin : Plugin() {
 
     private inline fun runSafely(call: PluginCall, action: () -> Unit) {
         try {
+            startupRecoveryFailure?.let {
+                throw IllegalStateException("Driver data is locked because restore recovery failed.", it)
+            }
             action()
         } catch (error: Exception) {
             LocalDiagnostics.record(context, "native.persistence.command.failed", error)
