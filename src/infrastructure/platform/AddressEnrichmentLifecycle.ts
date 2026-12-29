@@ -19,27 +19,36 @@ export class AddressEnrichmentLifecycle {
     this.started = true
 
     if (Capacitor.isNativePlatform()) {
-      void Network.getStatus()
-        .then((status) => {
-          this.connected = status.connected
-          if (this.connected && document.visibilityState === 'visible') {
-            void this.runner.processPending()
-          }
-        })
-        .catch(() => {
-          this.connected = false
-        })
       void Network.addListener('networkStatusChange', (status) => {
+        if (!this.started) return
         this.connected = status.connected
         if (this.connected && document.visibilityState === 'visible') {
           void this.runner.processPending()
         }
-      }).then((listener) => {
-        if (this.started) this.networkListener = listener
-        else void listener.remove()
-      }).catch(() => {
-        // Browser/native network events remain the fallback trigger.
       })
+        .then((listener) => {
+          if (!this.started) {
+            void listener.remove()
+            return
+          }
+          this.networkListener = listener
+          // Subscribe first, then read local connectivity state to avoid a
+          // transition occurring between the initial read and registration.
+          return Network.getStatus()
+            .then((status) => {
+              if (!this.started) return
+              this.connected = status.connected
+              if (this.connected && document.visibilityState === 'visible') {
+                void this.runner.processPending()
+              }
+            })
+            .catch(() => {
+              this.connected = false
+            })
+        })
+        .catch(() => {
+          // A later foreground check is the fallback if listener setup fails.
+        })
     } else {
       this.connected = typeof navigator !== 'undefined' && navigator.onLine
       window.addEventListener('online', this.handleOnline)
@@ -59,6 +68,7 @@ export class AddressEnrichmentLifecycle {
   }
 
   private readonly handleOnline = () => {
+    if (!this.started) return
     this.connected = true
     if (document.visibilityState === 'visible') {
       void this.runner.processPending()
@@ -66,6 +76,7 @@ export class AddressEnrichmentLifecycle {
   }
 
   private readonly handleOffline = () => {
+    if (!this.started) return
     this.connected = false
   }
 
