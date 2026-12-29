@@ -451,9 +451,12 @@ internal class DriverStateDatabase(context: Context) :
                         changed = markResolved(snapshots.optJSONObject(key)) || changed
                     }
                     if (changed) {
+                        val values = ContentValues().apply {
+                            put("location_snapshots_json", snapshots.toString())
+                        }
                         db.update(
                             "trips",
-                            ContentValues().put("location_snapshots_json", snapshots.toString()),
+                            values,
                             "id = ?",
                             arrayOf(cursor.getString(0)),
                         )
@@ -486,9 +489,12 @@ internal class DriverStateDatabase(context: Context) :
                 while (cursor.moveToNext()) {
                     val snapshot = JSONObject(cursor.getString(1))
                     if (markResolved(snapshot)) {
+                        val values = ContentValues().apply {
+                            put("location_snapshot_json", snapshot.toString())
+                        }
                         db.update(
                             "fuel_entries",
-                            ContentValues().put("location_snapshot_json", snapshot.toString()),
+                            values,
                             "id = ?",
                             arrayOf(cursor.getString(0)),
                         )
