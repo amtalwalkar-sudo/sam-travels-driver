@@ -13,6 +13,12 @@ export interface GeoLocationAddress {
   attribution?: GeoLocationAttribution[]
 }
 
+/** Shape emitted by every new capture adapter before it is persisted. */
+export interface PendingGeoLocationSnapshot extends GeoLocationSnapshot {
+  id: string
+  addressStatus: 'pending'
+}
+
 export interface GeoLocationSnapshot {
   /** Stable identity for newly captured snapshots; absent on legacy records. */
   id?: string

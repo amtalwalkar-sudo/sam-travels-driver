@@ -20,6 +20,11 @@ class DriverOverlayLocationSnapshotTest {
         assertEquals(72.8777, first.getDouble("longitude"), 0.000001)
         assertEquals(12.0, first.getDouble("accuracyMeters"), 0.0)
         assertTrue(first.getString("capturedAt").isNotBlank())
+        assertEquals(
+            setOf("id", "addressStatus", "latitude", "longitude", "accuracyMeters", "capturedAt"),
+            first.keys().asSequence().toSet(),
+        )
+        assertTrue("A new snapshot must not contain an address before enrichment.", !first.has("address"))
     }
 
     @Test

@@ -65,6 +65,28 @@ describe('captureLocationSnapshot', () => {
     )
   })
 
+  it('keeps separate real captures separate even when coordinates are identical', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-26T06:00:10.000Z'))
+    stubGeolocation((success) => {
+      success(makePosition(Date.parse('2026-12-26T06:00:00.000Z')))
+    })
+
+    const first = await captureLocationSnapshot()
+    const second = await captureLocationSnapshot()
+
+    expect(first).toMatchObject({
+      id: expect.any(String),
+      addressStatus: 'pending',
+      latitude: 19.076,
+      longitude: 72.8777,
+      accuracyMeters: 12,
+      capturedAt: '2026-12-26T11:30:00.000+05:30',
+    })
+    expect(second?.id).toEqual(expect.any(String))
+    expect(second?.id).not.toBe(first?.id)
+  })
+
   it('returns null when location permission is denied', async () => {
     stubGeolocation((_success, error) => error?.(locationError(1)))
 

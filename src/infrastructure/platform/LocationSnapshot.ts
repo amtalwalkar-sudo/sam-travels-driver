@@ -1,4 +1,4 @@
-import type { GeoLocationSnapshot } from '../../domain/shared/GeoLocation'
+import type { PendingGeoLocationSnapshot } from '../../domain/shared/GeoLocation'
 import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
 import { createEntityId } from '../../domain/shared/EntityId'
 
@@ -10,7 +10,7 @@ import { createEntityId } from '../../domain/shared/EntityId'
  */
 export async function captureLocationSnapshot(
   timeoutMs = 4_000,
-): Promise<GeoLocationSnapshot | null> {
+): Promise<PendingGeoLocationSnapshot | null> {
   if (typeof navigator === 'undefined' || !navigator.geolocation) {
     return null
   }
@@ -18,7 +18,7 @@ export async function captureLocationSnapshot(
   try {
     return await new Promise((resolve) => {
       let settled = false
-      const finish = (value: GeoLocationSnapshot | null) => {
+      const finish = (value: PendingGeoLocationSnapshot | null) => {
         if (settled) return
         settled = true
         clearTimeout(timeout)
