@@ -207,7 +207,7 @@ Keep these responsibilities independently changeable behind stable contracts:
 - Fare and cancellation records/forms.
 - State timer/time calculations.
 - GPS capture and snapshot persistence.
-- Reverse geocoding and its retry queue.
+- Reverse geocoding and provider-independent address presentation.
 - Overlay presentation, docking, minimization, and gestures.
 - PWA presentation.
 - Shared application use cases and persistence adapters.

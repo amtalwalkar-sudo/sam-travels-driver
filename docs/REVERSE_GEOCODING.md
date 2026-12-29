@@ -36,7 +36,7 @@ Do not put the key in source code, commit a populated .env file, or send driver 
 
 ## Address display and attribution
 
-Timeline displays the primary road/locality/place line and secondary neighbourhood/city line. Full formatted address is expandable when present. Pending or unresolved snapshots continue to show their original coordinates and GPS accuracy. If the provider reports a matched address distance, Timeline discloses that distance rather than presenting a nearby match as the exact GPS point.
+Timeline displays the primary road/locality/place line and secondary neighbourhood/city line. Every provider-matched address is explicitly labelled approximate; the original GPS coordinates remain authoritative. GPS accuracy is shown when available, and missing accuracy is called out. Full formatted address is expandable when present. Pending or unresolved snapshots continue to show their original coordinates and GPS accuracy. If the provider reports a matched address distance, Timeline discloses that distance rather than presenting a nearby match as the exact GPS point.
 
 Attribution is normalized into generic per-address metadata by the provider adapter and stored with the address. Timeline renders those stored attribution items without naming or depending on a provider. Geoapify results include Powered by Geoapify and © OpenStreetMap contributors. Keep the required links and attribution visible.
 
