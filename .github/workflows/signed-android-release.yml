@@ -17,6 +17,8 @@ on:
         required: true
       ANDROID_KEY_PASSWORD:
         required: true
+      VITE_GEOAPIFY_API_KEY:
+        required: false
 
 permissions:
   contents: read
