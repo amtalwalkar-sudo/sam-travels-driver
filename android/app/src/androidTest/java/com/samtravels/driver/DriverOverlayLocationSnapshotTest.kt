@@ -22,6 +22,21 @@ class DriverOverlayLocationSnapshotTest {
         assertTrue(first.getString("capturedAt").isNotBlank())
     }
 
+    @Test
+    fun missingAccuracyDoesNotPreventPendingSnapshotCreation() {
+        val location = Location("test").apply {
+            latitude = 19.076
+            longitude = 72.8777
+            time = System.currentTimeMillis()
+        }
+
+        val snapshot = DriverOverlayLocationSnapshot.create(location)
+
+        assertEquals("pending", snapshot.getString("addressStatus"))
+        assertTrue(snapshot.getString("id").isNotBlank())
+        assertTrue(snapshot.isNull("accuracyMeters"))
+    }
+
     private fun snapshotForTest(): org.json.JSONObject {
         val location = Location("test").apply {
             latitude = 19.076
