@@ -31,13 +31,6 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Inspect Markdown formatting output
-        run: |
-          echo '--- FORMATTED IMPLEMENTATION PLAN ---'
-          npx prettier docs/IMPLEMENTATION_EXECUTION_PLAN.md
-          echo '--- FORMATTED ROADMAP ---'
-          npx prettier docs/ROADMAP.md
-
       - name: Check formatting
         run: npm run format:check
 

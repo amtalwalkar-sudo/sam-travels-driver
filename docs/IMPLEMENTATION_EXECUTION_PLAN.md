@@ -757,7 +757,6 @@ Verify exact current terms before release.
 
 PR #42 remains open, Draft, and unmerged. No physical-device acceptance is implied by CI.
 
-
 ### Delivery 5 GPS capture-path consistency correction — verified 2026-12-29
 
 **Status: COMPLETE for the approved software and automated acceptance scope.**

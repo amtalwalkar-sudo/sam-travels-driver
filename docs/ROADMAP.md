@@ -220,7 +220,6 @@ This is a mandatory stage-boundary gate, not a documentation commit after every 
 - Native floating-overlay GPS snapshots now receive the same unique ID and pending status as PWA-captured snapshots; the main app discovers them on launch/foreground without a second geocoding manager.
 - Physical-phone acceptance remains a separate outstanding stage. PR #42 remains open, Draft, and unmerged.
 
-
 ### Delivery 5 GPS capture-path consistency correction — 2026-12-29
 
 - Code completion SHA: `bcaad5fc61a23aa8b70f61243aac636d645cfef1`.
