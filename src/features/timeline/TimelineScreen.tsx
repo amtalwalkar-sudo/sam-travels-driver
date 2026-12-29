@@ -14,6 +14,7 @@ import type {
 import type { TimelineSource } from '../../domain/timeline/Timeline'
 import type { EntityId } from '../../domain/shared/EntityId'
 import CorrectionEntryForm from './CorrectionEntryForm'
+import TimelineLocation from './TimelineLocation'
 import type { CorrectionFieldOption } from './CorrectionEntryForm'
 import type { TimelineEntry } from '../../domain/timeline/Timeline'
 import './timeline.css'
@@ -91,11 +92,13 @@ export default function TimelineScreen() {
     }
     const interval = window.setInterval(refreshWhenVisible, 15000)
     window.addEventListener('focus', refreshWhenVisible)
+    window.addEventListener('sam-travels:location-address-updated', refreshWhenVisible)
     document.addEventListener('visibilitychange', refreshWhenVisible)
     return () => {
       mounted = false
       window.clearInterval(interval)
       window.removeEventListener('focus', refreshWhenVisible)
+      window.removeEventListener('sam-travels:location-address-updated', refreshWhenVisible)
       document.removeEventListener('visibilitychange', refreshWhenVisible)
     }
   }, [refreshVersion])
@@ -274,6 +277,9 @@ export default function TimelineScreen() {
                     )}
                   </div>
                   <p className="timeline-detail">{entry.detail}</p>
+                  {entry.location !== undefined && (
+                    <TimelineLocation location={entry.location} />
+                  )}
                   <time dateTime={entry.eventAt}>
                     {formatEventTime(entry.eventAt)}
                   </time>
@@ -298,6 +304,22 @@ export default function TimelineScreen() {
               </li>
             ))}
           </ol>
+        )}
+        {entries.some((entry) => entry.location?.addressStatus === 'resolved') && (
+          <p className="timeline-attribution">
+            Address data ©{' '}
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noreferrer"
+            >
+              OpenStreetMap contributors
+            </a>
+            {' · '}
+            <a href="https://www.geoapify.com/" target="_blank" rel="noreferrer">
+              Powered by Geoapify
+            </a>
+          </p>
         )}
         <p className="timeline-footnote">
           Event time and save time are shown separately where the original
