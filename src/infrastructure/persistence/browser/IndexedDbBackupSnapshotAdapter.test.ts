@@ -67,7 +67,7 @@ describe('IndexedDB backup snapshot capture', () => {
     expect(snapshot.trips?.records).toEqual([{ id: 'trip-1', shiftId: 'shift-1' }])
     expect(snapshot.cancellations?.records).toEqual([{ id: 'cancel-1', shiftId: 'shift-1' }])
     expect(snapshot['fuel-entries']?.records).toEqual([{ id: 'fuel-1', shiftId: 'shift-1' }])
-    expect(snapshot.corrections.records).toEqual([{ id: 'correction-1' }])
+    expect(snapshot.corrections?.records).toEqual([{ id: 'correction-1' }])
     expect(snapshot.operations?.records).toHaveLength(1)
     expect(snapshot['recoverable-drafts']?.records).toHaveLength(1)
     expect(snapshot['pending-commands']?.records).toHaveLength(1)
