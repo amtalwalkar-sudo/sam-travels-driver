@@ -858,6 +858,7 @@ export class IndexedDbDriverStateRepository
     }
     for (const cancellation of cancellations as Cancellation[]) {
       add(cancellation.location)
+      add(cancellation.pickupLocation)
       add(cancellation.pickupArrivalLocation)
     }
     for (const fuel of fuelEntries as FuelEntry[]) add(fuel.location)
@@ -952,6 +953,7 @@ export class IndexedDbDriverStateRepository
         for (const value of results[2] as Cancellation[]) {
           let changed = false
           changed = updateSnapshot(value.location) || changed
+          changed = updateSnapshot(value.pickupLocation) || changed
           changed = updateSnapshot(value.pickupArrivalLocation) || changed
           if (changed) {
             cancellationsStore.put(value)

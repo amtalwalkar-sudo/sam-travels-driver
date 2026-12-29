@@ -39,13 +39,14 @@ async function putRecords(): Promise<void> {
     transaction.objectStore('trips').put({
       id: 'trip-1',
       locationSnapshots: {
-        pickup: snapshot('shared-snapshot', 19.076),
+        pickup: snapshot('trip-pickup', 19.076),
         rideStarted: snapshot('trip-start', 19.09),
       },
     })
     transaction.objectStore('cancellations').put({
       id: 'cancellation-1',
       location: snapshot('cancel-location', 19.1),
+      pickupLocation: snapshot('cancel-pickup', 19.12),
     })
     transaction.objectStore('fuelEntries').put({
       id: 'fuel-1',
@@ -67,19 +68,20 @@ describe('IndexedDbDriverStateRepository location enrichment', () => {
     await repository.getPendingLocationSnapshots(1)
     await putRecords()
 
-    const firstBatch = await repository.getPendingLocationSnapshots(3)
-    const remaining = await repository.getPendingLocationSnapshots(10, [
-      'shared-snapshot',
-    ])
+    const pending = await repository.getPendingLocationSnapshots(10)
 
-    expect(firstBatch).toHaveLength(3)
-    expect(new Set(firstBatch.map((item) => item.id)).size).toBe(3)
-    expect(remaining.map((item) => item.id)).toEqual([
+    expect(pending.map((item) => item.id)).toEqual([
+      'shared-snapshot',
       'shift-end',
+      'trip-pickup',
       'trip-start',
       'cancel-location',
+      'cancel-pickup',
       'fuel-location',
     ])
+    expect(
+      await repository.getPendingLocationSnapshots(10, ['shared-snapshot']),
+    ).toHaveLength(6)
   })
 
   it('updates only the exact snapshot and every reference to that snapshot ID', async () => {
@@ -106,12 +108,13 @@ describe('IndexedDbDriverStateRepository location enrichment', () => {
 
     const database = await openDatabase()
     const transaction = database.transaction(
-      ['shifts', 'trips', 'fuelEntries'],
+      ['shifts', 'trips', 'cancellations', 'fuelEntries'],
       'readonly',
     )
-    const [shift, trip, fuel] = await Promise.all([
+    const [shift, trip, cancellation, fuel] = await Promise.all([
       requestValue(transaction.objectStore('shifts').get('shift-1')),
       requestValue(transaction.objectStore('trips').get('trip-1')),
+      requestValue(transaction.objectStore('cancellations').get('cancellation-1')),
       requestValue(transaction.objectStore('fuelEntries').get('fuel-1')),
     ])
     database.close()
@@ -124,10 +127,30 @@ describe('IndexedDbDriverStateRepository location enrichment', () => {
       addressStatus: 'resolved',
       address,
     })
-    expect(trip.locationSnapshots.pickup.address).toEqual(address)
+    expect(trip.locationSnapshots.pickup.addressStatus).toBe('pending')
     expect(trip.locationSnapshots.rideStarted.addressStatus).toBe('pending')
+    expect(cancellation.pickupLocation.addressStatus).toBe('pending')
+    expect(cancellation.location.addressStatus).toBe('pending')
     expect(shift.endLocation.addressStatus).toBe('pending')
     expect(fuel.location.addressStatus).toBe('pending')
+
+    expect(
+      await repository.updateLocationSnapshotAddress('cancel-pickup', address),
+    ).toBe(true)
+    const refreshed = await openDatabase()
+    const cancellationTransaction = refreshed.transaction(
+      ['cancellations'],
+      'readonly',
+    )
+    const savedCancellation = await requestValue(
+      cancellationTransaction.objectStore('cancellations').get('cancellation-1'),
+    )
+    refreshed.close()
+    expect(savedCancellation.pickupLocation).toMatchObject({
+      id: 'cancel-pickup',
+      addressStatus: 'resolved',
+      address,
+    })
   })
 })
 

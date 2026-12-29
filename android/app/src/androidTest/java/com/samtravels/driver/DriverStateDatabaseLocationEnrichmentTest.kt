@@ -13,7 +13,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class DriverStateDatabaseLocationEnrichmentTest {
     @Test
-    fun nativeSnapshotsShareOneIdentityAndEnrichOnlyThatCapture() {
+    fun nativeSnapshotsEnrichOnlyTheirOwningRecords() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         context.stopService(Intent(context, DriverOverlayService::class.java))
         context.deleteDatabase(DATABASE_NAME)
