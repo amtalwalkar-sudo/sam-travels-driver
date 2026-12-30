@@ -44,7 +44,9 @@ describe('IndexedDB backup snapshot capture', () => {
     },
   )
 
-  it('captures all operational stores, idempotency receipts, drafts and pending work', async () => {
+  it(
+    'captures all operational stores, idempotency receipts, drafts and pending work',
+    async () => {
     const repository = new IndexedDbDriverStateRepository()
     await repository.getPendingLocationSnapshots(1)
     const database = await new Promise<IDBDatabase>((resolve, reject) => {
