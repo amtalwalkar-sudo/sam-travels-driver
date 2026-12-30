@@ -87,7 +87,7 @@ export async function validateBackupPackage(
   // records.
   const datasetKeys = Object.keys(datasets)
   if (
-    datasetKeys.length !== definitions.length ||
+    datasetKeys.length > definitions.length ||
     datasetKeys.some((id) => {
       const dataset = (datasets as Record<string, unknown>)[id]
       if (
