@@ -205,11 +205,6 @@ export class NativeDriverStateRepository
     ] as Array<{ key: string; value: string }>
     const previous = captureBrowserRecoveryState()
     const safetyDatasets = await this.capture()
-    const browserJournalKey = 'sam-travels-driver:restore-recovery:v1'
-    storage.setItem(
-      browserJournalKey,
-      JSON.stringify({ previous, safetyDatasets }),
-    )
     const next = new Map<string, string>()
     recoveryRecords.forEach(({ key, value }) => {
       if (
@@ -229,6 +224,14 @@ export class NativeDriverStateRepository
       JSON.parse(value)
       next.set(key, value)
     })
+
+    // Validate every side-store record before writing either recovery journal
+    // or touching native persistence. Invalid input must leave no stale journal.
+    const browserJournalKey = 'sam-travels-driver:restore-recovery:v1'
+    storage.setItem(
+      browserJournalKey,
+      JSON.stringify({ previous, safetyDatasets }),
+    )
 
     try {
       await driverState.restoreBackupSnapshot({ datasets, safetyDatasets })
