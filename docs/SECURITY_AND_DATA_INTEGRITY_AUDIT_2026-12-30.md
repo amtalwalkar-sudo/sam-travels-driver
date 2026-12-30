@@ -43,10 +43,15 @@ tested key lifecycle.
 Implemented: production Vite build now uses `sourcemap: false`. The
 overlay-engine Vite config does not enable source maps.
 
-**Still to verify:** whether source maps from a previous deployment are publicly
-reachable. The live Pages host was not accessible from the audit network, so no
-claim is made that previously deployed `.map` files are inaccessible. Verify
-deployed asset URLs after the next Pages deployment.
+**Confirmed exposure on 2026-12-30:** the production Pages deployment returned
+HTTP 200 for both:
+- `/assets/index-CRgi_NZL.js.map`
+- `/assets/index-C5M3diuT.css.map`
+
+The new PR preview was checked and returned no publicly accessible source maps.
+A post-merge CI check now waits for the new Production Pages build and rechecks
+those exact legacy URLs with cache-busting requests. Do not consider the
+historical exposure closed until that check passes.
 
 ### Worker rate limiting
 
