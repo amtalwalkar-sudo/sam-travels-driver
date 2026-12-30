@@ -327,6 +327,34 @@ describe('Dropbox encrypted storage adapter', () => {
     expect(await storage.list()).toEqual([])
     expect(failures).toBe(2)
   })
+  it('verifies an upload when Dropbox stored it but the upload response was lost', async () => {
+    const originalFetch = globalThis.fetch
+    let responseLost = false
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).endsWith('/files/upload') && !responseLost) {
+          responseLost = true
+          const headers = new Headers(init?.headers)
+          const args = JSON.parse(headers.get('Dropbox-API-Arg') ?? '{}') as {
+            path: string
+          }
+          objects.set(args.path.toLowerCase(), String(init?.body))
+          throw new TypeError('connection reset after remote write')
+        }
+        return originalFetch(input, init)
+      }),
+    )
+    const storage = new DropboxStorage(env, ownerRequest, accountId)
+    const snapshot = await packageFixture()
+    const result = await storage.upload(snapshot)
+    expect(responseLost).toBe(true)
+    expect(result.verified).toBe(true)
+    expect(objects.size).toBe(1)
+    expect(await storage.download(snapshot.manifest.snapshotId)).toEqual(
+      snapshot,
+    )
+  })
   it('follows Dropbox list-folder cursors to enumerate every snapshot page', async () => {
     const originalFetch = globalThis.fetch
     const entry = (id: string) => ({
