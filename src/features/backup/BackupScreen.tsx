@@ -305,6 +305,47 @@ export default function BackupScreen() {
       setBusy(false)
     }
   }
+  async function resetTestData() {
+    if (!token || busy) return
+    const confirmation = window.prompt(
+      'This permanently removes all local test records and every SAM Travels backup snapshot from Dropbox. Dropbox stays connected. Type RESET to continue.',
+    )
+    if (confirmation !== 'RESET') return
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      const empty = Object.fromEntries(
+        registry.all().map((dataset) => [
+          dataset.id,
+          { schemaVersion: dataset.schemaVersion, records: [] },
+        ]),
+      )
+      await adapter.replace(empty)
+      const local = await adapter.capture()
+      registry.assertComplete(local)
+      if (Object.values(local).some((dataset) => dataset.records.length !== 0))
+        throw new Error('Local cleanup verification failed.')
+      const cloud = await workerRequest<{
+        deletedCount: number
+        remainingCount: number
+        verified: true
+      }>(base, '/v1/backups', token, { method: 'DELETE' })
+      if (!cloud.verified || cloud.remainingCount !== 0)
+        throw new Error('Dropbox cleanup could not be verified.')
+      localStorage.removeItem(LAST)
+      setLast(null)
+      await refresh(token)
+      setNotice(`Clean reset verified. Local records cleared; ${cloud.deletedCount} Dropbox snapshots deleted. Dropbox remains connected.`)
+    } catch (e) {
+      setError(e instanceof Error
+        ? `Reset incomplete: ${e.message}. Local data may already be cleared; run reset again to finish cloud cleanup.`
+        : 'Reset incomplete. Check local and Dropbox storage before testing.')
+      try { await refresh(token) } catch { /* Preserve reset error. */ }
+    } finally {
+      setBusy(false)
+    }
+  }
   async function restore(id: string) {
     if (!token) return
     setBusy(true)
@@ -386,6 +427,13 @@ export default function BackupScreen() {
                 onClick={() => void disconnect()}
               >
                 Disconnect
+              </button>
+              <button
+                className="backup-secondary"
+                disabled={busy}
+                onClick={() => void resetTestData()}
+              >
+                Clean test data / reset app
               </button>
             </>
           ) : (
