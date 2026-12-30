@@ -12,7 +12,10 @@ export function useDriveController({
   screenActive = true,
 }: { screenActive?: boolean } = {}) {
   const workspace = useDriveWorkspace()
-  const stateTimer = useDriveClock(workspace.activeShift?.stateEnteredAt, screenActive)
+  const stateTimer = useDriveClock(
+    workspace.activeShift?.stateEnteredAt,
+    screenActive,
+  )
   const overlay = useDriveOverlay({
     activeShift: workspace.activeShift,
     loading: workspace.loading,
