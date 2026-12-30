@@ -113,6 +113,38 @@ async function validate(input: unknown): Promise<Pkg> {
   }
   return p
 }
+async function readLimited(response: Response, maxBytes: number): Promise<string> {
+  const reader = response.body?.getReader()
+  if (!reader) {
+    const raw = await response.text()
+    if (enc.encode(raw).byteLength > maxBytes)
+      throw new Error('backup_object_too_large')
+    return raw
+  }
+  const chunks: Uint8Array[] = []
+  let total = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      total += value.byteLength
+      if (total > maxBytes) {
+        await reader.cancel()
+        throw new Error('backup_object_too_large')
+      }
+      chunks.push(value)
+    }
+  } finally {
+    reader.releaseLock()
+  }
+  const bytes = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return dec.decode(bytes)
+}
 async function retry<T>(fn: () => Promise<T>): Promise<T> {
   for (let i = 0; ; i++)
     try {
@@ -224,6 +256,15 @@ export class DropboxStorage {
       return r
     })
   }
+  private snapshotEntries(entries: Entry[]): Entry[] {
+    const root = this.env.BACKUP_ROOT_PATH.toLowerCase().replace(/\/$/, '')
+    return entries.filter(
+      (entry) =>
+        entry['.tag'] === 'file' &&
+        /^[A-Za-z0-9_-]{16,80}\.json$/.test(entry.name) &&
+        entry.path_lower === root + '/' + entry.name.toLowerCase(),
+    )
+  }
   private async listEntries(): Promise<Entry[]> {
     const first = await this.call('/files/list_folder', {
       path: this.env.BACKUP_ROOT_PATH,
@@ -237,13 +278,25 @@ export class DropboxStorage {
       has_more: boolean
       cursor: string
     }
+    if (!Array.isArray(page.entries) || typeof page.has_more !== 'boolean')
+      throw new Error('dropbox_list_invalid_response')
     const all = page.entries.filter((x) => x['.tag'] === 'file')
+    const cursors = new Set<string>()
     while (page.has_more) {
+      if (
+        typeof page.cursor !== 'string' ||
+        !page.cursor ||
+        cursors.has(page.cursor)
+      )
+        throw new Error('dropbox_list_invalid_cursor')
+      cursors.add(page.cursor)
       const next = await this.call('/files/list_folder/continue', {
         cursor: page.cursor,
       })
       if (!next.ok) throw new Error('dropbox_list_failed')
       page = (await next.json()) as typeof page
+      if (!Array.isArray(page.entries) || typeof page.has_more !== 'boolean')
+        throw new Error('dropbox_list_invalid_response')
       all.push(...page.entries.filter((x) => x['.tag'] === 'file'))
     }
     return all
@@ -251,9 +304,10 @@ export class DropboxStorage {
   private async readEnvelope(path: string): Promise<Envelope> {
     const r = await this.call('/files/download', { path }, true)
     if (!r.ok) throw new Error('dropbox_download_failed')
-    const raw = await r.text()
-    if (enc.encode(raw).length > LIMIT * 2)
+    const contentLength = Number(r.headers.get('Content-Length') ?? 0)
+    if (contentLength > LIMIT * 2)
       throw new Error('backup_object_too_large')
+    const raw = await readLimited(r, LIMIT * 2)
     try {
       const v = JSON.parse(raw) as Envelope
       if (v.format !== 'sam-travels-encrypted') throw new Error()
@@ -311,7 +365,7 @@ export class DropboxStorage {
     )
     if ((await sha256(dec.decode(verified))) !== (await sha256(plain)))
       throw new Error('dropbox_upload_verification_failed')
-    const entries = (await this.listEntries()).sort(
+    const entries = this.snapshotEntries(await this.listEntries()).sort(
       (a, b) => Date.parse(b.server_modified) - Date.parse(a.server_modified),
     )
     const current = entries.find((e) => e.path_lower === path.toLowerCase())
@@ -322,6 +376,7 @@ export class DropboxStorage {
     )
     let retainedCount = entries.length
     if (
+      Number.isFinite(Date.parse(current.server_modified)) &&
       Date.parse(current.server_modified) >= newest &&
       entries.length > RETENTION
     ) {
@@ -348,7 +403,7 @@ export class DropboxStorage {
   async list(): Promise<
     Array<{ snapshotId: string; createdAt: string; sizeBytes: number }>
   > {
-    return (await this.listEntries())
+    return this.snapshotEntries(await this.listEntries())
       .map((e) => {
         const m = /^([A-Za-z0-9_-]{16,80})\.json$/.exec(e.name)
         return m
@@ -369,7 +424,7 @@ export class DropboxStorage {
   }
   async download(snapshotId: string): Promise<Pkg> {
     if (!idOk(snapshotId)) throw new Error('invalid_snapshot_id')
-    const entry = (await this.listEntries()).find(
+    const entry = this.snapshotEntries(await this.listEntries()).find(
       (e) => e.name === snapshotId + '.json',
     )
     if (!entry) throw new Error('backup_not_found')
