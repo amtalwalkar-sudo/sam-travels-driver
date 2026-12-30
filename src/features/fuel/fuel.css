@@ -1,3 +1,7 @@
+.fuel-form-surface p {
+  margin-top: 0;
+}
+
 .fuel-shortcut-button,
 .fuel-form-surface button,
 .fuel-form-surface input {
