@@ -167,21 +167,21 @@ describe('Dropbox encrypted storage adapter', () => {
       snapshot,
     )
   })
-  it('uses the configured backup root so Preview and Production can be separated at launch without code changes', async () => {
-    const previewStorage = new DropboxStorage(
+  it('uses the configured snapshot folder root for upload, listing, and download', async () => {
+    const customRootStorage = new DropboxStorage(
       { ...env, BACKUP_ROOT_PATH: '/preview-snapshots' },
       ownerRequest,
       accountId,
     )
     const snapshot = await packageFixture()
-    await previewStorage.upload(snapshot)
+    await customRootStorage.upload(snapshot)
     expect(
       objects.has(
         '/preview-snapshots/' + snapshot.manifest.snapshotId + '.json',
       ),
     ).toBe(true)
-    expect(await previewStorage.list()).toHaveLength(1)
-    expect(await previewStorage.download(snapshot.manifest.snapshotId)).toEqual(
+    expect(await customRootStorage.list()).toHaveLength(1)
+    expect(await customRootStorage.download(snapshot.manifest.snapshotId)).toEqual(
       snapshot,
     )
   })
@@ -231,6 +231,7 @@ describe('Dropbox encrypted storage adapter', () => {
     ).toHaveLength(30)
     expect(objects.has('/snapshots/snapshot-000000000031.json')).toBe(true)
     expect(objects.has('/snapshots/README.txt')).toBe(true)
+    expect(await storage.list()).toHaveLength(30)
   })
   it('rejects package checksum tampering before contacting Dropbox upload', async () => {
     const storage = new DropboxStorage(env, ownerRequest, accountId)
