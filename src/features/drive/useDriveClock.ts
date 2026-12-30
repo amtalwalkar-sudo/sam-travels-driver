@@ -14,7 +14,10 @@ export function formatDuration(totalSeconds: number): string {
  * then use performance.now() so network clock corrections cannot jump a live
  * timer forwards or backwards while this screen remains active.
  */
-export function useDriveClock(stateEnteredAt?: string): string {
+export function useDriveClock(
+  stateEnteredAt?: string,
+  screenActive = true,
+): string {
   const [elapsedMilliseconds, setElapsedMilliseconds] = useState(0)
 
   useEffect(() => {
@@ -29,8 +32,11 @@ export function useDriveClock(stateEnteredAt?: string): string {
     }
 
     const recoveredElapsed = Math.max(0, Date.now() - enteredAt)
-    const monotonicStart = window.performance.now()
     setElapsedMilliseconds(recoveredElapsed)
+    // This is presentation-only work: pause React updates while Drive is
+    // hidden, then recover from the persisted state timestamp on return.
+    if (!screenActive) return
+    const monotonicStart = window.performance.now()
     const interval = window.setInterval(() => {
       setElapsedMilliseconds(
         recoveredElapsed +
@@ -38,7 +44,7 @@ export function useDriveClock(stateEnteredAt?: string): string {
       )
     }, 1000)
     return () => window.clearInterval(interval)
-  }, [stateEnteredAt])
+  }, [stateEnteredAt, screenActive])
 
   return formatDuration(Math.floor(elapsedMilliseconds / 1000))
 }
