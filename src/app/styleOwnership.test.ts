@@ -5,6 +5,7 @@ const readStyle = (path: string) =>
   readFileSync(new URL(path, import.meta.url), 'utf8')
 
 const sharedStyles = readStyle('./app.css')
+const shellStyles = readStyle('./shell.css')
 const driveStyles = readStyle('../features/drive/drive.css')
 const fuelStyles = readStyle('../features/fuel/fuel.css')
 const timelineStyles = readStyle('../features/timeline/timeline.css')
@@ -49,7 +50,13 @@ describe('feature stylesheet ownership', () => {
   })
 
   it('uses shared semantic tokens instead of raw palette values', () => {
-    for (const stylesheet of [driveStyles, fuelStyles, timelineStyles]) {
+    for (const stylesheet of [
+      sharedStyles,
+      shellStyles,
+      driveStyles,
+      fuelStyles,
+      timelineStyles,
+    ]) {
       expect(stylesheet).toMatch(/var\(--app-(?:color|radius|space)-/)
       expect(stylesheet).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
       expect(stylesheet).not.toMatch(/\b(?:rgb|hsl)a?\(/)
