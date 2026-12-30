@@ -12,7 +12,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--app-space-4);
 }
 
 .timeline-heading h2 {
@@ -30,7 +30,7 @@
 .timeline-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--app-space-2);
 }
 
 .timeline-refresh,
@@ -38,7 +38,7 @@
   min-height: 46px;
   padding: 0 16px;
   border: 1px solid #5b8caf;
-  border-radius: 12px;
+  border-radius: var(--app-radius-control);
   background: #17334a;
   color: #eef7ff;
   font-weight: 700;
@@ -77,7 +77,7 @@
   position: relative;
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr);
-  gap: 12px;
+  gap: var(--app-space-3);
   padding-bottom: 16px;
 }
 
@@ -124,7 +124,7 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--app-space-3);
 }
 
 .timeline-card h3 {
@@ -203,7 +203,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--app-space-3);
 }
 
 .correction-form-heading h3 {
@@ -258,7 +258,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--app-space-3);
   color: #aebfca;
   font-size: 0.84rem;
 }
@@ -271,7 +271,7 @@
 .correction-form-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--app-space-2);
 }
 
 .correction-form-actions .correction-save {
