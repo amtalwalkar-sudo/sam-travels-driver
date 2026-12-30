@@ -1,4 +1,5 @@
 import type { Shift } from '../../../domain/shift/Shift'
+import { ActionButton, Panel } from '../../../app/ui'
 import { GoingToPickupScreen } from '../screens/GoingToPickupScreen'
 import { AtPickupScreen } from '../screens/AtPickupScreen'
 import { IdleScreen } from '../screens/IdleScreen'
@@ -54,21 +55,22 @@ export function DriverStatePanel(props: Props) {
       )
     case 'fare-pending':
       return props.onOpenFareForm ? (
-        <section
+        <Panel
           className="driver-state-panel fare-pending-panel"
           data-driver-state="fare-pending"
         >
           <p className="eyebrow">FARE ENTRY REQUIRED</p>
           <strong>Trip completed</strong>
           <span>Enter the fare to continue to the next pickup.</span>
-          <button
+          <ActionButton
+            variant="primary"
             className="swipe-action"
             type="button"
             onClick={props.onOpenFareForm}
           >
             Enter fare
-          </button>
-        </section>
+          </ActionButton>
+        </Panel>
       ) : null
   }
 }
