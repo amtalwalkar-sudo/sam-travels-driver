@@ -876,12 +876,36 @@ The audit also reconciled the driver workflow, decision register, architecture, 
 
 ## Security and data-integrity audit hardening — 2026-12-30
 
-- Audit record: [SECURITY_AND_DATA_INTEGRITY_AUDIT_2026-12-30.md](./SECURITY_AND_DATA_INTEGRITY_AUDIT_2026-12-30.md).
-- Android/Google Auto Backup and device-transfer backup are disabled in source with explicit legacy and Android 12+ exclusion rules. App-managed Dropbox backup remains separate and enabled.
-- Production Vite source maps are disabled. Public reachability of source maps from previous deployments remains unverified and must be checked after the next Pages deployment.
-- Cloudflare Worker OAuth and backup API rate limits are configured in Wrangler and enforced in Worker routes. The built-in binding is approximate per Cloudflare location; deployment is required before this protection is live.
-- New PWA operation receipts store payload hashes only. Existing legacy payload-bearing receipts remain readable; receipts are retained indefinitely until a maximum pending-command replay horizon can be enforced safely.
-- Reset intent is marked before local mutation so an interrupted reset cannot trigger scheduled upload of a partial/empty state. Local and Dropbox deletion remain non-atomic and require retry/verification after partial failure.
-- Local database encryption and backup schema migration remain deferred by decision.
-- Physical Android acceptance remains pending actual-phone execution; no emulator/CI result substitutes for it.
-- This stage is a draft PR and is not merged or deployed. Exact-head CI evidence will be added after the workflows finish.
+**Status: MERGED into `main` and deployed for the production Worker and Pages app.**
+
+- **PR #52:** merged by squash; merge commit
+  `3a6622436a74fac3146d7bc89c0fed9609a47ebc`.
+- **Latest documentation/source-map protection commit:**
+  `782eb9663cc843e216c06af9d6bfac0e054bc6c2`.
+- **PWA/Worker CI:** run `52787279601` — success; formatting, app/Worker
+  typecheck, Wrangler dry-run, lint, unit tests, production PWA build, and the
+  post-deployment source-map exposure check passed.
+- **Pages deployment:** commit `782eb96` deployed successfully.
+- **Historical source-map finding:** the prior production JS and CSS map URLs
+  initially returned HTTP 200. Production Vite source maps are now disabled,
+  and a targeted Pages Function returns HTTP 404 for `/assets/*.map`.
+  Post-deployment CI confirmed both previously exposed URLs return HTTP 404.
+- **Worker deployment:** Cloudflare Workers Builds deployed
+  `sam-travels-backup` successfully. Production version:
+  `9eaa4a7d-c519-46e8-8e72-267001b1d328`. Wrangler dry-run confirmed
+  `OAUTH_RATE_LIMITER` (8/60s) and `API_RATE_LIMITER` (90/60s) bindings.
+- Android/Google Auto Backup and device-transfer backup are disabled with
+  explicit legacy and Android 12+ exclusion rules. App-managed Dropbox backup
+  remains independent and enabled.
+- New browser operation receipts store payload hashes, not original payloads.
+  Legacy payload-bearing receipts remain readable. Receipt hashes are retained
+  indefinitely until a maximum pending-command replay horizon can be enforced.
+- Reset intent is recorded before local mutation so an interrupted reset
+  cannot trigger scheduled upload of a partial/empty state. Local reset and
+  Dropbox deletion remain non-atomic; retry and verification remain required
+  after partial failure.
+- **Physical Android acceptance** remains a separate actual-phone task.
+  The merge's debug APK build passed, but emulator migration testing was
+  cancelled in that run; no physical-phone acceptance is claimed.
+- **Deferred by decision:** application-level local database encryption and
+  backup package schema migration.
