@@ -20,6 +20,7 @@ const env: Env = {
   TOKEN_ENCRYPTION_KEY: b64(tokenKey),
   BACKUP_KEYRING_JSON: JSON.stringify({ 'backup-2026-01': b64(backupKey) }),
   ACTIVE_BACKUP_KEY_ID: 'backup-2026-01',
+  BACKUP_ROOT_PATH: '/snapshots',
 }
 const accountId = 'dbid:company-owner'
 let storedToken: Envelope
@@ -159,6 +160,18 @@ describe('Dropbox encrypted storage adapter', () => {
     expect(await storage.download(snapshot.manifest.snapshotId)).toEqual(
       snapshot,
     )
+  })
+  it('uses the configured backup root so Preview and Production can be separated at launch without code changes', async () => {
+    const previewStorage = new DropboxStorage(
+      { ...env, BACKUP_ROOT_PATH: '/preview/snapshots' },
+      ownerRequest,
+      accountId,
+    )
+    const snapshot = await packageFixture()
+    await previewStorage.upload(snapshot)
+    expect(objects.has('/preview/snapshots/' + snapshot.manifest.snapshotId + '.json')).toBe(true)
+    expect(await previewStorage.list()).toHaveLength(1)
+    expect(await previewStorage.download(snapshot.manifest.snapshotId)).toEqual(snapshot)
   })
   it('treats a repeated snapshot ID as idempotent after verifying the existing object', async () => {
     const storage = new DropboxStorage(env, ownerRequest, accountId)
