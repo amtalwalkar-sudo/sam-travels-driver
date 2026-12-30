@@ -14,5 +14,6 @@ class BackupDueWorker(context:Context,params:WorkerParameters):Worker(context,pa
   val saved=applicationContext.getSharedPreferences("sam_backup_schedule",Context.MODE_PRIVATE).edit().putBoolean("backup_due",true).putLong("due_marked_at",System.currentTimeMillis()).commit();return if(saved)Result.success() else Result.retry()}
 }
 object BackupDueScheduler{
+ fun cancel(context:Context){WorkManager.getInstance(context).cancelUniqueWork("sam-travels-daily-cloud-backup")}
  fun schedule(context:Context){val constraints=Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();val request=PeriodicWorkRequestBuilder<BackupDueWorker>(24,TimeUnit.HOURS).setConstraints(constraints).build();WorkManager.getInstance(context).enqueueUniquePeriodicWork("sam-travels-daily-cloud-backup",ExistingPeriodicWorkPolicy.KEEP,request)}
 }
