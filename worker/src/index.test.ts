@@ -122,7 +122,7 @@ class OwnerStub {
 const owner = new OwnerStub()
 class TestRateLimiter {
   blocked = false
-  async limit(_options: { key: string; delta?: number }) {
+  async limit() {
     return { success: !this.blocked }
   }
 }
