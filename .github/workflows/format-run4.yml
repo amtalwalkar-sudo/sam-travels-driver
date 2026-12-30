@@ -1,0 +1,29 @@
+name: Temporary Run 4 formatter
+
+on:
+  push:
+    branches: [integration/backup-foundation-run-1]
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx prettier --write src/application/backup/BackupRestoreEngine.test.ts src/infrastructure/persistence/browser/IndexedDbBackupSnapshotAdapter.test.ts src/infrastructure/persistence/native/NativeDriverStateRepository.ts
+      - name: Commit formatted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/application/backup/BackupRestoreEngine.test.ts src/infrastructure/persistence/browser/IndexedDbBackupSnapshotAdapter.test.ts src/infrastructure/persistence/native/NativeDriverStateRepository.ts
+          if ! git diff --cached --quiet; then
+            git commit -m "Format Run 4 restore and recovery changes"
+            git push
+          fi
