@@ -40,6 +40,7 @@ describe('feature stylesheet ownership', () => {
   it('uses shared semantic tokens in every feature stylesheet', () => {
     for (const stylesheet of [driveStyles, fuelStyles, timelineStyles]) {
       expect(stylesheet).toMatch(/var\(--app-(?:color|radius|space)-/)
+      expect(stylesheet).not.toMatch(/#[0-9a-fA-F]{3,8}\\b/)
     }
   })
 
