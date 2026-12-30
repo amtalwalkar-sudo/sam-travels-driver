@@ -136,26 +136,6 @@ h2 {
   }
 }
 
-/* Driver workspace visual hierarchy and action styling. */
-
-/* State-aware driver controls and full-width swipe track. */
-
-/* Contextual fare/cancellation forms: focused pop-ups, not navigation pages. */
-
-#fare-amount {
-  min-height: 64px;
-  font-size: 1.35rem;
-  font-weight: 800;
-}
-
-.form-context {
-  margin: 0;
-  color: #60778a;
-  font-size: 0.82rem;
-}
-
-/* Keep the active state/action dominant; administration stays collapsed. */
-
 /* First-launch Android overlay permission setup lives outside the driver workspace. */
 .startup-permission-screen {
   display: grid;
