@@ -2,10 +2,10 @@
   min-width: 64px;
   min-height: 44px;
   padding: 0 14px;
-  border: 1px solid #176da8;
+  border: 1px solid var(--app-color-primary);
   border-radius: 12px;
-  background: #eaf4fb;
-  color: #124f7d;
+  background: var(--app-color-primary-soft);
+  color: var(--app-color-primary-strong);
   font-size: 0.88rem;
   font-weight: 800;
 }
@@ -28,10 +28,10 @@
   max-height: 100%;
   overflow-y: auto;
   padding: clamp(18px, 5vw, 28px);
-  border: 1px solid #d5e1eb;
+  border: 1px solid var(--app-color-border);
   border-radius: 20px;
-  background: #f8fafc;
-  color: #142536;
+  background: var(--app-color-surface);
+  color: var(--app-color-ink);
   box-shadow: 0 20px 60px rgb(0 0 0 / 32%);
   overscroll-behavior: contain;
 }
@@ -59,7 +59,7 @@
   flex: 0 0 44px;
   width: 44px;
   height: 44px;
-  border: 1px solid #bdccd8;
+  border: 1px solid var(--app-color-border-strong);
   border-radius: 12px;
   background: #fff;
   color: #29455d;
@@ -68,7 +68,7 @@
 
 .fuel-reference {
   margin: 0 0 6px;
-  color: #60778a;
+  color: var(--app-color-muted);
   font-size: 0.8rem;
 }
 
@@ -88,16 +88,16 @@
   width: 100%;
   min-height: 54px;
   padding: 12px 14px;
-  border: 1px solid #bdccd8;
+  border: 1px solid var(--app-color-border-strong);
   border-radius: 12px;
   background: #fff;
-  color: #142536;
+  color: var(--app-color-ink);
   font-size: 1.08rem;
   font-variant-numeric: tabular-nums;
 }
 
 .fuel-entry-form > input:focus {
-  border-color: #176da8;
+  border-color: var(--app-color-primary);
   outline: 3px solid rgb(23 109 168 / 15%);
 }
 
@@ -109,13 +109,13 @@
   margin: 2px 0 6px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: #eaf4fb;
+  background: var(--app-color-primary-soft);
   color: #29455d;
   font-size: 0.9rem;
 }
 
 .fuel-total strong {
-  color: #124f7d;
+  color: var(--app-color-primary-strong);
   font-size: 1.2rem;
   font-variant-numeric: tabular-nums;
 }
@@ -127,7 +127,7 @@
   min-height: 60px;
   margin-top: 4px;
   padding: 10px 12px;
-  border: 1px solid #bdccd8;
+  border: 1px solid var(--app-color-border-strong);
   border-radius: 12px;
   background: #fff;
   color: #29455d;
@@ -137,7 +137,7 @@
   flex: 0 0 22px;
   width: 22px;
   height: 22px;
-  accent-color: #176da8;
+  accent-color: var(--app-color-primary);
 }
 
 .fuel-partial-toggle span {
@@ -146,7 +146,7 @@
 }
 
 .fuel-partial-toggle small {
-  color: #60778a;
+  color: var(--app-color-muted);
   font-size: 0.78rem;
   line-height: 1.35;
 }
@@ -155,8 +155,8 @@
   margin: 2px 0;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #fff2e5;
-  color: #704016;
+  background: var(--app-color-warning-surface);
+  color: var(--app-color-warning-ink);
   font-size: 0.85rem;
 }
 
@@ -166,7 +166,7 @@
   display: grid;
   gap: 8px;
   padding-top: 10px;
-  background: #f8fafc;
+  background: var(--app-color-surface);
 }
 
 .fuel-save-button,
@@ -178,7 +178,7 @@
 
 .fuel-save-button {
   border: 0;
-  background: #176da8;
+  background: var(--app-color-primary);
   color: #fff;
 }
 
@@ -187,7 +187,7 @@
 }
 
 .fuel-cancel-button {
-  border: 1px solid #bdccd8;
+  border: 1px solid var(--app-color-border-strong);
   background: transparent;
   color: #29455d;
 }
