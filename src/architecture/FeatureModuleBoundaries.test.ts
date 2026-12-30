@@ -15,7 +15,7 @@ function sourceFiles(directory: URL): URL[] {
 }
 
 function featureOwner(file: URL): FeatureName | null {
-  const match = file.pathname.match(/\/features\/(drive|fuel|timeline)\//)
+  const match = file.pathname.match(/\/features\/(drive|fuel|timeline)(?:\/|$)/)
   return (match?.[1] as FeatureName | undefined) ?? null
 }
 
