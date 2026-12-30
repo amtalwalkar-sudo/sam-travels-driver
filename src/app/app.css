@@ -1,5 +1,4 @@
 :root {
-
   font-family:
     Inter,
     ui-sans-serif,
@@ -18,12 +17,10 @@
 }
 
 * {
-
   box-sizing: border-box;
 }
 
 body {
-
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
@@ -32,12 +29,10 @@ body {
 
 button,
 input {
-
   font: inherit;
 }
 
 .app-shell {
-
   width: min(100%, 760px);
   min-height: 100vh;
   margin: 0 auto;
@@ -46,7 +41,6 @@ input {
 }
 
 .app-header {
-
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -55,7 +49,6 @@ input {
 }
 
 .eyebrow {
-
   margin: 0 0 8px;
   color: #91a4b5;
   font-size: 0.72rem;
@@ -66,25 +59,21 @@ input {
 h1,
 h2,
 p {
-
   margin-top: 0;
 }
 
 h1 {
-
   margin-bottom: 0;
   font-size: 1.35rem;
 }
 
 h2 {
-
   margin-bottom: 12px;
   font-size: clamp(1.8rem, 8vw, 2.6rem);
   line-height: 1.08;
 }
 
 .connection-state {
-
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -93,7 +82,6 @@ h2 {
 }
 
 .status-dot {
-
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -101,7 +89,6 @@ h2 {
 }
 
 .bottom-nav {
-
   position: fixed;
   right: 0;
   bottom: 0;
@@ -116,18 +103,17 @@ h2 {
 }
 
 .bottom-nav [aria-current='page'] {
-
   color: #fff;
   font-weight: 700;
 }
 
 @media (min-width: 760px) {
   .bottom-nav {
-
     position: static;
     margin-top: 24px;
     border: 0;
     background: transparent;
+
   }
 
 }
@@ -136,24 +122,24 @@ h2 {
 
 @media (min-width: 760px) {
   .app-shell {
-
     width: min(100%, 960px);
     padding-right: 32px;
     padding-left: 32px;
+
   }
 
   .app-content {
-
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+
   }
 
 }
 
 @media (min-width: 1040px) {
   .app-shell {
-
     width: min(100%, 1120px);
+
   }
 
 }
@@ -165,14 +151,12 @@ h2 {
 /* Contextual fare/cancellation forms: focused pop-ups, not navigation pages. */
 
 #fare-amount {
-
   min-height: 64px;
   font-size: 1.35rem;
   font-weight: 800;
 }
 
 .form-context {
-
   margin: 0;
   color: #60778a;
   font-size: 0.82rem;
@@ -183,7 +167,6 @@ h2 {
 /* First-launch Android overlay permission setup lives outside the driver workspace. */
 
 .startup-permission-screen {
-
   display: grid;
   min-height: 100dvh;
   place-items: center;
@@ -194,7 +177,6 @@ h2 {
 }
 
 .startup-permission-card {
-
   display: grid;
   gap: 14px;
   width: min(100%, 480px);
@@ -206,7 +188,6 @@ h2 {
 }
 
 .startup-permission-card h1 {
-
   margin: 0;
   color: #fff;
   font-size: clamp(1.55rem, 6vw, 2rem);
@@ -214,7 +195,6 @@ h2 {
 }
 
 .startup-permission-card > p:not(.eyebrow) {
-
   margin: 0;
   color: #c5d1da;
   font-size: 0.96rem;
@@ -223,14 +203,12 @@ h2 {
 
 .startup-permission-primary,
 .startup-permission-secondary {
-
   min-height: 52px;
   border-radius: 12px;
   font-weight: 750;
 }
 
 .startup-permission-primary {
-
   margin-top: 4px;
   border: 0;
   background: #58c58a;
@@ -238,7 +216,6 @@ h2 {
 }
 
 .startup-permission-secondary {
-
   border: 1px solid #60798b;
   background: transparent;
   color: #e4edf3;
@@ -246,19 +223,16 @@ h2 {
 
 .startup-permission-primary:disabled,
 .startup-permission-secondary:disabled {
-
   opacity: 0.6;
 }
 
 .startup-permission-card .startup-permission-note {
-
   color: #9fb1bf;
   font-size: 0.82rem;
   line-height: 1.5;
 }
 
 .startup-permission-loading {
-
   color: #dce7ee;
 }
 
@@ -267,7 +241,6 @@ h2 {
 /* The native floating form loads this same React form surface in its own WebView. */
 
 body.native-overlay-form {
-
   min-width: 320px;
   min-height: 100dvh;
   overflow: hidden;
@@ -276,6 +249,5 @@ body.native-overlay-form {
 
 body.native-overlay-form #root,
 body.native-overlay-form .overlay-form-root {
-
   min-height: 100dvh;
 }
