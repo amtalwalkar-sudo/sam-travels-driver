@@ -65,17 +65,18 @@ Set these with Wrangler Secrets separately for each environment. Never commit va
    npx wrangler@4 secret put TOKEN_ENCRYPTION_KEY --env production --config worker/wrangler.toml
    npx wrangler@4 secret put BACKUP_KEYRING_JSON --env production --config worker/wrangler.toml
    ```
-5. Set Cloudflare Pages build variable `VITE_BACKUP_WORKER_URL` independently:
+5. For Android release builds, set the GitHub Actions repository secret `VITE_BACKUP_WORKER_URL` to the Production Worker URL. Android CI and release workflows pass this value into the Vite build; when the secret is absent, cloud backup remains disabled rather than defaulting to Production. Do not put Dropbox credentials or encryption keys in this secret.
+6. Set Cloudflare Pages build variable `VITE_BACKUP_WORKER_URL` independently:
    - Preview: `https://sam-travels-backup-preview.amtalwalkar.workers.dev`
    - Production: `https://sam-travels-backup.amtalwalkar.workers.dev`
    Set it as a plain-text Pages environment variable for Preview and Production, then trigger a new build for each. A missing value intentionally disables cloud backup; the app never falls back to the production Worker.
-6. Deploy only the intended Worker environment:
+7. Deploy only the intended Worker environment:
    ```sh
    npx wrangler@4 deploy --env preview --config worker/wrangler.toml
    # Production is a separate, deliberate operation:
    npx wrangler@4 deploy --env production --config worker/wrangler.toml
    ```
-7. Verify `GET /health` for each Worker and perform OAuth/account-binding/upload/restore smoke tests against Preview first. Production provisioning and deployment require explicit operational authorization and are not part of CI.
+8. Verify `GET /health` for each Worker and perform OAuth/account-binding/upload/restore smoke tests against Preview first. Production provisioning and deployment require explicit operational authorization and are not part of CI.
 
 Do not deploy until exact hostnames, Dropbox callbacks, secrets, and key escrow are confirmed. No production secret values are stored in this repository.
 
