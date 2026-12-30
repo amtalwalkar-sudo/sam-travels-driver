@@ -43,7 +43,7 @@ input {
 
 .eyebrow {
   margin: 0 0 8px;
-  color: #91a4b5;
+  color: var(--app-color-muted-on-canvas);
   font-size: 0.72rem;
   font-weight: 750;
   letter-spacing: 0.14em;
@@ -70,7 +70,7 @@ h2 {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #c9d4dc;
+  color: var(--app-color-ink-muted);
   font-size: 0.82rem;
 }
 
@@ -78,7 +78,7 @@ h2 {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #57c58a;
+  background: var(--app-color-success-status);
 }
 
 .bottom-nav {
@@ -89,14 +89,14 @@ h2 {
   display: flex;
   justify-content: space-around;
   padding: 16px 8px max(16px, env(safe-area-inset-bottom));
-  border-top: 1px solid #2c3b47;
-  background: #14212b;
-  color: #9eafbc;
+  border-top: 1px solid var(--app-color-border-dark);
+  background: var(--app-color-nav-surface);
+  color: var(--app-color-nav-muted);
   font-size: 0.82rem;
 }
 
 .bottom-nav [aria-current='page'] {
-  color: #fff;
+  color: var(--app-color-white);
   font-weight: 700;
 }
 
@@ -145,22 +145,22 @@ h2 {
   gap: 14px;
   width: min(100%, 480px);
   padding: clamp(22px, 6vw, 34px);
-  border: 1px solid #344958;
+  border: 1px solid var(--app-color-border-shell);
   border-radius: 22px;
-  background: #1b2a36;
+  background: var(--app-color-surface-dark-raised);
   box-shadow: 0 18px 48px rgb(0 0 0 / 28%);
 }
 
 .startup-permission-card h1 {
   margin: 0;
-  color: #fff;
+  color: var(--app-color-white);
   font-size: clamp(1.55rem, 6vw, 2rem);
   line-height: 1.12;
 }
 
 .startup-permission-card > p:not(.eyebrow) {
   margin: 0;
-  color: #c5d1da;
+  color: var(--app-color-startup-muted);
   font-size: 0.96rem;
   line-height: 1.6;
 }
@@ -180,9 +180,9 @@ h2 {
 }
 
 .startup-permission-secondary {
-  border: 1px solid #60798b;
+  border: 1px solid var(--app-color-startup-border);
   background: transparent;
-  color: #e4edf3;
+  color: var(--app-color-startup-ink);
 }
 
 .startup-permission-primary:disabled,
@@ -191,13 +191,13 @@ h2 {
 }
 
 .startup-permission-card .startup-permission-note {
-  color: #9fb1bf;
+  color: var(--app-color-startup-note);
   font-size: 0.82rem;
   line-height: 1.5;
 }
 
 .startup-permission-loading {
-  color: #dce7ee;
+  color: var(--app-color-ink-soft);
 }
 
 /* Global CNG shortcut and state-preserving fuel entry surface. */
