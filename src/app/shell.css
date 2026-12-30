@@ -62,7 +62,7 @@
 }
 
 .nav-item[aria-current='page'] {
-  color: #fff;
+  color: var(--app-color-white);
   font-weight: 700;
 }
 
