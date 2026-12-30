@@ -136,18 +136,14 @@ The Backup screen lists remote snapshots. A selected object is downloaded and fu
 
 CI verifies the software integration. Production OAuth, live Dropbox upload/download, physical replacement-device acceptance, and key escrow/restore drills require the external Cloudflare/Dropbox setup and physical devices; they are not claimed as CI-tested.
 
-## Cloudflare Preview and Production environment separation
+## Initial single-Worker deployment
 
-The Worker configuration now requires an explicit Wrangler environment:
+The initial rollout uses one Cloudflare Worker, `sam-travels-backup`, one singleton `OWNER_GUARD` Durable Object namespace, one existing Dropbox App Folder application, and the `/snapshots` storage root. A separate Preview Worker is not required because no operational Production backup data will exist during testing.
 
-- Preview Worker: `sam-travels-backup-preview`, URL `https://sam-travels-backup-preview.amtalwalkar.workers.dev`.
-- Production Worker: `sam-travels-backup`, URL `https://sam-travels-backup.amtalwalkar.workers.dev`.
+The Worker is configured at `worker/wrangler.toml` with a single top-level deployment. Cloudflare's Production runtime holds the four Worker secrets (`DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `TOKEN_ENCRYPTION_KEY`, and `BACKUP_KEYRING_JSON)); they are not build variables and must never be committed or pasted into chat. The non-secret `ACTIVE_BACKUP_KEY_ID` and `BACKUP_ROOT_PATH` are configured in Wrangler.
 
-Preview and Production have separate Worker deployments, Durable Object namespaces, fixed OAuth callback URLs, PWA return URIs, and origin allow-lists. The project uses exactly one Dropbox App Folder application; register both Worker callback URLs in that same app and reuse its app key/secret. For the pre-launch phase, use one initial token-encryption key, one backup keyring, and the existing `/snapshots` location configured by `BACKUP_ROOT_PATH`; operate Preview only and leave Production dormant. The Preview PWA return URI targets the confirmed Pages branch alias `https://integration-backup-foundatio.sam-travels-driver.pages.dev/backup/oauth/callback`. Production currently targets `https://sam-travels-driver.pages.dev`. Before launch, introduce separate Production encryption keys and set distinct single-folder `BACKUP_ROOT_PATH` values (for example, `/preview-snapshots` and `/production-snapshots`), then verify isolation and recovery before enabling Production backup traffic.
+The app build variable `VITE_BACKUP_WORKER_URL` points to `https://sam-travels-backup.amtalwalkar.workers.dev`. It is only a Worker URL; Dropbox credentials and encryption keys remain server-side. A missing value disables cloud backup rather than silently selecting another Worker.
 
-Set `VITE_BACKUP_WORKER_URL` as a plain-text build variable separately in Cloudflare Pages Preview and Production:
+Use the existing Dropbox App Folder app and register `https://sam-travels-backup.amtalwalkar.workers.dev/oauth/dropbox/callback`. Test OAuth, account binding, encrypted upload/read-back, listing, download, restore/rollback, idempotent retry, corruption handling, revocation, key handling, and retention with test data. CI performs one Wrangler dry-run and never deploys.
 
-- Preview: `https://sam-travels-backup-preview.amtalwalkar.workers.dev`
-- Production: `https://sam-travels-backup.amtalwalkar.workers.dev`
-
-The app fails closed when this variable is absent; it does not silently route an unconfigured Preview build to Production. Rebuild Pages after changing the variable. Never put Dropbox credentials or encryption keys in Pages build variables; those remain isolated Cloudflare Worker Secrets. CI performs Wrangler dry-run validation for both Worker environments and never deploys either.
+A separate Preview/Production split can be introduced later when real operational backup data exists and the added isolation is justified. It is not a prerequisite for completing this initial end-to-end test phase.
