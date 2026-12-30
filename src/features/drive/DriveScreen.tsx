@@ -5,6 +5,7 @@ import { DriverStatePanel } from './components/DriverStatePanel'
 import { CancellationEntryForm } from './components/CancellationEntryForm'
 import { ShiftSetupForm } from './components/ShiftSetupForm'
 import { useDriveController } from './useDriveController'
+import './drive.css'
 
 function formatShiftStart(value: string): string {
   return new Date(value).toLocaleString([], {
