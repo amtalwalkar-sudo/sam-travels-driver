@@ -137,8 +137,8 @@ type SnapshotSummary = {
   sizeBytes: number
 }
 export default function BackupScreen() {
-  // Fail closed: the Pages Preview and Production environments must each
-  // provide their own Worker URL. Never silently send preview traffic to prod.
+  // Fail closed: Pages Preview and Production must each provide their own
+  // Worker URL. Never silently send preview traffic to the production Worker.
   const base = (import.meta.env.VITE_BACKUP_WORKER_URL || '').replace(/\/$/, '')
   const registry = useMemo(() => createDefaultBackupDatasetRegistry(), [])
   const adapter = useBackupAdapter()
