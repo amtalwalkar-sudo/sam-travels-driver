@@ -362,7 +362,7 @@ export default function BackupScreen() {
         </span>
         <span>
           Last verified backup:{' '}
-          {last ? new Date(last).toLocaleString() : 'Not yet backed up'}
+          {last || history[0]?.createdAt ? new Date(last ?? history[0]!.createdAt).toLocaleString() : 'Not yet backed up'}
         </span>
         <div className="backup-actions">
           {connected ? (
