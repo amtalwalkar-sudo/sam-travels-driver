@@ -8,7 +8,7 @@ import {
   type BackupPackage,
   type BackupRestoreAdapter,
 } from '../../application/backup'
-import { createDriverStateRepository } from '../../infrastructure/persistence/createDriverStateRepository'
+import { useBackupAdapter } from '../../app/BackupAdapterContext'
 import './backup.css'
 interface NativeVault {
   saveBackupSession(o: { token: string }): Promise<void>
