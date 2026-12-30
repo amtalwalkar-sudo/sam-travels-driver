@@ -163,15 +163,19 @@ describe('Dropbox encrypted storage adapter', () => {
   })
   it('uses the configured backup root so Preview and Production can be separated at launch without code changes', async () => {
     const previewStorage = new DropboxStorage(
-      { ...env, BACKUP_ROOT_PATH: '/preview/snapshots' },
+      { ...env, BACKUP_ROOT_PATH: '/preview-snapshots' },
       ownerRequest,
       accountId,
     )
     const snapshot = await packageFixture()
     await previewStorage.upload(snapshot)
-    expect(objects.has('/preview/snapshots/' + snapshot.manifest.snapshotId + '.json')).toBe(true)
+    expect(
+      objects.has('/preview-snapshots/' + snapshot.manifest.snapshotId + '.json'),
+    ).toBe(true)
     expect(await previewStorage.list()).toHaveLength(1)
-    expect(await previewStorage.download(snapshot.manifest.snapshotId)).toEqual(snapshot)
+    expect(
+      await previewStorage.download(snapshot.manifest.snapshotId),
+    ).toEqual(snapshot)
   })
   it('treats a repeated snapshot ID as idempotent after verifying the existing object', async () => {
     const storage = new DropboxStorage(env, ownerRequest, accountId)
