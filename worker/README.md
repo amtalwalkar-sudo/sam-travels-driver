@@ -22,14 +22,14 @@ Deliveries 4A and 4B establish the Worker security foundation and restricted Dro
 
 The initial rollout uses exactly one Cloudflare Worker, `sam-travels-backup`, and one Dropbox App Folder application. There is no separate Preview Worker or Preview namespace to provision. We will test the complete backup lifecycle using test data before the app is used operationally.
 
-| Setting | Initial rollout |
-| --- | --- |
-| Worker | `sam-travels-backup` |
-| Worker URL | `https://sam-travels-backup.amtalwalkar.workers.dev` |
-| PWA origin | `https://sam-travels-driver.pages.dev` |
+| Setting        | Initial rollout                                                             |
+| -------------- | --------------------------------------------------------------------------- |
+| Worker         | `sam-travels-backup`                                                        |
+| Worker URL     | `https://sam-travels-backup.amtalwalkar.workers.dev`                        |
+| PWA origin     | `https://sam-travels-driver.pages.dev`                                      |
 | OAuth callback | `https://sam-travels-backup.amtalwalkar.workers.dev/oauth/dropbox/callback` |
-| Durable Object | `OWNER_GUARD` |
-| Dropbox root | `/snapshots` |
+| Durable Object | `OWNER_GUARD`                                                               |
+| Dropbox root   | `/snapshots`                                                                |
 
 Use the existing Dropbox App Folder application. Its App Folder boundary limits the app to its own Dropbox application folder. The Worker uses the configured `BACKUP_ROOT_PATH` within that folder.
 

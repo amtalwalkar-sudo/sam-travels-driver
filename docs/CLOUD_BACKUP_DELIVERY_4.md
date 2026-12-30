@@ -140,7 +140,7 @@ CI verifies the software integration. Production OAuth, live Dropbox upload/down
 
 The initial rollout uses one Cloudflare Worker, `sam-travels-backup`, one singleton `OWNER_GUARD` Durable Object namespace, one existing Dropbox App Folder application, and the `/snapshots` storage root. A separate Preview Worker is not required because no operational Production backup data will exist during testing.
 
-The Worker is configured at `worker/wrangler.toml` with a single top-level deployment. Cloudflare's Production runtime holds the four Worker secrets (`DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `TOKEN_ENCRYPTION_KEY`, and `BACKUP_KEYRING_JSON)); they are not build variables and must never be committed or pasted into chat. The non-secret `ACTIVE_BACKUP_KEY_ID` and `BACKUP_ROOT_PATH` are configured in Wrangler.
+The Worker is configured at `worker/wrangler.toml` with a single top-level deployment. Cloudflare's Production runtime holds the four Worker secrets (`DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `TOKEN_ENCRYPTION_KEY`, and `BACKUP_KEYRING_JSON)); they are not build variables and must never be committed or pasted into chat. The non-secret `ACTIVE_BACKUP_KEY_ID`and`BACKUP_ROOT_PATH` are configured in Wrangler.
 
 The app build variable `VITE_BACKUP_WORKER_URL` points to `https://sam-travels-backup.amtalwalkar.workers.dev`. It is only a Worker URL; Dropbox credentials and encryption keys remain server-side. A missing value disables cloud backup rather than silently selecting another Worker.
 
