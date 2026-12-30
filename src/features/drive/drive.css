@@ -232,9 +232,7 @@
     max-width: 100vw;
     margin-left: calc(50% - 50vw);
     border-radius: 0;
-
   }
-
 }
 
 .overlay-panel {
@@ -266,7 +264,6 @@
 .overlay-control-button:disabled {
   opacity: 0.55;
 }
-
 .welcome-panel {
   padding: clamp(20px, 5vw, 32px);
   border-color: #dbe4ec;
@@ -450,11 +447,8 @@
 @media (max-width: 420px) {
   .shift-summary {
     grid-template-columns: 1fr;
-
   }
-
 }
-
 .driver-state-panel {
   gap: 12px;
   padding: clamp(18px, 5vw, 26px);
@@ -550,17 +544,13 @@
   .swipe-action {
     padding-right: 60px;
     padding-left: 60px;
-
   }
 
   .swipe-action-hint {
     right: 9px;
     font-size: 0.55rem;
-
   }
-
 }
-
 .driver-form-backdrop {
   position: fixed;
   z-index: 1000;
@@ -634,7 +624,6 @@
   .driver-form-backdrop {
     align-items: flex-end;
     padding: 0;
-
   }
 
   .driver-form-surface {
@@ -643,34 +632,27 @@
     max-height: 100dvh;
     padding: 18px 18px max(18px, env(safe-area-inset-bottom));
     border-radius: 20px 20px 0 0;
-
   }
-
 }
 
 @media (max-height: 560px) {
   .driver-form-backdrop {
     align-items: stretch;
-
   }
 
   .driver-form-surface {
     max-height: 100dvh;
     border-radius: 12px;
-
   }
 
   .driver-context-form {
     gap: 7px;
-
   }
 
   .driver-context-form input,
   .driver-context-form button {
     min-height: 44px;
-
   }
-
 }
 
 .cancellation-type-options {
@@ -718,7 +700,6 @@
   font-size: 1.15rem;
   font-weight: 800;
 }
-
 .shift-context {
   margin: -8px 0 0;
   color: #60778a;
