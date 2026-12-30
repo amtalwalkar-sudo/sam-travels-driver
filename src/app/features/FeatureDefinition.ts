@@ -28,7 +28,5 @@ export function createFeatureRegistry(
     }
     seen.add(feature.id)
   }
-  return Object.freeze(
-    features.map((feature) => Object.freeze({ ...feature })),
-  )
+  return Object.freeze(features.map((feature) => Object.freeze({ ...feature })))
 }
