@@ -135,3 +135,8 @@ Snapshot creation remains provider-independent and uses the existing BackupEngin
 The Backup screen lists remote snapshots. A selected object is downloaded and fully validated against the registered eight-dataset inventory before the destructive confirmation prompt. The prompt names the snapshot timestamp and source platform and explains that local data will be replaced. Cancel performs no mutation. Confirmed restore uses the existing BackupRestoreEngine and platform adapter, including safety snapshot, durable restore journal, replacement, read-back verification, commit, and rollback/fail-closed recovery. There is no merge or automatic restore.
 
 CI verifies the software integration. Production OAuth, live Dropbox upload/download, physical replacement-device acceptance, and key escrow/restore drills require the external Cloudflare/Dropbox setup and physical devices; they are not claimed as CI-tested.
+
+
+## Cloudflare Pages environment configuration
+
+The Pages application build requires `VITE_BACKUP_WORKER_URL` to point to the deployed backup Worker (`https://sam-travels-backup.amtalwalkar.workers.dev`). Configure this as a plain-text build variable in each Pages environment that is used (Preview for pull-request deployments and Production for the production site). Changes take effect only after a new deployment. Do not put Dropbox credentials or encryption keys in Pages build variables; those remain Cloudflare Worker Secrets.
