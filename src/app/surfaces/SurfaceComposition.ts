@@ -132,6 +132,7 @@ export function composeSurfaces(
               .join(' '),
             hidden: placement.active === false,
             'aria-hidden': placement.active === false,
+            'data-feature-id': surface.featureId,
             style: {
               '--surface-mobile': getRegionColumnSpan(
                 placement.columns,
