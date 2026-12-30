@@ -13,8 +13,8 @@ name = "sam-travels-backup-preview"
 [env.preview.vars]
 DROPBOX_REDIRECT_URI = "https://sam-travels-backup-preview.amtalwalkar.workers.dev/oauth/dropbox/callback"
 APP_RETURN_URI_ANDROID = "samtravels://backup/dropbox/callback"
-APP_RETURN_URI_PWA = "https://integration-backup-foundation-run-1.sam-travels-driver.pages.dev/backup/oauth/callback"
-ALLOWED_APP_ORIGINS = "capacitor://localhost,http://localhost,https://integration-backup-foundation-run-1.sam-travels-driver.pages.dev"
+APP_RETURN_URI_PWA = "https://integration-backup-foundatio.sam-travels-driver.pages.dev/backup/oauth/callback"
+ALLOWED_APP_ORIGINS = "capacitor://localhost,http://localhost,https://integration-backup-foundatio.sam-travels-driver.pages.dev"
 ACTIVE_BACKUP_KEY_ID = "backup-preview-2026-01"
 
 [[env.preview.durable_objects.bindings]]
