@@ -27,10 +27,12 @@ describe('feature registry', () => {
     ).toThrow('Duplicate feature id: drive')
   })
 
-  it('rejects blank feature identifiers', () => {
+  it('rejects identifiers outside the stable lowercase feature-id format', () => {
     expect(() =>
       createFeatureRegistry([{ id: ' ', label: 'Invalid', component: screen }]),
-    ).toThrow('Feature id cannot be empty.')
+    ).toThrow(
+      'Feature id must use lowercase letters, numbers, and hyphens.',
+    )
   })
 
   it('rejects identifiers outside the stable lowercase feature-id format', () => {
@@ -38,7 +40,9 @@ describe('feature registry', () => {
       createFeatureRegistry([
         { id: 'Drive Screen', label: 'Drive', component: screen },
       ]),
-    ).toThrow('Feature id must use lowercase letters, numbers, and hyphens.')
+    ).toThrow(
+      'Feature id must use lowercase letters, numbers, and hyphens.',
+    )
   })
 
   it('returns a frozen registry and frozen feature definitions', () => {
