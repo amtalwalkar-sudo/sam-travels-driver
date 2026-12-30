@@ -130,7 +130,6 @@ This register captures decisions that future implementation must preserve. New p
 - See [Production and Development Data Isolation Policy](./PRODUCTION_AND_DEVELOPMENT_DATA_ISOLATION.md) for the full frozen contract.
 - **Documentation only:** no second app, build flavor, database, migration, Dropbox configuration, calculator, reset change, or other implementation is authorized or performed by this decision.
 
-
 ## 13. Android platform backup policy
 
 - Android/Google Auto Backup and device-transfer backup are disabled for SAM Travels Driver.
