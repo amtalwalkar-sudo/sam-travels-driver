@@ -1,7 +1,6 @@
 import type { HTMLAttributes } from 'react'
 
-export interface DialogSurfaceProps
-  extends HTMLAttributes<HTMLElement> {
+export interface DialogSurfaceProps extends HTMLAttributes<HTMLElement> {
   labelledBy: string
 }
 
