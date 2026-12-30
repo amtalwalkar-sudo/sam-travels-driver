@@ -37,8 +37,8 @@ android {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
-        // Installable alongside Production; Android app-private storage is
-        // isolated by this distinct application ID.
+        // Installable alongside Production. The distinct application ID
+        // isolates SQLite, WebView storage, preferences, and app files.
         sandbox {
             initWith debug
             applicationIdSuffix ".sandbox"
