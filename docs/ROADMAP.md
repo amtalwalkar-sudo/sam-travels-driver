@@ -150,15 +150,35 @@ The detailed work-package decisions, test evidence, process IDs, signed-update l
 - [ ] Verify app process death, device restart, in-place update, timer restoration, and active-work recovery from the existing SQLite database.
 - [ ] Provide useful diagnostics without exposing secrets or sensitive data.
 
-## Phase 6 — Cloud backup and disaster recovery (deferred)
+## Phase 6 — Cloud backup and disaster recovery (Delivery 4 approved; 4A and 4B implemented)
 
-- [ ] Design cloud backup and restore after the current offline-first driver workflow is stable.
-- [ ] Define backup frequency, retention, encryption/key management, account/device identity, and conflict handling before implementation.
-- [ ] Restore the latest compatible cloud-backed state after Clear Data or reinstall, with a simple and safe onboarding experience.
+The product and architecture direction is frozen. The authoritative specification, repository authentication audit, staged delivery plan, security controls, and acceptance gates are in [CLOUD_BACKUP_DELIVERY_4.md](./CLOUD_BACKUP_DELIVERY_4.md).
+
+- [x] Freeze one Cloudflare Worker, one company-controlled Dropbox App Folder, Dropbox OAuth as the sole backup sign-in/owner identity, centrally recoverable versioned encryption, daily full snapshots, verified upload, simple status/history, and explicit safe restore.
+- [x] Confirm no existing app login, OPAQUE/PIN/ARK implementation, or Worker service exists in the audited PR #43 tree. Do not create a separate app-account system solely for backup.
+- [x] 4A — Worker/security foundation implemented and CI-validated: OAuth/PKCE, atomic owner binding, encrypted refresh-token persistence, key-versioned AES-GCM primitives, API contracts, runbook, security tests, and Wrangler dry-run. Production deployment/secrets and live Dropbox OAuth remain pending external provisioning.
+- [x] 4B — Dropbox App Folder storage adapter implemented and CI-validated: server-side refresh-token exchange, encrypted snapshot upload/read-back verification, listing/download, idempotent retry, and safe 30-object retention. Production provisioning/live Dropbox access remains external.
+- [ ] 4C — Integrate settings/connect/status UI and platform-appropriate automatic daily backup triggers without affecting offline operations.
+- [ ] 4D — Implement explicit replacement-device restore through the existing validated restore engine.
+- [ ] 4E — Complete security/key-continuity drills, failure testing, physical Android acceptance, documentation, and exact-head CI.
 - [ ] Keep cloud backup optional for normal operations; shift, trip, fare, cancellation, fuel, timeline, and drafts must continue to work offline.
-- [ ] Do not implement local SAF recovery folders, a local recovery vault, preservation outbox, or a manual local restore flow as an interim solution.
+- [ ] Do not implement local SAF recovery folders, a local recovery vault, or a preservation outbox.
 
-Clear Data/reinstall recovery is deliberately not part of the current build. Until cloud backup is implemented, clearing app data or uninstalling can permanently remove app-private data.
+Clear Data/reinstall recovery remains unavailable until Delivery 4 passes its end-to-end acceptance gates. Until then, clearing app data or uninstalling can permanently remove app-private data.
+
+### Backup Delivery 4B — Dropbox storage adapter — verified completion record
+
+- The Worker storage adapter now refreshes Dropbox access tokens from the encrypted Durable Object refresh token; access tokens are ephemeral. Rotated refresh tokens are re-encrypted with the dedicated token key before persistence.
+- Snapshot uploads validate the shared package format, all eight dataset IDs, schema version 1, record counts, and canonical SHA-256 digests before the Worker encrypts the package with the active AES-GCM key.
+- Dropbox App Folder objects use deterministic snapshot-ID paths. Duplicate/ambiguous uploads are idempotent only after existing-object read-back, authenticated decryption, and exact plaintext digest comparison.
+- Upload success requires read-back verification. Authorized listing and download routes return metadata or a fully decrypted/revalidated package. Retention keeps 30 objects and runs only after the newly uploaded object has verified as the newest object.
+- Bounded retries cover network, 429, and 5xx failures. Revoked refresh credentials fail closed and request reconnection.
+- Automated tests cover token refresh/revocation, encrypted upload/read-back/list/download, duplicate IDs, corrupt remote objects, checksum rejection, Durable Object token ownership/update, and the 30-object retention boundary.
+- Production Dropbox OAuth and live storage remain unverified until the external Cloudflare/Dropbox app, hostnames, and secrets are provisioned. No production deployment is claimed. Delivery 4C app integration and Delivery 4D restore orchestration remain outstanding.
+- Code implementation SHA: `fc9738cd6712fb7e4be09b7ff319e66a856693f2`.
+- PWA CI run `52637866863`: SUCCESS on that exact SHA — formatting, app/Worker typecheck, Wrangler 4.177.0 dry-run bundle validation, lint, **53 test files / 266 tests**, and PWA production build.
+- Android workflow run `52637861367`: SUCCESS on that exact SHA. Android migration, APK, and signed-update jobs were correctly skipped because this delivery changed Worker/docs only.
+- The final documentation-close commit and its exact-head CI result are recorded by the branch's final PR check; PR #43 remains open and unmerged.
 
 ## Phase 7 — Security and release acceptance
 
@@ -271,3 +291,44 @@ separate outstanding work. CI uses fake providers and does not call Geoapify.
 - Final push PWA CI `52444996383` and PR PWA CI `52445002051`: success; formatting, typecheck, lint, **229 tests across 46 files**, and production build.
 - Android-native code was not changed by this audit correction. The prior schema-v15 Android validation remains the recorded evidence; the latest documentation-only Android workflow correctly skipped APK/emulator jobs.
 - Live Geoapify key availability/origin restrictions and physical-phone GPS/provider accuracy remain unverified and are not claimed complete.
+
+## Backup Delivery 1 — Snapshot Foundation & Export — COMPLETE
+
+- Implementation head: `b18619c8331c8f6e9e3db6c6f1793f963fc4da5b`; PR #43 remains open and unmerged.
+- PWA CI `52474901586`: success — formatting, typecheck, lint, **235 tests across 48 files**, and PWA build.
+- Android Build `52474901569`: success — debug APK build/upload, **37/37 Android instrumentation tests**, fare/cancellation process-death draft checks, and boot/package-replacement lifecycle recovery check.
+- Both platforms now capture the shared eight-dataset logical inventory through their own persistence adapters. IndexedDB uses one read-only transaction; Android uses one SQLite transaction and a coordinated AtomicFile draft boundary that includes committed WAL state through SQLite.
+- Drafts and pending fuel work are included. Operation receipts and recoverable drafts are normalized to shared cross-platform record shapes. Versioned package manifests and fail-closed dataset validation/checksums are provided by the central engine.
+- Delivery 2 (restore and cross-platform recovery) is now complete; Dropbox, OAuth, managed encryption/key recovery, retention, and scheduling remain deferred.
+- Emulator CI is not physical-phone acceptance and does not establish remote backup or device-loss recovery.
+
+## Backup programme — Delivery 2: Restore & Cross-Platform Recovery — COMPLETE
+
+**Implementation head:** `666d0e5b0ba65b72d645505d161581f834438250`.
+
+- PR #43 remains open and unmerged.
+- Final PWA CI `52482350633`: success — formatting, typecheck, lint, production build, **49 test files / 243 tests**.
+- Final Android Build `52482350619`: success — debug APK build and **40/40 Android instrumentation tests** on the emulator.
+- The restore engine validates the complete package before mutation: format/version, source platform, snapshot identity/time, exact registered dataset inventory, schema versions, record counts, and every SHA-256 checksum.
+- A pre-restore safety snapshot is captured through the active platform adapter. The restore engine applies the incoming package, reads it back, and verifies every dataset independent of platform query ordering. Failed replacement or verification triggers reapplication of the safety snapshot; a failed rollback is surfaced as an explicit fatal `BackupRestoreError`.
+- PWA replacement uses one IndexedDB read-write transaction across all six operational stores. Fare/cancellation drafts and pending fuel work in localStorage are restored with compensating rollback. Hash-only operation receipts remain idempotency-compatible after Android-to-PWA restore.
+- Android replacement uses one SQLite transaction across all six operational tables. Native AtomicFile fare/cancellation drafts are replaced under the shared draft lock and have a compensating rollback; WebView drafts and pending fuel work are restored by the native TypeScript adapter.
+- Cross-platform tests cover PWA-origin package restoration through the common restore engine, PWA adapter replacement, Android native restore, record-order differences, checksum corruption, missing datasets, duplicate manifest entries, unsupported package versions, replacement failure, rollback failure, and SQLite transaction rollback.
+- Restore is provider-independent. Dropbox, OAuth, remote hosting, managed encryption/key recovery, retention, and scheduling remain deferred.
+
+**Explicit acceptance limits:** the safety snapshot is held in memory for the restore operation. SQLite/IndexedDB operational replacement is transactional, while localStorage/AtomicFile side stores use compensating rollback on reported failures. Restore-specific process-death/reboot consistency across these separate storage systems has not been proven, and physical-phone restore acceptance remains outstanding. No cloud-backup or device-loss recovery claim is made.
+
+### Delivery 4C — App integration and scheduling
+
+- Added the Backup destination to the app navigation with Dropbox connect/disconnect, connection status, last verified backup, manual backup, remote history, and daily backup behavior.
+- OAuth uses the fixed PWA and Android return routes from the Worker. One-time tickets are exchanged for sessions; Android stores the session using an Android Keystore AES-GCM key, while PWA stores it in IndexedDB encrypted with a non-extractable WebCrypto key. Session tokens are not placed in localStorage or URLs.
+- Snapshot creation uses the provider-independent BackupEngine. Last-success metadata advances only after the Worker reports verified upload.
+- PWA backup is opportunistic on launch, foreground resume, and connectivity restoration. Android uses WorkManager to mark a daily connected-work backup due; actual capture/upload runs on the next app resume so WebView drafts and pending work are included. Neither platform promises exact wall-clock execution while the app/browser is suspended.
+- Android OAuth custom-scheme callback is routed to the app and consumed once by the native vault plugin.
+
+### Delivery 4D — Explicit replacement-device restore
+
+- Remote history is listed from Dropbox. Selecting an item downloads it and validates the complete package against the registered eight-dataset schema before the confirmation prompt.
+- Confirmation names the backup timestamp/platform and warns that current local data will be replaced. Cancel performs no mutation.
+- Confirmed restore uses the existing BackupRestoreEngine and platform adapter: capture safety snapshot, durable journal, apply, read-back verification, commit, or rollback/fail-closed recovery. No merge or automatic restore is introduced.
+- CI is the software verification gate; live Dropbox/Cloudflare provisioning, physical replacement-device acceptance, and key-escrow drills remain external acceptance work.

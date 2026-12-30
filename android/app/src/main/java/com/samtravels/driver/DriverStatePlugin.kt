@@ -13,9 +13,30 @@ import org.json.JSONObject
 @CapacitorPlugin(name = "DriverState")
 class DriverStatePlugin : Plugin() {
     private lateinit var database: DriverStateDatabase
+    private lateinit var restoreJournal: RestoreRecoveryJournal
+    private var startupRecoveryFailure: Exception? = null
 
     override fun load() {
         database = DriverStateDatabase(context.applicationContext)
+        restoreJournal = RestoreRecoveryJournal(context.applicationContext)
+        try {
+            val pending = restoreJournal.read()
+            if (pending != null) {
+                when (pending.optString("state")) {
+                    "applying" -> {
+                        val safety = pending.getJSONObject("safety")
+                        replaceNativeDatasets(safety)
+                        verifyNativeRecovery(safety)
+                        restoreJournal.markRolledBack()
+                    }
+                    "committed", "rolled-back" -> Unit
+                    else -> throw IllegalStateException("Restore journal is invalid; driver data is locked.")
+                }
+            }
+        } catch (error: Exception) {
+            startupRecoveryFailure = error
+            LocalDiagnostics.record(context, "backup.restore_recovery.failed", error)
+        }
     }
 
     @PluginMethod
@@ -247,6 +268,164 @@ class DriverStatePlugin : Plugin() {
         }
     }
 
+    // Snapshot export is intentionally local-only; provider credentials never enter this bridge.
+    @PluginMethod
+    fun exportBackupSnapshot(call: PluginCall) {
+        runSafely(call) {
+            // AtomicFile writes are independently atomic. Comparing the complete
+            // draft inventory before and after the SQLite read rejects a mixed
+            // snapshot if an overlay draft changes while SQLite is being read.
+            val datasets = OverlayDraftStore.captureBackupSnapshot(context) {
+                database.captureBackupDatasets()
+            }
+            call.resolve(JSObject().put("datasets", JSObject(datasets.toString())))
+        }
+    }
+
+    @PluginMethod
+    fun restoreBackupSnapshot(call: PluginCall) {
+        runSafely(call) {
+            val datasets = call.getObject("datasets")
+                ?: throw IllegalArgumentException("Backup datasets are required.")
+            val jsonDatasets = JSONObject(datasets.toString())
+            val suppliedSafety = call.getObject("safetyDatasets")
+            val safety = if (suppliedSafety != null) {
+                JSONObject(suppliedSafety.toString())
+            } else {
+                OverlayDraftStore.captureBackupSnapshot(context) {
+                    database.captureBackupDatasets()
+                }.put(
+                    "pending-commands",
+                    JSONObject().put("schemaVersion", 1).put("records", org.json.JSONArray()),
+                )
+            }
+            check(restoreJournal.read() == null) {
+                "A previous restore must be recovered before another restore can start."
+            }
+            restoreJournal.begin(safety, jsonDatasets)
+            replaceNativeDatasets(jsonDatasets)
+            call.resolve(JSObject().put("restored", true))
+            notifyListeners("driverStateChanged", JSObject().put("entity", "restore"))
+        }
+    }
+
+    @PluginMethod
+    fun getBackupRestoreState(call: PluginCall) {
+        runSafely(call) {
+            val journal = restoreJournal.read()
+            val result = JSObject().put(
+                "state",
+                journal?.optString("state") ?: JSObject.NULL,
+            )
+            journal?.optJSONObject("safety")?.let {
+                result.put("safetyDatasets", JSObject(it.toString()))
+            }
+            journal?.optJSONObject("incoming")?.let {
+                result.put("incomingDatasets", JSObject(it.toString()))
+            }
+            call.resolve(result)
+        }
+    }
+
+    @PluginMethod
+    fun commitBackupRestore(call: PluginCall) {
+        runSafely(call) {
+            restoreJournal.commit()
+            call.resolve(JSObject().put("committed", true))
+        }
+    }
+
+    @PluginMethod
+    fun rollbackBackupRestore(call: PluginCall) {
+        runSafely(call) {
+            val pending = restoreJournal.read()
+                ?: throw IllegalStateException("No pending restore journal exists.")
+            try {
+                replaceNativeDatasets(pending.getJSONObject("safety"))
+                verifyNativeRecovery(pending.getJSONObject("safety"))
+                restoreJournal.markRolledBack()
+                call.resolve(JSObject().put("rolledBack", true))
+            } catch (error: Exception) {
+                startupRecoveryFailure = error
+                throw error
+            }
+        }
+    }
+
+    @PluginMethod
+    fun clearBackupRestoreJournal(call: PluginCall) {
+        runSafely(call) {
+            restoreJournal.clear()
+            call.resolve(JSObject().put("cleared", true))
+        }
+    }
+
+    private fun verifyNativeRecovery(expected: JSONObject) {
+        val actual = OverlayDraftStore.captureBackupSnapshot(context) {
+            database.captureBackupDatasets()
+        }
+        val nativeDatasetIds = listOf(
+            "shifts",
+            "trips",
+            "cancellations",
+            "fuel-entries",
+            "corrections",
+            "operations",
+            "recoverable-drafts",
+        )
+        nativeDatasetIds.forEach { id ->
+            val expectedDataset = expected.getJSONObject(id)
+            val actualDataset = actual.getJSONObject(id)
+            check(expectedDataset.getInt("schemaVersion") == actualDataset.getInt("schemaVersion")) {
+                "Native restore recovery schema verification failed: $id"
+            }
+            val expectedRecords = canonicalNativeRecords(
+                expectedDataset.getJSONArray("records"),
+            )
+            val actualRecords = canonicalNativeRecords(
+                actualDataset.getJSONArray("records"),
+            )
+            check(expectedRecords == actualRecords) {
+                "Native restore recovery verification failed: $id"
+            }
+        }
+    }
+
+    private fun canonicalNativeRecords(records: org.json.JSONArray): List<String> =
+        (0 until records.length()).map { index ->
+            val record = org.json.JSONObject(records.getJSONObject(index).toString())
+            if (record.has("value") && !record.isNull("value")) {
+                val raw = record.optString("value")
+                record.put("value", org.json.JSONObject(raw))
+            }
+            canonicalNativeJson(record)
+        }.sorted()
+
+    private fun canonicalNativeJson(value: Any?): String = when (value) {
+        is org.json.JSONObject -> value.keys().asSequence().toList().sorted().joinToString(
+            prefix = "{",
+            postfix = "}",
+        ) { key ->
+            org.json.JSONObject.quote(key) + ":" + canonicalNativeJson(value.get(key))
+        }
+        is org.json.JSONArray -> (0 until value.length()).joinToString(
+            prefix = "[",
+            postfix = "]",
+        ) { index -> canonicalNativeJson(value.get(index)) }
+        org.json.JSONObject.NULL -> "null"
+        is String -> org.json.JSONObject.quote(value)
+        else -> value.toString()
+    }
+
+    private fun replaceNativeDatasets(datasets: JSONObject) {
+        database.replaceBackupDatasets(datasets) {
+            OverlayDraftStore.replaceBackupDrafts(
+                context,
+                datasets.getJSONObject("recoverable-drafts").getJSONArray("records"),
+            )
+        }
+    }
+
     @PluginMethod
     fun shareDiagnostics(call: PluginCall) {
         runSafely(call) {
@@ -269,6 +448,9 @@ class DriverStatePlugin : Plugin() {
 
     private inline fun runSafely(call: PluginCall, action: () -> Unit) {
         try {
+            startupRecoveryFailure?.let {
+                throw IllegalStateException("Driver data is locked because restore recovery failed.", it)
+            }
             action()
         } catch (error: Exception) {
             LocalDiagnostics.record(context, "native.persistence.command.failed", error)

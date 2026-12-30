@@ -822,3 +822,54 @@ The audit also reconciled the driver workflow, decision register, architecture, 
 - Final PR PWA CI `52445002051`: success — same checks and test count.
 - No Android-native source changed in this audit follow-up. Previously recorded schema-v15 Android validation remains applicable; the latest docs-only Android workflow skipped Android jobs by design.
 - Live Geoapify requests, runtime key configuration/origin restrictions, and physical-phone GPS/provider behavior remain separate outstanding acceptance checks.
+
+## Backup programme — Delivery 1: Snapshot Foundation & Export
+
+**Status: COMPLETE for the approved provider-independent snapshot scope.** Dropbox, authentication, managed encryption/key recovery, remote retention, scheduling, and restore remain deferred to their separately approved phases.
+
+- **Implementation head:** `b18619c8331c8f6e9e3db6c6f1793f963fc4da5b`.
+- **PR #43:** `backup/phase-1-snapshot-foundation`; remains open and unmerged.
+- **PWA CI:** run `52474901586` — success on the implementation head. Formatting, typecheck, lint, PWA build, **48 test files / 235 tests** passed.
+- **Android Build:** run `52474901569` — success on the implementation head. Debug APK build/upload passed; Android emulator instrumentation reported **37/37 tests** passed. Dedicated fare/cancellation process-death preparation and restore checks and the boot/package-replacement lifecycle recovery check also passed.
+- The shared registry requires eight logical datasets: shifts, trips, cancellations, fuel entries, corrections, idempotency operation receipts, recoverable drafts, and pending commands.
+- PWA capture reads all six IndexedDB operational stores in one read-only transaction. It captures fare/cancellation drafts and the pending fuel write from localStorage, then rejects the snapshot if that recovery state changed during capture.
+- Android capture reads the same six logical datasets in one SQLite transaction. SQLite performs the read, so committed WAL state is included; the implementation never copies only the main database file. The native AtomicFile fare/cancellation drafts and legacy draft preferences are captured under a shared draft lock while the SQLite snapshot is taken.
+- Native and browser draft records use the same stable key/value envelope. PWA and Android operation receipts use the same `operationId`, `payloadSha256`, and `committedAt` record shape.
+- Both adapters return the same eight-dataset inventory to the central versioned package engine. The manifest includes snapshot identity, creation time, platform, dataset schema versions, record counts, and per-dataset SHA-256 checksums. Missing, invalid, or unregistered datasets fail closed.
+- Backup capture does not mutate operational records or block ordinary driver writes. An inconsistent capture is rejected rather than exported.
+- **Not part of Delivery 1:** restore, pre-restore safety copy, atomic replacement/rollback, Android ↔ PWA restore proof, Dropbox, OAuth, backend hosting, managed encryption/key recovery, retention, or scheduling. These remain explicit later work.
+- This delivery's automated Android evidence is emulator CI, not physical-device acceptance. No phone-loss/cloud-recovery claim is made.
+
+## Backup programme — Delivery 2: Restore & Cross-Platform Recovery — COMPLETE
+
+**Implementation head:** `666d0e5b0ba65b72d645505d161581f834438250`.
+
+- PR #43 remains open and unmerged.
+- Final PWA CI `52482350633`: success — formatting, typecheck, lint, production build, **49 test files / 243 tests**.
+- Final Android Build `52482350619`: success — debug APK build and **40/40 Android instrumentation tests** on the emulator.
+- The restore engine validates the complete package before mutation: format/version, source platform, snapshot identity/time, exact registered dataset inventory, schema versions, record counts, and every SHA-256 checksum.
+- A pre-restore safety snapshot is captured through the active platform adapter. The restore engine applies the incoming package, reads it back, and verifies every dataset independent of platform query ordering. Failed replacement or verification triggers reapplication of the safety snapshot; a failed rollback is surfaced as an explicit fatal `BackupRestoreError`.
+- PWA replacement uses one IndexedDB read-write transaction across all six operational stores. Fare/cancellation drafts and pending fuel work in localStorage are restored with compensating rollback. Hash-only operation receipts remain idempotency-compatible after Android-to-PWA restore.
+- Android replacement uses one SQLite transaction across all six operational tables. Native AtomicFile fare/cancellation drafts are replaced under the shared draft lock and have a compensating rollback; WebView drafts and pending fuel work are restored by the native TypeScript adapter.
+- Cross-platform tests cover PWA-origin package restoration through the common restore engine, PWA adapter replacement, Android native restore, record-order differences, checksum corruption, missing datasets, duplicate manifest entries, unsupported package versions, replacement failure, rollback failure, and SQLite transaction rollback.
+- Restore is provider-independent. Dropbox, OAuth, remote hosting, managed encryption/key recovery, retention, and scheduling remain deferred.
+
+**Explicit acceptance limits:** the safety snapshot is held in memory for the restore operation. SQLite/IndexedDB operational replacement is transactional, while localStorage/AtomicFile side stores use compensating rollback on reported failures. Restore-specific process-death/reboot consistency across these separate storage systems has not been proven, and physical-phone restore acceptance remains outstanding. No cloud-backup or device-loss recovery claim is made.
+
+## Backup Delivery 4B — Dropbox storage adapter (implementation record)
+
+**Status: COMPLETE for the approved Worker/storage-adapter implementation scope.** This is a backup programme stage on PR #43 and does not change the separate PR #42 driver-acceptance scope.
+
+- Added the Worker-side Dropbox App Folder adapter without adding KV, D1, another service, a backup catalogue, or Dropbox dependencies to the provider-independent snapshot engine.
+- Refresh tokens are decrypted only inside the Worker. Short-lived access tokens are obtained with Dropbox's refresh-token grant and are not persisted. If Dropbox returns a rotated refresh token, it is re-encrypted using the dedicated token-encryption key and atomically updated in the singleton Durable Object.
+- Upload validates the format/version, exact eight-dataset inventory, schema version 1, record object shape, counts, and canonical SHA-256 checksums before encrypting the package with the active versioned AES-256-GCM key.
+- Snapshot IDs map to deterministic App Folder object paths. Ambiguous upload retries and duplicate IDs are accepted only after remote read-back, authenticated decryption, and exact plaintext digest comparison.
+- Authorized listing and download endpoints are implemented. Download validates the authenticated context and revalidates the complete package before returning it. Retention is capped at 30 and is applied only after the newly uploaded object has passed read-back verification and is the newest object.
+- Bounded retry covers network failures and Dropbox 429/5xx responses. Revoked refresh credentials fail closed and request reconnection. Upload request size is bounded.
+- Tests cover token refresh/revocation, upload/read-back/list/download, duplicate-ID idempotency, corrupted objects, invalid checksums, token ownership/update, authenticated-route protection, and 30-object retention.
+- Live Dropbox OAuth, production deployment, and external secret provisioning remain unverified. App settings/scheduling (4C) and replacement-device restore orchestration (4D) remain deferred.
+- **Code implementation SHA:** `fc9738cd6712fb7e4be09b7ff319e66a856693f2`.
+- **PWA CI:** run `52637866863` — success on the exact code SHA; formatting, app/Worker typecheck, Wrangler 4.177.0 dry-run bundle validation, lint, **53 test files / 266 tests**, and production build.
+- **Android workflow:** run `52637861367` — success on the exact code SHA. Android-specific build/migration jobs were correctly skipped because changes were Worker/docs-only.
+- Live Dropbox OAuth, Cloudflare deployment, and production secrets remain unverified and are not claimed complete. Delivery 4C app integration and Delivery 4D restore orchestration remain deferred.
+- PR #43 remains open and unmerged.
