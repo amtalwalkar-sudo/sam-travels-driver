@@ -122,10 +122,12 @@ tests and browser/PWA restore tests are not substitutes.
 
 - Android backup exclusions: implemented in source; require Android build and
   install verification.
-- Production source maps: disabled for new production builds; prior deployment
-  exposure not yet externally verified.
-- Worker rate limiting: implemented in source/config; requires Worker CI and
-  deployment with bindings.
+- Production source maps: disabled in the Vite production build, with a targeted
+  Pages Function blocking all `/assets/*.map` requests. Both previously exposed
+  production URLs were verified as HTTP 404 after deployment.
+- Worker rate limiting: deployed through Cloudflare Workers Builds. Production
+  Worker version: `9eaa4a7d-c519-46e8-8e72-267001b1d328`. Wrangler dry-run
+  validated both rate-limit bindings (8/60s OAuth; 90/60s API).
 - Browser receipt payload minimization: implemented for new writes; legacy
   receipts remain.
 - Reset interruption protection: implemented; full local/cloud atomicity
