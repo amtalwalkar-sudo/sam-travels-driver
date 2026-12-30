@@ -7,7 +7,7 @@
   font: inherit;
 }
 
-.welcome-panel {
+.drive-screen .welcome-panel {
   padding: clamp(24px, 7vw, 44px);
   border: 1px solid var(--app-color-border-dark);
   border-radius: 24px;
@@ -18,29 +18,29 @@
   );
 }
 
-.welcome-panel > p:not(.eyebrow) {
+.drive-screen .welcome-panel > p:not(.eyebrow) {
   max-width: 48ch;
   color: var(--app-color-muted-on-dark);
   line-height: 1.65;
 }
 
-.shift-form,
-.end-shift-form,
-.shift-summary {
+.drive-screen .shift-form,
+.drive-screen .end-shift-form,
+.drive-screen .shift-summary {
   display: grid;
   gap: var(--app-space-3);
   margin-top: 24px;
 }
 
-.shift-form label,
-.end-shift-form label,
-.shift-summary {
+.drive-screen .shift-form label,
+.drive-screen .end-shift-form label,
+.drive-screen .shift-summary {
   color: var(--app-color-ink-on-dark);
   font-weight: 650;
 }
 
-.shift-form input,
-.end-shift-form input {
+.drive-screen .shift-form input,
+.drive-screen .end-shift-form input {
   width: 100%;
   min-height: 52px;
   padding: 12px 14px;
@@ -50,8 +50,8 @@
   color: var(--app-color-white);
 }
 
-.shift-form button,
-.end-shift-form button {
+.drive-screen .shift-form button,
+.drive-screen .end-shift-form button {
   min-height: 52px;
   border: 0;
   border-radius: var(--app-radius-control);
@@ -60,23 +60,23 @@
   font-weight: 750;
 }
 
-.shift-form button:disabled,
-.end-shift-form button:disabled {
+.drive-screen .shift-form button:disabled,
+.drive-screen .end-shift-form button:disabled {
   opacity: 0.55;
 }
 
-.shift-summary span {
+.drive-screen .shift-summary span {
   color: var(--app-color-muted-on-dark);
   font-weight: 400;
 }
 
-.form-hint {
+.drive-screen .form-hint {
   color: var(--app-color-muted-on-light);
   font-size: 0.88rem;
   line-height: 1.5;
 }
 
-.confirm-reading {
+.drive-screen .confirm-reading {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -85,7 +85,7 @@
   font-weight: 500;
 }
 
-.end-shift-pickup-confirmation {
+.drive-screen .end-shift-pickup-confirmation {
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -95,7 +95,7 @@
   line-height: 1.45;
 }
 
-.end-shift-form .end-shift-pickup-confirmation input {
+.drive-screen .end-shift-form .end-shift-pickup-confirmation input {
   width: 22px;
   min-width: 22px;
   min-height: 22px;
@@ -105,13 +105,13 @@
   accent-color: var(--app-color-success);
 }
 
-.confirm-reading input {
+.drive-screen .confirm-reading input {
   width: 18px;
   min-height: 18px;
   accent-color: var(--app-color-success);
 }
 
-.driver-state-panel {
+.drive-screen .driver-state-panel {
   display: grid;
   gap: var(--app-space-3);
   margin-top: 24px;
@@ -122,21 +122,21 @@
   color: var(--app-color-ink-on-dark);
 }
 
-.driver-state-panel .eyebrow {
+.drive-screen .driver-state-panel .eyebrow {
   margin-bottom: 0;
 }
 
-.driver-state-panel > strong {
+.drive-screen .driver-state-panel > strong {
   font-size: 1.15rem;
 }
 
-.driver-state-panel > span {
+.drive-screen .driver-state-panel > span {
   color: var(--app-color-muted-on-light);
   font-size: 0.9rem;
   line-height: 1.5;
 }
 
-.state-timer {
+.drive-screen .state-timer {
   font-size: clamp(2rem, 9vw, 2.8rem) !important;
   font-variant-numeric: tabular-nums;
   font-weight: 750;
@@ -144,7 +144,7 @@
   color: var(--app-color-white) !important;
 }
 
-.swipe-action {
+.drive-screen .swipe-action {
   position: relative;
   display: flex;
   align-items: center;
@@ -167,7 +167,7 @@
   cursor: grab;
 }
 
-.swipe-action-track {
+.drive-screen .swipe-action-track {
   position: absolute;
   top: 9px;
   left: 9px;
@@ -185,13 +185,13 @@
   transition: transform 80ms linear;
 }
 
-.swipe-action-label {
+.drive-screen .swipe-action-label {
   flex: 1;
   min-width: 0;
   margin-left: 54px;
 }
 
-.swipe-action-hint {
+.drive-screen .swipe-action-hint {
   flex: 0 0 auto;
   color: var(--app-color-success-muted);
   font-size: 0.68rem;
@@ -200,16 +200,16 @@
   white-space: nowrap;
 }
 
-.swipe-action:active {
+.drive-screen .swipe-action:active {
   cursor: grabbing;
 }
 
-.swipe-action:focus-visible {
+.drive-screen .swipe-action:focus-visible {
   outline: 3px solid var(--app-color-success-bright);
   outline-offset: 3px;
 }
 
-.swipe-action-handle {
+.drive-screen .swipe-action-handle {
   display: grid;
   flex: 0 0 44px;
   width: 44px;
@@ -222,12 +222,12 @@
   line-height: 1;
 }
 
-.operation-message {
+.drive-screen .operation-message {
   margin: 16px 0 0;
   color: var(--app-color-info-ink);
 }
 
-.setup-note {
+.drive-screen .setup-note {
   display: grid;
   gap: 6px;
   margin-top: 30px;
@@ -237,14 +237,14 @@
   color: var(--app-color-ink-on-dark);
 }
 
-.setup-note span {
+.drive-screen .setup-note span {
   color: var(--app-color-muted-on-light);
   font-size: 0.9rem;
   line-height: 1.5;
 }
 
 @media (max-width: 520px) {
-  .driver-state-panel .swipe-action {
+  .drive-screen .driver-state-panel .swipe-action {
     width: 100vw;
     max-width: 100vw;
     margin-left: calc(50% - 50vw);
@@ -252,7 +252,7 @@
   }
 }
 
-.overlay-panel {
+.drive-screen .overlay-panel {
   display: grid;
   gap: 10px;
   margin-top: 24px;
@@ -263,13 +263,13 @@
   color: var(--app-color-ink-on-dark);
 }
 
-.overlay-panel span {
+.drive-screen .overlay-panel span {
   color: var(--app-color-muted-on-light);
   font-size: 0.9rem;
   line-height: 1.5;
 }
 
-.overlay-control-button {
+.drive-screen .overlay-control-button {
   min-height: 48px;
   border: 1px solid var(--app-color-success);
   border-radius: var(--app-radius-control);
@@ -278,19 +278,19 @@
   font-weight: 750;
 }
 
-.overlay-control-button:disabled {
+.drive-screen .overlay-control-button:disabled {
   opacity: 0.55;
 }
-.welcome-panel {
+.drive-screen .welcome-panel {
   padding: clamp(20px, 5vw, 32px);
   border-color: var(--app-color-border-surface);
   border-radius: 22px;
   background: var(--app-color-surface);
   color: var(--app-color-ink);
-  box-shadow: 0 12px 32px rgb(4 18 32 / 12%);
+  box-shadow: 0 12px 32px var(--app-color-shadow-soft);
 }
 
-.welcome-panel h2 {
+.drive-screen .welcome-panel h2 {
   margin-top: 0;
   margin-bottom: 0;
   color: var(--app-color-ink-strong);
@@ -299,15 +299,15 @@
   line-height: 1.08;
 }
 
-.welcome-panel .eyebrow {
+.drive-screen .welcome-panel .eyebrow {
   color: var(--app-color-muted-strong);
 }
 
-.drive-heading {
+.drive-screen .drive-heading {
   margin-bottom: 22px;
 }
 
-.shift-summary {
+.drive-screen .shift-summary {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-top: 0;
@@ -318,26 +318,26 @@
   color: var(--app-color-ink);
 }
 
-.shift-summary > div {
+.drive-screen .shift-summary > div {
   display: grid;
   gap: 5px;
   min-width: 0;
 }
 
-.shift-summary strong {
+.drive-screen .shift-summary strong {
   color: var(--app-color-ink-subtle);
   font-size: 0.95rem;
   font-variant-numeric: tabular-nums;
 }
 
-.summary-label {
+.drive-screen .summary-label {
   color: var(--app-color-muted-deep);
   font-size: 0.67rem;
   font-weight: 800;
   letter-spacing: 0.09em;
 }
 
-.driver-state-panel {
+.drive-screen .driver-state-panel {
   gap: 14px;
   margin-top: 16px;
   padding: 20px;
@@ -347,23 +347,23 @@
   color: var(--app-color-ink);
 }
 
-.driver-state-panel .eyebrow,
-.driver-state-panel > span {
+.drive-screen .driver-state-panel .eyebrow,
+.drive-screen .driver-state-panel > span {
   color: var(--app-color-muted-panel);
 }
 
-.driver-state-panel > strong {
+.drive-screen .driver-state-panel > strong {
   color: var(--app-color-ink-strong);
   font-size: 1.2rem;
 }
 
-.state-timer {
+.drive-screen .state-timer {
   color: var(--app-color-primary-dark) !important;
   font-size: clamp(2.3rem, 10vw, 3rem) !important;
   letter-spacing: -0.025em;
 }
 
-.swipe-action {
+.drive-screen .swipe-action {
   min-height: 68px;
   border: 0;
   border-radius: 14px;
@@ -371,23 +371,23 @@
   color: var(--app-color-white);
 }
 
-.swipe-action-handle {
+.drive-screen .swipe-action-handle {
   background: var(--app-color-white);
   color: var(--app-color-primary-hover);
 }
 
-.end-shift-form {
+.drive-screen .end-shift-form {
   gap: 10px;
   margin-top: 18px;
   color: var(--app-color-ink-dark);
 }
 
-.end-shift-form label {
+.drive-screen .end-shift-form label {
   color: var(--app-color-ink-secondary);
   font-size: 0.9rem;
 }
 
-.end-shift-form input {
+.drive-screen .end-shift-form input {
   min-height: 54px;
   border-color: var(--app-color-border-input);
   border-radius: var(--app-radius-control);
@@ -395,23 +395,23 @@
   color: var(--app-color-ink);
 }
 
-.end-shift-form input:focus {
+.drive-screen .end-shift-form input:focus {
   border-color: var(--app-color-primary);
-  outline: 3px solid rgb(23 109 168 / 15%);
+  outline: 3px solid var(--app-color-primary-focus);
 }
 
-.end-shift-form button {
+.drive-screen .end-shift-form button {
   min-height: 54px;
   border-radius: var(--app-radius-control);
   background: var(--app-color-primary);
   color: var(--app-color-white);
 }
 
-.form-hint {
+.drive-screen .form-hint {
   color: var(--app-color-muted);
 }
 
-.secondary-button {
+.drive-screen .secondary-button {
   min-height: 48px;
   border: 1px solid var(--app-color-border-strong);
   border-radius: var(--app-radius-control);
@@ -420,7 +420,7 @@
   font-weight: 700;
 }
 
-.operation-message {
+.drive-screen .operation-message {
   padding: 12px 14px;
   border-radius: var(--app-radius-control);
   background: var(--app-color-warning-surface);
@@ -428,7 +428,7 @@
   overflow-wrap: anywhere;
 }
 
-.local-status {
+.drive-screen .local-status {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -440,40 +440,40 @@
   font-size: 0.78rem;
 }
 
-.local-status strong {
+.drive-screen .local-status strong {
   color: var(--app-color-success-ink);
 }
 
-.overlay-panel {
+.drive-screen .overlay-panel {
   border-color: var(--app-color-border);
   background: var(--app-color-surface-subtle);
   color: var(--app-color-ink-dark);
 }
 
-.overlay-panel span {
+.drive-screen .overlay-panel span {
   color: var(--app-color-muted);
 }
 
-.overlay-control-button {
+.drive-screen .overlay-control-button {
   border-color: var(--app-color-primary);
   color: var(--app-color-primary);
 }
 
-.workspace-loading {
+.drive-screen .workspace-loading {
   color: var(--app-color-muted);
 }
 
 @media (max-width: 420px) {
-  .shift-summary {
+  .drive-screen .shift-summary {
     grid-template-columns: 1fr;
   }
 }
-.driver-state-panel {
+.drive-screen .driver-state-panel {
   gap: var(--app-space-3);
   padding: clamp(18px, 5vw, 26px);
 }
 
-.driver-state-title {
+.drive-screen .driver-state-title {
   margin: 0;
   color: var(--app-color-ink-strong);
   font-size: clamp(1.45rem, 6vw, 1.9rem);
@@ -481,14 +481,14 @@
   letter-spacing: -0.035em;
 }
 
-.driver-state-guidance {
+.drive-screen .driver-state-guidance {
   margin: -4px 0 0;
   color: var(--app-color-muted-strong);
   font-size: 0.92rem;
   line-height: 1.45;
 }
 
-.swipe-action {
+.drive-screen .swipe-action {
   position: relative;
   display: flex;
   min-height: 76px;
@@ -506,17 +506,17 @@
   isolation: isolate;
 }
 
-.swipe-action:disabled {
+.drive-screen .swipe-action:disabled {
   opacity: 0.62;
   cursor: wait;
 }
 
-.swipe-action:focus-visible {
+.drive-screen .swipe-action:focus-visible {
   outline: 3px solid var(--app-color-focus);
   outline-offset: 3px;
 }
 
-.swipe-action-track {
+.drive-screen .swipe-action-track {
   position: absolute;
   z-index: 1;
   top: 9px;
@@ -528,7 +528,7 @@
   border-radius: 14px;
   background: var(--app-color-white);
   color: var(--app-color-primary-strong);
-  box-shadow: 0 3px 10px rgb(4 18 32 / 22%);
+  box-shadow: 0 3px 10px var(--app-color-shadow-handle);
   font-size: 1.8rem;
   font-weight: 800;
   transition: transform 70ms linear;
@@ -536,7 +536,7 @@
   pointer-events: none;
 }
 
-.swipe-action-label {
+.drive-screen .swipe-action-label {
   position: relative;
   z-index: 0;
   font-size: 1rem;
@@ -545,32 +545,32 @@
   pointer-events: none;
 }
 
-.swipe-action-hint {
+.drive-screen .swipe-action-hint {
   position: absolute;
   right: 14px;
-  color: rgb(255 255 255 / 75%);
+  color: var(--app-color-overlay-white-muted);
   font-size: 0.62rem;
   font-weight: 850;
   letter-spacing: 0.1em;
   pointer-events: none;
 }
 
-.fare-pending-detail {
+.drive-screen .fare-pending-detail {
   color: var(--app-color-muted-strong) !important;
 }
 
 @media (max-width: 380px) {
-  .swipe-action {
+  .drive-screen .swipe-action {
     padding-right: 60px;
     padding-left: 60px;
   }
 
-  .swipe-action-hint {
+  .drive-screen .swipe-action-hint {
     right: 9px;
     font-size: 0.55rem;
   }
 }
-.driver-form-backdrop {
+.drive-screen .driver-form-backdrop {
   position: fixed;
   z-index: 1000;
   inset: 0;
@@ -580,11 +580,11 @@
   padding: 12px;
   padding-top: max(12px, env(safe-area-inset-top));
   padding-bottom: max(12px, env(safe-area-inset-bottom));
-  background: rgb(8 20 30 / 68%);
+  background: var(--app-color-overlay-backdrop);
   overscroll-behavior: contain;
 }
 
-.driver-form-surface {
+.drive-screen .driver-form-surface {
   width: min(100%, 520px);
   display: flex;
   flex-direction: column;
@@ -596,11 +596,11 @@
   border-radius: 20px;
   background: var(--app-color-surface);
   color: var(--app-color-ink);
-  box-shadow: 0 20px 60px rgb(0 0 0 / 32%);
+  box-shadow: 0 20px 60px var(--app-color-shadow-strong);
   overscroll-behavior: contain;
 }
 
-.driver-context-form {
+.drive-screen .driver-context-form {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -610,7 +610,7 @@
   margin-top: 0;
 }
 
-.driver-form-fields {
+.drive-screen .driver-form-fields {
   display: grid;
   flex: 1 1 auto;
   min-height: 0;
@@ -619,7 +619,7 @@
   overscroll-behavior: contain;
 }
 
-.driver-form-actions {
+.drive-screen .driver-form-actions {
   display: grid;
   flex: 0 0 auto;
   gap: var(--app-space-2);
@@ -628,24 +628,24 @@
   background: var(--app-color-surface);
 }
 
-.driver-context-form h3 {
+.drive-screen .driver-context-form h3 {
   margin: 0 0 8px;
   color: var(--app-color-ink-strong);
   font-size: 1.25rem;
 }
 
-.driver-context-form button[type='submit'] {
+.drive-screen .driver-context-form button[type='submit'] {
   position: static;
   box-shadow: none;
 }
 
 @media (max-width: 520px) {
-  .driver-form-backdrop {
+  .drive-screen .driver-form-backdrop {
     align-items: flex-end;
     padding: 0;
   }
 
-  .driver-form-surface {
+  .drive-screen .driver-form-surface {
     width: 100%;
     height: 100dvh;
     max-height: 100dvh;
@@ -655,26 +655,26 @@
 }
 
 @media (max-height: 560px) {
-  .driver-form-backdrop {
+  .drive-screen .driver-form-backdrop {
     align-items: stretch;
   }
 
-  .driver-form-surface {
+  .drive-screen .driver-form-surface {
     max-height: 100dvh;
     border-radius: var(--app-radius-control);
   }
 
-  .driver-context-form {
+  .drive-screen .driver-context-form {
     gap: 7px;
   }
 
-  .driver-context-form input,
-  .driver-context-form button {
+  .drive-screen .driver-context-form input,
+  .drive-screen .driver-context-form button {
     min-height: 44px;
   }
 }
 
-.cancellation-type-options {
+.drive-screen .cancellation-type-options {
   display: grid;
   gap: var(--app-space-2);
   margin: 0;
@@ -682,14 +682,14 @@
   border: 0;
 }
 
-.cancellation-type-options legend {
+.drive-screen .cancellation-type-options legend {
   margin-bottom: 8px;
   color: var(--app-color-ink-secondary);
   font-size: 0.9rem;
 }
 
-.end-shift-form .choice-button,
-.end-shift-form .zero-fee-button {
+.drive-screen .end-shift-form .choice-button,
+.drive-screen .end-shift-form .zero-fee-button {
   min-height: 52px;
   border: 1px solid var(--app-color-border-strong);
   border-radius: var(--app-radius-control);
@@ -698,20 +698,20 @@
   font-weight: 750;
 }
 
-.end-shift-form .choice-button.selected {
+.drive-screen .end-shift-form .choice-button.selected {
   border-color: var(--app-color-primary);
   background: var(--app-color-primary-soft);
   color: var(--app-color-primary-strong);
-  outline: 2px solid rgb(23 109 168 / 18%);
+  outline: 2px solid var(--app-color-primary-focus-strong);
 }
 
-.end-shift-form .zero-fee-button {
+.drive-screen .end-shift-form .zero-fee-button {
   border-color: var(--app-color-success-border);
   background: var(--app-color-success-soft);
   color: var(--app-color-success-ink);
 }
 
-.fare-total {
+.drive-screen .fare-total {
   padding: 12px 14px;
   border-radius: var(--app-radius-control);
   background: var(--app-color-primary-soft);
@@ -719,7 +719,7 @@
   font-size: 1.15rem;
   font-weight: 800;
 }
-.shift-context {
+.drive-screen .shift-context {
   margin: -8px 0 0;
   color: var(--app-color-muted);
   font-size: 0.78rem;
@@ -728,13 +728,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-.driver-utility-disclosure {
+.drive-screen .driver-utility-disclosure {
   margin-top: 14px;
   border-top: 1px solid var(--app-color-border-soft);
   color: var(--app-color-muted);
 }
 
-.driver-utility-disclosure > summary {
+.drive-screen .driver-utility-disclosure > summary {
   min-height: 44px;
   display: flex;
   align-items: center;
@@ -744,16 +744,16 @@
   list-style-position: inside;
 }
 
-.driver-utility-disclosure[open] > summary {
+.drive-screen .driver-utility-disclosure[open] > summary {
   margin-bottom: 8px;
   color: var(--app-color-ink-secondary);
 }
 
-.driver-utility-disclosure .overlay-panel {
+.drive-screen .driver-utility-disclosure .overlay-panel {
   margin-top: 0;
 }
 
-.driver-utility-disclosure .end-shift-trigger {
+.drive-screen .driver-utility-disclosure .end-shift-trigger {
   min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--app-color-border-strong);
@@ -764,24 +764,24 @@
   font-weight: 700;
 }
 
-.driver-utility-disclosure .end-shift-form {
+.drive-screen .driver-utility-disclosure .end-shift-form {
   margin-top: 8px;
 }
 
-.utility-description {
+.drive-screen .utility-description {
   margin: 0 0 10px;
   color: var(--app-color-muted);
   font-size: 0.82rem;
 }
 
 /* Drive-owned fare entry details, kept with the Drive feature. */
-#fare-amount {
+.drive-screen #fare-amount {
   min-height: 64px;
   font-size: 1.35rem;
   font-weight: 800;
 }
 
-.form-context {
+.drive-screen .form-context {
   margin: 0;
   color: var(--app-color-muted);
   font-size: 0.82rem;

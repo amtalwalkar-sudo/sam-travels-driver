@@ -30,15 +30,23 @@ describe('feature registry', () => {
   it('rejects blank feature identifiers', () => {
     expect(() =>
       createFeatureRegistry([{ id: ' ', label: 'Invalid', component: screen }]),
-    ).toThrow('Feature id cannot be empty.')
+    ).toThrow('Feature id must use lowercase letters, numbers, and hyphens.')
   })
 
-  it('rejects feature identifiers with surrounding whitespace', () => {
+  it('rejects identifiers outside the stable lowercase feature-id format', () => {
     expect(() =>
       createFeatureRegistry([
-        { id: ' drive ', label: 'Drive', component: screen },
+        { id: 'Drive Screen', label: 'Drive', component: screen },
       ]),
-    ).toThrow('Feature id cannot contain surrounding whitespace.')
+    ).toThrow('Feature id must use lowercase letters, numbers, and hyphens.')
+  })
+
+  it('returns a frozen registry and frozen feature definitions', () => {
+    const registry = createFeatureRegistry([
+      { id: 'drive', label: 'Drive', component: screen },
+    ])
+    expect(Object.isFrozen(registry)).toBe(true)
+    expect(Object.isFrozen(registry[0])).toBe(true)
   })
 
   it('rejects blank navigation labels', () => {

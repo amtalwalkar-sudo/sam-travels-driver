@@ -1,4 +1,4 @@
-.timeline-drive-keepalive {
+.timeline-screen .timeline-drive-keepalive {
   display: none;
 }
 
@@ -17,36 +17,36 @@
   color: var(--app-color-on-canvas);
 }
 
-.timeline-heading {
+.timeline-screen .timeline-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--app-space-4);
 }
 
-.timeline-heading h2 {
+.timeline-screen .timeline-heading h2 {
   margin-top: 0;
   margin-bottom: 8px;
   font-size: clamp(1.8rem, 8vw, 2.6rem);
   line-height: 1.08;
 }
 
-.timeline-intro,
-.timeline-footnote {
+.timeline-screen .timeline-intro,
+.timeline-screen .timeline-footnote {
   max-width: 58ch;
   color: var(--app-color-muted-on-light);
   font-size: 0.9rem;
   line-height: 1.55;
 }
 
-.timeline-actions {
+.timeline-screen .timeline-actions {
   display: flex;
   align-items: center;
   gap: var(--app-space-2);
 }
 
-.timeline-refresh,
-.timeline-export {
+.timeline-screen .timeline-refresh,
+.timeline-screen .timeline-export {
   min-height: 46px;
   padding: 0 16px;
   border: 1px solid var(--app-color-timeline-border);
@@ -57,14 +57,14 @@
   white-space: nowrap;
 }
 
-.timeline-refresh:disabled,
-.timeline-export:disabled {
+.timeline-screen .timeline-refresh:disabled,
+.timeline-screen .timeline-export:disabled {
   opacity: 0.45;
 }
 
-.timeline-status,
-.timeline-empty,
-.timeline-error {
+.timeline-screen .timeline-status,
+.timeline-screen .timeline-empty,
+.timeline-screen .timeline-error {
   padding: 18px;
   border: 1px solid var(--app-color-timeline-border-muted);
   border-radius: 14px;
@@ -72,12 +72,12 @@
   color: var(--app-color-timeline-ink-soft);
 }
 
-.timeline-error {
+.timeline-screen .timeline-error {
   border-color: var(--app-color-danger-border);
   color: var(--app-color-danger-ink);
 }
 
-.timeline-list {
+.timeline-screen .timeline-list {
   display: grid;
   gap: 0;
   margin: 0;
@@ -85,7 +85,7 @@
   list-style: none;
 }
 
-.timeline-item {
+.timeline-screen .timeline-item {
   position: relative;
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr);
@@ -93,7 +93,7 @@
   padding-bottom: 16px;
 }
 
-.timeline-item:not(:last-child)::before {
+.timeline-screen .timeline-item:not(:last-child)::before {
   position: absolute;
   top: 12px;
   bottom: -2px;
@@ -103,7 +103,7 @@
   content: '';
 }
 
-.timeline-marker {
+.timeline-screen .timeline-marker {
   z-index: 1;
   width: 14px;
   height: 14px;
@@ -114,17 +114,17 @@
   box-shadow: 0 0 0 1px var(--app-color-timeline-marker);
 }
 
-.timeline-item--fuel .timeline-marker {
+.timeline-screen .timeline-item--fuel .timeline-marker {
   background: var(--app-color-warning-marker);
   box-shadow: 0 0 0 1px var(--app-color-warning-marker);
 }
 
-.timeline-item--cancellation .timeline-marker {
+.timeline-screen .timeline-item--cancellation .timeline-marker {
   background: var(--app-color-danger-marker);
   box-shadow: 0 0 0 1px var(--app-color-danger-marker);
 }
 
-.timeline-card {
+.timeline-screen .timeline-card {
   min-width: 0;
   padding: 14px 16px;
   border: 1px solid var(--app-color-timeline-card-border);
@@ -132,65 +132,65 @@
   background: var(--app-color-timeline-card);
 }
 
-.timeline-card-heading {
+.timeline-screen .timeline-card-heading {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--app-space-3);
 }
 
-.timeline-card h3 {
+.timeline-screen .timeline-card h3 {
   margin: 0;
   color: var(--app-color-on-canvas);
   font-size: 1rem;
 }
 
-.timeline-card-heading strong {
+.timeline-screen .timeline-card-heading strong {
   color: var(--app-color-timeline-amount);
   font-size: 0.94rem;
   white-space: nowrap;
 }
 
-.timeline-detail {
+.timeline-screen .timeline-detail {
   margin: 8px 0;
   color: var(--app-color-timeline-detail);
   font-size: 0.88rem;
   line-height: 1.45;
 }
 
-.timeline-card time {
+.timeline-screen .timeline-card time {
   color: var(--app-color-timeline-time);
   font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
 }
 
-.timeline-recorded {
+.timeline-screen .timeline-recorded {
   margin: 5px 0 0;
   color: var(--app-color-timeline-muted);
   font-size: 0.76rem;
 }
 
-.timeline-footnote {
+.timeline-screen .timeline-footnote {
   margin: 0;
   font-size: 0.78rem;
 }
 
 @media (max-width: 480px) {
-  .timeline-heading {
+  .timeline-screen .timeline-heading {
     flex-direction: column;
   }
 
-  .timeline-actions {
+  .timeline-screen .timeline-actions {
     width: 100%;
   }
 
-  .timeline-refresh,
-  .timeline-export {
+  .timeline-screen .timeline-refresh,
+  .timeline-screen .timeline-export {
     flex: 1;
   }
 }
 
-.timeline-correct {
+.timeline-screen .timeline-correct {
   min-height: 40px;
   margin-top: 10px;
   padding: 0 12px;
@@ -202,7 +202,7 @@
   font-weight: 700;
 }
 
-.correction-form {
+.timeline-screen .correction-form {
   display: grid;
   gap: 14px;
   padding: 18px;
@@ -211,20 +211,20 @@
   background: var(--app-color-timeline-card);
 }
 
-.correction-form-heading {
+.timeline-screen .correction-form-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--app-space-3);
 }
 
-.correction-form-heading h3 {
+.timeline-screen .correction-form-heading h3 {
   margin: 0 0 5px;
   color: var(--app-color-on-canvas);
 }
 
-.correction-form-heading button,
-.correction-form-actions button {
+.timeline-screen .correction-form-heading button,
+.timeline-screen .correction-form-actions button {
   min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--app-color-border-strong-dark);
@@ -234,14 +234,14 @@
   font-weight: 650;
 }
 
-.correction-target-id {
+.timeline-screen .correction-target-id {
   margin: 0;
   color: var(--app-color-muted-on-canvas);
   font-size: 0.78rem;
   overflow-wrap: anywhere;
 }
 
-.correction-form label {
+.timeline-screen .correction-form label {
   display: grid;
   gap: 7px;
   color: var(--app-color-ink-soft);
@@ -249,9 +249,9 @@
   font-weight: 650;
 }
 
-.correction-form input,
-.correction-form select,
-.correction-form textarea {
+.timeline-screen .correction-form input,
+.timeline-screen .correction-form select,
+.timeline-screen .correction-form textarea {
   width: 100%;
   min-height: 48px;
   padding: 11px 12px;
@@ -262,11 +262,11 @@
   font: inherit;
 }
 
-.correction-form textarea {
+.timeline-screen .correction-form textarea {
   resize: vertical;
 }
 
-.correction-previous {
+.timeline-screen .correction-previous {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -275,41 +275,41 @@
   font-size: 0.84rem;
 }
 
-.correction-previous strong {
+.timeline-screen .correction-previous strong {
   color: var(--app-color-white);
   font-variant-numeric: tabular-nums;
 }
 
-.correction-form-actions {
+.timeline-screen .correction-form-actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--app-space-2);
 }
 
-.correction-form-actions .correction-save {
+.timeline-screen .correction-form-actions .correction-save {
   border-color: var(--app-color-primary);
   background: var(--app-color-primary);
   color: var(--app-color-white);
 }
 
-.correction-form button:disabled {
+.timeline-screen .correction-form button:disabled {
   opacity: 0.55;
 }
 
-.correction-error {
+.timeline-screen .correction-error {
   margin: 0;
   color: var(--app-color-danger-ink);
   font-size: 0.85rem;
 }
 
-.correction-audit-note {
+.timeline-screen .correction-audit-note {
   margin: 0;
   color: var(--app-color-muted-on-canvas);
   font-size: 0.76rem;
   line-height: 1.45;
 }
 
-.timeline-location {
+.timeline-screen .timeline-location {
   display: grid;
   gap: 3px;
   margin: 8px 0;
@@ -318,40 +318,40 @@
   line-height: 1.4;
 }
 
-.timeline-location strong {
+.timeline-screen .timeline-location strong {
   font-weight: 700;
 }
 
-.timeline-location-secondary,
-.timeline-location small,
-.timeline-location-full {
+.timeline-screen .timeline-location-secondary,
+.timeline-screen .timeline-location small,
+.timeline-screen .timeline-location-full {
   color: var(--app-color-correction-muted);
   font-size: 0.76rem;
 }
 
-.timeline-location--unavailable {
+.timeline-screen .timeline-location--unavailable {
   margin: 8px 0;
 }
 
-.timeline-location-full summary {
+.timeline-screen .timeline-location-full summary {
   width: fit-content;
   margin-top: 3px;
   cursor: pointer;
 }
 
-.timeline-location-full p {
+.timeline-screen .timeline-location-full p {
   margin: 5px 0 0;
   color: var(--app-color-timeline-line);
   overflow-wrap: anywhere;
 }
 
-.timeline-attribution {
+.timeline-screen .timeline-attribution {
   margin: 0;
   color: var(--app-color-timeline-muted);
   font-size: 0.72rem;
 }
 
-.timeline-attribution a {
+.timeline-screen .timeline-attribution a {
   color: var(--app-color-timeline-accent);
   text-decoration: underline;
   text-underline-offset: 2px;

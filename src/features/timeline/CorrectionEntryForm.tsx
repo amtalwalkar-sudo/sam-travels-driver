@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { ActionButton } from '../../app/ui'
 import type {
   CorrectionField,
   CorrectionTargetType,
@@ -72,9 +73,14 @@ export default function CorrectionEntryForm({
           <h3>Correct {targetType}</h3>
           <p className="correction-target-id">Record {targetId}</p>
         </div>
-        <button type="button" onClick={onCancel} disabled={saving}>
+        <ActionButton
+          variant="quiet"
+          type="button"
+          onClick={onCancel}
+          disabled={saving}
+        >
           Close
-        </button>
+        </ActionButton>
       </div>
 
       <label>
@@ -131,10 +137,16 @@ export default function CorrectionEntryForm({
       )}
 
       <div className="correction-form-actions">
-        <button type="button" onClick={onCancel} disabled={saving}>
+        <ActionButton
+          variant="secondary"
+          type="button"
+          onClick={onCancel}
+          disabled={saving}
+        >
           Cancel
-        </button>
-        <button
+        </ActionButton>
+        <ActionButton
+          variant="primary"
           type="submit"
           className="correction-save"
           disabled={
@@ -145,7 +157,7 @@ export default function CorrectionEntryForm({
           }
         >
           {saving ? 'Saving…' : 'Save correction'}
-        </button>
+        </ActionButton>
       </div>
       <p className="correction-audit-note">
         The original record stays unchanged. This correction is saved with its
