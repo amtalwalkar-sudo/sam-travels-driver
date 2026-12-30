@@ -23,8 +23,8 @@ function crossFeatureImports(file: URL): string[] {
   if (!owner) return []
   const source = readFileSync(file, 'utf8')
   const imports = source.matchAll(/(?:from\s*|import\s*\()\s*['"]([^'"]+)['"]/g)
-  return Array.from(imports, (match) => match[1]).filter((specifier) => {
-    if (!specifier.startsWith('.')) return false
+  return Array.from(imports, (match) => match[1]).filter((specifier): specifier is string => {
+    if (!specifier?.startsWith('.')) return false
     const target = featureOwner(new URL(specifier, file))
     return target !== null && target !== owner
   })
