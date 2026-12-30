@@ -134,6 +134,7 @@ const env: Env = {
     'backup-2026-01': b64(new Uint8Array(32).fill(4)),
   }),
   ACTIVE_BACKUP_KEY_ID: 'backup-2026-01',
+  BACKUP_ROOT_PATH: '/snapshots',
 }
 const req = (path: string, init: RequestInit = {}) =>
   new Request(`https://backup.example.com${path}`, {
