@@ -148,9 +148,11 @@ This register captures decisions that future implementation must preserve. New p
 
 - Application-level local database encryption is deferred. Reassess against the
   actual device threat model and key-recovery design before implementation.
-- Production Vite source maps are disabled. Public exposure of maps from prior
-  deployments must still be checked against the deployed asset URLs after the
-  next Pages deployment.
+- Production Vite source maps are disabled. On 2026-12-30, the current
+  production deployment publicly returned HTTP 200 for
+  `/assets/index-CRgi_NZL.js.map` and
+  `/assets/index-C5M3diuT.css.map`. A post-deployment check must confirm both
+  legacy URLs are no longer accessible.
 - Cloudflare Worker request rate limits are configured separately for OAuth
   initiation/callback/completion and authenticated backup API routes. The
   built-in Workers Rate Limiting API is approximate per Cloudflare location,
