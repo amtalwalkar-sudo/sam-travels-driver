@@ -4,7 +4,7 @@ import {BackupEngine,BackupRestoreEngine,createDefaultBackupDatasetRegistry,vali
 import {createDriverStateRepository} from '../../infrastructure/persistence/createDriverStateRepository'
 import './backup.css'
 interface NativeVault {saveBackupSession(o:{token:string}):Promise<void>;getBackupSession():Promise<{token:string|null}>;clearBackupSession():Promise<void>;consumeBackupOAuthCallback():Promise<{uri:string|null}>;scheduleDailyBackup():Promise<void>;consumeBackupDue():Promise<{due:boolean}>}
-const nativeVault=registerPlugin<NativeVault>('DriverState')
+const nativeVault=registerPlugin<NativeVault>('BackupVault')
 const VAULT_DB='sam-travels-backup-vault',LAST='sam-travels-driver:backup:last-success:v1',DAY=86400000
 async function vault(token?:string|null,clear=false):Promise<string|null>{
  if(Capacitor.isNativePlatform()){if(clear){await nativeVault.clearBackupSession();return null}if(token){await nativeVault.saveBackupSession({token});return token}return (await nativeVault.getBackupSession()).token}
