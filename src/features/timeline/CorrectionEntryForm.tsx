@@ -73,7 +73,12 @@ export default function CorrectionEntryForm({
           <h3>Correct {targetType}</h3>
           <p className="correction-target-id">Record {targetId}</p>
         </div>
-        <ActionButton variant="quiet" type="button" onClick={onCancel} disabled={saving}>
+        <ActionButton
+          variant="quiet"
+          type="button"
+          onClick={onCancel}
+          disabled={saving}
+        >
           Close
         </ActionButton>
       </div>
@@ -132,7 +137,12 @@ export default function CorrectionEntryForm({
       )}
 
       <div className="correction-form-actions">
-        <ActionButton variant="secondary" type="button" onClick={onCancel} disabled={saving}>
+        <ActionButton
+          variant="secondary"
+          type="button"
+          onClick={onCancel}
+          disabled={saving}
+        >
           Cancel
         </ActionButton>
         <ActionButton
