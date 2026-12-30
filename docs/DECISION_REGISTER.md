@@ -116,3 +116,16 @@ This register captures decisions that future implementation must preserve. New p
 - Preserve effective-dated changes and the history needed to explain prior financial calculations. Do not overwrite historical terms in a way that silently rewrites prior periods.
 - See [Data Lifecycle, Retention, and Reset Policy](./DATA_LIFECYCLE_AND_RESET_POLICY.md) for the full future contract and required per-module design declaration.
 - This is documentation only. It does not implement future Driver, Vehicle, Compliance, Loans, or Fixed Expenses modules and does not change the current app or reset behaviour.
+
+## 12. Production and Development data isolation
+
+- The existing SAM Travels Driver app and its real operational records are the Production environment. The phone remains the live source of truth; Dropbox remains a recovery-copy destination.
+- Future development and testing must use a separately identifiable and installable Development/Testing app (Option A), with its own app identity, local database/storage, environment configuration, credentials, encryption material, and test backup destination.
+- Development/Testing must never share Production live storage, Dropbox authorization, backup folders, or encryption keys. It must not write to, reset, restore over, or delete Production records or snapshots.
+- Synthetic test data is the default. If realistic business data is necessary for testing, use only a deliberately created, minimized/sanitized, one-way sandbox copy with no write-back or synchronization path to Production.
+- Future financial calculators and analytics must read Production source records without modifying them. Derived calculations, assumptions, scenarios, and cached results must be stored separately and retain enough provenance to explain them.
+- Reset, restore, migration, and test-seeding operations must verify their target environment and fail closed when it is unknown or inconsistent. Production deletion is never an ordinary testing operation.
+- The existing Clean Test Data function currently clears all registered operational datasets and deletes all backup snapshots in its configured Dropbox storage; it is not an isolated test reset. Do not use it in Production to prepare for testing. This documentation does not change that implementation.
+- Every future environment, module, calculator, or test workflow must declare its environment, storage boundary, read/write permissions, derived-data location, backup configuration, reset/retention/restore impact, and fail-closed environment verification before implementation.
+- See [Production and Development Data Isolation Policy](./PRODUCTION_AND_DEVELOPMENT_DATA_ISOLATION.md) for the full frozen contract.
+- **Documentation only:** no second app, build flavor, database, migration, Dropbox configuration, calculator, reset change, or other implementation is authorized or performed by this decision.
