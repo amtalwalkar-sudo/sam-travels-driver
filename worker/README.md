@@ -18,38 +18,66 @@ Deliveries 4A and 4B establish the Worker security foundation and restricted Dro
 - Upload success is reported only after a read-back decrypt/digest check. Listing returns bounded snapshot metadata; download revalidates the encrypted envelope, authenticated context, package inventory, and dataset digests.
 - Retention is capped at 30 verified snapshot objects. Deletion is attempted only after the just-uploaded object has been read back successfully and appears as the newest Dropbox object. Monthly archives are not created.
 
+## Environment isolation
+
+The Worker has two explicitly named, isolated Cloudflare environments. Never deploy the base Worker without an environment.
+
+| Setting | Preview | Production |
+| --- | --- | --- |
+| Worker | `sam-travels-backup-preview` | `sam-travels-backup` |
+| Worker URL | `https://sam-travels-backup-preview.amtalwalkar.workers.dev` | `https://sam-travels-backup.amtalwalkar.workers.dev` |
+| PWA origin | `https://integration-backup-foundation-run-1.sam-travels-driver.pages.dev` | `https://sam-travels-driver.pages.dev` |
+| OAuth callback | Preview Worker `/oauth/dropbox/callback` | Production Worker `/oauth/dropbox/callback` |
+| Durable Object | Separate preview namespace | Separate production namespace |
+| Backup key ID | `backup-preview-2026-01` | `backup-2026-01` |
+
+The preview Pages branch hostname is derived from the current integration branch. If the Pages project uses a different branch-alias hostname, update the preview PWA return URI and exact origin allow-list in `wrangler.toml` before provisioning. Do not add a wildcard origin. The production Pages hostname shown here is the repository's current Pages URL; confirm the actual production custom domain, if one is configured, and use that exact origin consistently.
+
+Each environment must have its own Dropbox App Folder application (or an explicitly isolated test app), OAuth app key/secret, token-encryption key, backup keyring, and offline escrow. Never reuse production secrets or Dropbox data in Preview. Configure the Preview and Production Dropbox applications with their respective exact Worker callback URLs.
+
 ## Bindings and secrets
 
-Only one Cloudflare binding is required: the singleton `OWNER_GUARD` SQLite Durable Object configured in `wrangler.toml`. No KV namespace, D1 database, or separate backup catalogue is used. Snapshot history is discovered from Dropbox.
+Each Worker environment has its own singleton SQLite Durable Object binding named `OWNER_GUARD`. Cloudflare creates an isolated namespace per environment. No KV namespace, D1 database, or separate backup catalogue is used. Snapshot history is discovered from that environment's Dropbox App Folder.
 
-Set these with Wrangler Secrets. Never commit values or place them in the PWA bundle:
+Set these with Wrangler Secrets separately for each environment. Never commit values or place them in the PWA bundle:
 
 - `DROPBOX_APP_KEY`
 - `DROPBOX_APP_SECRET`
 - `TOKEN_ENCRYPTION_KEY` — base64 of exactly 32 random bytes; separate from backup keys.
 - `BACKUP_KEYRING_JSON` — JSON object mapping key IDs to base64-encoded 32-byte keys. Retain old versions until all associated snapshots expire.
 
-`ACTIVE_BACKUP_KEY_ID` is a non-secret Worker variable and must name a key in the keyring. Generate keys using a trusted shell, for example `openssl rand -base64 32`, and keep access-controlled offline escrow copies. Never paste generated values into chat or source control.
+`ACTIVE_BACKUP_KEY_ID` is a non-secret environment variable and must name a key in that environment's keyring. Generate keys using a trusted shell, for example `openssl rand -base64 32`, and keep access-controlled offline escrow copies. Never paste generated values into chat or source control. Never use the same keys across Preview and Production.
 
 ## Provisioning
 
-1. Create a Dropbox app with **App Folder** access only.
-2. Replace the Worker hostname and PWA origin placeholders in `wrangler.toml`. Register the exact callback URI in the Dropbox app console.
-3. Generate independent token-encryption and backup keys; escrow the backup key versions and test the recovery procedure before production backup writes.
-4. Configure secrets:
+1. Create separate Dropbox App Folder applications for Preview and Production. Give each only App Folder access. Register each environment's exact callback URL in its matching Dropbox application.
+2. Confirm the Pages branch alias and production Pages origin. If either differs from the values in `wrangler.toml`, correct the PWA return URI and origin allow-list before deployment.
+3. Generate separate token-encryption and backup keys per environment. Keep access-controlled offline escrow copies and test key recovery before production backup writes.
+4. Configure each environment's four Worker secrets (the commands prompt securely; do not place secret values in CI or source control):
    ```sh
-   npx wrangler secret put DROPBOX_APP_KEY --config worker/wrangler.toml
-   npx wrangler secret put DROPBOX_APP_SECRET --config worker/wrangler.toml
-   npx wrangler secret put TOKEN_ENCRYPTION_KEY --config worker/wrangler.toml
-   npx wrangler secret put BACKUP_KEYRING_JSON --config worker/wrangler.toml
-   ```
-5. Deploy from the worker directory using Wrangler 4:
-   ```sh
-   npx wrangler@4 deploy --config wrangler.toml
-   ```
-6. Verify `GET /health`, then test OAuth, owner binding, and encrypted token storage before integrating the app in 4C.
+   npx wrangler@4 secret put DROPBOX_APP_KEY --env preview --config worker/wrangler.toml
+   npx wrangler@4 secret put DROPBOX_APP_SECRET --env preview --config worker/wrangler.toml
+   npx wrangler@4 secret put TOKEN_ENCRYPTION_KEY --env preview --config worker/wrangler.toml
+   npx wrangler@4 secret put BACKUP_KEYRING_JSON --env preview --config worker/wrangler.toml
 
-Do not deploy with placeholder hostnames. No production secret values are stored in this repository.
+   npx wrangler@4 secret put DROPBOX_APP_KEY --env production --config worker/wrangler.toml
+   npx wrangler@4 secret put DROPBOX_APP_SECRET --env production --config worker/wrangler.toml
+   npx wrangler@4 secret put TOKEN_ENCRYPTION_KEY --env production --config worker/wrangler.toml
+   npx wrangler@4 secret put BACKUP_KEYRING_JSON --env production --config worker/wrangler.toml
+   ```
+5. Set Cloudflare Pages build variable `VITE_BACKUP_WORKER_URL` independently:
+   - Preview: `https://sam-travels-backup-preview.amtalwalkar.workers.dev`
+   - Production: `https://sam-travels-backup.amtalwalkar.workers.dev`
+   Set it as a plain-text Pages environment variable for Preview and Production, then trigger a new build for each. A missing value intentionally disables cloud backup; the app never falls back to the production Worker.
+6. Deploy only the intended Worker environment:
+   ```sh
+   npx wrangler@4 deploy --env preview --config worker/wrangler.toml
+   # Production is a separate, deliberate operation:
+   npx wrangler@4 deploy --env production --config worker/wrangler.toml
+   ```
+7. Verify `GET /health` for each Worker and perform OAuth/account-binding/upload/restore smoke tests against Preview first. Production provisioning and deployment require explicit operational authorization and are not part of CI.
+
+Do not deploy until exact hostnames, Dropbox callbacks, secrets, and key escrow are confirmed. No production secret values are stored in this repository.
 
 ## API contract
 
