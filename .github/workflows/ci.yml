@@ -31,10 +31,111 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Show deploy workflow formatter output (temporary)
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Validate Cloudflare Worker bundle
+        run: npx wrangler@4 deploy --dry-run --outdir /tmp/sam-travels-backup-worker --config worker/wrangler.toml
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build PWA
+        env:
+          VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
+        run: npm run build
+      - name: Check deployed source-map exposure
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF: ${{ github.ref }}
         run: |
-          npx prettier --write .github/workflows/deploy-backup-worker.yml
-          git diff -- .github/workflows/deploy-backup-worker.yml
+          node --input-type=module <<'NODE'
+          const onMainPush = process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF === 'refs/heads/main';
+          const base = onMainPush
+            ? 'https://sam-travels-driver.pages.dev/'
+            : 'https://462bd094.sam-travels-driver.pages.dev/';
+          const legacyMaps = [
+            'https://sam-travels-driver.pages.dev/assets/index-CRgi_NZL.js.map',
+            'https://sam-travels-driver.pages.dev/assets/index-C5M3diuT.css.map',
+          ];
+          let page;
+          for (let attempt = 0; attempt < (onMainPush ? 30 : 1); attempt += 1) {
+            page = await fetch(base, { cache: 'no-store' });
+            if (page.ok) {
+              const html = await page.clone().text();
+              if (!onMainPush || !html.includes('index-CRgi_NZL.js')) break;
+            }
+            if (attempt === (onMainPush ? 29 : 0)) {
+              throw new Error(`Could not verify the expected Pages deployment at ${base}`);
+            }
+            await new Promise(resolve => setTimeout(resolve, 20000));
+          }
+          const html = await page.text();
+          const paths = [
+            ...[...html.matchAll(/<script[^>]+src=["']([^"']+\.js(?:\?[^"']*)?)["']/gi)].map(m => m[1]),
+            ...[...html.matchAll(/<link[^>]+href=["']([^"']+\.css(?:\?[^"']*)?)["']/gi)].map(m => m[1]),
+          ];
+          const targets = onMainPush
+            ? legacyMaps
+            : [...new Set(paths)].map(path => {
+                const asset = new URL(path, base);
+                return new URL(asset.href + '.map').href;
+              });
+          let exposed = false;
+          for (const target of targets) {
+            const response = await fetch(target + (target.includes('?') ? '&' : '?') + 'source-map-audit=1', {
+              method: 'GET',
+              cache: 'no-store',
+            });
+            console.log(`${response.status} ${target}`);
+            if (response.ok) exposed = true;
+          }
+          if (exposed) {
+            console.error('A source map is publicly accessible. Inspect the URLs above.');
+            process.exit(1);
+          }
+          console.log(onMainPush
+            ? 'Previously exposed production source-map URLs are no longer publicly accessible.'
+            : 'No source maps are publicly accessible for the new preview build.');
+          NODE
+name: CI
+
+on:
+  push:
+    branches: [main, 'foundation/**', 'feature/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Typecheck, lint, tests and build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
 
       - name: Check formatting
         run: npm run format:check
