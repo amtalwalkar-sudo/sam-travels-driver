@@ -140,10 +140,7 @@ type SnapshotSummary = {
 export default function BackupScreen() {
   const base = (import.meta.env.VITE_BACKUP_WORKER_URL ?? '').replace(/\/$/, '')
   const registry = useMemo(() => createDefaultBackupDatasetRegistry(), [])
-  const adapter = useMemo(
-    () => createDriverStateRepository() as unknown as BackupRestoreAdapter,
-    [],
-  )
+  const adapter = useBackupAdapter()
   const [token, setToken] = useState<string | null>(null),
     [connected, setConnected] = useState(false),
     [history, setHistory] = useState<SnapshotSummary[]>([])
