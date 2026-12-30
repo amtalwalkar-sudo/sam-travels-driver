@@ -136,8 +136,8 @@ h2 {
   place-items: center;
   padding: max(24px, env(safe-area-inset-top)) 20px
     max(24px, env(safe-area-inset-bottom));
-  background: #101820;
-  color: #f4f6f8;
+  background: var(--app-color-canvas);
+  color: var(--app-color-on-canvas);
 }
 
 .startup-permission-card {
@@ -175,8 +175,8 @@ h2 {
 .startup-permission-primary {
   margin-top: 4px;
   border: 0;
-  background: #58c58a;
-  color: #102019;
+  background: var(--app-color-success);
+  color: var(--app-color-on-success);
 }
 
 .startup-permission-secondary {
