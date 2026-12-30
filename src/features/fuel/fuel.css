@@ -46,12 +46,12 @@
 
 .fuel-form-heading .eyebrow {
   margin-bottom: 6px;
-  color: #587087;
+  color: var(--app-color-muted-strong);
 }
 
 .fuel-form-heading h2 {
   margin: 0;
-  color: #132b40;
+  color: var(--app-color-ink-strong);
   font-size: 1.55rem;
 }
 
@@ -61,8 +61,8 @@
   height: 44px;
   border: 1px solid var(--app-color-border-strong);
   border-radius: var(--app-radius-control);
-  background: #fff;
-  color: #29455d;
+  background: var(--app-color-white);
+  color: var(--app-color-ink-secondary);
   font-size: 1.6rem;
 }
 
@@ -79,7 +79,7 @@
 }
 
 .fuel-entry-form > label:not(.fuel-partial-toggle) {
-  color: #29455d;
+  color: var(--app-color-ink-secondary);
   font-size: 0.86rem;
   font-weight: 750;
 }
@@ -90,7 +90,7 @@
   padding: 12px 14px;
   border: 1px solid var(--app-color-border-strong);
   border-radius: var(--app-radius-control);
-  background: #fff;
+  background: var(--app-color-white);
   color: var(--app-color-ink);
   font-size: 1.08rem;
   font-variant-numeric: tabular-nums;
@@ -110,7 +110,7 @@
   padding: 12px 14px;
   border-radius: var(--app-radius-control);
   background: var(--app-color-primary-soft);
-  color: #29455d;
+  color: var(--app-color-ink-secondary);
   font-size: 0.9rem;
 }
 
@@ -129,8 +129,8 @@
   padding: 10px 12px;
   border: 1px solid var(--app-color-border-strong);
   border-radius: var(--app-radius-control);
-  background: #fff;
-  color: #29455d;
+  background: var(--app-color-white);
+  color: var(--app-color-ink-secondary);
 }
 
 .fuel-partial-toggle input {
@@ -179,7 +179,7 @@
 .fuel-save-button {
   border: 0;
   background: var(--app-color-primary);
-  color: #fff;
+  color: var(--app-color-white);
 }
 
 .fuel-save-button:disabled {
@@ -189,7 +189,7 @@
 .fuel-cancel-button {
   border: 1px solid var(--app-color-border-strong);
   background: transparent;
-  color: #29455d;
+  color: var(--app-color-ink-secondary);
 }
 
 @media (max-width: 520px) {
