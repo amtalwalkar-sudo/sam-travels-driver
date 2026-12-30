@@ -1,6 +1,6 @@
 # Cloudflare Backup Worker — Deliveries 4A and 4B
 
-Delivery 4A establishes the single-owner authentication/security foundation. Delivery 4B adds the restricted Dropbox App Folder storage adapter. App settings, scheduling, and replacement-device restore orchestration remain later deliveries.
+Deliveries 4A and 4B establish the Worker security foundation and restricted Dropbox App Folder adapter. Deliveries 4C and 4D add app-side connection, secure session storage, daily due scheduling, backup history, and explicit replacement-device restore.
 
 ## Implemented
 
@@ -77,7 +77,16 @@ The repository CI runs Worker TypeScript checking, Worker unit/security tests, a
 - All control-plane state is held in the singleton Durable Object using transactions. This avoids KV eventual-consistency races for account binding, OAuth state/tickets, session issuance, and revocation. Only the refresh token ciphertext is stored; plaintext refresh/access tokens never enter persistent storage.
 - Access tokens are short-lived and are refreshed server-side for each Dropbox operation. They are not stored in the Durable Object. The refresh token remains encrypted with the separate `TOKEN_ENCRYPTION_KEY`.
 - Configure Cloudflare rate limiting before public production exposure. Delivery 4E adds the remaining abuse/failure acceptance tests.
-- Delivery 4C must store the 30-day bearer session only in platform secure storage. Never put it in URLs, analytics, logs, or ordinary browser localStorage.
+- Delivery 4C stores the 30-day bearer session in Android Keystore-backed AES-GCM storage or PWA IndexedDB encrypted with a non-extractable WebCrypto key. Never put it in URLs, analytics, logs, or ordinary browser localStorage.
 - There is no public owner-reset endpoint. Changing the bound Dropbox account requires a separately authorized operational reset with an audit trail.
 - Disconnect does not release the company account binding. The same Dropbox account must reconnect.
 - This code does not create, escrow, or deploy production secrets. Key custody and rotation drills remain release gates.
+
+
+## App integration and restore (Deliveries 4C and 4D)
+
+The app's Backup destination completes OAuth using the fixed PWA or Android callback, consumes the one-time ticket, and persists the returned session only in the platform vault. PWA sessions are AES-GCM encrypted in IndexedDB using a non-extractable WebCrypto key; Android sessions are encrypted with an Android Keystore key.
+
+The app uses the provider-independent snapshot engine and uploads only complete eight-dataset packages. Last-success metadata advances only after the Worker verifies the remote object. PWA uploads are opportunistic on launch, foreground, and connectivity. Android WorkManager schedules a connected daily due marker; the app captures/uploads on resume so browser drafts and pending commands are included. Neither platform guarantees an exact execution time while suspended.
+
+Restore downloads and validates the complete snapshot before showing a destructive confirmation. The existing restore engine then captures a safety copy, journals the operation, applies the package, reads it back, verifies all datasets, and commits or rolls back. Restore is explicit; it never merges or automatically overwrites local data.

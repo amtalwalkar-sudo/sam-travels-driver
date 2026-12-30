@@ -241,7 +241,13 @@ export default function BackupScreen() {
       if (remote.length === 0) await upload(session, true)
       else if (hasLocalSchedule) await upload(session, due)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Backup service unavailable.')
+      const message = e instanceof Error ? e.message : 'Backup service unavailable.'
+      if (message.includes('authorization expired')) {
+        await vault(null, true)
+        setToken(null)
+        setConnected(false)
+      }
+      setError(message)
     }
   }, [finishTicket, refresh, upload])
   useEffect(() => {
