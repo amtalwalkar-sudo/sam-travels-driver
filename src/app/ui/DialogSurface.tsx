@@ -1,6 +1,6 @@
 import type { HTMLAttributes } from 'react'
 
-type DialogSurfaceProps = HTMLAttributes<HTMLElement> & {
+export type DialogSurfaceProps = HTMLAttributes<HTMLElement> & {
   labelledBy: string
 }
 
