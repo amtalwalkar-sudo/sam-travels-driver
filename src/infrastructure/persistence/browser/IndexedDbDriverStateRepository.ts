@@ -663,7 +663,6 @@ export class IndexedDbDriverStateRepository
           corrections.add(correction)
           operations.add({
             operationId,
-            payload,
             payloadSha256,
             committedAt,
           } satisfies StoredOperation)
@@ -787,7 +786,7 @@ export class IndexedDbDriverStateRepository
             fuelEntries.add(entry)
             operations.add({
               operationId,
-              payload,
+              payloadSha256,
               committedAt,
             } satisfies StoredOperation)
             receipt = { operationId, committedAt, outcome: 'committed' }
@@ -921,7 +920,6 @@ export class IndexedDbDriverStateRepository
           cancellations.add(cancellation)
           operations.add({
             operationId,
-            payload,
             payloadSha256,
             committedAt,
           } satisfies StoredOperation)
@@ -1052,7 +1050,6 @@ export class IndexedDbDriverStateRepository
           shifts.put(shift)
           operations.add({
             operationId,
-            payload,
             payloadSha256,
             committedAt,
           } satisfies StoredOperation)
@@ -1207,7 +1204,6 @@ export class IndexedDbDriverStateRepository
           trips.put(trip)
           operations.add({
             operationId,
-            payload,
             payloadSha256,
             committedAt,
           } satisfies StoredOperation)
