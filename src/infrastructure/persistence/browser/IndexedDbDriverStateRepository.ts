@@ -1437,7 +1437,6 @@ export class IndexedDbDriverStateRepository
   private openDatabase(): Promise<IDBDatabase> {
     if (this.databasePromise) return this.databasePromise
 
-    let opening!: Promise<IDBDatabase>
     const attempt = new Promise<IDBDatabase>((resolve, reject) => {
       if (typeof indexedDB === 'undefined') {
         const failure: PersistenceFailure = {
@@ -1514,7 +1513,7 @@ export class IndexedDbDriverStateRepository
         )
     })
 
-    opening = attempt.catch((error: unknown) => {
+    const opening = attempt.catch((error: unknown) => {
       if (this.databasePromise === opening) this.databasePromise = null
       throw error
     })
