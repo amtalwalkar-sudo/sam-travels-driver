@@ -424,6 +424,17 @@ export class DropboxStorage {
       )
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
   }
+  async deleteAllSnapshots(): Promise<{ deletedCount: number; remainingCount: number }> {
+    const entries = this.snapshotEntries(await this.listEntries())
+    let deletedCount = 0
+    for (const entry of entries) {
+      const response = await this.call('/files/delete_v2', { path: entry.path_lower })
+      if (!response.ok && response.status !== 409) throw new Error('dropbox_delete_failed')
+      if (response.ok) deletedCount++
+    }
+    const remaining = this.snapshotEntries(await this.listEntries())
+    return { deletedCount, remainingCount: remaining.length }
+  }
   async download(snapshotId: string): Promise<Pkg> {
     if (!idOk(snapshotId)) throw new Error('invalid_snapshot_id')
     const entry = this.snapshotEntries(await this.listEntries()).find(
