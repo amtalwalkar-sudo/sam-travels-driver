@@ -39,7 +39,7 @@ Use one Dropbox App Folder application for the project and register both exact W
 
 Each Worker environment has its own singleton SQLite Durable Object binding named `OWNER_GUARD`. Cloudflare creates an isolated namespace per environment. No KV namespace, D1 database, or separate backup catalogue is used. Snapshot history is discovered from that environment's Dropbox App Folder.
 
-Set these with Wrangler Secrets separately for each environment. Never commit values or place them in the PWA bundle:
+Cloudflare Worker Secrets are scoped per environment. Configure the four secrets in Preview now; configure Production only during launch preparation. Never commit values or place them in the PWA bundle:
 
 - `DROPBOX_APP_KEY`
 - `DROPBOX_APP_SECRET`
@@ -64,11 +64,8 @@ Set these with Wrangler Secrets separately for each environment. Never commit va
 
    Do not provision or deploy Production backup traffic yet. Before launch, configure Production secrets, distinct Production keys, and a separate Production Dropbox path, then test isolation and restore.
 
-5. For Android release builds, set the GitHub Actions repository secret `VITE_BACKUP_WORKER_URL` to the Production Worker URL. Android CI and release workflows pass this value into the Vite build; when the secret is absent, cloud backup remains disabled rather than defaulting to Production. Do not put Dropbox credentials or encryption keys in this secret.
-6. Set Cloudflare Pages build variable `VITE_BACKUP_WORKER_URL` independently:
-   - Preview: `https://sam-travels-backup-preview.amtalwalkar.workers.dev`
-   - Production: `https://sam-travels-backup.amtalwalkar.workers.dev`
-     Set it as a plain-text Pages environment variable for Preview and Production, then trigger a new build for each. A missing value intentionally disables cloud backup; the app never falls back to the production Worker.
+5. For pre-launch Android Preview testing, set the GitHub Actions repository secret `VITE_BACKUP_WORKER_URL` to the Preview Worker URL. Android CI and release workflows pass this value into the Vite build; when the secret is absent, cloud backup remains disabled rather than defaulting to Production. Change it to the Production Worker URL only during launch preparation. Do not put Dropbox credentials or encryption keys in this secret.
+6. Set Cloudflare Pages build variable `VITE_BACKUP_WORKER_URL` for Preview now: `https://sam-travels-backup-preview.amtalwalkar.workers.dev`. Leave the Production Pages variable unset until launch preparation. Set it to `https://sam-travels-backup.amtalwalkar.workers.dev` only when Production Worker secrets, keys, and storage isolation are ready. Use a plain-text Pages environment variable and trigger a new build after changing it. A missing value intentionally disables cloud backup; the app never falls back to the Production Worker.
 7. Deploy only the intended Worker environment:
    ```sh
    npx wrangler@4 deploy --env preview --config worker/wrangler.toml
