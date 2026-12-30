@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { ActionButton, DialogSurface, FieldLabel, Panel } from './index'
 
@@ -11,6 +11,21 @@ describe('shared UI primitive contracts', () => {
     expect(markup).toContain('type="button"')
     expect(markup).toContain('data-ui-component="action-button"')
     expect(markup).toContain('data-variant="primary"')
+  })
+
+  it('passes interaction and disabled state through to the native button', () => {
+    const onClick = vi.fn()
+    const element = ActionButton({
+      children: 'Save',
+      onClick,
+      disabled: true,
+      type: 'submit',
+      variant: 'primary',
+    })
+
+    expect(element.props.onClick).toBe(onClick)
+    expect(element.props.disabled).toBe(true)
+    expect(element.props.type).toBe('submit')
   })
 
   it('preserves native label association', () => {
