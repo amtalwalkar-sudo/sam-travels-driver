@@ -1,3 +1,9 @@
+.fuel-shortcut-button,
+.fuel-form-surface button,
+.fuel-form-surface input {
+  font: inherit;
+}
+
 .fuel-shortcut-button {
   min-width: 64px;
   min-height: 44px;
@@ -53,6 +59,7 @@
   margin: 0;
   color: var(--app-color-ink-strong);
   font-size: 1.55rem;
+  line-height: 1.08;
 }
 
 .fuel-close-button {
