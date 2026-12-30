@@ -279,7 +279,8 @@ export class DropboxStorage {
       keyId,
       backupAad(this.accountId, p.manifest.snapshotId, keyId),
     )
-    const path = this.env.BACKUP_ROOT_PATH + '/' + p.manifest.snapshotId + '.json'
+    const path =
+      this.env.BACKUP_ROOT_PATH + '/' + p.manifest.snapshotId + '.json'
     const folder = await this.call('/files/create_folder_v2', {
       path: this.env.BACKUP_ROOT_PATH,
       autorename: false,

@@ -170,12 +170,14 @@ describe('Dropbox encrypted storage adapter', () => {
     const snapshot = await packageFixture()
     await previewStorage.upload(snapshot)
     expect(
-      objects.has('/preview-snapshots/' + snapshot.manifest.snapshotId + '.json'),
+      objects.has(
+        '/preview-snapshots/' + snapshot.manifest.snapshotId + '.json',
+      ),
     ).toBe(true)
     expect(await previewStorage.list()).toHaveLength(1)
-    expect(
-      await previewStorage.download(snapshot.manifest.snapshotId),
-    ).toEqual(snapshot)
+    expect(await previewStorage.download(snapshot.manifest.snapshotId)).toEqual(
+      snapshot,
+    )
   })
   it('treats a repeated snapshot ID as idempotent after verifying the existing object', async () => {
     const storage = new DropboxStorage(env, ownerRequest, accountId)
