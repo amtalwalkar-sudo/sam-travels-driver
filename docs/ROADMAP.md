@@ -317,3 +317,19 @@ separate outstanding work. CI uses fake providers and does not call Geoapify.
 - Restore is provider-independent. Dropbox, OAuth, remote hosting, managed encryption/key recovery, retention, and scheduling remain deferred.
 
 **Explicit acceptance limits:** the safety snapshot is held in memory for the restore operation. SQLite/IndexedDB operational replacement is transactional, while localStorage/AtomicFile side stores use compensating rollback on reported failures. Restore-specific process-death/reboot consistency across these separate storage systems has not been proven, and physical-phone restore acceptance remains outstanding. No cloud-backup or device-loss recovery claim is made.
+
+
+### Delivery 4C — App integration and scheduling
+
+- Added the Backup destination to the app navigation with Dropbox connect/disconnect, connection status, last verified backup, manual backup, remote history, and daily backup behavior.
+- OAuth uses the fixed PWA and Android return routes from the Worker. One-time tickets are exchanged for sessions; Android stores the session using an Android Keystore AES-GCM key, while PWA stores it in IndexedDB encrypted with a non-extractable WebCrypto key. Session tokens are not placed in localStorage or URLs.
+- Snapshot creation uses the provider-independent BackupEngine. Last-success metadata advances only after the Worker reports verified upload.
+- PWA backup is opportunistic on launch, foreground resume, and connectivity restoration. Android uses WorkManager to mark a daily connected-work backup due; actual capture/upload runs on the next app resume so WebView drafts and pending work are included. Neither platform promises exact wall-clock execution while the app/browser is suspended.
+- Android OAuth custom-scheme callback is routed to the app and consumed once by the native vault plugin.
+
+### Delivery 4D — Explicit replacement-device restore
+
+- Remote history is listed from Dropbox. Selecting an item downloads it and validates the complete package against the registered eight-dataset schema before the confirmation prompt.
+- Confirmation names the backup timestamp/platform and warns that current local data will be replaced. Cancel performs no mutation.
+- Confirmed restore uses the existing BackupRestoreEngine and platform adapter: capture safety snapshot, durable journal, apply, read-back verification, commit, or rollback/fail-closed recovery. No merge or automatic restore is introduced.
+- CI is the software verification gate; live Dropbox/Cloudflare provisioning, physical replacement-device acceptance, and key-escrow drills remain external acceptance work.

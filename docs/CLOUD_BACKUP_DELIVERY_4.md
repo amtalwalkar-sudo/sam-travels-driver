@@ -123,3 +123,16 @@ Delivery 4 is complete only when the full end-to-end backup and replacement-devi
 ## 9. Explicit exclusions
 
 No live cloud sync, multi-driver or multi-vehicle support, multiple Dropbox accounts, user-managed keys, user-visible recovery secrets, separate app login, OPAQUE/PIN/ARK backup authentication, microservices, message brokers, D1 backup catalogue, incremental backup chains, automatic restore, or cloud merge.
+
+
+## Delivery 4C — app integration and daily scheduling
+
+The Backup destination is now part of application navigation. It provides Dropbox connect/disconnect, connection state, last verified backup, manual backup, and remote snapshot history. OAuth uses the fixed PWA/Android callback URIs and one-time ticket exchange. The 30-day bearer session is stored encrypted at rest: Android Keystore AES-GCM, or PWA IndexedDB with a non-extractable WebCrypto wrapping key. The token is not stored in localStorage or a URL.
+
+Snapshot creation remains provider-independent and uses the existing BackupEngine. The last-success timestamp changes only after the Worker confirms a verified upload. PWA backup is opportunistic on app launch, foreground resume, and connectivity restoration. Android WorkManager schedules a connected daily due marker; the app captures/uploads on the next resume so WebView drafts and pending commands are included. Exact wall-clock execution is not promised while the OS/browser suspends the app.
+
+## Delivery 4D — explicit replacement-device restore
+
+The Backup screen lists remote snapshots. A selected object is downloaded and fully validated against the registered eight-dataset inventory before the destructive confirmation prompt. The prompt names the snapshot timestamp and source platform and explains that local data will be replaced. Cancel performs no mutation. Confirmed restore uses the existing BackupRestoreEngine and platform adapter, including safety snapshot, durable restore journal, replacement, read-back verification, commit, and rollback/fail-closed recovery. There is no merge or automatic restore.
+
+CI verifies the software integration. Production OAuth, live Dropbox upload/download, physical replacement-device acceptance, and key escrow/restore drills require the external Cloudflare/Dropbox setup and physical devices; they are not claimed as CI-tested.
