@@ -46,7 +46,7 @@ Cloudflare Worker Secrets are scoped per environment. Configure the four secrets
 - `TOKEN_ENCRYPTION_KEY` — base64 of exactly 32 random bytes; separate from backup keys.
 - `BACKUP_KEYRING_JSON` — JSON object mapping key IDs to base64-encoded 32-byte keys. Retain old versions until all associated snapshots expire.
 
-`ACTIVE_BACKUP_KEY_ID` is a non-secret environment variable and must name a key in the configured keyring. For the initial pre-launch setup, use the same initial key IDs and key material in both environment configurations, but operate Preview only. Generate keys using a trusted shell, for example `openssl rand -base64 32`, and keep an access-controlled offline escrow copy. Never paste generated values into chat or source control. Before Production is activated, create and escrow separate Production keys and set distinct `BACKUP_ROOT_PATH` values for Preview and Production.
+`ACTIVE_BACKUP_KEY_ID` is a non-secret environment variable and must name a key in the configured keyring. For the initial pre-launch setup, use the same initial key IDs and key material in both environment configurations, but operate Preview only. Generate keys using a trusted shell, for example `openssl rand -base64 32`, and keep an access-controlled offline escrow copy. Never paste generated values into chat or source control. Before Production is activated, create and escrow separate Production keys and set distinct single-folder `BACKUP_ROOT_PATH` values (for example, `/preview-snapshots` and `/production-snapshots`).
 
 ## Provisioning
 
