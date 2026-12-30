@@ -191,6 +191,105 @@ describe('IndexedDB backup snapshot capture', () => {
       },
     ])
   })
+  it('reapplies the complete safety snapshot after an interrupted applying restore', async () => {
+    const repository = new IndexedDbDriverStateRepository()
+    await repository.initialize()
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('sam-travels-driver')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const emptyDataset = { schemaVersion: 1, records: [] }
+    const safety = {
+      shifts: {
+        schemaVersion: 1,
+        records: [{ id: 'safety-shift', status: 'active' }],
+      },
+      trips: emptyDataset,
+      cancellations: emptyDataset,
+      'fuel-entries': emptyDataset,
+      corrections: emptyDataset,
+      operations: emptyDataset,
+      'recoverable-drafts': {
+        schemaVersion: 1,
+        records: [{
+          key: 'sam-travels:fare-draft:safety-shift:safety-trip',
+          value: JSON.stringify({ fareAmount: '78' }),
+        }],
+      },
+      'pending-commands': {
+        schemaVersion: 1,
+        records: [{
+          key: 'sam-travels-driver:pending-fuel-write:v1',
+          value: JSON.stringify({ id: 'safety-pending-fuel' }),
+        }],
+      },
+    }
+    const incoming = {
+      ...safety,
+      shifts: {
+        schemaVersion: 1,
+        records: [{ id: 'incoming-shift', status: 'active' }],
+      },
+      'recoverable-drafts': emptyDataset,
+      'pending-commands': emptyDataset,
+    }
+    const transaction = database.transaction(
+      ['shifts', 'restoreJournal'],
+      'readwrite',
+    )
+    transaction.objectStore('shifts').put({
+      id: 'incoming-shift',
+      status: 'active',
+    })
+    transaction.objectStore('restoreJournal').put({
+      id: 'active',
+      state: 'applying',
+      safety,
+      incoming,
+      updatedAt: '2026-12-30T00:00:00.000Z',
+    })
+    await new Promise<void>((resolve, reject) => {
+      transaction.oncomplete = () => resolve()
+      transaction.onerror = () => reject(transaction.error)
+      transaction.onabort = () => reject(transaction.error)
+    })
+    database.close()
+    localStorage.setItem(
+      'sam-travels-driver:pending-fuel-write:v1',
+      JSON.stringify({ id: 'incoming-pending-fuel' }),
+    )
+
+    const restarted = new IndexedDbDriverStateRepository()
+    const recovered = await restarted.capture()
+
+    expect(recovered.shifts?.records).toEqual([
+      { id: 'safety-shift', status: 'active' },
+    ])
+    expect(recovered['recoverable-drafts']?.records).toEqual(
+      safety['recoverable-drafts'].records,
+    )
+    expect(recovered['pending-commands']?.records).toEqual(
+      safety['pending-commands'].records,
+    )
+    const verifyDatabase = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('sam-travels-driver')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const verifyTransaction = verifyDatabase.transaction(
+      'restoreJournal',
+      'readonly',
+    )
+    const journal = await new Promise<unknown>((resolve, reject) => {
+      const request = verifyTransaction.objectStore('restoreJournal').get('active')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    expect(journal).toBeUndefined()
+    verifyDatabase.close()
+  })
+
   it('keeps incoming data when a committed journal survives restart', async () => {
     const repository = new IndexedDbDriverStateRepository()
     await repository.initialize()
