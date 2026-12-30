@@ -136,8 +136,8 @@
   z-index: 2000;
   width: 100%;
   padding: 7px 12px;
-  background: #7c2d12;
-  color: #fff7ed;
+  background: var(--app-color-warning-surface);
+  color: var(--app-color-warning-ink);
   text-align: center;
   font-size: 0.75rem;
   font-weight: 800;
