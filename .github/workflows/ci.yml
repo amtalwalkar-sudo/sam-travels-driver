@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}-${{ github.event_name }}
@@ -30,31 +30,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-
-      - name: Format UI foundation changes and sync the review branch
-        run: |
-          npx prettier --write \
-            src/app/features/FeatureDefinition.ts \
-            src/app/features/FeatureDefinition.test.ts \
-            src/app/styleOwnership.test.ts \
-            src/features/drive/drive.css \
-            src/features/fuel/fuel.css \
-            src/features/timeline/timeline.css \
-            src/architecture/FeatureModuleBoundaries.test.ts
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add \
-            src/app/features/FeatureDefinition.ts \
-            src/app/features/FeatureDefinition.test.ts \
-            src/app/styleOwnership.test.ts \
-            src/features/drive/drive.css \
-            src/features/fuel/fuel.css \
-            src/features/timeline/timeline.css \
-            src/architecture/FeatureModuleBoundaries.test.ts
-          if ! git diff --cached --quiet; then
-            git commit -m "style: format feature UI foundation changes"
-            git push origin HEAD:foundation/ui-foundations-validation
-          fi
 
       - name: Check formatting
         run: npm run format:check
