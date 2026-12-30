@@ -69,6 +69,22 @@ describe('independent surface composition', () => {
     expect(markup).toContain('data-surface-region="primary"')
   })
 
+  it('keeps inactive surfaces mounted but hidden from the active layout', () => {
+    const inactiveComposition: SurfaceCompositionConfig = {
+      ...composition,
+      placements: composition.placements.map((placement) => ({
+        ...placement,
+        active: placement.surfaceId === 'drive-status',
+      })),
+    }
+    const markup = renderComposition(inactiveComposition)
+
+    expect(markup).toContain('data-feature-id="drive"')
+    expect(markup).toContain('data-feature-id="timeline"')
+    expect(markup).toContain('hidden=""')
+    expect(markup).toContain('Timeline surface')
+  })
+
   it('reorders surfaces without changing their definitions or owners', () => {
     const reordered = reorderSurfaces(composition, 'primary', [
       'timeline-summary',
