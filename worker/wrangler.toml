@@ -3,15 +3,12 @@ main = "src/index.ts"
 compatibility_date = "2026-12-30"
 workers_dev = true
 
-# Initial rollout: one Worker and one isolated Dropbox App Folder location.
-# Keep the same Worker deployment path through testing; add a separate
-# environment only when real production data and operational needs justify it.
-
 [observability.logs]
 enabled = true
 invocation_logs = true
 
 [vars]
+APP_ENVIRONMENT = "production"
 DROPBOX_REDIRECT_URI = "https://sam-travels-backup.amtalwalkar.workers.dev/oauth/dropbox/callback"
 APP_RETURN_URI_ANDROID = "samtravels://backup/dropbox/callback"
 APP_RETURN_URI_PWA = "https://sam-travels-driver.pages.dev/backup/oauth/callback"
@@ -40,5 +37,43 @@ name = "API_RATE_LIMITER"
 namespace_id = "2026123002"
 
 [ratelimits.simple]
+limit = 90
+period = 60
+
+# Separate Worker script, Durable Object namespace and rate-limit namespaces.
+[env.test]
+name = "sam-travels-backup-test"
+workers_dev = true
+
+[env.test.vars]
+APP_ENVIRONMENT = "test"
+DROPBOX_REDIRECT_URI = "https://sam-travels-backup-test.amtalwalkar.workers.dev/oauth/dropbox/callback"
+APP_RETURN_URI_ANDROID = "samtravelstest://backup/dropbox/callback"
+APP_RETURN_URI_PWA = "https://test.sam-travels-driver.pages.dev/backup/oauth/callback"
+ALLOWED_APP_ORIGINS = "capacitor://localhost,http://localhost,https://test.sam-travels-driver.pages.dev"
+ACTIVE_BACKUP_KEY_ID = "backup-test-2026-01"
+BACKUP_ROOT_PATH = "/snapshots"
+
+[[env.test.durable_objects.bindings]]
+name = "OWNER_GUARD"
+class_name = "OwnerBinding"
+
+[[env.test.migrations]]
+tag = "v1"
+new_sqlite_classes = ["OwnerBinding"]
+
+[[env.test.ratelimits]]
+name = "OAUTH_RATE_LIMITER"
+namespace_id = "2026123101"
+
+[env.test.ratelimits.simple]
+limit = 8
+period = 60
+
+[[env.test.ratelimits]]
+name = "API_RATE_LIMITER"
+namespace_id = "2026123102"
+
+[env.test.ratelimits.simple]
 limit = 90
 period = 60

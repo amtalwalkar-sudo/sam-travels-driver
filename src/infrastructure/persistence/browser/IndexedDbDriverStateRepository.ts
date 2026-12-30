@@ -81,7 +81,11 @@ async function digestPayload(payload: string): Promise<string> {
     .join('')
 }
 
-const DATABASE_NAME = 'sam-travels-driver'
+// Preserve the existing Production database name and live records.
+const DATABASE_NAME =
+  import.meta.env.VITE_APP_ENV === 'test'
+    ? 'sam-travels-driver-test'
+    : 'sam-travels-driver'
 const DATABASE_VERSION = 7
 
 /**

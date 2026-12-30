@@ -1,6 +1,6 @@
 # Production and Development Data Isolation Policy
 
-Status: approved and frozen architectural requirement; documentation only.
+Status: approved; repository implementation is being introduced. Cloudflare and Dropbox provisioning remain external setup gates.
 Approved: 2026-12-30.
 Applies to: SAM Travels – Driver Edition and all future development, testing, financial, and analytics capabilities.
 
@@ -10,7 +10,7 @@ The existing SAM Travels Driver app and its persisted records are the **Producti
 
 Future development and testing must use a **separate Development/Testing app installation** (Option A), not a testing mode inside the Production app.
 
-This decision establishes a future architecture requirement. It does not create the second app, change the current app, migrate data, alter Dropbox, or implement any isolation mechanism now.
+The isolation contract is frozen. The implementation branch introduces a separately installable Android sandbox build, a separate browser database namespace, environment identity checks, and a separate Worker environment. It does not migrate or modify Production records. External Cloudflare Pages/Workers and Dropbox provisioning must be completed before the sandbox is considered operational.
 
 ## 2. Production environment
 
@@ -27,7 +27,7 @@ Production requirements:
 
 ## 3. Development and Testing environment
 
-A future Development/Testing build must be separately identifiable and installable alongside Production.
+The Development/Testing build must be separately identifiable and installable alongside Production. The repository now defines a sandbox Android build target; it is not operational until CI and external service provisioning pass.
 
 Before it is used, it must have:
 
@@ -71,7 +71,7 @@ Future financial calculators, break-even tools, reports, and analytics must pres
 - A Production reset, data deletion, or snapshot deletion is never an ordinary testing action and requires a separately designed, explicit, reviewed business operation.
 - Environment separation does not by itself make the existing reset function safe for Production.
 
-**Current implementation warning:** the existing Clean Test Data / reset function was built to clear all currently registered operational datasets and delete all backup snapshots in its configured Dropbox storage while preserving connection configuration. It is not a selective test-data reset and does not provide a Production-versus-Development boundary. Do not use it in Production to prepare for testing or to protect real business records. Its implementation and availability are unchanged by this policy.
+**Current implementation warning:** the existing Clean Test Data / reset function was built to clear all currently registered operational datasets and delete all backup snapshots in its configured Dropbox storage while preserving connection configuration. It is not a selective test-data reset and does not provide a Production-versus-Development boundary. Do not use it in Production to prepare for testing or to protect real business records. Until the isolation changes are merged and the Production Worker is updated, treat the current reset control as unsafe for live data.
 
 ## 7. Required design declarations
 
@@ -87,16 +87,21 @@ Before any future environment, module, calculator, or test workflow is implement
 
 This policy must be considered together with [Data Lifecycle, Retention, and Reset Policy](./DATA_LIFECYCLE_AND_RESET_POLICY.md). The lifecycle classification of each dataset remains independently required.
 
-## 8. Explicitly out of scope now
+## 8. Remaining out of scope
 
-This approval does not authorize or implement:
+This isolation work does not authorize:
 
-- A second app, build flavor, package ID, or installation.
-- Database, repository, or storage changes.
 - Production data export, copying, sanitization, or migration.
-- Dropbox folders, apps, accounts, credentials, tokens, or key changes.
 - Calculator, financial, reporting, or analytics functionality.
-- Changes to current reset, backup, restore, or operational workflows.
-- Deployment, release, or device-side actions.
+- Any write-back or synchronization path from Test into Production.
+- Physical-device testing to be treated as complete based only on CI or emulator results.
 
-No current Production records or backups are to be modified as part of recording this decision.
+No current Production records or backups are to be modified as part of implementing this decision.
+
+## 9. Implementation and provisioning status
+
+The repository implementation is being prepared on a dedicated review branch. It preserves the existing Production IndexedDB name, Android application ID, Production Worker configuration, and Production Dropbox settings. The sandbox uses a distinct Android application ID, IndexedDB name, callback scheme, Worker script and Durable Object namespace. The app checks a Worker environment response header and refuses backup operations when the environment does not match the app build.
+
+This does not provision Cloudflare or Dropbox automatically. Before the sandbox is used, a separate Test Worker build, Test Worker secrets, a separate Dropbox App Folder application, Pages Preview variables, and the Android CI Test Worker secret must be configured. See [Test / Production Isolation — Provisioning Checklist](./TEST_PRODUCTION_ISOLATION_SETUP.md).
+
+The Production Worker must return 404 for the all-snapshot deletion route. The reset control is visible only in the Test build. These controls reduce accidental cross-environment deletion; final acceptance must still verify Production records and snapshots remain unchanged.

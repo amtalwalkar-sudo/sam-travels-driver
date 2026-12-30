@@ -128,7 +128,7 @@ This register captures decisions that future implementation must preserve. New p
 - The existing Clean Test Data function currently clears all registered operational datasets and deletes all backup snapshots in its configured Dropbox storage; it is not an isolated test reset. Do not use it in Production to prepare for testing. This documentation does not change that implementation.
 - Every future environment, module, calculator, or test workflow must declare its environment, storage boundary, read/write permissions, derived-data location, backup configuration, reset/retention/restore impact, and fail-closed environment verification before implementation.
 - See [Production and Development Data Isolation Policy](./PRODUCTION_AND_DEVELOPMENT_DATA_ISOLATION.md) for the full frozen contract.
-- **Documentation only:** no second app, build flavor, database, migration, Dropbox configuration, calculator, reset change, or other implementation is authorized or performed by this decision.
+- **Implementation status:** the isolation implementation is being delivered on a dedicated branch. Production identity and existing Production database names are preserved. The sandbox build uses a separate Android application ID, browser database name, Worker script/namespace, OAuth callback scheme, and environment-specific backup credentials. Cloudflare/Dropbox provisioning and end-to-end isolation verification remain release gates; do not treat this as deployed until those gates pass.
 
 ## 13. Android platform backup policy
 

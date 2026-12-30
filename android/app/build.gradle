@@ -22,6 +22,7 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.samtravels.driver"
+        manifestPlaceholders = [appScheme: "samtravels", appLabel: "Sam Travels Driver"]
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode (project.hasProperty("androidVersionCode") ? project.property("androidVersionCode").toString().toInteger() : 1)
@@ -35,6 +36,18 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+        // Installable alongside Production. The distinct application ID
+        // isolates SQLite, WebView storage, preferences, and app files.
+        sandbox {
+            initWith debug
+            applicationIdSuffix ".sandbox"
+            versionNameSuffix "-test"
+            manifestPlaceholders = [
+                appScheme: "samtravelstest",
+                appLabel: "Sam Travels Driver TEST"
+            ]
+            matchingFallbacks = ["debug"]
         }
     }
 }

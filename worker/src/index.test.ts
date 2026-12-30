@@ -130,6 +130,7 @@ const oauthRateLimiter = new TestRateLimiter()
 const apiRateLimiter = new TestRateLimiter()
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes))
 const env: Env = {
+  APP_ENVIRONMENT: 'production',
   OAUTH_RATE_LIMITER: oauthRateLimiter,
   API_RATE_LIMITER: apiRateLimiter,
   OWNER_GUARD: { idFromName: () => 'owner', get: () => owner },
@@ -166,6 +167,16 @@ describe('Dropbox OAuth Worker', () => {
     vi.restoreAllMocks()
   })
 
+  it('keeps destructive all-snapshot deletion unavailable in Production', async () => {
+    const response = await worker.fetch(
+      req('/v1/backups', { method: 'DELETE' }),
+      env,
+      ctx,
+    )
+    expect(response.status).toBe(404)
+    expect(response.headers.get('X-Sam-Travels-Environment')).toBe('production')
+  })
+
   it('rate limits OAuth and backup API requests', async () => {
     oauthRateLimiter.blocked = true
     expect(
@@ -199,6 +210,31 @@ describe('Dropbox OAuth Worker', () => {
     expect(owner.states.has(await sha256(url.searchParams.get('state')!))).toBe(
       true,
     )
+  })
+
+  it('accepts the isolated Android callback scheme only in the Test environment', async () => {
+    const testEnv: Env = {
+      ...env,
+      APP_ENVIRONMENT: 'test',
+      APP_RETURN_URI_ANDROID: 'samtravelstest://backup/dropbox/callback',
+    }
+    const response = await worker.fetch(
+      req('/oauth/dropbox/start?platform=android'),
+      testEnv,
+      ctx,
+    )
+    expect(response.status).toBe(200)
+    const { authorizationUrl } = (await response.json()) as {
+      authorizationUrl: string
+    }
+    const url = new URL(authorizationUrl)
+    expect(url.searchParams.get('redirect_uri')).toBe(
+      testEnv.DROPBOX_REDIRECT_URI,
+    )
+    const state = url.searchParams.get('state')!
+    const { sha256 } = await import('./crypto')
+    const saved = owner.states.get(await sha256(state))
+    expect(saved?.returnUri).toBe('samtravelstest://backup/dropbox/callback')
   })
 
   it('returns the PWA callback only for the PWA platform enum', async () => {

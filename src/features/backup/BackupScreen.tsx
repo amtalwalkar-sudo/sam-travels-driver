@@ -17,9 +17,20 @@ interface NativeVault {
   consumeBackupDue(): Promise<{ due: boolean }>
 }
 const nativeVault = registerPlugin<NativeVault>('BackupVault')
-const VAULT_DB = 'sam-travels-backup-vault',
-  LAST = 'sam-travels-driver:backup:last-success:v1',
-  CLEAN = 'sam-travels-driver:backup:clean-reset:v1',
+const APP_ENVIRONMENT =
+    import.meta.env.VITE_APP_ENV === 'test' ? 'test' : 'production',
+  VAULT_DB =
+    APP_ENVIRONMENT === 'test'
+      ? 'sam-travels-backup-vault-test'
+      : 'sam-travels-backup-vault',
+  LAST =
+    APP_ENVIRONMENT === 'test'
+      ? 'sam-travels-driver:test:backup:last-success:v1'
+      : 'sam-travels-driver:backup:last-success:v1',
+  CLEAN =
+    APP_ENVIRONMENT === 'test'
+      ? 'sam-travels-driver:test:backup:clean-reset:v1'
+      : 'sam-travels-driver:backup:clean-reset:v1',
   DAY = 86400000
 async function vault(
   token?: string | null,
@@ -119,6 +130,11 @@ async function workerRequest<T>(
       ...init.headers,
     },
   })
+  if (r.headers.get('X-Sam-Travels-Environment') !== APP_ENVIRONMENT) {
+    throw new Error(
+      'Backup environment mismatch. Refusing to access cloud data.',
+    )
+  }
   const body = (await r.json().catch(() => ({}))) as { error?: string } & T
   if (!r.ok) {
     if (
@@ -205,6 +221,11 @@ export default function BackupScreen() {
         body: JSON.stringify({ ticket }),
         cache: 'no-store',
       })
+      if (r.headers.get('X-Sam-Travels-Environment') !== APP_ENVIRONMENT) {
+        throw new Error(
+          'Backup environment mismatch. Refusing to access cloud data.',
+        )
+      }
       const data = (await r.json()) as { sessionToken?: string; error?: string }
       if (!r.ok || !data.sessionToken)
         throw new Error(data.error ?? 'Dropbox connection failed.')
@@ -275,6 +296,15 @@ export default function BackupScreen() {
     setError('')
     try {
       if (!base) throw new Error('Backup Worker URL is not configured.')
+      const health = await fetch(`${base}/health`, { cache: 'no-store' })
+      if (
+        !health.ok ||
+        health.headers.get('X-Sam-Travels-Environment') !== APP_ENVIRONMENT
+      ) {
+        throw new Error(
+          'Backup environment mismatch. Refusing to connect to this service.',
+        )
+      }
       const platform = Capacitor.isNativePlatform() ? 'android' : 'pwa'
       const r = await fetch(
         `${base}/oauth/dropbox/start?platform=${platform}`,
@@ -447,13 +477,15 @@ export default function BackupScreen() {
               >
                 Disconnect
               </button>
-              <button
-                className="backup-secondary"
-                disabled={busy}
-                onClick={() => void resetTestData()}
-              >
-                Clean test data / reset app
-              </button>
+              {APP_ENVIRONMENT === 'test' && (
+                <button
+                  className="backup-secondary"
+                  disabled={busy}
+                  onClick={() => void resetTestData()}
+                >
+                  Reset sandbox data
+                </button>
+              )}
             </>
           ) : (
             <button disabled={busy || !base} onClick={() => void connect()}>

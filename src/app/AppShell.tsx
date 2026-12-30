@@ -31,6 +31,11 @@ export function AppShell({
 
   return (
     <div className="app-shell">
+      {import.meta.env.VITE_APP_ENV === 'test' && (
+        <div className="environment-banner" role="status">
+          TEST ENVIRONMENT · TEST DATA ONLY
+        </div>
+      )}
       <AppHeader
         leadingSlots={renderShellSlots(shell.header.leading)}
         centerSlots={renderShellSlots(shell.header.center)}
