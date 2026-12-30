@@ -669,7 +669,7 @@
   }
 
   .drive-screen .driver-context-form input,
-.drive-screen .driver-context-form button {
+  .drive-screen .driver-context-form button {
     min-height: 44px;
   }
 }
