@@ -107,6 +107,74 @@ describe('BackupRestoreEngine', () => {
     expect(current).toEqual(before)
   })
 
+  it('rolls back when a platform adapter reports success but read-back differs', async () => {
+    const registry = createDefaultBackupDatasetRegistry()
+    const source = {
+      platform: 'pwa' as const,
+      capture: async () => inventory(),
+    }
+    const incoming = await new BackupEngine(registry, source).createSnapshot()
+    const before = inventory()
+    let current = structuredClone(before)
+    let replacements = 0
+    const target: BackupRestoreAdapter = {
+      platform: 'android',
+      capture: async () => structuredClone(current),
+      replace: async (next) => {
+        replacements += 1
+        if (replacements === 1) {
+          current = structuredClone(next)
+          current.shifts!.records[0] = { id: 'silently-corrupted' }
+          return
+        }
+        current = structuredClone(next)
+      },
+    }
+
+    await expect(
+      new BackupRestoreEngine(registry, target).restore(incoming),
+    ).rejects.toMatchObject({
+      name: 'BackupRestoreError',
+      message: 'Restore failed. The pre-restore safety snapshot was reapplied.',
+    })
+    expect(replacements).toBe(2)
+    expect(current).toEqual(before)
+  })
+
+  it('preserves both restore and rollback failures for diagnostics', async () => {
+    const registry = createDefaultBackupDatasetRegistry()
+    const source = {
+      platform: 'pwa' as const,
+      capture: async () => inventory(),
+    }
+    const incoming = await new BackupEngine(registry, source).createSnapshot()
+    const restoreFailure = new Error('incoming write failed')
+    const rollbackFailure = new Error('safety write failed')
+    let calls = 0
+    const target: BackupRestoreAdapter = {
+      platform: 'android',
+      capture: async () => inventory(),
+      replace: async () => {
+        calls += 1
+        throw calls === 1 ? restoreFailure : rollbackFailure
+      },
+    }
+
+    let failure: unknown
+    try {
+      await new BackupRestoreEngine(registry, target).restore(incoming)
+    } catch (error) {
+      failure = error
+    }
+    expect(failure).toBeInstanceOf(BackupRestoreError)
+    expect(failure).toMatchObject({
+      message:
+        'Restore failed and the pre-restore safety snapshot could not be reapplied.',
+      restoreCause: restoreFailure,
+      rollbackCause: rollbackFailure,
+    })
+  })
+
   it('reports an explicit fatal state if rollback itself fails', async () => {
     const registry = createDefaultBackupDatasetRegistry()
     const source = {
