@@ -53,7 +53,11 @@ const correctionErrorMessages: Record<string, string> = {
     'The correction could not be saved on this device. Your original record is unchanged.',
 }
 
-export default function TimelineScreen({ active = true }: { active?: boolean }) {
+export default function TimelineScreen({
+  active = true,
+}: {
+  active?: boolean
+}) {
   const [entries, setEntries] = useState<TimelineEntry[]>([])
   const [source, setSource] = useState<TimelineSource | null>(null)
   const [corrections, setCorrections] = useState<OperationalCorrection[]>([])
@@ -110,7 +114,10 @@ export default function TimelineScreen({ active = true }: { active?: boolean }) 
     return () => {
       window.clearInterval(interval)
       window.removeEventListener('focus', refreshWhenVisible)
-      window.removeEventListener(LOCATION_ADDRESS_UPDATED_EVENT, refreshWhenVisible)
+      window.removeEventListener(
+        LOCATION_ADDRESS_UPDATED_EVENT,
+        refreshWhenVisible,
+      )
       document.removeEventListener('visibilitychange', refreshWhenVisible)
     }
   }, [active])
