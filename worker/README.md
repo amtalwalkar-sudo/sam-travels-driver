@@ -53,18 +53,15 @@ Set these with Wrangler Secrets separately for each environment. Never commit va
 1. Create or reuse exactly one Dropbox App Folder application for Sam Travels Driver. Give it only App Folder access and register both Worker callback URLs in this single app: `https://sam-travels-backup-preview.amtalwalkar.workers.dev/oauth/dropbox/callback` and `https://sam-travels-backup.amtalwalkar.workers.dev/oauth/dropbox/callback`.
 2. Confirm the Pages branch alias and production Pages origin. If either differs from the values in `wrangler.toml`, correct the PWA return URI and origin allow-list before deployment.
 3. Generate one initial 32-byte token-encryption key and one initial 32-byte backup key. Keep one access-controlled offline escrow copy and test recovery. Production-specific keys and a separate backup path are a launch-preparation task, not a pre-launch requirement.
-4. Configure the same four Worker secret values in Preview and (only when needed) Production. The Dropbox app key/secret and initial encryption/keyring values are the same for this pre-launch phase. The commands prompt securely; do not place secret values in CI or source control:
+4. Configure the four Worker secrets in Preview only. Use the single Dropbox app credentials and the two initial encryption values generated above. The commands prompt securely; do not place secret values in CI or source control:
    ```sh
    npx wrangler@4 secret put DROPBOX_APP_KEY --env preview --config worker/wrangler.toml
    npx wrangler@4 secret put DROPBOX_APP_SECRET --env preview --config worker/wrangler.toml
    npx wrangler@4 secret put TOKEN_ENCRYPTION_KEY --env preview --config worker/wrangler.toml
    npx wrangler@4 secret put BACKUP_KEYRING_JSON --env preview --config worker/wrangler.toml
-
-   npx wrangler@4 secret put DROPBOX_APP_KEY --env production --config worker/wrangler.toml
-   npx wrangler@4 secret put DROPBOX_APP_SECRET --env production --config worker/wrangler.toml
-   npx wrangler@4 secret put TOKEN_ENCRYPTION_KEY --env production --config worker/wrangler.toml
-   npx wrangler@4 secret put BACKUP_KEYRING_JSON --env production --config worker/wrangler.toml
    ```
+   Do not provision or deploy Production backup traffic yet. Before launch, configure Production secrets, distinct Production keys, and a separate Production Dropbox path, then test isolation and restore.
+
 5. For Android release builds, set the GitHub Actions repository secret `VITE_BACKUP_WORKER_URL` to the Production Worker URL. Android CI and release workflows pass this value into the Vite build; when the secret is absent, cloud backup remains disabled rather than defaulting to Production. Do not put Dropbox credentials or encryption keys in this secret.
 6. Set Cloudflare Pages build variable `VITE_BACKUP_WORKER_URL` independently:
    - Preview: `https://sam-travels-backup-preview.amtalwalkar.workers.dev`
