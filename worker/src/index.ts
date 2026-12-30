@@ -409,10 +409,7 @@ async function backupDeleteAll(request: Request, env: Env): Promise<Response> {
   try {
     const result = await storage.deleteAllSnapshots()
     if (result.remainingCount !== 0)
-      return json(
-        { error: 'backup_cleanup_incomplete', ...result },
-        503,
-      )
+      return json({ error: 'backup_cleanup_incomplete', ...result }, 503)
     return json({ ...result, verified: true })
   } catch (error) {
     return storageError(error)
