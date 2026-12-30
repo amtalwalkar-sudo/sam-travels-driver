@@ -40,9 +40,13 @@ describe('feature stylesheet ownership', () => {
   })
 
   it('keeps representative feature selectors in their owning stylesheets', () => {
-    expect(selectorsFrom(driveStyles)).toContain('.drive-screen .driver-state-panel')
+    expect(selectorsFrom(driveStyles)).toContain(
+      '.drive-screen .driver-state-panel',
+    )
     expect(selectorsFrom(driveStyles)).toContain('.drive-screen #fare-amount')
-    expect(selectorsFrom(fuelStyles)).toContain('.fuel-screen .fuel-entry-form')
+    expect(selectorsFrom(fuelStyles)).toContain(
+      '.fuel-screen .fuel-entry-form',
+    )
     expect(selectorsFrom(timelineStyles)).toContain('.timeline-screen')
   })
 
@@ -61,7 +65,11 @@ describe('feature stylesheet ownership', () => {
     ] as const
     for (const [stylesheet, root] of owned) {
       const unscoped = selectorsFrom(stylesheet).filter(
-        (selector) => selector !== root && !selector.startsWith(`${root} `) && !selector.startsWith(`${root}:`) && !selector.startsWith(`${root}[`),
+        (selector) =>
+          selector !== root &&
+          !selector.startsWith(`${root} `) &&
+          !selector.startsWith(`${root}:`) &&
+          !selector.startsWith(`${root}[`),
       )
       expect(unscoped).toEqual([])
     }
