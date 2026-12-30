@@ -35,6 +35,7 @@ APP_RETURN_URI_ANDROID = "samtravels://backup/dropbox/callback"
 APP_RETURN_URI_PWA = "https://sam-travels-driver.pages.dev/backup/oauth/callback"
 ALLOWED_APP_ORIGINS = "capacitor://localhost,http://localhost,https://sam-travels-driver.pages.dev"
 ACTIVE_BACKUP_KEY_ID = "backup-2026-01"
+BACKUP_ROOT_PATH = "/snapshots"
 
 [[env.production.durable_objects.bindings]]
 name = "OWNER_GUARD"
