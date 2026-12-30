@@ -40,6 +40,9 @@ jobs:
       - name: Validate Cloudflare Worker bundle
         run: npx wrangler@4 deploy --dry-run --outdir /tmp/sam-travels-backup-worker --config worker/wrangler.toml
 
+      - name: Validate isolated Test Worker bundle
+        run: npx wrangler@4 deploy --dry-run --env test --outdir /tmp/sam-travels-backup-worker-test --config worker/wrangler.toml
+
       - name: Lint
         run: npm run lint
 
