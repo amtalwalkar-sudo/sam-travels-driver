@@ -169,7 +169,7 @@ describe('Dropbox encrypted storage adapter', () => {
   })
   it('uses the configured snapshot folder root for upload, listing, and download', async () => {
     const customRootStorage = new DropboxStorage(
-      { ...env, BACKUP_ROOT_PATH: '/preview-snapshots' },
+      { ...env, BACKUP_ROOT_PATH: '/test-snapshots' },
       ownerRequest,
       accountId,
     )
@@ -177,7 +177,7 @@ describe('Dropbox encrypted storage adapter', () => {
     await customRootStorage.upload(snapshot)
     expect(
       objects.has(
-        '/preview-snapshots/' + snapshot.manifest.snapshotId + '.json',
+        '/test-snapshots/' + snapshot.manifest.snapshotId + '.json',
       ),
     ).toBe(true)
     expect(await customRootStorage.list()).toHaveLength(1)
