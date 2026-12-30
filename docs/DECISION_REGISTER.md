@@ -103,3 +103,16 @@ This register captures decisions that future implementation must preserve. New p
 - Multi-driver, multi-vehicle, fleet management, cloud sync, advanced analytics, predictive features, and recommendations are future capabilities.
 - Predictive features must wait until sufficient trustworthy data exists.
 - Do not implement deferred capabilities in the initial workflow merely because extension points exist.
+
+## 11. Future data lifecycle and reset policy
+
+- Every future module that persists data must declare its lifecycle and reset behaviour before implementation. The central data registry (or its future equivalent) is the authority for these classifications.
+- The four lifecycle classes are **Protected**, **Operational**, **Historical**, and **Configurable**. A feature may contain multiple datasets with different classes; classification is per dataset/record type, not merely per feature.
+- Driver profile, vehicle identity/details, active compliance obligations, active loans/repayment schedules, and active fixed/recurring expenses are expected to be Protected. Their lifecycle changes and completed financial activity may require separate Historical records.
+- Day-to-day shifts, trips, fuel, fares, cancellations, and temporary workflow records are expected to be Operational, while any required audit/history records remain Historical.
+- Backup snapshots are managed independently as Configurable data. An operational reset must not implicitly delete cloud snapshots, and snapshot deletion must not change local operational data.
+- Routine operational reset must exclude Protected data and retain Historical data by default. Unknown or unclassified datasets fail closed and cannot be reset.
+- Active fixed obligations remain available to break-even and profitability calculations independently of daily activity. Loan EMIs and fixed/recurring expenses continue according to their own effective dates and schedules, including non-working days; clearing operational records must not delete, pause, or reduce them.
+- Preserve effective-dated changes and the history needed to explain prior financial calculations. Do not overwrite historical terms in a way that silently rewrites prior periods.
+- See [Data Lifecycle, Retention, and Reset Policy](./DATA_LIFECYCLE_AND_RESET_POLICY.md) for the full future contract and required per-module design declaration.
+- This is documentation only. It does not implement future Driver, Vehicle, Compliance, Loans, or Fixed Expenses modules and does not change the current app or reset behaviour.
