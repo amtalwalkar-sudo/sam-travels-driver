@@ -46,3 +46,45 @@ describe('independent feature module boundaries', () => {
     expect(violations).toEqual([])
   })
 })
+
+describe('shared UI primitive adoption', () => {
+  it('uses shared controls and surfaces across Drive, Fuel, and Timeline', () => {
+    const adoption = [
+      {
+        file: new URL(
+          '../features/drive/components/DriverStatePanel.tsx',
+          import.meta.url,
+        ),
+        required: ['ActionButton', 'Panel'],
+      },
+      {
+        file: new URL('../features/fuel/FuelEntryForm.tsx', import.meta.url),
+        required: ['ActionButton', 'DialogSurface', 'FieldLabel'],
+      },
+      {
+        file: new URL(
+          '../features/timeline/CorrectionEntryForm.tsx',
+          import.meta.url,
+        ),
+        required: ['ActionButton'],
+      },
+    ]
+    const missing = adoption.flatMap(({ file, required }) => {
+      const source = readFileSync(file, 'utf8')
+      const sharedImport = source.match(
+        /import\\s+\\{([^}]+)\\}\\s+from\\s+['"][^'"]*app\\/ui['"]/,
+      )
+      const imported = new Set(
+        (sharedImport?.[1] ?? '')
+          .split(',')
+          .map((name) => name.trim())
+          .filter(Boolean),
+      )
+      return required
+        .filter((name) => !imported.has(name))
+        .map((name) => `${file.pathname}: missing ${name}`)
+    })
+
+    expect(missing).toEqual([])
+  })
+})
