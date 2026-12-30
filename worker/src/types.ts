@@ -16,6 +16,7 @@ export interface Env {
   TOKEN_ENCRYPTION_KEY: string
   BACKUP_KEYRING_JSON: string
   ACTIVE_BACKUP_KEY_ID: string
+  BACKUP_ROOT_PATH: string
 }
 export interface DropboxToken {
   access_token: string
