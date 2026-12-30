@@ -108,7 +108,9 @@ export function FuelEntryForm({
             )}
 
             <form className="fuel-entry-form" onSubmit={onSubmitFuel}>
-              <FieldLabel htmlFor="fuel-odometer">Current odometer (km)</FieldLabel>
+              <FieldLabel htmlFor="fuel-odometer">
+                Current odometer (km)
+              </FieldLabel>
               <input
                 id="fuel-odometer"
                 type="number"
@@ -150,7 +152,9 @@ export function FuelEntryForm({
                 disabled={busy || locked}
               />
 
-              <FieldLabel htmlFor="fuel-quantity">Calculated quantity (kg)</FieldLabel>
+              <FieldLabel htmlFor="fuel-quantity">
+                Calculated quantity (kg)
+              </FieldLabel>
               <input
                 id="fuel-quantity"
                 type="text"
