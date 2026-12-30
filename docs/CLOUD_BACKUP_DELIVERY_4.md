@@ -124,7 +124,6 @@ Delivery 4 is complete only when the full end-to-end backup and replacement-devi
 
 No live cloud sync, multi-driver or multi-vehicle support, multiple Dropbox accounts, user-managed keys, user-visible recovery secrets, separate app login, OPAQUE/PIN/ARK backup authentication, microservices, message brokers, D1 backup catalogue, incremental backup chains, automatic restore, or cloud merge.
 
-
 ## Delivery 4C — app integration and daily scheduling
 
 The Backup destination is now part of application navigation. It provides Dropbox connect/disconnect, connection state, last verified backup, manual backup, and remote snapshot history. OAuth uses the fixed PWA/Android callback URIs and one-time ticket exchange. The 30-day bearer session is stored encrypted at rest: Android Keystore AES-GCM, or PWA IndexedDB with a non-extractable WebCrypto wrapping key. The token is not stored in localStorage or a URL.

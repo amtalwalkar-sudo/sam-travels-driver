@@ -318,7 +318,6 @@ separate outstanding work. CI uses fake providers and does not call Geoapify.
 
 **Explicit acceptance limits:** the safety snapshot is held in memory for the restore operation. SQLite/IndexedDB operational replacement is transactional, while localStorage/AtomicFile side stores use compensating rollback on reported failures. Restore-specific process-death/reboot consistency across these separate storage systems has not been proven, and physical-phone restore acceptance remains outstanding. No cloud-backup or device-loss recovery claim is made.
 
-
 ### Delivery 4C — App integration and scheduling
 
 - Added the Backup destination to the app navigation with Dropbox connect/disconnect, connection status, last verified backup, manual backup, remote history, and daily backup behavior.
