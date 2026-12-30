@@ -82,7 +82,6 @@ The repository CI runs Worker TypeScript checking, Worker unit/security tests, a
 - Disconnect does not release the company account binding. The same Dropbox account must reconnect.
 - This code does not create, escrow, or deploy production secrets. Key custody and rotation drills remain release gates.
 
-
 ## App integration and restore (Deliveries 4C and 4D)
 
 The app's Backup destination completes OAuth using the fixed PWA or Android callback, consumes the one-time ticket, and persists the returned session only in the platform vault. PWA sessions are AES-GCM encrypted in IndexedDB using a non-extractable WebCrypto key; Android sessions are encrypted with an Android Keystore key.
