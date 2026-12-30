@@ -136,7 +136,6 @@ The Backup screen lists remote snapshots. A selected object is downloaded and fu
 
 CI verifies the software integration. Production OAuth, live Dropbox upload/download, physical replacement-device acceptance, and key escrow/restore drills require the external Cloudflare/Dropbox setup and physical devices; they are not claimed as CI-tested.
 
-
 ## Cloudflare Pages environment configuration
 
 The Pages application build requires `VITE_BACKUP_WORKER_URL` to point to the deployed backup Worker (`https://sam-travels-backup.amtalwalkar.workers.dev`). Configure this as a plain-text build variable in each Pages environment that is used (Preview for pull-request deployments and Production for the production site). Changes take effect only after a new deployment. Do not put Dropbox credentials or encryption keys in Pages build variables; those remain Cloudflare Worker Secrets.

@@ -137,7 +137,10 @@ type SnapshotSummary = {
   sizeBytes: number
 }
 export default function BackupScreen() {
-  const base = (import.meta.env.VITE_BACKUP_WORKER_URL || 'https://sam-travels-backup.amtalwalkar.workers.dev').replace(/\/$/, '')
+  const base = (
+    import.meta.env.VITE_BACKUP_WORKER_URL ||
+    'https://sam-travels-backup.amtalwalkar.workers.dev'
+  ).replace(/\/$/, '')
   const registry = useMemo(() => createDefaultBackupDatasetRegistry(), [])
   const adapter = useBackupAdapter()
   const [token, setToken] = useState<string | null>(null),
