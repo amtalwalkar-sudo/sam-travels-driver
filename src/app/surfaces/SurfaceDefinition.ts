@@ -6,7 +6,7 @@ export interface SurfaceDefinition {
   /** Feature that owns this surface and its presentation behavior. */
   featureId: string
   /** Presentation component; business rules stay in application contracts. */
-  component: ComponentType
+  component: ComponentType<{ active?: boolean }>
 }
 
 export type SurfaceRegistry = readonly SurfaceDefinition[]
