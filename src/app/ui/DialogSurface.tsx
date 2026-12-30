@@ -1,17 +1,10 @@
 import type { HTMLAttributes } from 'react'
 
-export interface DialogSurfaceProps extends HTMLAttributes<HTMLElement> {
+type DialogSurfaceProps = HTMLAttributes<HTMLElement> & {
   labelledBy: string
 }
 
-/**
- * Shared accessible dialog surface.
- * The controller owns dismissal and focus.
- */
-export function DialogSurface({
-  labelledBy,
-  ...props
-}: DialogSurfaceProps) {
+export function DialogSurface({ labelledBy, ...props }: DialogSurfaceProps) {
   return (
     <section
       {...props}
