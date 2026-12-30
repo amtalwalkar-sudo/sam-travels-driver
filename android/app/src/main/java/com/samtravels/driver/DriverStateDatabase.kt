@@ -1309,7 +1309,8 @@ internal class DriverStateDatabase(context: Context) :
             .put("shift", shift)
             .put("trip", trip)
             .toString()
-        val digest = DriverOperationReceipts.sha256(canonical)
+        val legacyDigest = DriverOperationReceipts.sha256(canonical)
+        val digest = DriverOperationReceipts.sha256(DriverOperationReceipts.canonicalJson(JSONObject(canonical)))
         val db = writableDatabase
         db.beginTransaction()
         try {

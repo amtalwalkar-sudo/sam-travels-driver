@@ -23,7 +23,9 @@ describe('IndexedDB backup snapshot capture', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  it('retries database opening after a blocked upgrade instead of caching the rejection', async () => {
+  it(
+    'retries database opening after a blocked upgrade instead of caching the rejection',
+    async () => {
     const blockerRequest = indexedDB.open('sam-travels-driver', 1)
     const blocker = await new Promise<IDBDatabase>((resolve, reject) => {
       blockerRequest.onupgradeneeded = () => {
@@ -38,8 +40,9 @@ describe('IndexedDB backup snapshot capture', () => {
     await expect(firstAttempt).rejects.toThrow('Database upgrade is blocked')
     blocker.close()
 
-    await expect(repository.getPendingLocationSnapshots(1)).resolves.toEqual([])
-  })
+      await expect(repository.getPendingLocationSnapshots(1)).resolves.toEqual([])
+    },
+  )
 
   it('captures all operational stores, idempotency receipts, drafts and pending work', async () => {
     const repository = new IndexedDbDriverStateRepository()
