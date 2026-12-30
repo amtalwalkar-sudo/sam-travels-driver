@@ -65,9 +65,12 @@ function configuration(env: Env) {
     !env.APP_RETURN_URI_PWA ||
     !env.TOKEN_ENCRYPTION_KEY ||
     !env.BACKUP_KEYRING_JSON ||
-    !env.ACTIVE_BACKUP_KEY_ID
+    !env.ACTIVE_BACKUP_KEY_ID ||
+    !env.BACKUP_ROOT_PATH
   )
     throw new Error('service_not_configured')
+  if (!/^\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+$/.test(env.BACKUP_ROOT_PATH))
+    throw new Error('invalid_config')
   const dropboxCallback = new URL(env.DROPBOX_REDIRECT_URI)
   if (
     dropboxCallback.protocol !== 'https:' ||
