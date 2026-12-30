@@ -291,6 +291,7 @@
 }
 
 .welcome-panel h2 {
+  margin-top: 0;
   margin-bottom: 0;
   color: var(--app-color-ink-strong);
   font-size: clamp(1.55rem, 6vw, 2rem);
