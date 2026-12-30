@@ -19,7 +19,11 @@ Dropbox snapshots remain the managed recovery path.
 
 Implemented:
 
-- `android:allowBackup="false"` - Explicit legacy full-backup exclusions in
+- `android:allowBackup="false"`
+- Explicit legacy full-backup exclusions in
+  `android/app/src/main/res/xml/backup_rules.xml`
+- Android 12+ cloud-backup and device-transfer exclusions in
+  `android/app/src/main/res/xml/data_extraction_rules.xml`- `android:allowBackup="false"` - Explicit legacy full-backup exclusions in
   `android/app/src/main/res/xml/backup_rules.xml` - Android 12+ cloud-backup and
   device-transfer exclusions in
   `android/app/src/main/res/xml/data_extraction_rules.xml`
@@ -46,11 +50,7 @@ deployed asset URLs after the next Pages deployment.
 
 ### Worker rate limiting
 
-Implemented in Worker source and Wrangler configuration: - OAuth
-start/callback/completion: 8 requests per 60 seconds per client IP. - Backup
-API: 90 requests per 60 seconds per authenticated account and route;
-unauthenticated attempts are grouped by client IP. - Rejected requests receive
-HTTP 429.
+undefined
 
 Cloudflare's built-in Workers Rate Limiting API is approximate and local to each
 Cloudflare location. It is abuse resistance, not a strict global quota. See
@@ -65,38 +65,21 @@ Worker.
 
 Findings:
 
-- Native Android stores operation ID, payload SHA-256, and commit time; it does
-  not store original command payloads. - Browser persistence had stored original
-  payloads for some receipts. New browser writes now store only operation ID,
-  SHA-256 digest, and commit time. - Legacy browser receipts containing payloads
-  are still readable and are normalized to digests when captured for backup;
-  they have not yet been compacted in place.
+undefined
 
 Safe retention policy:
 
-- Keep receipt hashes indefinitely for now. - Do not prune by age while
-  recoverable/pending commands have no enforced maximum replay lifetime. A
-  delayed retry after receipt deletion could be applied again. - Revisit bounded
-  pruning only after pending-command expiry and maximum replay age are explicit,
-  enforced, and tested. - Receipt count therefore remains unbounded, but new
-  records have a small fixed shape and no raw payload. Monitor growth before
-  adding a safe compaction/pruning mechanism.
+undefined
 
 ### Reset recovery
 
 Implemented:
 
-- Reset intent is recorded and scheduled backup metadata is cleared immediately
-  after explicit confirmation, before local mutation. - If the app is
-  interrupted during reset, scheduled backup must not upload a partially reset
-  or empty local state. - Dropbox deletion already enumerates all folder pages,
-  deletes matching snapshot files, then lists again and verifies zero remain.
+undefined
 
 Remaining limitation:
 
-- Local reset and remote Dropbox deletion are not one atomic transaction. - If
-  remote deletion fails, UI reports incomplete reset; rerun reset to finish and
-  verify cleanup. - No reset was run during this audit.
+undefined
 
 ### Backup package migration
 
