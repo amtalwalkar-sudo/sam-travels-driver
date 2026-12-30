@@ -13,7 +13,6 @@ interface NativeVault {
   saveBackupSession(o: { token: string }): Promise<void>
   getBackupSession(): Promise<{ token: string | null }>
   clearBackupSession(): Promise<void>
-  consumeBackupOAuthCallback(): Promise<{ uri: string | null }>
   scheduleDailyBackup(): Promise<void>
   consumeBackupDue(): Promise<{ due: boolean }>
 }
@@ -221,12 +220,7 @@ export default function BackupScreen() {
       )
       if (queuedUri)
         sessionStorage.removeItem('sam-travels:backup-oauth-callback')
-      const nativeUri =
-        queuedUri ??
-        (Capacitor.isNativePlatform()
-          ? (await nativeVault.consumeBackupOAuthCallback()).uri
-          : null)
-      const callback = new URL(nativeUri ?? location.href)
+      const callback = new URL(queuedUri ?? location.href)
       const ticket = callback.searchParams.get('ticket')
       const callbackError = callback.searchParams.get('error')
       if (callbackError)
