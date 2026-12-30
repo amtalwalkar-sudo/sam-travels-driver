@@ -97,3 +97,4 @@ The app's Backup destination completes OAuth using the fixed PWA or Android call
 The app uses the provider-independent snapshot engine and uploads only complete eight-dataset packages. Last-success metadata advances only after the Worker verifies the remote object. PWA uploads are opportunistic on launch, foreground, and connectivity. Android WorkManager schedules a connected daily due marker; the app captures/uploads on resume so browser drafts and pending commands are included. Neither platform guarantees an exact execution time while suspended.
 
 Restore downloads and validates the complete snapshot before showing a destructive confirmation. The existing restore engine then captures a safety copy, journals the operation, applies the package, reads it back, verifies all datasets, and commits or rolls back. Restore is explicit; it never merges or automatically overwrites local data.
+
