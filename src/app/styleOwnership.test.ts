@@ -40,9 +40,9 @@ describe('feature stylesheet ownership', () => {
   })
 
   it('keeps representative feature selectors in their owning stylesheets', () => {
-    expect(selectorsFrom(driveStyles)).toContain('.driver-state-panel')
-    expect(selectorsFrom(driveStyles)).toContain('#fare-amount')
-    expect(selectorsFrom(fuelStyles)).toContain('.fuel-entry-form')
+    expect(selectorsFrom(driveStyles)).toContain('.drive-screen .driver-state-panel')
+    expect(selectorsFrom(driveStyles)).toContain('.drive-screen #fare-amount')
+    expect(selectorsFrom(fuelStyles)).toContain('.fuel-screen .fuel-entry-form')
     expect(selectorsFrom(timelineStyles)).toContain('.timeline-screen')
   })
 
