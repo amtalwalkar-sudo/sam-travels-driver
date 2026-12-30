@@ -2,6 +2,15 @@
   display: none;
 }
 
+.timeline-screen p {
+  margin-top: 0;
+}
+
+.timeline-screen button,
+.timeline-screen input {
+  font: inherit;
+}
+
 .timeline-screen {
   display: grid;
   gap: 22px;
@@ -16,7 +25,10 @@
 }
 
 .timeline-heading h2 {
+  margin-top: 0;
   margin-bottom: 8px;
+  font-size: clamp(1.8rem, 8vw, 2.6rem);
+  line-height: 1.08;
 }
 
 .timeline-intro,
