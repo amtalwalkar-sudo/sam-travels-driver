@@ -13,13 +13,20 @@ import org.json.JSONObject
  * remain atomic on the same SQLite connection.
  */
 internal object DriverOperationReceipts {
-    fun priorReceipt(db: SQLiteDatabase, operationId: String, digest: String, legacyDigest: String): JSONObject? =
+    fun priorReceipt(
+        db: SQLiteDatabase,
+        operationId: String,
+        digest: String,
+        legacyDigest: String,
+    ): JSONObject? =
         db.rawQuery(
             "SELECT payload_sha256, committed_at FROM operations WHERE operation_id = ?",
             arrayOf(operationId),
         ).use { cursor ->
             if (!cursor.moveToFirst()) return@use null
-            require(cursor.getString(0) == digest || cursor.getString(0) == legacyDigest) {
+            require(
+                cursor.getString(0) == digest || cursor.getString(0) == legacyDigest,
+            ) {
                 "Operation ID was already used for a different command."
             }
             receipt(operationId, cursor.getString(1), "already-committed")

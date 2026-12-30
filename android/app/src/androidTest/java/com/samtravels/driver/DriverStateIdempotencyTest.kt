@@ -23,6 +23,7 @@ class DriverStateIdempotencyTest {
             DriverOperationReceipts.canonicalJson(value),
         )
     }
+
     private val startedAt = "2026-12-27T09:00:00.000+05:30"
 
     @Test

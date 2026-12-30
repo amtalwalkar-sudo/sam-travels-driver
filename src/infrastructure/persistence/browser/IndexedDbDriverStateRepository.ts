@@ -933,7 +933,7 @@ export class IndexedDbDriverStateRepository
   ): Promise<WriteReceipt> {
     const payload = JSON.stringify(shift)
     const legacyPayloadSha256 = await digestPayload(payload)
-    const payloadSha256 = await digestPayload(canonicalJson(shift))
+    const payloadSha256 = await digestPayload(canonicalJson(canonicalShiftPayload(shift)))
     const database = await this.openDatabase()
     const transaction = database.transaction(
       ['shifts', 'operations'],
@@ -1535,6 +1535,26 @@ function normalizeShift(shift: Shift): Shift {
       stored.pickupLegStartedAt ?? stored.stateEnteredAt ?? stored.startedAt,
     pickupLocation: stored.pickupLocation ?? null,
     activeTripId: stored.activeTripId ?? null,
+  }
+}
+
+function canonicalShiftPayload(shift: Shift): Record<string, unknown> {
+  const normalized = normalizeShift(shift)
+  return {
+    id: normalized.id,
+    startedAt: normalized.startedAt,
+    startOdometerKm: normalized.startOdometerKm,
+    endedAt: normalized.endedAt ?? null,
+    endOdometerKm: normalized.endOdometerKm ?? null,
+    status: normalized.status,
+    driverState: normalized.driverState,
+    stateEnteredAt: normalized.stateEnteredAt,
+    pickupLegStartedAt: normalized.pickupLegStartedAt,
+    pickupLocation: normalized.pickupLocation ?? null,
+    pickupArrivalLocation: normalized.pickupArrivalLocation ?? null,
+    startLocation: normalized.startLocation ?? null,
+    endLocation: normalized.endLocation ?? null,
+    activeTripId: normalized.activeTripId ?? null,
   }
 }
 
