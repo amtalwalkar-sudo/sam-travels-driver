@@ -1,3 +1,7 @@
+.fuel-screen {
+  display: contents;
+}
+
 .fuel-screen .fuel-form-surface p {
   margin-top: 0;
 }
