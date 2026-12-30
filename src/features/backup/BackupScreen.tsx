@@ -314,6 +314,11 @@ export default function BackupScreen() {
       'This permanently removes all local test records and every SAM Travels backup snapshot from Dropbox. Dropbox stays connected. Type RESET to continue.',
     )
     if (confirmation !== 'RESET') return
+    // Mark reset intent before any local mutation. If the app is interrupted
+    // during replacement, scheduled backup must not upload a partial/empty state.
+    localStorage.removeItem(LAST)
+    localStorage.setItem(CLEAN, '1')
+    setLast(null)
     setBusy(true)
     setError('')
     setNotice('')
@@ -334,11 +339,6 @@ export default function BackupScreen() {
       ) {
         throw new Error('Local cleanup verification failed.')
       }
-      // Stop scheduled uploads before attempting remote deletion. If the app is
-      // interrupted here, it must not recreate a backup from the empty local DB.
-      localStorage.removeItem(LAST)
-      localStorage.setItem(CLEAN, '1')
-      setLast(null)
       const cloud = await workerRequest<{
         deletedCount: number
         remainingCount: number
