@@ -1,9 +1,9 @@
 import type { ComponentType } from 'react'
 
 export interface FeatureDefinition {
-  id: string
-  label: string
-  component: ComponentType<{ active?: boolean }>
+  readonly id: string
+  readonly label: string
+  readonly component: ComponentType<{ active?: boolean }>
 }
 
 export function createFeatureRegistry(
@@ -15,11 +15,8 @@ export function createFeatureRegistry(
 
   const seen = new Set<string>()
   for (const feature of features) {
-    if (!feature.id.trim()) {
-      throw new Error('Feature id cannot be empty.')
-    }
-    if (feature.id !== feature.id.trim()) {
-      throw new Error('Feature id cannot contain surrounding whitespace.')
+    if (!/^[a-z][a-z0-9-]*$/.test(feature.id)) {
+      throw new Error('Feature id must use lowercase letters, numbers, and hyphens.')
     }
     if (!feature.label.trim()) {
       throw new Error('Feature label cannot be empty.')
@@ -29,5 +26,5 @@ export function createFeatureRegistry(
     }
     seen.add(feature.id)
   }
-  return [...features]
+  return Object.freeze(features.map((feature) => Object.freeze({ ...feature })))
 }
