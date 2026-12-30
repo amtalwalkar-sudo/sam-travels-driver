@@ -70,6 +70,7 @@ export async function validateBackupPackage(
     manifest.format !== BACKUP_FORMAT ||
     manifest.formatVersion !== BACKUP_FORMAT_VERSION ||
     typeof manifest.snapshotId !== 'string' ||
+    // IDs become provider object-name segments, so reject path syntax here.
     !/^[A-Za-z0-9_-]{16,80}$/.test(manifest.snapshotId) ||
     typeof manifest.createdAt !== 'string' ||
     !Number.isFinite(Date.parse(manifest.createdAt)) ||
