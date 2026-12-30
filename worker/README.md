@@ -26,7 +26,7 @@ The Worker has two explicitly named, isolated Cloudflare environments. Never dep
 | --- | --- | --- |
 | Worker | `sam-travels-backup-preview` | `sam-travels-backup` |
 | Worker URL | `https://sam-travels-backup-preview.amtalwalkar.workers.dev` | `https://sam-travels-backup.amtalwalkar.workers.dev` |
-| PWA origin | `https://integration-backup-foundation-run-1.sam-travels-driver.pages.dev` | `https://sam-travels-driver.pages.dev` |
+| PWA origin | `https://integration-backup-foundatio.sam-travels-driver.pages.dev` | `https://sam-travels-driver.pages.dev` |
 | OAuth callback | Preview Worker `/oauth/dropbox/callback` | Production Worker `/oauth/dropbox/callback` |
 | Durable Object | Separate preview namespace | Separate production namespace |
 | Backup key ID | `backup-preview-2026-01` | `backup-2026-01` |
