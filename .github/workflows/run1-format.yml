@@ -1,0 +1,28 @@
+name: Run 1 formatting repair
+on:
+  push:
+    branches:
+      - integration/backup-foundation-run-1
+permissions:
+  contents: write
+jobs:
+  format:
+    if: contains(github.event.head_commit.message, '[run1-format]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: integration/backup-foundation-run-1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx prettier --write docs/CLOUD_BACKUP_DELIVERY_4.md src/features/backup/BackupScreen.tsx
+      - name: Commit formatting
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/CLOUD_BACKUP_DELIVERY_4.md src/features/backup/BackupScreen.tsx
+          git commit -m "style: format backup integration files"
+          git push origin HEAD:integration/backup-foundation-run-1
