@@ -334,6 +334,11 @@ export default function BackupScreen() {
       ) {
         throw new Error('Local cleanup verification failed.')
       }
+      // Stop scheduled uploads before attempting remote deletion. If the app is
+      // interrupted here, it must not recreate a backup from the empty local DB.
+      localStorage.removeItem(LAST)
+      localStorage.setItem(CLEAN, '1')
+      setLast(null)
       const cloud = await workerRequest<{
         deletedCount: number
         remainingCount: number
@@ -341,9 +346,6 @@ export default function BackupScreen() {
       }>(base, '/v1/backups', token, { method: 'DELETE' })
       if (!cloud.verified || cloud.remainingCount !== 0)
         throw new Error('Dropbox cleanup could not be verified.')
-      localStorage.removeItem(LAST)
-      localStorage.setItem(CLEAN, '1')
-      setLast(null)
       await refresh(token)
       setNotice(
         `Clean reset verified. Local records cleared; ${cloud.deletedCount} Dropbox snapshots deleted. Dropbox remains connected.`,
