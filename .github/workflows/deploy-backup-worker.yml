@@ -5,8 +5,8 @@ on:
     branches:
       - main
     paths:
-      - "worker/**"
-      - ".github/workflows/deploy-backup-worker.yml"
+      - 'worker/**'
+      - ' .github/workflows/deploy-backup-worker.yml'
   workflow_dispatch:
 
 permissions:
@@ -28,6 +28,6 @@ jobs:
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: "58b487f3e24ca3a7f8f48be6e9d9fd4a"
+          accountId: '58b487f3e24ca3a7f8f48be6e9d9fd4a'
           command: deploy --config worker/wrangler.toml
-          wranglerVersion: "4.177.0"
+          wranglerVersion: '4.177.0'
