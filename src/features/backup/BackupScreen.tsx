@@ -341,7 +341,7 @@ export default function BackupScreen() {
   async function resetTestData() {
     if (!token || busy) return
     const confirmation = window.prompt(
-      'This permanently removes all local test records and every SAM Travels backup snapshot from Dropbox. Dropbox stays connected. Type RESET to continue.',
+      'This permanently removes local Test records from this device only. Dropbox stays connected and all cloud backup snapshots are preserved. Type RESET to continue.',
     )
     if (confirmation !== 'RESET') return
     // Mark reset intent before any local mutation. If the app is interrupted
@@ -369,21 +369,14 @@ export default function BackupScreen() {
       ) {
         throw new Error('Local cleanup verification failed.')
       }
-      const cloud = await workerRequest<{
-        deletedCount: number
-        remainingCount: number
-        verified: true
-      }>(base, '/v1/backups', token, { method: 'DELETE' })
-      if (!cloud.verified || cloud.remainingCount !== 0)
-        throw new Error('Dropbox cleanup could not be verified.')
-      await refresh(token)
+      const snapshots = await refresh(token)
       setNotice(
-        `Clean reset verified. Local records cleared; ${cloud.deletedCount} Dropbox snapshots deleted. Dropbox remains connected.`,
+        `Local Test data cleared and verified. ${snapshots.length} Dropbox snapshots preserved. Dropbox remains connected.`,
       )
     } catch (e) {
       setError(
         e instanceof Error
-          ? `Reset incomplete: ${e.message}. Local data may already be cleared; run reset again to finish cloud cleanup.`
+          ? `Local Test reset incomplete: ${e.message}. Local data may already be cleared; Dropbox snapshots were not intentionally changed.`
           : 'Reset incomplete. Check local and Dropbox storage before testing.',
       )
       try {
