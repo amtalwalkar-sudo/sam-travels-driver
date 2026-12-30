@@ -282,9 +282,7 @@ describe('BackupRestoreEngine', () => {
     expect(capture).not.toHaveBeenCalled()
   })
 
-  it(
-    'rejects snapshot identifiers outside the portable storage-safe format',
-    async () => {
+  it('rejects snapshot identifiers outside the portable storage-safe format', async () => {
     const registry = createDefaultBackupDatasetRegistry()
     const source = {
       platform: 'pwa' as const,
@@ -293,9 +291,8 @@ describe('BackupRestoreEngine', () => {
     const incoming = await new BackupEngine(registry, source).createSnapshot()
     incoming.manifest.snapshotId = '../unsafe/path'
 
-      await expect(validateBackupPackage(registry, incoming)).rejects.toThrow(
-        'Backup package manifest is invalid or unsupported.',
-      )
-    },
-  )
+    await expect(validateBackupPackage(registry, incoming)).rejects.toThrow(
+      'Backup package manifest is invalid or unsupported.',
+    )
+  })
 })

@@ -90,11 +90,7 @@ export async function validateBackupPackage(
     datasetKeys.length > definitions.length ||
     datasetKeys.some((id) => {
       const dataset = (datasets as Record<string, unknown>)[id]
-      if (
-        !dataset ||
-        typeof dataset !== 'object' ||
-        Array.isArray(dataset)
-      ) {
+      if (!dataset || typeof dataset !== 'object' || Array.isArray(dataset)) {
         return true
       }
       const candidateDataset = dataset as {
