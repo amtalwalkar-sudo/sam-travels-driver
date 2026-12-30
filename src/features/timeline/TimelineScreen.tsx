@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ActionButton } from '../../app/ui'
 import { driverOperations } from '../../app/driverOperations'
 import { LOCATION_ADDRESS_UPDATED_EVENT } from '../../application/ports/LocationEnrichmentEvents'
 import { buildTimeline } from '../../domain/timeline/Timeline'
@@ -316,7 +317,8 @@ export default function TimelineScreen({
                     </p>
                   )}
                   {correctionTargetFor(entry) && (
-                    <button
+                    <ActionButton
+                      variant="secondary"
                       className="timeline-correct"
                       type="button"
                       onClick={() => {
@@ -325,7 +327,7 @@ export default function TimelineScreen({
                       }}
                     >
                       Correct record
-                    </button>
+                    </ActionButton>
                   )}
                 </article>
               </li>
