@@ -53,6 +53,20 @@ describe('feature stylesheet ownership', () => {
     }
   })
 
+  it('scopes every feature selector to its owning feature root', () => {
+    const owned = [
+      [driveStyles, '.drive-screen'],
+      [fuelStyles, '.fuel-screen'],
+      [timelineStyles, '.timeline-screen'],
+    ] as const
+    for (const [stylesheet, root] of owned) {
+      const unscoped = selectorsFrom(stylesheet).filter(
+        (selector) => selector !== root && !selector.startsWith(`${root} `) && !selector.startsWith(`${root}:`) && !selector.startsWith(`${root}[`),
+      )
+      expect(unscoped).toEqual([])
+    }
+  })
+
   it('does not let one feature stylesheet own another feature namespace', () => {
     expect(selectorsFrom(driveStyles).join('\n')).not.toMatch(
       /\.fuel-[\w-]+|\.timeline-[\w-]+/,
