@@ -54,6 +54,7 @@ describe('feature stylesheet ownership', () => {
     for (const stylesheet of [driveStyles, fuelStyles, timelineStyles]) {
       expect(stylesheet).toMatch(/var\(--app-(?:color|radius|space)-/)
       expect(stylesheet).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+      expect(stylesheet).not.toMatch(/\b(?:rgb|hsl)a?\(/)
     }
   })
 
