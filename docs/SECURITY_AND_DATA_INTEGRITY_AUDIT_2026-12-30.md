@@ -4,9 +4,8 @@
 
 This pass inspected the repository implementation and added targeted hardening.
 Automated CI can validate source and emulator behaviour, but cannot prove
-physical-phone behaviour or independently inspect live Cloudflare/Pages
-dashboard configuration. No live operational database, Dropbox snapshot, token,
-key, or user data was accessed or modified.
+physical-phone behaviour. No live operational database, Dropbox snapshot,
+token, key, or user data was accessed or modified.
 
 ## Decisions and implementation
 
@@ -23,9 +22,6 @@ Implemented:
 - Explicit legacy full-backup exclusions in
   `android/app/src/main/res/xml/backup_rules.xml`
 - Android 12+ cloud-backup and device-transfer exclusions in
-  `android/app/src/main/res/xml/data_extraction_rules.xml`- `android:allowBackup="false"` - Explicit legacy full-backup exclusions in
-  `android/app/src/main/res/xml/backup_rules.xml` - Android 12+ cloud-backup and
-  device-transfer exclusions in
   `android/app/src/main/res/xml/data_extraction_rules.xml`
 
 This does not disable the app's own Dropbox backup or Android Keystore-backed
@@ -33,59 +29,87 @@ app credentials.
 
 ### Local database encryption
 
-Deferred by decision. Browser IndexedDB and Android SQLite do not currently have
-application-level database encryption. Revisit with a device threat model and a
-recovery-safe key design; do not bolt encryption onto the database without a
-tested key lifecycle.
+Deferred by decision. Browser IndexedDB and Android SQLite do not currently
+have application-level database encryption. Revisit with a device threat model
+and a recovery-safe key design; do not bolt encryption onto the database
+without a tested key lifecycle.
 
 ### Production source maps
 
-Implemented: production Vite build now uses `sourcemap: false`. The
-overlay-engine Vite config does not enable source maps.
+Production Vite builds now use `sourcemap: false`. The overlay-engine Vite
+config does not enable source maps.
 
-**Confirmed exposure on 2026-12-30:** the production Pages deployment returned
-HTTP 200 for both:
+**Confirmed historical exposure:** on 2026-12-30, the production Pages
+deployment returned HTTP 200 for both:
 
 - `/assets/index-CRgi_NZL.js.map`
 - `/assets/index-C5M3diuT.css.map`
 
-The new PR preview was checked and returned no publicly accessible source maps.
-A post-merge CI check now waits for the new Production Pages build and rechecks
-those exact legacy URLs with cache-busting requests. Do not consider the
-historical exposure closed until that check passes.
+Disabling map generation alone did not immediately remove those previously
+cached assets. Cloudflare Pages documents that deployed assets may remain in
+edge cache for up to one week after a deployment. A targeted Pages Function
+was therefore added at `functions/assets/[[asset]].ts`, with
+`public/_routes.json` restricting Function invocation to `/assets/*.map`.
+The Function returns HTTP 404 and `Cache-Control: no-store`.
+
+Post-deployment CI verified that both exact legacy production URLs now return
+HTTP 404. The CI check remains in place to prevent regression.
 
 ### Worker rate limiting
 
-undefined
+Implemented and deployed through Cloudflare Workers Builds.
 
-Cloudflare's built-in Workers Rate Limiting API is approximate and local to each
-Cloudflare location. It is abuse resistance, not a strict global quota. See
-Cloudflare's [Rate Limiting
-documentation](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/).
+- OAuth start/callback/completion: 8 requests per 60 seconds per client IP.
+- Backup API: 90 requests per 60 seconds per authenticated account and route;
+  unauthenticated attempts are grouped by client IP.
+- Rejected requests receive HTTP 429.
+- Production Worker version:
+  `9eaa4a7d-c519-46e8-8e72-267001b1d328`.
 
-Deployment requirement: the new Wrangler bindings must be deployed before the
-Worker source relies on them in production. This audit did not deploy the
-Worker.
+Wrangler dry-run confirmed the `OAUTH_RATE_LIMITER` and
+`API_RATE_LIMITER` bindings. Cloudflare's built-in Workers Rate Limiting API
+is approximate and local to each Cloudflare location, not a strict global
+quota. See Cloudflare's [Rate Limiting documentation](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/).
 
 ### Operation receipt retention
 
 Findings:
 
-undefined
+- Native Android stores operation ID, payload SHA-256, and commit time; it does
+  not store original command payloads.
+- New browser receipts store operation ID, SHA-256 digest, and commit time.
+- Legacy browser receipts containing payloads remain readable and are
+  normalized to digests when captured for backup; they have not been compacted
+  in place.
 
 Safe retention policy:
 
-undefined
+- Keep receipt hashes indefinitely for now.
+- Do not prune by age while recoverable/pending commands have no enforced
+  maximum replay lifetime. A delayed retry after receipt deletion could be
+  applied again.
+- Revisit bounded pruning only after pending-command expiry and maximum replay
+  age are explicit, enforced, and tested.
+- Receipt count remains unbounded, but new records have a small fixed shape
+  and no raw payload. Monitor growth before adding safe compaction/pruning.
 
 ### Reset recovery
 
 Implemented:
 
-undefined
+- Reset intent is recorded and scheduled backup metadata is cleared
+  immediately after explicit confirmation, before local mutation.
+- If the app is interrupted during reset, scheduled backup must not upload a
+  partially reset or empty local state.
+- Dropbox deletion enumerates all folder pages, deletes matching snapshot
+  files, then lists again and verifies zero remain.
 
 Remaining limitation:
 
-undefined
+- Local reset and remote Dropbox deletion are not one atomic transaction.
+- If remote deletion fails, the UI reports incomplete reset; rerun reset to
+  finish and verify cleanup.
+- No reset was run during this audit.
 
 ### Backup package migration
 
@@ -94,9 +118,8 @@ cross-version migration before future schema evolution.
 
 ## Physical Android acceptance — NOT COMPLETE
 
-This cannot be completed from source inspection or emulator CI. It must be
-performed on the actual installed phone without uninstalling or clearing app
-data.
+This must be performed on the actual installed phone without uninstalling or
+clearing app data.
 
 Required evidence:
 
@@ -120,14 +143,11 @@ tests and browser/PWA restore tests are not substitutes.
 
 ## Release status
 
-- Android backup exclusions: implemented in source; require Android build and
-  install verification.
-- Production source maps: disabled in the Vite production build, with a targeted
-  Pages Function blocking all `/assets/*.map` requests. Both previously exposed
-  production URLs were verified as HTTP 404 after deployment.
-- Worker rate limiting: deployed through Cloudflare Workers Builds. Production
-  Worker version: `9eaa4a7d-c519-46e8-8e72-267001b1d328`. Wrangler dry-run
-  validated both rate-limit bindings (8/60s OAuth; 90/60s API).
+- Android backup exclusions: implemented in source; physical-device install
+  verification remains part of the separate phone acceptance.
+- Production source maps: disabled for new builds and historical map URLs
+  verified as HTTP 404 by post-deployment CI.
+- Worker rate limiting: deployed; production Worker version is recorded above.
 - Browser receipt payload minimization: implemented for new writes; legacy
   receipts remain.
 - Reset interruption protection: implemented; full local/cloud atomicity
