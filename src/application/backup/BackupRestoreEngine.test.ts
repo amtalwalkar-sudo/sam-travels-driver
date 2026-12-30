@@ -261,4 +261,38 @@ describe('BackupRestoreEngine', () => {
     ).rejects.toThrow('Required backup dataset is missing: trips')
     expect(capture).not.toHaveBeenCalled()
   })
+  it('rejects malformed dataset containers before adapter capture', async () => {
+    const registry = createDefaultBackupDatasetRegistry()
+    const source = {
+      platform: 'pwa' as const,
+      capture: async () => inventory(),
+    }
+    const incoming = await new BackupEngine(registry, source).createSnapshot()
+    ;(incoming.datasets as unknown as Record<string, unknown>).shifts = {
+      schemaVersion: 1,
+      records: 'not-an-array',
+    }
+    const target = adapter(inventory())
+    const capture = vi.spyOn(target, 'capture')
+
+    await expect(
+      new BackupRestoreEngine(registry, target).restore(incoming),
+    ).rejects.toThrow('Backup dataset inventory or structure is invalid.')
+    expect(capture).not.toHaveBeenCalled()
+  })
+
+  it('rejects snapshot identifiers outside the portable storage-safe format', async () => {
+    const registry = createDefaultBackupDatasetRegistry()
+    const source = {
+      platform: 'pwa' as const,
+      capture: async () => inventory(),
+    }
+    const incoming = await new BackupEngine(registry, source).createSnapshot()
+    incoming.manifest.snapshotId = '../unsafe/path'
+
+    await expect(validateBackupPackage(registry, incoming)).rejects.toThrow(
+      'Backup package manifest is invalid or unsupported.',
+    )
+  })
+
 })
