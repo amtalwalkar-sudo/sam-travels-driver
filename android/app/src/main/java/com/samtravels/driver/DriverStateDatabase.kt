@@ -791,11 +791,12 @@ internal class DriverStateDatabase(context: Context) :
             else -> throw IllegalArgumentException("Unsupported correction target type.")
         }
 
-        val digest = DriverOperationReceipts.sha256(correction.toString())
+        val legacyDigest = DriverOperationReceipts.sha256(correction.toString())
+        val digest = DriverOperationReceipts.sha256(DriverOperationReceipts.canonicalJson(correction))
         val db = writableDatabase
         db.beginTransaction()
         try {
-            DriverOperationReceipts.priorReceipt(db, operationId, digest)?.let {
+            DriverOperationReceipts.priorReceipt(db, operationId, digest, legacyDigest)?.let {
                 db.setTransactionSuccessful()
                 return it
             }
@@ -929,11 +930,12 @@ internal class DriverStateDatabase(context: Context) :
             BusinessTime.parse(locationCapturedAt)
         }
 
-        val digest = DriverOperationReceipts.sha256(entry.toString())
+        val legacyDigest = DriverOperationReceipts.sha256(entry.toString())
+        val digest = DriverOperationReceipts.sha256(DriverOperationReceipts.canonicalJson(entry))
         val db = writableDatabase
         db.beginTransaction()
         try {
-            DriverOperationReceipts.priorReceipt(db, operationId, digest)?.let {
+            DriverOperationReceipts.priorReceipt(db, operationId, digest, legacyDigest)?.let {
                 db.setTransactionSuccessful()
                 return it
             }
@@ -1035,11 +1037,12 @@ internal class DriverStateDatabase(context: Context) :
             "Next pickup timer must start when cancellation is recorded."
         }
         val payload = JSONObject().put("shift", shift).put("cancellation", cancellation).toString()
-        val digest = DriverOperationReceipts.sha256(payload)
+        val legacyDigest = DriverOperationReceipts.sha256(payload)
+        val digest = DriverOperationReceipts.sha256(DriverOperationReceipts.canonicalJson(JSONObject(payload)))
         val db = writableDatabase
         db.beginTransaction()
         try {
-            DriverOperationReceipts.priorReceipt(db, operationId, digest)?.let { db.setTransactionSuccessful(); return it }
+            DriverOperationReceipts.priorReceipt(db, operationId, digest, legacyDigest)?.let { db.setTransactionSuccessful(); return it }
             val current = db.rawQuery(
                 "SELECT status, driver_state, active_trip_id, state_entered_at, pickup_leg_started_at FROM shifts WHERE id = ? LIMIT 1",
                 arrayOf(shiftId),
@@ -1155,11 +1158,12 @@ internal class DriverStateDatabase(context: Context) :
             .put("endLocation", shift.optJSONObject("endLocation") ?: JSONObject.NULL)
             .put("activeTripId", activeTripId ?: JSONObject.NULL)
             .toString()
-        val digest = DriverOperationReceipts.sha256(canonical)
+        val legacyDigest = DriverOperationReceipts.sha256(canonical)
+        val digest = DriverOperationReceipts.sha256(DriverOperationReceipts.canonicalJson(JSONObject(canonical)))
         val db = writableDatabase
         db.beginTransaction()
         try {
-            DriverOperationReceipts.priorReceipt(db, operationId, digest)?.let {
+            DriverOperationReceipts.priorReceipt(db, operationId, digest, legacyDigest)?.let {
                 db.setTransactionSuccessful()
                 return it
             }
@@ -1309,7 +1313,7 @@ internal class DriverStateDatabase(context: Context) :
         val db = writableDatabase
         db.beginTransaction()
         try {
-            DriverOperationReceipts.priorReceipt(db, operationId, digest)?.let {
+            DriverOperationReceipts.priorReceipt(db, operationId, digest, legacyDigest)?.let {
                 db.setTransactionSuccessful()
                 return it
             }
