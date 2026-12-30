@@ -1,4 +1,5 @@
 import {
+  b64url,
   encryptBytes,
   parseKeyring,
   randomToken,
@@ -163,7 +164,9 @@ async function oauthStart(request: Request, env: Env): Promise<Response> {
   if (!returnUri) return json({ error: 'unsupported_platform' }, 400)
   const state = randomToken()
   const verifier = randomToken()
-  const challenge = await sha256(verifier)
+  const challenge = b64url(
+    new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(verifier))),
+  )
   const issued = await ownerRequest(env, '/issue-state', {
     stateHash: await sha256(state),
     verifier,
@@ -186,16 +189,15 @@ async function exchange(
   verifier: string,
   env: Env,
 ): Promise<DropboxToken> {
-  const credentials = btoa(`${env.DROPBOX_APP_KEY}:${env.DROPBOX_APP_SECRET}`)
   const response = await fetch('https://api.dropboxapi.com/oauth2/token', {
     method: 'POST',
     headers: {
-      Authorization: `Basic ${credentials}`,
       'Content-Type': 'application/x-www-form-urlencoded',
     },
     body: new URLSearchParams({
       grant_type: 'authorization_code',
       code,
+      client_id: env.DROPBOX_APP_KEY,
       redirect_uri: env.DROPBOX_REDIRECT_URI,
       code_verifier: verifier,
     }),
