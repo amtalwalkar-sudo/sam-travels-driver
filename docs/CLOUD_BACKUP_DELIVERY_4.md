@@ -143,7 +143,7 @@ The Worker configuration now requires an explicit Wrangler environment:
 - Preview Worker: `sam-travels-backup-preview`, URL `https://sam-travels-backup-preview.amtalwalkar.workers.dev`.
 - Production Worker: `sam-travels-backup`, URL `https://sam-travels-backup.amtalwalkar.workers.dev`.
 
-Each has its own Durable Object namespace, fixed Dropbox callback, exact PWA return URI, origin allow-list, Dropbox app credentials, token-encryption key, and backup keyring. The Preview PWA return URI currently targets the integration branch Pages alias `https://integration-backup-foundation-run-1.sam-travels-driver.pages.dev/backup/oauth/callback`; verify that alias in Cloudflare Pages and change the exact URL/origin if the project uses a different branch alias. Production currently targets the Pages project URL `https://sam-travels-driver.pages.dev`; use the actual production custom domain instead if one is configured.
+Each has its own Durable Object namespace, fixed Dropbox callback, exact PWA return URI, origin allow-list, Dropbox app credentials, token-encryption key, and backup keyring. The Preview PWA return URI currently targets the integration branch Pages alias `https://integration-backup-foundatio.sam-travels-driver.pages.dev/backup/oauth/callback`; confirmed in Cloudflare Pages; keep the exact shortened alias. Production currently targets the Pages project URL `https://sam-travels-driver.pages.dev`; use the actual production custom domain instead if one is configured.
 
 Set `VITE_BACKUP_WORKER_URL` as a plain-text build variable separately in Cloudflare Pages Preview and Production:
 - Preview: `https://sam-travels-backup-preview.amtalwalkar.workers.dev`
