@@ -1,4 +1,6 @@
 import type { FormEvent } from 'react'
+import { ActionButton, DialogSurface, FieldLabel } from '../../app/ui'
+import './fuel.css'
 import { BUSINESS_TIME_ZONE } from '../../domain/shared/BusinessTime'
 
 export interface FuelEntryFormProps {
@@ -53,29 +55,29 @@ export function FuelEntryForm({
 }: FuelEntryFormProps) {
   return (
     <>
-      <button
+      <ActionButton
+        variant="secondary"
         className="fuel-shortcut-button"
         type="button"
         onClick={onOpenFuelForm}
         aria-haspopup="dialog"
       >
         Fuel
-      </button>
+      </ActionButton>
 
       {open && (
         <div className="fuel-form-backdrop">
-          <section
+          <DialogSurface
             className="fuel-form-surface"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="fuel-entry-title"
+            labelledBy="fuel-entry-title"
           >
             <div className="fuel-form-heading">
               <div>
                 <p className="eyebrow">LOCAL FUEL RECORD</p>
                 <h2 id="fuel-entry-title">Add CNG refill</h2>
               </div>
-              <button
+              <ActionButton
+                variant="quiet"
                 className="fuel-close-button"
                 type="button"
                 onClick={onCloseFuelForm}
@@ -83,7 +85,7 @@ export function FuelEntryForm({
                 aria-label="Close fuel entry"
               >
                 ×
-              </button>
+              </ActionButton>
             </div>
 
             {latestOdometerKm !== null && (
@@ -106,7 +108,9 @@ export function FuelEntryForm({
             )}
 
             <form className="fuel-entry-form" onSubmit={onSubmitFuel}>
-              <label htmlFor="fuel-odometer">Current odometer (km)</label>
+              <FieldLabel htmlFor="fuel-odometer">
+                Current odometer (km)
+              </FieldLabel>
               <input
                 id="fuel-odometer"
                 type="number"
@@ -120,7 +124,7 @@ export function FuelEntryForm({
                 disabled={busy || locked}
               />
 
-              <label htmlFor="fuel-price">Price per kg (₹)</label>
+              <FieldLabel htmlFor="fuel-price">Price per kg (₹)</FieldLabel>
               <input
                 id="fuel-price"
                 type="number"
@@ -134,7 +138,7 @@ export function FuelEntryForm({
                 disabled={busy || locked}
               />
 
-              <label htmlFor="fuel-amount">Refill amount (₹)</label>
+              <FieldLabel htmlFor="fuel-amount">Refill amount (₹)</FieldLabel>
               <input
                 id="fuel-amount"
                 type="number"
@@ -148,7 +152,9 @@ export function FuelEntryForm({
                 disabled={busy || locked}
               />
 
-              <label htmlFor="fuel-quantity">Calculated quantity (kg)</label>
+              <FieldLabel htmlFor="fuel-quantity">
+                Calculated quantity (kg)
+              </FieldLabel>
               <input
                 id="fuel-quantity"
                 type="text"
@@ -158,7 +164,7 @@ export function FuelEntryForm({
                 placeholder="Calculated automatically"
               />
 
-              <label htmlFor="fuel-event-at">Refuelled at</label>
+              <FieldLabel htmlFor="fuel-event-at">Refuelled at</FieldLabel>
               <input
                 id="fuel-event-at"
                 type="datetime-local"
@@ -168,7 +174,7 @@ export function FuelEntryForm({
                 disabled={busy || locked}
               />
 
-              <label
+              <FieldLabel
                 className="fuel-partial-toggle"
                 htmlFor="fuel-partial-fill"
               >
@@ -187,7 +193,7 @@ export function FuelEntryForm({
                     Do not treat this refill as a full-tank mileage boundary.
                   </small>
                 </span>
-              </label>
+              </FieldLabel>
 
               {locked && !recoveryBlocked && (
                 <p className="fuel-form-message" role="status">
@@ -209,7 +215,8 @@ export function FuelEntryForm({
               )}
 
               <div className="fuel-form-actions">
-                <button
+                <ActionButton
+                  variant="primary"
                   className="fuel-save-button"
                   type="submit"
                   disabled={
@@ -228,18 +235,19 @@ export function FuelEntryForm({
                       : locked
                         ? 'Retry same fuel save'
                         : 'Save fuel entry'}
-                </button>
-                <button
+                </ActionButton>
+                <ActionButton
+                  variant="secondary"
                   className="fuel-cancel-button"
                   type="button"
                   onClick={onCloseFuelForm}
                   disabled={busy || locked}
                 >
                   Cancel
-                </button>
+                </ActionButton>
               </div>
             </form>
-          </section>
+          </DialogSurface>
         </div>
       )}
     </>

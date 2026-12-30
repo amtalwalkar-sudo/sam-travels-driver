@@ -3,7 +3,7 @@ import type { ComponentType } from 'react'
 export interface FeatureDefinition {
   id: string
   label: string
-  component: ComponentType
+  component: ComponentType<{ active?: boolean }>
 }
 
 export function createFeatureRegistry(

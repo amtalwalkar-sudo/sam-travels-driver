@@ -8,9 +8,14 @@ import { useFareActions } from './useFareActions'
 import { useCancellationActions } from './useCancellationActions'
 import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
 
-export function useDriveController() {
+export function useDriveController({
+  screenActive = true,
+}: { screenActive?: boolean } = {}) {
   const workspace = useDriveWorkspace()
-  const stateTimer = useDriveClock(workspace.activeShift?.stateEnteredAt)
+  const stateTimer = useDriveClock(
+    workspace.activeShift?.stateEnteredAt,
+    screenActive,
+  )
   const overlay = useDriveOverlay({
     activeShift: workspace.activeShift,
     loading: workspace.loading,

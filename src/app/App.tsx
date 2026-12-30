@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { startAddressEnrichment } from './addressEnrichment'
 import { OverlayPermissionStartup } from './OverlayPermissionStartup'
 import { FuelShortcut } from '../features/fuel/FuelShortcut'
-import DriveScreen from '../features/drive/DriveScreen'
 import { AppShell } from './AppShell'
 import { featureRegistry, getFeatureById } from './features/featureRegistry'
 import {
@@ -15,6 +14,14 @@ import { createSurfaceRegistry } from './surfaces/SurfaceDefinition'
 
 // The application composition root is the only place that connects feature
 // registrations to navigation. The navigation module itself stays generic.
+const surfaceRegistry = createSurfaceRegistry(
+  featureRegistry.map((feature) => ({
+    id: `${feature.id}-main`,
+    featureId: feature.id,
+    component: feature.component,
+  })),
+)
+
 const navigationRegistry = createNavigationRegistry(
   [
     { id: 'drive', featureId: 'drive', label: 'Drive', order: 0 },
@@ -50,15 +57,6 @@ function AppWorkspace() {
     activeDestinationId,
   )
   const activeFeature = getFeatureById(activeDestination.featureId)
-  const FeatureScreen = activeFeature.component
-  const surfaceId = `${activeFeature.id}-main`
-  const surfaceRegistry = createSurfaceRegistry([
-    {
-      id: surfaceId,
-      featureId: activeFeature.id,
-      component: FeatureScreen,
-    },
-  ])
   const surfaceComposition: SurfaceCompositionConfig = {
     regions: [
       {
@@ -67,14 +65,13 @@ function AppWorkspace() {
         columns: { mobile: 12, tablet: 12, desktop: 12 },
       },
     ],
-    placements: [
-      {
-        surfaceId,
-        regionId: 'primary',
-        order: 0,
-        columns: { mobile: 12, tablet: 12, desktop: 12 },
-      },
-    ],
+    placements: featureRegistry.map((feature, order) => ({
+      surfaceId: `${feature.id}-main`,
+      regionId: 'primary',
+      order,
+      active: feature.id === activeFeature.id,
+      columns: { mobile: 12, tablet: 12, desktop: 12 },
+    })),
   }
   const composition = {
     header: {
@@ -110,11 +107,6 @@ function AppWorkspace() {
 
   return (
     <>
-      {activeFeature.id !== 'drive' && (
-        <div aria-hidden="true" style={{ display: 'none' }}>
-          <DriveScreen />
-        </div>
-      )}
       <AppShell
         composition={composition}
         navigationRegistry={navigationRegistry}

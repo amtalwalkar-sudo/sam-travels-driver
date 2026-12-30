@@ -5,6 +5,7 @@ import { DriverStatePanel } from './components/DriverStatePanel'
 import { CancellationEntryForm } from './components/CancellationEntryForm'
 import { ShiftSetupForm } from './components/ShiftSetupForm'
 import { useDriveController } from './useDriveController'
+import './drive.css'
 
 function formatShiftStart(value: string): string {
   return new Date(value).toLocaleString([], {
@@ -15,8 +16,10 @@ function formatShiftStart(value: string): string {
   })
 }
 
-export default function DriveScreen() {
-  const drive = useDriveController()
+export default function DriveScreen({ active = true }: { active?: boolean }) {
+  // Keep the controller mounted so the shift, overlay and shared-SQLite
+  // reconciliation remain operational while this surface is hidden.
+  const drive = useDriveController({ screenActive: active })
   const { activeShift, previousShift } = drive
   const previousOdometer = previousShift?.endOdometerKm
   const [showEndShiftForm, setShowEndShiftForm] = useState(false)

@@ -18,6 +18,8 @@ export interface SurfacePlacement {
   order: number
   columns?: RegionColumns
   className?: string
+  /** Whether the surface is the active navigation destination. */
+  active?: boolean
 }
 
 export interface SurfaceCompositionConfig {
@@ -128,6 +130,9 @@ export function composeSurfaces(
             className: ['surface-item', placement.className]
               .filter(Boolean)
               .join(' '),
+            hidden: placement.active === false,
+            'aria-hidden': placement.active === false,
+            'data-feature-id': surface.featureId,
             style: {
               '--surface-mobile': getRegionColumnSpan(
                 placement.columns,
@@ -143,7 +148,7 @@ export function composeSurfaces(
               ),
             } as CSSProperties,
           },
-          createElement(surface.component),
+          createElement(surface.component, { active: placement.active }),
         )
       })
 

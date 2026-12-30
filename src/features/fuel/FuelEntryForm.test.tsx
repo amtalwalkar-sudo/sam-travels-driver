@@ -47,6 +47,20 @@ describe('FuelEntryForm', () => {
     expect(html).toContain('3.185')
   })
 
+  it('preserves required input validation and the shared UI contracts', () => {
+    const html = renderToStaticMarkup(<FuelEntryForm {...props()} />)
+    expect((html.match(/ required/g) ?? []).length).toBe(4)
+    expect(html).toContain('for="fuel-odometer"')
+    expect(html).toContain('for="fuel-price"')
+    expect(html).toContain('for="fuel-amount"')
+    expect(html).toContain('for="fuel-event-at"')
+    expect(html).toContain('readOnly=""')
+    expect(html).toContain('data-ui-component="dialog-surface"')
+    expect(html).toContain('data-ui-component="field-label"')
+    expect(html).toContain('data-ui-component="action-button"')
+    expect(html).toContain('type="submit"')
+  })
+
   it('keeps save unavailable while busy and preserves the failure message', () => {
     const html = renderToStaticMarkup(
       <FuelEntryForm
