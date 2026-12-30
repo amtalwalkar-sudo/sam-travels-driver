@@ -51,7 +51,7 @@ jobs:
             src/features/timeline/timeline.css
           if ! git diff --cached --quiet; then
             git commit -m "style: format feature UI foundation changes"
-            git push origin HEAD:chore/complete-feature-ui-foundations
+            git push origin HEAD:foundation/ui-foundations-validation
           fi
 
       - name: Check formatting
