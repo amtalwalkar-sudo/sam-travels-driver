@@ -50,3 +50,46 @@ jobs:
         env:
           VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
         run: npm run build
+      - name: Check deployed source-map exposure
+        run: |
+          node --input-type=module <<'NODE'
+          const bases = [
+            'https://sam-travels-driver.pages.dev/',
+            'https://a414a32b.sam-travels-driver.pages.dev/',
+          ];
+          let exposed = false;
+          for (const base of bases) {
+            const page = await fetch(base);
+            if (!page.ok) {
+              console.log(`SKIP ${base}: HTTP ${page.status}`);
+              continue;
+            }
+            const html = await page.text();
+            const paths = [
+              ...[...html.matchAll(/<script[^>]+src=["']([^"']+\.js(?:\?[^"']*)?)["']/gi)].map(m => m[1]),
+              ...[...html.matchAll(/<link[^>]+href=["']([^"']+\.css(?:\?[^"']*)?)["']/gi)].map(m => m[1]),
+            ];
+            for (const path of [...new Set(paths)]) {
+              const asset = new URL(path, base);
+              let sourceMap;
+              try {
+                const response = await fetch(asset);
+                if (!response.ok) continue;
+                const body = await response.text();
+                const match = body.match(/sourceMappingURL=([^\s*]+)/);
+                sourceMap = match ? new URL(match[1], asset) : new URL(asset.href + '.map');
+                const mapResponse = await fetch(sourceMap, { method: 'HEAD' });
+                console.log(`${mapResponse.status} ${sourceMap.href}`);
+                if (mapResponse.ok) exposed = true;
+              } catch (error) {
+                console.log(`CHECK FAILED ${asset.href}: ${error.message}`);
+                exposed = true;
+              }
+            }
+          }
+          if (exposed) {
+            console.error('A deployed source map is publicly accessible or could not be verified.');
+            process.exit(1);
+          }
+          console.log('No publicly accessible source maps found among the inspected deployed assets.');
+          NODE
