@@ -71,6 +71,14 @@
   --app-color-timeline-ink-soft: #d8e3ea;
   --app-color-danger-border: #8a4b4b;
   --app-color-danger-ink: #ffd6d6;
+  --app-color-shadow-soft: rgb(4 18 32 / 12%);
+  --app-color-shadow-strong: rgb(0 0 0 / 32%);
+  --app-color-shadow-handle: rgb(4 18 32 / 22%);
+  --app-color-overlay-backdrop: rgb(8 20 30 / 68%);
+  --app-color-overlay-backdrop-strong: rgb(8 20 30 / 72%);
+  --app-color-overlay-white-muted: rgb(255 255 255 / 75%);
+  --app-color-primary-focus: rgb(23 109 168 / 15%);
+  --app-color-primary-focus-strong: rgb(23 109 168 / 18%);
   --app-color-timeline-rule: #3a5362;
   --app-color-timeline-marker: #6da8d0;
   --app-color-warning-marker: #e1b35e;
