@@ -65,14 +65,13 @@ function AppWorkspace() {
         columns: { mobile: 12, tablet: 12, desktop: 12 },
       },
     ],
-    placements: [
-      {
-        surfaceId: `${feature.id}-main`,
-        regionId: 'primary',
-        order,
-        active: feature.id === activeFeature.id,
-        columns: { mobile: 12, tablet: 12, desktop: 12 },
-      })),
+    placements: featureRegistry.map((feature, order) => ({
+      surfaceId: `${feature.id}-main`,
+      regionId: 'primary',
+      order,
+      active: feature.id === activeFeature.id,
+      columns: { mobile: 12, tablet: 12, desktop: 12 },
+    })),
   }
   const composition = {
     header: {
