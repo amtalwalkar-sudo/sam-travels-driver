@@ -19,6 +19,8 @@ on:
         required: true
       VITE_GEOAPIFY_API_KEY:
         required: false
+      VITE_BACKUP_WORKER_URL:
+        required: false
 
 permissions:
   contents: read
