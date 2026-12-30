@@ -148,15 +148,15 @@ This register captures decisions that future implementation must preserve. New p
 
 - Application-level local database encryption is deferred. Reassess against the
   actual device threat model and key-recovery design before implementation.
-- Production Vite source maps are disabled. On 2026-12-30, the current
-  production deployment publicly returned HTTP 200 for
-  `/assets/index-CRgi_NZL.js.map` and
-  `/assets/index-C5M3diuT.css.map`. A post-deployment check must confirm both
-  legacy URLs are no longer accessible.
-- Cloudflare Worker request rate limits are configured separately for OAuth
+- Production Vite source maps are disabled. A targeted Pages Function returns
+  HTTP 404 for all `/assets/*.map` paths, with `public/_routes.json` limiting
+  Function execution to those requests. Post-deployment CI confirmed both
+  previously exposed production URLs now return HTTP 404.
+- Cloudflare Worker request rate limits are deployed separately for OAuth
   initiation/callback/completion and authenticated backup API routes. The
-  built-in Workers Rate Limiting API is approximate per Cloudflare location,
-  not a strict global quota.
+  production Worker version is
+  `9eaa4a7d-c519-46e8-8e72-267001b1d328`. The built-in Workers Rate Limiting
+  API is approximate per Cloudflare location, not a strict global quota.
 - New browser operation receipts store SHA-256 payload digests rather than
   original command payloads. Native Android receipts already store digests.
 - Operation receipt records are retained indefinitely for now. Do not age-prune
