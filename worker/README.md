@@ -20,7 +20,7 @@ Deliveries 4A and 4B establish the Worker security foundation and restricted Dro
 
 ## Environment isolation
 
-The Worker has two explicitly named, isolated Cloudflare environments. Never deploy the base Worker without an environment.
+The Worker has two explicitly named Cloudflare deployment environments. Keep Production dormant until launch preparation. Before launch, use Preview for all live Dropbox testing; do not operate both environments against real user backups.
 
 | Setting | Preview | Production |
 | --- | --- | --- |
@@ -28,12 +28,12 @@ The Worker has two explicitly named, isolated Cloudflare environments. Never dep
 | Worker URL | `https://sam-travels-backup-preview.amtalwalkar.workers.dev` | `https://sam-travels-backup.amtalwalkar.workers.dev` |
 | PWA origin | `https://integration-backup-foundatio.sam-travels-driver.pages.dev` | `https://sam-travels-driver.pages.dev` |
 | OAuth callback | Preview Worker `/oauth/dropbox/callback` | Production Worker `/oauth/dropbox/callback` |
-| Durable Object | Separate preview namespace | Separate production namespace |
-| Backup key ID | `backup-preview-2026-01` | `backup-2026-01` |
+| Durable Object | Preview namespace | Production namespace |
+| Backup key ID (initial pre-launch setup) | `backup-2026-01` | `backup-2026-01` |
 
 The preview Pages branch hostname is derived from the current integration branch. If the Pages project uses a different branch-alias hostname, update the preview PWA return URI and exact origin allow-list in `wrangler.toml` before provisioning. Do not add a wildcard origin. The production Pages hostname shown here is the repository's current Pages URL; confirm the actual production custom domain, if one is configured, and use that exact origin consistently.
 
-Each environment must have its own Dropbox App Folder application (or an explicitly isolated test app), OAuth app key/secret, token-encryption key, backup keyring, and offline escrow. Never reuse production secrets or Dropbox data in Preview. Configure the Preview and Production Dropbox applications with their respective exact Worker callback URLs.
+Use one Dropbox App Folder application for the project and register both exact Worker callback URLs in that same app. Reuse the same Dropbox app key and secret in both Worker environments. Before launch, provision and use Preview only, with one initial token-encryption key and one backup keyring; Production remains dormant. The two Worker environments retain separate Durable Object namespaces, but both currently address the same `/snapshots` location in the single Dropbox App Folder. Do not activate Production backup traffic until launch preparation establishes separate Production encryption keys and a separate Production backup path, then verifies isolation and recovery.
 
 ## Bindings and secrets
 
@@ -46,14 +46,14 @@ Set these with Wrangler Secrets separately for each environment. Never commit va
 - `TOKEN_ENCRYPTION_KEY` — base64 of exactly 32 random bytes; separate from backup keys.
 - `BACKUP_KEYRING_JSON` — JSON object mapping key IDs to base64-encoded 32-byte keys. Retain old versions until all associated snapshots expire.
 
-`ACTIVE_BACKUP_KEY_ID` is a non-secret environment variable and must name a key in that environment's keyring. Generate keys using a trusted shell, for example `openssl rand -base64 32`, and keep access-controlled offline escrow copies. Never paste generated values into chat or source control. Never use the same keys across Preview and Production.
+`ACTIVE_BACKUP_KEY_ID` is a non-secret environment variable and must name a key in the configured keyring. For the initial pre-launch setup, use the same initial key IDs and key material in both environment configurations, but operate Preview only. Generate keys using a trusted shell, for example `openssl rand -base64 32`, and keep an access-controlled offline escrow copy. Never paste generated values into chat or source control. Before Production is activated, create and escrow separate Production keys and configure a separate backup path.
 
 ## Provisioning
 
-1. Create separate Dropbox App Folder applications for Preview and Production. Give each only App Folder access. Register each environment's exact callback URL in its matching Dropbox application.
+1. Create or reuse exactly one Dropbox App Folder application for Sam Travels Driver. Give it only App Folder access and register both Worker callback URLs in this single app: `https://sam-travels-backup-preview.amtalwalkar.workers.dev/oauth/dropbox/callback` and `https://sam-travels-backup.amtalwalkar.workers.dev/oauth/dropbox/callback`.
 2. Confirm the Pages branch alias and production Pages origin. If either differs from the values in `wrangler.toml`, correct the PWA return URI and origin allow-list before deployment.
-3. Generate separate token-encryption and backup keys per environment. Keep access-controlled offline escrow copies and test key recovery before production backup writes.
-4. Configure each environment's four Worker secrets (the commands prompt securely; do not place secret values in CI or source control):
+3. Generate one initial 32-byte token-encryption key and one initial 32-byte backup key. Keep one access-controlled offline escrow copy and test recovery. Production-specific keys and a separate backup path are a launch-preparation task, not a pre-launch requirement.
+4. Configure the same four Worker secret values in Preview and (only when needed) Production. The Dropbox app key/secret and initial encryption/keyring values are the same for this pre-launch phase. The commands prompt securely; do not place secret values in CI or source control:
    ```sh
    npx wrangler@4 secret put DROPBOX_APP_KEY --env preview --config worker/wrangler.toml
    npx wrangler@4 secret put DROPBOX_APP_SECRET --env preview --config worker/wrangler.toml
