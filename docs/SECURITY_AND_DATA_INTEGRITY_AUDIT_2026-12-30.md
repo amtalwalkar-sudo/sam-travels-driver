@@ -11,6 +11,7 @@ This pass inspected the repository implementation and added targeted hardening. 
 **Decision: disabled.** Android/Google Auto Backup and device-transfer backup are not a second recovery authority. The local database remains the device source of truth; the central app-managed BackupEngine → Worker → encrypted Dropbox snapshots remain the managed recovery path.
 
 Implemented:
+
 - `android:allowBackup="false"`
 - Explicit legacy full-backup exclusions in `android/app/src/main/res/xml/backup_rules.xml`
 - Android 12+ cloud-backup and device-transfer exclusions in `android/app/src/main/res/xml/data_extraction_rules.xml`
@@ -41,11 +42,13 @@ Deployment requirement: the new Wrangler bindings must be deployed before the Wo
 ### Operation receipt retention
 
 Findings:
+
 - Native Android stores operation ID, payload SHA-256, and commit time; it does not store original command payloads.
 - Browser persistence had stored original payloads for some receipts. New browser writes now store only operation ID, SHA-256 digest, and commit time.
 - Legacy browser receipts containing payloads are still readable and are normalized to digests when captured for backup; they have not yet been compacted in place.
 
 Safe retention policy:
+
 - Keep receipt hashes indefinitely for now.
 - Do not prune by age while recoverable/pending commands have no enforced maximum replay lifetime. A delayed retry after receipt deletion could be applied again.
 - Revisit bounded pruning only after pending-command expiry and maximum replay age are explicit, enforced, and tested.
@@ -54,11 +57,13 @@ Safe retention policy:
 ### Reset recovery
 
 Implemented:
+
 - Reset intent is recorded and scheduled backup metadata is cleared immediately after explicit confirmation, before local mutation.
 - If the app is interrupted during reset, scheduled backup must not upload a partially reset or empty local state.
 - Dropbox deletion already enumerates all folder pages, deletes matching snapshot files, then lists again and verifies zero remain.
 
 Remaining limitation:
+
 - Local reset and remote Dropbox deletion are not one atomic transaction.
 - If remote deletion fails, UI reports incomplete reset; rerun reset to finish and verify cleanup.
 - No reset was run during this audit.
