@@ -5,7 +5,12 @@ export interface DurableNamespace {
   idFromName(name: string): unknown
   get(id: unknown): DurableStub
 }
+export interface RateLimitBinding {
+  limit(options: { key: string; delta?: number }): Promise<{ success: boolean }>
+}
 export interface Env {
+  OAUTH_RATE_LIMITER: RateLimitBinding
+  API_RATE_LIMITER: RateLimitBinding
   OWNER_GUARD: DurableNamespace
   DROPBOX_APP_KEY: string
   DROPBOX_APP_SECRET: string

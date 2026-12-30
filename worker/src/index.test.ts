@@ -120,8 +120,18 @@ class OwnerStub {
 }
 
 const owner = new OwnerStub()
+class TestRateLimiter {
+  blocked = false
+  async limit() {
+    return { success: !this.blocked }
+  }
+}
+const oauthRateLimiter = new TestRateLimiter()
+const apiRateLimiter = new TestRateLimiter()
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes))
 const env: Env = {
+  OAUTH_RATE_LIMITER: oauthRateLimiter,
+  API_RATE_LIMITER: apiRateLimiter,
   OWNER_GUARD: { idFromName: () => 'owner', get: () => owner },
   DROPBOX_APP_KEY: 'app-key',
   DROPBOX_APP_SECRET: 'app-secret',
@@ -151,7 +161,25 @@ describe('Dropbox OAuth Worker', () => {
     owner.states.clear()
     owner.tickets.clear()
     owner.sessions.clear()
+    oauthRateLimiter.blocked = false
+    apiRateLimiter.blocked = false
     vi.restoreAllMocks()
+  })
+
+  it('rate limits OAuth and backup API requests', async () => {
+    oauthRateLimiter.blocked = true
+    expect(
+      (
+        await worker.fetch(
+          req('/oauth/dropbox/start?platform=android'),
+          env,
+          ctx,
+        )
+      ).status,
+    ).toBe(429)
+    oauthRateLimiter.blocked = false
+    apiRateLimiter.blocked = true
+    expect((await worker.fetch(req('/v1/backups'), env, ctx)).status).toBe(429)
   })
 
   it('starts OAuth with one-time state, PKCE S256, fixed redirect, and offline access', async () => {

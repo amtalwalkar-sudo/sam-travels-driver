@@ -867,9 +867,21 @@ The audit also reconciled the driver workflow, decision register, architecture, 
 - Authorized listing and download endpoints are implemented. Download validates the authenticated context and revalidates the complete package before returning it. Retention is capped at 30 and is applied only after the newly uploaded object has passed read-back verification and is the newest object.
 - Bounded retry covers network failures and Dropbox 429/5xx responses. Revoked refresh credentials fail closed and request reconnection. Upload request size is bounded.
 - Tests cover token refresh/revocation, upload/read-back/list/download, duplicate-ID idempotency, corrupted objects, invalid checksums, token ownership/update, authenticated-route protection, and 30-object retention.
-- Live Dropbox OAuth, production deployment, and external secret provisioning remain unverified. App settings/scheduling (4C) and replacement-device restore orchestration (4D) remain deferred.
+- Live Dropbox OAuth, production deployment, and external secret provisioning remain unverified. App settings/scheduling (4C) and replacement-device restore orchestration (4D) were implemented in later delivery checkpoints below.
 - **Code implementation SHA:** `fc9738cd6712fb7e4be09b7ff319e66a856693f2`.
 - **PWA CI:** run `52637866863` — success on the exact code SHA; formatting, app/Worker typecheck, Wrangler 4.177.0 dry-run bundle validation, lint, **53 test files / 266 tests**, and production build.
 - **Android workflow:** run `52637861367` — success on the exact code SHA. Android-specific build/migration jobs were correctly skipped because changes were Worker/docs-only.
-- Live Dropbox OAuth, Cloudflare deployment, and production secrets remain unverified and are not claimed complete. Delivery 4C app integration and Delivery 4D restore orchestration remain deferred.
+- Live Dropbox OAuth, Cloudflare deployment, and production secrets remain unverified and are not claimed complete. Delivery 4C app integration and Delivery 4D restore orchestration are recorded in the later implementation checkpoints.
 - PR #43 remains open and unmerged.
+
+## Security and data-integrity audit hardening — 2026-12-30
+
+- Audit record: [SECURITY_AND_DATA_INTEGRITY_AUDIT_2026-12-30.md](./SECURITY_AND_DATA_INTEGRITY_AUDIT_2026-12-30.md).
+- Android/Google Auto Backup and device-transfer backup are disabled in source with explicit legacy and Android 12+ exclusion rules. App-managed Dropbox backup remains separate and enabled.
+- Production Vite source maps are disabled. Public reachability of source maps from previous deployments remains unverified and must be checked after the next Pages deployment.
+- Cloudflare Worker OAuth and backup API rate limits are configured in Wrangler and enforced in Worker routes. The built-in binding is approximate per Cloudflare location; deployment is required before this protection is live.
+- New PWA operation receipts store payload hashes only. Existing legacy payload-bearing receipts remain readable; receipts are retained indefinitely until a maximum pending-command replay horizon can be enforced safely.
+- Reset intent is marked before local mutation so an interrupted reset cannot trigger scheduled upload of a partial/empty state. Local and Dropbox deletion remain non-atomic and require retry/verification after partial failure.
+- Local database encryption and backup schema migration remain deferred by decision.
+- Physical Android acceptance remains pending actual-phone execution; no emulator/CI result substitutes for it.
+- This stage is a draft PR and is not merged or deployed. Exact-head CI evidence will be added after the workflows finish.

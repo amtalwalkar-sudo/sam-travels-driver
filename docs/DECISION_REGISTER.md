@@ -129,3 +129,43 @@ This register captures decisions that future implementation must preserve. New p
 - Every future environment, module, calculator, or test workflow must declare its environment, storage boundary, read/write permissions, derived-data location, backup configuration, reset/retention/restore impact, and fail-closed environment verification before implementation.
 - See [Production and Development Data Isolation Policy](./PRODUCTION_AND_DEVELOPMENT_DATA_ISOLATION.md) for the full frozen contract.
 - **Documentation only:** no second app, build flavor, database, migration, Dropbox configuration, calculator, reset change, or other implementation is authorized or performed by this decision.
+
+## 13. Android platform backup policy
+
+- Android/Google Auto Backup and device-transfer backup are disabled for SAM
+  Travels Driver.
+- The local Android database and app-private workflow state remain the device
+  source of truth; the central BackupEngine → Cloudflare Worker → encrypted
+  Dropbox snapshot path is the one managed recovery system.
+- Android manifest sets `allowBackup="false"` and references explicit legacy
+  full-backup and Android 12+ data-extraction exclusion rules for app data.
+- This does not disable the app's own Dropbox backup, restore, or Android
+  Keystore-backed backup credentials.
+- Reconsider only if a future recovery design explicitly requires Android-managed
+  backup and can prevent conflicting restores.
+
+## 14. Security and retention audit decisions
+
+- Application-level local database encryption is deferred. Reassess against the
+  actual device threat model and key-recovery design before implementation.
+- Production Vite source maps are disabled. On 2026-12-30, the current
+  production deployment publicly returned HTTP 200 for
+  `/assets/index-CRgi_NZL.js.map` and
+  `/assets/index-C5M3diuT.css.map`. A post-deployment check must confirm both
+  legacy URLs are no longer accessible.
+- Cloudflare Worker request rate limits are configured separately for OAuth
+  initiation/callback/completion and authenticated backup API routes. The
+  built-in Workers Rate Limiting API is approximate per Cloudflare location,
+  not a strict global quota.
+- New browser operation receipts store SHA-256 payload digests rather than
+  original command payloads. Native Android receipts already store digests.
+- Operation receipt records are retained indefinitely for now. Do not age-prune
+  receipts while pending/retried commands have no enforced maximum replay
+  lifetime; deleting a receipt could allow a delayed retry to apply the same
+  command twice. Revisit pruning only after a bounded retry horizon and pending
+  command expiry contract exist.
+- Reset records reset intent before local mutation, preventing scheduled backup
+  from uploading a partially reset/empty state if the app is interrupted. Local
+  reset and Dropbox deletion remain separate operations; retry and explicit
+  verification are still required after partial failure.
+- Backup package schema migration remains deferred.

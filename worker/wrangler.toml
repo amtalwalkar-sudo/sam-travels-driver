@@ -26,3 +26,19 @@ class_name = "OwnerBinding"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["OwnerBinding"]
+
+[[ratelimits]]
+name = "OAUTH_RATE_LIMITER"
+namespace_id = "2026123001"
+
+[ratelimits.simple]
+limit = 8
+period = 60
+
+[[ratelimits]]
+name = "API_RATE_LIMITER"
+namespace_id = "2026123002"
+
+[ratelimits.simple]
+limit = 90
+period = 60

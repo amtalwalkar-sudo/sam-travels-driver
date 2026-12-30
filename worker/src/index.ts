@@ -430,6 +430,23 @@ async function backupDownload(
 }
 async function route(request: Request, env: Env): Promise<Response> {
   const path = new URL(request.url).pathname
+  const clientIp = request.headers.get('CF-Connecting-IP') ?? 'unknown'
+  if (
+    path === '/oauth/dropbox/start' ||
+    path === '/oauth/dropbox/callback' ||
+    path === '/oauth/dropbox/complete'
+  ) {
+    const rate = await env.OAUTH_RATE_LIMITER.limit({ key: clientIp })
+    if (!rate.success) return json({ error: 'rate_limited' }, 429)
+  }
+  if (path.startsWith('/v1/')) {
+    const accountId = await sessionAccount(request, env)
+    const identity = accountId ?? clientIp
+    const rate = await env.API_RATE_LIMITER.limit({
+      key: `${identity}:${path}`,
+    })
+    if (!rate.success) return json({ error: 'rate_limited' }, 429)
+  }
   if (request.method === 'GET' && path === '/health')
     return json({ status: 'ok', service: 'sam-travels-backup-worker' })
   if (request.method === 'GET' && path === '/oauth/dropbox/start')

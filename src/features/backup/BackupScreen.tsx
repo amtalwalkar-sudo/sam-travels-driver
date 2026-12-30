@@ -314,6 +314,11 @@ export default function BackupScreen() {
       'This permanently removes all local test records and every SAM Travels backup snapshot from Dropbox. Dropbox stays connected. Type RESET to continue.',
     )
     if (confirmation !== 'RESET') return
+    // Mark reset intent before any local mutation. If the app is interrupted
+    // during replacement, scheduled backup must not upload a partial/empty state.
+    localStorage.removeItem(LAST)
+    localStorage.setItem(CLEAN, '1')
+    setLast(null)
     setBusy(true)
     setError('')
     setNotice('')
@@ -341,9 +346,6 @@ export default function BackupScreen() {
       }>(base, '/v1/backups', token, { method: 'DELETE' })
       if (!cloud.verified || cloud.remainingCount !== 0)
         throw new Error('Dropbox cleanup could not be verified.')
-      localStorage.removeItem(LAST)
-      localStorage.setItem(CLEAN, '1')
-      setLast(null)
       await refresh(token)
       setNotice(
         `Clean reset verified. Local records cleared; ${cloud.deletedCount} Dropbox snapshots deleted. Dropbox remains connected.`,
