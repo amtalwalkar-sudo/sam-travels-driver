@@ -5,4 +5,4 @@ export const onRequest = () =>
       'Cache-Control': 'no-store, max-age=0',
       'X-Content-Type-Options': 'nosniff',
     },
-  });
+  })
