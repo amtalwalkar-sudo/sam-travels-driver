@@ -4,7 +4,7 @@ export interface DialogSurfaceProps extends HTMLAttributes<HTMLElement> {
   labelledBy: string
 }
 
-/** Shared accessible dialog surface; backdrop, focus and dismissal stay with its controller. */
+/** Shared accessible dialog surface. The controller owns dismissal and focus. */
 export function DialogSurface({
   labelledBy,
   ...props
