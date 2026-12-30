@@ -37,10 +37,10 @@ describe('feature stylesheet ownership', () => {
     expect(selectorsFrom(timelineStyles)).toContain('.timeline-screen')
   })
 
-  it('uses shared semantic tokens in every feature stylesheet', () => {
+  it('uses shared semantic tokens instead of raw palette values', () => {
     for (const stylesheet of [driveStyles, fuelStyles, timelineStyles]) {
       expect(stylesheet).toMatch(/var\(--app-(?:color|radius|space)-/)
-      expect(stylesheet).not.toMatch(/#[0-9a-fA-F]{3,8}\\b/)
+      expect(stylesheet).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
     }
   })
 
