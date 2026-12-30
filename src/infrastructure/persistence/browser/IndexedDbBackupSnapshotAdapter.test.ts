@@ -212,17 +212,21 @@ describe('IndexedDB backup snapshot capture', () => {
       operations: emptyDataset,
       'recoverable-drafts': {
         schemaVersion: 1,
-        records: [{
-          key: 'sam-travels:fare-draft:safety-shift:safety-trip',
-          value: JSON.stringify({ fareAmount: '78' }),
-        }],
+        records: [
+          {
+            key: 'sam-travels:fare-draft:safety-shift:safety-trip',
+            value: JSON.stringify({ fareAmount: '78' }),
+          },
+        ],
       },
       'pending-commands': {
         schemaVersion: 1,
-        records: [{
-          key: 'sam-travels-driver:pending-fuel-write:v1',
-          value: JSON.stringify({ id: 'safety-pending-fuel' }),
-        }],
+        records: [
+          {
+            key: 'sam-travels-driver:pending-fuel-write:v1',
+            value: JSON.stringify({ id: 'safety-pending-fuel' }),
+          },
+        ],
       },
     }
     const incoming = {
@@ -282,7 +286,9 @@ describe('IndexedDB backup snapshot capture', () => {
       'readonly',
     )
     const journal = await new Promise<unknown>((resolve, reject) => {
-      const request = verifyTransaction.objectStore('restoreJournal').get('active')
+      const request = verifyTransaction
+        .objectStore('restoreJournal')
+        .get('active')
       request.onsuccess = () => resolve(request.result)
       request.onerror = () => reject(request.error)
     })
