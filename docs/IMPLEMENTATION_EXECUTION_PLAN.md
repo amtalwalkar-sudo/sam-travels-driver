@@ -874,7 +874,6 @@ The audit also reconciled the driver workflow, decision register, architecture, 
 - Live Dropbox OAuth, Cloudflare deployment, and production secrets remain unverified and are not claimed complete. Delivery 4C app integration and Delivery 4D restore orchestration are recorded in the later implementation checkpoints.
 - PR #43 remains open and unmerged.
 
-
 ## Security and data-integrity audit hardening — 2026-12-30
 
 - Audit record: [SECURITY_AND_DATA_INTEGRITY_AUDIT_2026-12-30.md](./SECURITY_AND_DATA_INTEGRITY_AUDIT_2026-12-30.md).
