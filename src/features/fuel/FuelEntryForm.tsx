@@ -122,7 +122,7 @@ export function FuelEntryForm({
                 disabled={busy || locked}
               />
 
-              <label htmlFor="fuel-price">Price per kg (₹)</label>
+              <FieldLabel htmlFor="fuel-price">Price per kg (₹)</FieldLabel>
               <input
                 id="fuel-price"
                 type="number"
@@ -136,7 +136,7 @@ export function FuelEntryForm({
                 disabled={busy || locked}
               />
 
-              <label htmlFor="fuel-amount">Refill amount (₹)</label>
+              <FieldLabel htmlFor="fuel-amount">Refill amount (₹)</FieldLabel>
               <input
                 id="fuel-amount"
                 type="number"
@@ -150,7 +150,7 @@ export function FuelEntryForm({
                 disabled={busy || locked}
               />
 
-              <label htmlFor="fuel-quantity">Calculated quantity (kg)</label>
+              <FieldLabel htmlFor="fuel-quantity">Calculated quantity (kg)</FieldLabel>
               <input
                 id="fuel-quantity"
                 type="text"
@@ -160,7 +160,7 @@ export function FuelEntryForm({
                 placeholder="Calculated automatically"
               />
 
-              <label htmlFor="fuel-event-at">Refuelled at</label>
+              <FieldLabel htmlFor="fuel-event-at">Refuelled at</FieldLabel>
               <input
                 id="fuel-event-at"
                 type="datetime-local"
@@ -170,7 +170,7 @@ export function FuelEntryForm({
                 disabled={busy || locked}
               />
 
-              <label
+              <FieldLabel
                 className="fuel-partial-toggle"
                 htmlFor="fuel-partial-fill"
               >
@@ -189,7 +189,7 @@ export function FuelEntryForm({
                     Do not treat this refill as a full-tank mileage boundary.
                   </small>
                 </span>
-              </label>
+              </FieldLabel>
 
               {locked && !recoveryBlocked && (
                 <p className="fuel-form-message" role="status">
