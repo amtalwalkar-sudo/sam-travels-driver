@@ -100,7 +100,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Build and synchronize web assets
-        # Build-time endpoint injection is explicit; no production Worker fallback is allowed.
+        # The app receives only the Worker URL selected for this build environment; no fallback is permitted.
         env:
           VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
           VITE_BACKUP_WORKER_URL: ${{ secrets.VITE_BACKUP_WORKER_URL }}
