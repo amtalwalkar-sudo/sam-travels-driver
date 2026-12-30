@@ -185,7 +185,7 @@
   }
 
   .timeline-screen .timeline-refresh,
-.timeline-screen .timeline-export {
+  .timeline-screen .timeline-export {
     flex: 1;
   }
 }

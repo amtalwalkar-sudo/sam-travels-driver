@@ -44,9 +44,7 @@ describe('feature stylesheet ownership', () => {
       '.drive-screen .driver-state-panel',
     )
     expect(selectorsFrom(driveStyles)).toContain('.drive-screen #fare-amount')
-    expect(selectorsFrom(fuelStyles)).toContain(
-      '.fuel-screen .fuel-entry-form',
-    )
+    expect(selectorsFrom(fuelStyles)).toContain('.fuel-screen .fuel-entry-form')
     expect(selectorsFrom(timelineStyles)).toContain('.timeline-screen')
   })
 
