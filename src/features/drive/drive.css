@@ -42,8 +42,8 @@
   min-height: 52px;
   border: 0;
   border-radius: 12px;
-  background: #58c58a;
-  color: #102019;
+  background: var(--app-color-success);
+  color: var(--app-color-on-success);
   font-weight: 750;
 }
 
@@ -89,13 +89,13 @@
   margin: 2px 0 0;
   padding: 0;
   flex: 0 0 auto;
-  accent-color: #58c58a;
+  accent-color: var(--app-color-success);
 }
 
 .confirm-reading input {
   width: 18px;
   min-height: 18px;
-  accent-color: #58c58a;
+  accent-color: var(--app-color-success);
 }
 
 .driver-state-panel {
@@ -139,7 +139,7 @@
   width: 100%;
   min-height: 64px;
   padding: 9px 16px 9px 9px;
-  border: 1px solid #58c58a;
+  border: 1px solid var(--app-color-success);
   border-radius: 16px;
   background: linear-gradient(100deg, #24483b, #1b3540);
   color: #f4fff8;
@@ -160,8 +160,8 @@
   height: 44px;
   place-items: center;
   border-radius: 50%;
-  background: #58c58a;
-  color: #102019;
+  background: var(--app-color-success);
+  color: var(--app-color-on-success);
   font-size: 1.65rem;
   line-height: 1;
   pointer-events: none;
@@ -199,8 +199,8 @@
   height: 44px;
   place-items: center;
   border-radius: 50%;
-  background: #58c58a;
-  color: #102019;
+  background: var(--app-color-success);
+  color: var(--app-color-on-success);
   font-size: 1.7rem;
   line-height: 1;
 }
@@ -254,7 +254,7 @@
 
 .overlay-control-button {
   min-height: 48px;
-  border: 1px solid #58c58a;
+  border: 1px solid var(--app-color-success);
   border-radius: 12px;
   background: transparent;
   color: #8ce0b2;
@@ -268,8 +268,8 @@
   padding: clamp(20px, 5vw, 32px);
   border-color: #dbe4ec;
   border-radius: 22px;
-  background: #f8fafc;
-  color: #142536;
+  background: var(--app-color-surface);
+  color: var(--app-color-ink);
   box-shadow: 0 12px 32px rgb(4 18 32 / 12%);
 }
 
@@ -296,7 +296,7 @@
   border: 1px solid #e0e8ef;
   border-radius: 14px;
   background: #edf3f8;
-  color: #142536;
+  color: var(--app-color-ink);
 }
 
 .shift-summary > div {
@@ -322,10 +322,10 @@
   gap: 14px;
   margin-top: 16px;
   padding: 20px;
-  border-color: #d5e1eb;
+  border-color: var(--app-color-border);
   border-radius: 18px;
   background: #eaf1f7;
-  color: #142536;
+  color: var(--app-color-ink);
 }
 
 .driver-state-panel .eyebrow,
@@ -373,28 +373,28 @@
   border-color: #c5d3df;
   border-radius: 12px;
   background: #fff;
-  color: #142536;
+  color: var(--app-color-ink);
 }
 
 .end-shift-form input:focus {
-  border-color: #176da8;
+  border-color: var(--app-color-primary);
   outline: 3px solid rgb(23 109 168 / 15%);
 }
 
 .end-shift-form button {
   min-height: 54px;
   border-radius: 12px;
-  background: #176da8;
+  background: var(--app-color-primary);
   color: #fff;
 }
 
 .form-hint {
-  color: #60778a;
+  color: var(--app-color-muted);
 }
 
 .secondary-button {
   min-height: 48px;
-  border: 1px solid #bdccd8;
+  border: 1px solid var(--app-color-border-strong);
   border-radius: 12px;
   background: transparent;
   color: #29455d;
@@ -404,8 +404,8 @@
 .operation-message {
   padding: 12px 14px;
   border-radius: 12px;
-  background: #fff2e5;
-  color: #704016;
+  background: var(--app-color-warning-surface);
+  color: var(--app-color-warning-ink);
   overflow-wrap: anywhere;
 }
 
@@ -426,22 +426,22 @@
 }
 
 .overlay-panel {
-  border-color: #d5e1eb;
+  border-color: var(--app-color-border);
   background: #edf3f8;
   color: #193248;
 }
 
 .overlay-panel span {
-  color: #60778a;
+  color: var(--app-color-muted);
 }
 
 .overlay-control-button {
-  border-color: #176da8;
-  color: #176da8;
+  border-color: var(--app-color-primary);
+  color: var(--app-color-primary);
 }
 
 .workspace-loading {
-  color: #60778a;
+  color: var(--app-color-muted);
 }
 
 @media (max-width: 420px) {
@@ -479,7 +479,7 @@
   padding: 10px 72px;
   border: 1px solid #0e5488;
   border-radius: 18px;
-  background: #124f7d;
+  background: var(--app-color-primary-strong);
   color: #fff;
   text-align: center;
   touch-action: pan-y;
@@ -508,7 +508,7 @@
   place-items: center;
   border-radius: 14px;
   background: #fff;
-  color: #124f7d;
+  color: var(--app-color-primary-strong);
   box-shadow: 0 3px 10px rgb(4 18 32 / 22%);
   font-size: 1.8rem;
   font-weight: 800;
@@ -573,10 +573,10 @@
   max-height: 100%;
   overflow: hidden;
   padding: clamp(18px, 5vw, 28px);
-  border: 1px solid #d5e1eb;
+  border: 1px solid var(--app-color-border);
   border-radius: 20px;
-  background: #f8fafc;
-  color: #142536;
+  background: var(--app-color-surface);
+  color: var(--app-color-ink);
   box-shadow: 0 20px 60px rgb(0 0 0 / 32%);
   overscroll-behavior: contain;
 }
@@ -605,8 +605,8 @@
   flex: 0 0 auto;
   gap: 8px;
   padding-top: 12px;
-  border-top: 1px solid #d5e1eb;
-  background: #f8fafc;
+  border-top: 1px solid var(--app-color-border);
+  background: var(--app-color-surface);
 }
 
 .driver-context-form h3 {
@@ -672,7 +672,7 @@
 .end-shift-form .choice-button,
 .end-shift-form .zero-fee-button {
   min-height: 52px;
-  border: 1px solid #bdccd8;
+  border: 1px solid var(--app-color-border-strong);
   border-radius: 12px;
   background: #fff;
   color: #29455d;
@@ -680,9 +680,9 @@
 }
 
 .end-shift-form .choice-button.selected {
-  border-color: #176da8;
-  background: #eaf4fb;
-  color: #124f7d;
+  border-color: var(--app-color-primary);
+  background: var(--app-color-primary-soft);
+  color: var(--app-color-primary-strong);
   outline: 2px solid rgb(23 109 168 / 18%);
 }
 
@@ -695,14 +695,14 @@
 .fare-total {
   padding: 12px 14px;
   border-radius: 12px;
-  background: #eaf4fb;
-  color: #124f7d;
+  background: var(--app-color-primary-soft);
+  color: var(--app-color-primary-strong);
   font-size: 1.15rem;
   font-weight: 800;
 }
 .shift-context {
   margin: -8px 0 0;
-  color: #60778a;
+  color: var(--app-color-muted);
   font-size: 0.78rem;
   font-weight: 600;
   line-height: 1.4;
@@ -712,7 +712,7 @@
 .driver-utility-disclosure {
   margin-top: 14px;
   border-top: 1px solid #e0e8ef;
-  color: #60778a;
+  color: var(--app-color-muted);
 }
 
 .driver-utility-disclosure > summary {
@@ -737,10 +737,10 @@
 .driver-utility-disclosure .end-shift-trigger {
   min-height: 44px;
   padding: 0 14px;
-  border: 1px solid #bdccd8;
+  border: 1px solid var(--app-color-border-strong);
   border-radius: 10px;
   background: transparent;
-  color: #60778a;
+  color: var(--app-color-muted);
   font-size: 0.82rem;
   font-weight: 700;
 }
@@ -751,6 +751,19 @@
 
 .utility-description {
   margin: 0 0 10px;
-  color: #60778a;
+  color: var(--app-color-muted);
+  font-size: 0.82rem;
+}
+
+/* Drive-owned fare entry details, kept with the Drive feature. */
+#fare-amount {
+  min-height: 64px;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.form-context {
+  margin: 0;
+  color: var(--app-color-muted);
   font-size: 0.82rem;
 }
