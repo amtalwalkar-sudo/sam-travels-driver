@@ -1,30 +1,46 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const sharedStyles = readFileSync(new URL('./app.css', import.meta.url), 'utf8')
-const driveStyles = readFileSync(
-  new URL('../features/drive/drive.css', import.meta.url),
-  'utf8',
-)
-const fuelStyles = readFileSync(
-  new URL('../features/fuel/fuel.css', import.meta.url),
-  'utf8',
-)
-const timelineStyles = readFileSync(
-  new URL('../features/timeline/timeline.css', import.meta.url),
-  'utf8',
-)
+const readStyle = (path: string) =>
+  readFileSync(new URL(path, import.meta.url), 'utf8')
+
+const sharedStyles = readStyle('./app.css')
+const driveStyles = readStyle('../features/drive/drive.css')
+const fuelStyles = readStyle('../features/fuel/fuel.css')
+const timelineStyles = readStyle('../features/timeline/timeline.css')
+
+function selectorsFrom(stylesheet: string): string[] {
+  return stylesheet
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .match(/([^{}]+)\{/g)!
+    .map((block) => block.slice(0, -1).trim())
+    .filter((selector) => selector && !selector.startsWith('@'))
+    .flatMap((selector) => selector.split(',').map((part) => part.trim()))
+}
 
 describe('feature stylesheet ownership', () => {
-  it('keeps feature-owned selectors out of the shared application stylesheet', () => {
-    expect(sharedStyles).not.toMatch(
-      /\\.(?:driver-state-panel|swipe-action|fuel-entry-form|timeline-screen)\\b/,
-    )
+  it('keeps Drive, Fuel, and Timeline selectors out of shared application CSS', () => {
+    const featureSelector = /(?:^|[\s>+~])(?:#fare-amount|\.(?:welcome-panel|driver-[\w-]+|drive-[\w-]+|shift-[\w-]+|swipe-[\w-]+|fare-[\w-]+|fuel-[\w-]+|timeline-[\w-]+|cancellation-[\w-]+|overlay-panel|form-context))(?:$|[\s>+~:.#\[])/
+
+    expect(selectorsFrom(sharedStyles).filter((selector) => featureSelector.test(selector))).toEqual([])
   })
 
-  it('keeps Drive, Fuel, and Timeline styles in their owning feature files', () => {
-    expect(driveStyles).toContain('.driver-state-panel')
-    expect(fuelStyles).toContain('.fuel-entry-form')
-    expect(timelineStyles).toContain('.timeline-screen')
+  it('keeps representative feature selectors in their owning stylesheets', () => {
+    expect(selectorsFrom(driveStyles)).toContain('.driver-state-panel')
+    expect(selectorsFrom(driveStyles)).toContain('#fare-amount')
+    expect(selectorsFrom(fuelStyles)).toContain('.fuel-entry-form')
+    expect(selectorsFrom(timelineStyles)).toContain('.timeline-screen')
+  })
+
+  it('uses shared semantic tokens in every feature stylesheet', () => {
+    for (const stylesheet of [driveStyles, fuelStyles, timelineStyles]) {
+      expect(stylesheet).toMatch(/var\(--app-(?:color|radius|space)-/)
+    }
+  })
+
+  it('does not let one feature stylesheet own another feature namespace', () => {
+    expect(selectorsFrom(driveStyles).join('\n')).not.toMatch(/\.fuel-[\w-]+|\.timeline-[\w-]+/)
+    expect(selectorsFrom(fuelStyles).join('\n')).not.toMatch(/\.driver-[\w-]+|\.timeline-[\w-]+/)
+    expect(selectorsFrom(timelineStyles).join('\n')).not.toMatch(/\.driver-[\w-]+|\.fuel-[\w-]+/)
   })
 })
