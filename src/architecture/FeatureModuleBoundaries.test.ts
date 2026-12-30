@@ -1,0 +1,45 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+
+const featureNames = ['drive', 'fuel', 'timeline'] as const
+type FeatureName = (typeof featureNames)[number]
+const featureRoot = new URL('../features/', import.meta.url)
+
+function sourceFiles(directory: URL): URL[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const child = new URL(entry.name, directory)
+    if (entry.isDirectory()) return sourceFiles(new URL(`${entry.name}/`, directory))
+    return /\.(?:ts|tsx)$/.test(entry.name) ? [child] : []
+  })
+}
+
+function featureOwner(file: URL): FeatureName | null {
+  const match = file.pathname.match(/\/features\/(drive|fuel|timeline)\//)
+  return (match?.[1] as FeatureName | undefined) ?? null
+}
+
+function crossFeatureImports(file: URL): string[] {
+  const owner = featureOwner(file)
+  if (!owner) return []
+  const source = readFileSync(file, 'utf8')
+  const imports = source.matchAll(/(?:from\s*|import\s*\()\s*['"]([^'"]+)['"]/g)
+  return Array.from(imports, (match) => match[1]).filter((specifier) => {
+    if (!specifier.startsWith('.')) return false
+    const target = featureOwner(new URL(specifier, file))
+    return target !== null && target !== owner
+  })
+}
+
+describe('independent feature module boundaries', () => {
+  it('keeps feature implementation imports inside their owning module', () => {
+    const violations = featureNames.flatMap((feature) =>
+      sourceFiles(new URL(`${feature}/`, featureRoot)).flatMap((file) =>
+        crossFeatureImports(file).map(
+          (specifier) => `${file.pathname}: ${specifier}`,
+        ),
+      ),
+    )
+
+    expect(violations).toEqual([])
+  })
+})
