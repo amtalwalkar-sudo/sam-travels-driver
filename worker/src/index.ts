@@ -69,7 +69,7 @@ function configuration(env: Env) {
     !env.BACKUP_ROOT_PATH
   )
     throw new Error('service_not_configured')
-  if (!/^\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+$/.test(env.BACKUP_ROOT_PATH))
+  if (!/^\/[A-Za-z0-9_-]+$/.test(env.BACKUP_ROOT_PATH))
     throw new Error('invalid_config')
   const dropboxCallback = new URL(env.DROPBOX_REDIRECT_URI)
   if (
