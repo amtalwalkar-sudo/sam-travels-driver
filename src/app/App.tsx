@@ -40,7 +40,10 @@ function ConnectionStatusSlot() {
   )
 }
 function AppWorkspace() {
-  const backupAdapter = useMemo(() => createDriverStateRepository() as unknown as BackupRestoreAdapter, [])
+  const backupAdapter = useMemo(
+    () => createDriverStateRepository() as unknown as BackupRestoreAdapter,
+    [],
+  )
   const [activeDestinationId, setActiveDestinationId] = useState(
     navigationRegistry.defaultDestinationId,
   )
@@ -94,19 +97,19 @@ function AppWorkspace() {
   }
   return (
     <BackupAdapterProvider adapter={backupAdapter}>
-    <>
-      {activeFeature.id !== 'drive' && (
-        <div aria-hidden="true" style={{ display: 'none' }}>
-          <DriveScreen />
-        </div>
-      )}
-      <AppShell
-        composition={composition}
-        navigationRegistry={navigationRegistry}
-        activeDestinationId={activeDestination.id}
-        onNavigate={setActiveDestinationId}
-      />
-    </>
+      <>
+        {activeFeature.id !== 'drive' && (
+          <div aria-hidden="true" style={{ display: 'none' }}>
+            <DriveScreen />
+          </div>
+        )}
+        <AppShell
+          composition={composition}
+          navigationRegistry={navigationRegistry}
+          activeDestinationId={activeDestination.id}
+          onNavigate={setActiveDestinationId}
+        />
+      </>
     </BackupAdapterProvider>
   )
 }
