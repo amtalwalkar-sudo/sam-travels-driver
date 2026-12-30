@@ -1,3 +1,12 @@
+.drive-screen p {
+  margin-top: 0;
+}
+
+.drive-screen button,
+.drive-screen input {
+  font: inherit;
+}
+
 .welcome-panel {
   padding: clamp(24px, 7vw, 44px);
   border: 1px solid var(--app-color-border-dark);
@@ -286,6 +295,7 @@
   color: var(--app-color-ink-strong);
   font-size: clamp(1.55rem, 6vw, 2rem);
   letter-spacing: -0.035em;
+  line-height: 1.08;
 }
 
 .welcome-panel .eyebrow {
