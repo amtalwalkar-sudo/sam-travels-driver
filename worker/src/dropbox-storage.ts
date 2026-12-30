@@ -424,7 +424,10 @@ export class DropboxStorage {
       )
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
   }
-  async deleteAllSnapshots(): Promise<{ deletedCount: number; remainingCount: number }> {
+  async deleteAllSnapshots(): Promise<{
+    deletedCount: number
+    remainingCount: number
+  }> {
     const entries = this.snapshotEntries(await this.listEntries())
     let deletedCount = 0
     for (const entry of entries) {
