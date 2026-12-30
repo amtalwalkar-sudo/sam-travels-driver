@@ -255,10 +255,12 @@ export default function BackupScreen() {
   useEffect(() => {
     void resume()
     window.addEventListener('focus', resume)
+    window.addEventListener('sam-travels:backup-oauth-callback', resume)
     window.addEventListener('online', resume)
     document.addEventListener('visibilitychange', resume)
     return () => {
       window.removeEventListener('focus', resume)
+      window.removeEventListener('sam-travels:backup-oauth-callback', resume)
       window.removeEventListener('online', resume)
       document.removeEventListener('visibilitychange', resume)
     }

@@ -64,6 +64,7 @@ function AppWorkspace() {
         if (active && uri) {
           sessionStorage.setItem('sam-travels:backup-oauth-callback', uri)
           setActiveDestinationId('backup')
+          window.dispatchEvent(new Event('sam-travels:backup-oauth-callback'))
         }
       })
     }

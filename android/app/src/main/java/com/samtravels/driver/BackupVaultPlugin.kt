@@ -9,7 +9,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
 class BackupVaultPlugin:Plugin(){
  @PluginMethod fun saveBackupSession(call:PluginCall){try{val token=call.getString("token")?.takeIf{it.isNotBlank()}?:throw IllegalArgumentException("Session token required.");BackupSessionVault(context).save(token);call.resolve(JSObject().put("saved",true))}catch(e:Exception){call.reject("Could not save backup session.","BACKUP_VAULT_FAILED",e)}}
  @PluginMethod fun getBackupSession(call:PluginCall){try{call.resolve(JSObject().put("token",BackupSessionVault(context).read()?:JSObject.NULL))}catch(e:Exception){call.reject("Could not read backup session.","BACKUP_VAULT_FAILED",e)}}
- @PluginMethod fun clearBackupSession(call:PluginCall){try{BackupSessionVault(context).clear();call.resolve(JSObject().put("cleared",true))}catch(e:Exception){call.reject("Could not clear backup session.","BACKUP_VAULT_FAILED",e)}}
+ @PluginMethod fun clearBackupSession(call:PluginCall){try{BackupSessionVault(context).clear();BackupDueScheduler.cancel(context.applicationContext);call.resolve(JSObject().put("cleared",true))}catch(e:Exception){call.reject("Could not clear backup session.","BACKUP_VAULT_FAILED",e)}}
  @PluginMethod fun consumeBackupOAuthCallback(call:PluginCall){
   val prefs=context.getSharedPreferences("sam_backup_oauth",android.content.Context.MODE_PRIVATE)
   val raw=prefs.getString("callback_uri",null)
