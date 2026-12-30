@@ -20,7 +20,8 @@ function selectorsFrom(stylesheet: string): string[] {
 
 describe('feature stylesheet ownership', () => {
   it('keeps Drive, Fuel, and Timeline selectors out of shared application CSS', () => {
-    const featureSelector = /#fare-amount|\\.(?:welcome-panel|driver-[\\w-]+|drive-[\\w-]+|shift-[\\w-]+|swipe-[\\w-]+|fare-[\\w-]+|fuel-[\\w-]+|timeline-[\\w-]+|cancellation-[\\w-]+|overlay-panel|form-context)/
+    const featureSelector =
+      /#fare-amount|\.(?:welcome-panel|driver-[\w-]+|drive-[\w-]+|shift-[\w-]+|swipe-[\w-]+|fare-[\w-]+|fuel-[\w-]+|timeline-[\w-]+|cancellation-[\w-]+|overlay-panel|form-context)/
 
     expect(
       selectorsFrom(sharedStyles).filter((selector) =>
@@ -43,14 +44,14 @@ describe('feature stylesheet ownership', () => {
   })
 
   it('does not let one feature stylesheet own another feature namespace', () => {
-    expect(selectorsFrom(driveStyles).join('\\n')).not.toMatch(
-      /\\.fuel-[\\w-]+|\\.timeline-[\\w-]+/,
+    expect(selectorsFrom(driveStyles).join('\n')).not.toMatch(
+      /\.fuel-[\w-]+|\.timeline-[\w-]+/,
     )
-    expect(selectorsFrom(fuelStyles).join('\\n')).not.toMatch(
-      /\\.driver-[\\w-]+|\\.timeline-[\\w-]+/,
+    expect(selectorsFrom(fuelStyles).join('\n')).not.toMatch(
+      /\.driver-[\w-]+|\.timeline-[\w-]+/,
     )
-    expect(selectorsFrom(timelineStyles).join('\\n')).not.toMatch(
-      /\\.driver-[\\w-]+|\\.fuel-[\\w-]+/,
+    expect(selectorsFrom(timelineStyles).join('\n')).not.toMatch(
+      /\.driver-[\w-]+|\.fuel-[\w-]+/,
     )
   })
 })
