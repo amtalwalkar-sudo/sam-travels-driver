@@ -227,6 +227,8 @@ export class NativeDriverStateRepository
 
     // Validate every side-store record before writing either recovery journal
     // or touching native persistence. Invalid input must leave no stale journal.
+    // This WebView journal bridges localStorage-owned drafts and commands
+    // with the native SQLite/AtomicFile journal across process death.
     const browserJournalKey = 'sam-travels-driver:restore-recovery:v1'
     storage.setItem(
       browserJournalKey,
