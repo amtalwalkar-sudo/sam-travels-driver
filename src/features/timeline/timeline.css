@@ -275,8 +275,8 @@
 }
 
 .correction-form-actions .correction-save {
-  border-color: #176da8;
-  background: #176da8;
+  border-color: var(--app-color-primary);
+  background: var(--app-color-primary);
   color: #fff;
 }
 
