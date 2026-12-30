@@ -774,9 +774,8 @@
   font-size: 0.82rem;
 }
 
-.drive-screen /* Drive-owned fare entry details,
-.drive-screen kept with the Drive feature. */
-#fare-amount {
+/* Drive-owned fare entry details, kept with the Drive feature. */
+.drive-screen #fare-amount {
   min-height: 64px;
   font-size: 1.35rem;
   font-weight: 800;
