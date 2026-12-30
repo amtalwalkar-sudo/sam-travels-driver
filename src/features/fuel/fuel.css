@@ -232,8 +232,8 @@
   }
 
   .fuel-screen .fuel-entry-form > input,
-.fuel-screen .fuel-save-button,
-.fuel-screen .fuel-cancel-button {
+  .fuel-screen .fuel-save-button,
+  .fuel-screen .fuel-cancel-button {
     min-height: 44px;
   }
 }
