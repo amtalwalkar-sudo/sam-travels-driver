@@ -59,14 +59,21 @@ function AppWorkspace() {
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
     let active = true
-    void nativeBackupVault.consumeBackupOAuthCallback().then(({ uri }) => {
-      if (active && uri) {
-        sessionStorage.setItem('sam-travels:backup-oauth-callback', uri)
-        setActiveDestinationId('backup')
-      }
-    })
+    const consumeCallback = () => {
+      void nativeBackupVault.consumeBackupOAuthCallback().then(({ uri }) => {
+        if (active && uri) {
+          sessionStorage.setItem('sam-travels:backup-oauth-callback', uri)
+          setActiveDestinationId('backup')
+        }
+      })
+    }
+    consumeCallback()
+    window.addEventListener('focus', consumeCallback)
+    document.addEventListener('visibilitychange', consumeCallback)
     return () => {
       active = false
+      window.removeEventListener('focus', consumeCallback)
+      document.removeEventListener('visibilitychange', consumeCallback)
     }
   }, [])
   const activeDestination = resolveActiveDestination(

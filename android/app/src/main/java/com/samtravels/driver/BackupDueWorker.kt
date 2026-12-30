@@ -10,7 +10,8 @@ import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 /** Marks backup due; app captures/uploads after resume so WebView recovery data is included. */
 class BackupDueWorker(context:Context,params:WorkerParameters):Worker(context,params){
- override fun doWork():Result{val saved=applicationContext.getSharedPreferences("sam_backup_schedule",Context.MODE_PRIVATE).edit().putBoolean("backup_due",true).putLong("due_marked_at",System.currentTimeMillis()).commit();return if(saved)Result.success() else Result.retry()}
+ override fun doWork():Result{ // Persist before reporting success so a process stop cannot lose the due marker.
+  val saved=applicationContext.getSharedPreferences("sam_backup_schedule",Context.MODE_PRIVATE).edit().putBoolean("backup_due",true).putLong("due_marked_at",System.currentTimeMillis()).commit();return if(saved)Result.success() else Result.retry()}
 }
 object BackupDueScheduler{
  fun schedule(context:Context){val constraints=Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build();val request=PeriodicWorkRequestBuilder<BackupDueWorker>(24,TimeUnit.HOURS).setConstraints(constraints).build();WorkManager.getInstance(context).enqueueUniquePeriodicWork("sam-travels-daily-cloud-backup",ExistingPeriodicWorkPolicy.KEEP,request)}
