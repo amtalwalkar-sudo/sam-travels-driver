@@ -85,8 +85,10 @@ function configuration(env: Env) {
     throw new Error('invalid_config')
   const androidReturn = new URL(env.APP_RETURN_URI_ANDROID)
   const pwaReturn = new URL(env.APP_RETURN_URI_PWA)
+  const expectedAndroidProtocol =
+    env.APP_ENVIRONMENT === 'test' ? 'samtravelstest:' : 'samtravels:'
   if (
-    androidReturn.protocol !== 'samtravels:' ||
+    androidReturn.protocol !== expectedAndroidProtocol ||
     androidReturn.hostname !== 'backup' ||
     androidReturn.pathname !== '/dropbox/callback' ||
     pwaReturn.protocol !== 'https:' ||

@@ -212,6 +212,31 @@ describe('Dropbox OAuth Worker', () => {
     )
   })
 
+  it('accepts the isolated Android callback scheme only in the Test environment', async () => {
+    const testEnv: Env = {
+      ...env,
+      APP_ENVIRONMENT: 'test',
+      APP_RETURN_URI_ANDROID: 'samtravelstest://backup/dropbox/callback',
+    }
+    const response = await worker.fetch(
+      req('/oauth/dropbox/start?platform=android'),
+      testEnv,
+      ctx,
+    )
+    expect(response.status).toBe(200)
+    const { authorizationUrl } = (await response.json()) as {
+      authorizationUrl: string
+    }
+    const url = new URL(authorizationUrl)
+    expect(url.searchParams.get('redirect_uri')).toBe(
+      testEnv.DROPBOX_REDIRECT_URI,
+    )
+    const state = url.searchParams.get('state')!
+    const { sha256 } = await import('./crypto')
+    const saved = owner.states.get(await sha256(state))
+    expect(saved?.returnUri).toBe('samtravelstest://backup/dropbox/callback')
+  })
+
   it('returns the PWA callback only for the PWA platform enum', async () => {
     const response = await worker.fetch(
       req('/oauth/dropbox/start?platform=pwa'),
