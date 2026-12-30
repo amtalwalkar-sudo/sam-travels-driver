@@ -5,7 +5,11 @@ import android.util.AtomicFile
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
+import org.json.JSONArray
 import org.json.JSONObject
+
+/** Shared lock used by draft writes and backup capture across store instances. */
+private object OverlayDraftStoreLock
 
 /**
  * Owns only the durable fare/cancellation draft lifecycle for the overlay.
@@ -59,7 +63,7 @@ internal class OverlayDraftStore(
         return initial
     }
 
-    fun persist(value: String) {
+    fun persist(value: String) = synchronized(OverlayDraftStoreLock) {
         val draft = JSONObject(value)
         val drafts = readDrafts()
         val savedDraft = JSONObject()
@@ -78,8 +82,8 @@ internal class OverlayDraftStore(
     }
 
     /** Called only after the engine has confirmed the business commit. */
-    fun clearAfterCommit(): Boolean {
-        return runCatching {
+    fun clearAfterCommit(): Boolean = synchronized(OverlayDraftStoreLock) {
+        runCatching {
             val drafts = readDrafts()
             drafts.remove(draftKey)
             if (drafts.length() == 0) {
@@ -91,7 +95,7 @@ internal class OverlayDraftStore(
         }.getOrDefault(false)
     }
 
-    private fun readDrafts(): JSONObject {
+    private fun readDrafts(): JSONObject = synchronized(OverlayDraftStoreLock) {
         val drafts = try {
             draftFile.openRead().bufferedReader(Charsets.UTF_8).use { reader ->
                 val content = reader.readText()
@@ -113,7 +117,7 @@ internal class OverlayDraftStore(
             context.getSharedPreferences(legacyPreferencesName, Context.MODE_PRIVATE)
                 .edit().clear().commit()
         }
-        return drafts
+        drafts
     }
 
     private fun importLegacyDrafts(drafts: JSONObject): Boolean {
@@ -173,5 +177,186 @@ internal class OverlayDraftStore(
             draftFile.failWrite(output)
             throw error
         }
+    }
+    companion object {
+        /**
+         * Captures both AtomicFile draft stores plus legacy preference values.
+         * It deliberately does not migrate or clear legacy preferences.
+         */
+        fun captureBackupSnapshot(
+            context: Context,
+            captureSqlite: () -> JSONObject,
+        ): JSONObject = synchronized(OverlayDraftStoreLock) {
+            val drafts = captureBackupDrafts(context)
+            val datasets = captureSqlite()
+            datasets.put(
+                "recoverable-drafts",
+                JSONObject()
+                    .put("schemaVersion", 1)
+                    .put("records", drafts),
+            )
+            datasets
+        }
+
+        /**
+         * Replaces the native fare/cancellation draft files from the portable
+         * key/value envelope. Returns a compensating rollback for SQLite failure.
+         */
+        fun replaceBackupDrafts(
+            context: Context,
+            records: JSONArray,
+        ): () -> Unit = synchronized(OverlayDraftStoreLock) {
+            fun readRaw(name: String): String? {
+                val file = AtomicFile(File(context.filesDir, name))
+                return try {
+                    file.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
+                } catch (_: FileNotFoundException) {
+                    null
+                }
+            }
+            fun writeRaw(name: String, value: String?) {
+                val file = AtomicFile(File(context.filesDir, name))
+                if (value == null || value == "{}") {
+                    file.delete()
+                    return
+                }
+                val output: FileOutputStream = file.startWrite()
+                try {
+                    output.write(value.toByteArray(Charsets.UTF_8))
+                    file.finishWrite(output)
+                } catch (error: Exception) {
+                    file.failWrite(output)
+                    throw error
+                }
+            }
+
+            val fareName = "driver-fare-drafts.json"
+            val cancellationName = "driver-cancellation-drafts.json"
+            val oldFare = readRaw(fareName)
+            val oldCancellation = readRaw(cancellationName)
+            val fare = JSONObject()
+            val cancellation = JSONObject()
+            val seen = mutableMapOf<String, String>()
+            for (index in 0 until records.length()) {
+                val record = records.getJSONObject(index)
+                val key = record.getString("key")
+                val value = record.getString("value")
+                val previous = seen.put(key, value)
+                require(previous == null || previous == value) {
+                    "Conflicting duplicate backup draft key."
+                }
+                val parsed = JSONObject(value)
+                when {
+                    key.startsWith("sam-travels:fare-draft:") ->
+                        fare.put("draft:" + key.removePrefix("sam-travels:fare-draft:"), parsed)
+                    key.startsWith("sam-travels:cancellation-draft:") ->
+                        cancellation.put("draft:" + key.removePrefix("sam-travels:cancellation-draft:"), parsed)
+                    else -> throw IllegalArgumentException("Unsupported native backup draft key.")
+                }
+            }
+            try {
+                writeRaw(fareName, fare.toString().takeIf { fare.length() > 0 })
+                writeRaw(cancellationName, cancellation.toString().takeIf { cancellation.length() > 0 })
+            } catch (error: Exception) {
+                runCatching { writeRaw(fareName, oldFare) }
+                runCatching { writeRaw(cancellationName, oldCancellation) }
+                throw error
+            }
+            val rollback: () -> Unit = {
+                synchronized(OverlayDraftStoreLock) {
+                    writeRaw(fareName, oldFare)
+                    writeRaw(cancellationName, oldCancellation)
+                }
+            }
+            rollback
+        }
+
+        // Match the PWA's stable localStorage key/value envelope for portable restore.
+        fun captureBackupDrafts(context: Context): JSONArray =
+            synchronized(OverlayDraftStoreLock) {
+                val draftsByKey = sortedMapOf<String, JSONObject>()
+
+                fun readFile(name: String): JSONObject {
+                    val file = AtomicFile(File(context.filesDir, name))
+                    return try {
+                        file.openRead().bufferedReader(Charsets.UTF_8).use { reader ->
+                            val content = reader.readText()
+                            if (content.isBlank()) JSONObject() else JSONObject(content)
+                        }
+                    } catch (_: FileNotFoundException) {
+                        JSONObject()
+                    }
+                }
+
+                fun addAtomicFile(name: String, draftType: String) {
+                    val storedDrafts = readFile(name)
+                    val keys = storedDrafts.keys()
+                    while (keys.hasNext()) {
+                        val draftKey = keys.next()
+                        require(draftKey.startsWith("draft:")) {
+                            "Unsupported native overlay draft key."
+                        }
+                        val value = storedDrafts.optJSONObject(draftKey)
+                            ?: throw IllegalStateException("Native overlay draft is not an object.")
+                        val localStorageKey =
+                            "sam-travels:$draftType-draft:${draftKey.removePrefix("draft:")}"
+                        draftsByKey[localStorageKey] = JSONObject(value.toString())
+                    }
+                }
+
+                addAtomicFile("driver-fare-drafts.json", "fare")
+                addAtomicFile("driver-cancellation-drafts.json", "cancellation")
+
+                fun mergeLegacyPreferences(
+                    preferencesName: String,
+                    draftType: String,
+                    fieldsBySuffix: Map<String, String>,
+                ) {
+                    context.getSharedPreferences(preferencesName, Context.MODE_PRIVATE)
+                        .all.toSortedMap()
+                        .forEach { (legacyKey, rawValue) ->
+                            val suffix = fieldsBySuffix.keys.firstOrNull {
+                                legacyKey.endsWith(":$it")
+                            } ?: return@forEach
+                            val draftKey = legacyKey.removeSuffix(":$suffix")
+                            if (!draftKey.startsWith("draft:")) return@forEach
+                            val localStorageKey =
+                                "sam-travels:$draftType-draft:${draftKey.removePrefix("draft:")}"
+                            val value = draftsByKey.getOrPut(localStorageKey) { JSONObject() }
+                            val field = fieldsBySuffix.getValue(suffix)
+                            if (!value.has(field)) {
+                                value.put(field, rawValue?.toString() ?: "")
+                            }
+                        }
+                }
+
+                mergeLegacyPreferences(
+                    "driver-fare-drafts",
+                    "fare",
+                    mapOf(
+                        "fare" to "fareAmount",
+                        "toll" to "tollAmount",
+                        "parking" to "parkingAmount",
+                    ),
+                )
+                mergeLegacyPreferences(
+                    "driver-cancellation-drafts",
+                    "cancellation",
+                    mapOf(
+                        "type" to "cancellationType",
+                        "fee" to "feeAmount",
+                    ),
+                )
+
+                JSONArray().also { records ->
+                    draftsByKey.forEach { (key, value) ->
+                        records.put(
+                            JSONObject()
+                                .put("key", key)
+                                .put("value", value.toString()),
+                        )
+                    }
+                }
+            }
     }
 }

@@ -40,6 +40,8 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Build the web application
+        env:
+          VITE_BACKUP_WORKER_URL: ${{ secrets.VITE_BACKUP_WORKER_URL }}
         run: npm run build
 
       - name: Generate the native Android project

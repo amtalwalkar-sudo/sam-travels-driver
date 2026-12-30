@@ -19,6 +19,8 @@ on:
         required: true
       VITE_GEOAPIFY_API_KEY:
         required: false
+      VITE_BACKUP_WORKER_URL:
+        required: false
 
 permissions:
   contents: read
@@ -70,6 +72,7 @@ jobs:
       - name: Build and synchronize web assets
         env:
           VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
+          VITE_BACKUP_WORKER_URL: ${{ secrets.VITE_BACKUP_WORKER_URL }}
         run: |
           npm run build
           npx cap sync android
