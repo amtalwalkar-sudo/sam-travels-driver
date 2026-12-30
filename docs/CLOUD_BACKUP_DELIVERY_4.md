@@ -136,6 +136,17 @@ The Backup screen lists remote snapshots. A selected object is downloaded and fu
 
 CI verifies the software integration. Production OAuth, live Dropbox upload/download, physical replacement-device acceptance, and key escrow/restore drills require the external Cloudflare/Dropbox setup and physical devices; they are not claimed as CI-tested.
 
-## Cloudflare Pages environment configuration
+## Cloudflare Preview and Production environment separation
 
-The Pages application build requires `VITE_BACKUP_WORKER_URL` to point to the deployed backup Worker (`https://sam-travels-backup.amtalwalkar.workers.dev`). Configure this as a plain-text build variable in each Pages environment that is used (Preview for pull-request deployments and Production for the production site). Changes take effect only after a new deployment. Do not put Dropbox credentials or encryption keys in Pages build variables; those remain Cloudflare Worker Secrets.
+The Worker configuration now requires an explicit Wrangler environment:
+
+- Preview Worker: `sam-travels-backup-preview`, URL `https://sam-travels-backup-preview.amtalwalkar.workers.dev`.
+- Production Worker: `sam-travels-backup`, URL `https://sam-travels-backup.amtalwalkar.workers.dev`.
+
+Each has its own Durable Object namespace, fixed Dropbox callback, exact PWA return URI, origin allow-list, Dropbox app credentials, token-encryption key, and backup keyring. The Preview PWA return URI currently targets the integration branch Pages alias `https://integration-backup-foundation-run-1.sam-travels-driver.pages.dev/backup/oauth/callback`; verify that alias in Cloudflare Pages and change the exact URL/origin if the project uses a different branch alias. Production currently targets the Pages project URL `https://sam-travels-driver.pages.dev`; use the actual production custom domain instead if one is configured.
+
+Set `VITE_BACKUP_WORKER_URL` as a plain-text build variable separately in Cloudflare Pages Preview and Production:
+- Preview: `https://sam-travels-backup-preview.amtalwalkar.workers.dev`
+- Production: `https://sam-travels-backup.amtalwalkar.workers.dev`
+
+The app fails closed when this variable is absent; it does not silently route an unconfigured Preview build to Production. Rebuild Pages after changing the variable. Never put Dropbox credentials or encryption keys in Pages build variables; those remain isolated Cloudflare Worker Secrets. CI performs Wrangler dry-run validation for both Worker environments and never deploys either.
