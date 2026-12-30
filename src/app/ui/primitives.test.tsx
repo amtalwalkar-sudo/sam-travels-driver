@@ -23,7 +23,9 @@ describe('shared UI primitive contracts', () => {
   })
 
   it('provides a semantic panel boundary', () => {
-    const markup = renderToStaticMarkup(<Panel className="driver-state-panel">Shift</Panel>)
+    const markup = renderToStaticMarkup(
+      <Panel className="driver-state-panel">Shift</Panel>,
+    )
 
     expect(markup).toContain('<section')
     expect(markup).toContain('data-ui-component="panel"')
