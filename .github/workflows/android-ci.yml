@@ -100,7 +100,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Build and synchronize web assets
-        # Inject the selected Worker endpoint at build time; an unset secret keeps cloud backup disabled.
+        # Pre-launch builds use the Preview Worker; Production is selected only during launch preparation.
         env:
           VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
           VITE_BACKUP_WORKER_URL: ${{ secrets.VITE_BACKUP_WORKER_URL }}
