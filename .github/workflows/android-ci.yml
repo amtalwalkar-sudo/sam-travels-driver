@@ -6,6 +6,7 @@ on:
       - main
       - 'platform/android-native-shell'
       - 'feature/driver-acceptance-final'
+      - 'environment/test'
   pull_request:
     branches: [main, 'workflow/**', 'feature/**']
   workflow_dispatch:

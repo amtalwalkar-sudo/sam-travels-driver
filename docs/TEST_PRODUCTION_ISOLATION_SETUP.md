@@ -17,7 +17,7 @@ Do not run the reset operation against Production. The Production Worker rejects
 - Android ID: `com.samtravels.driver.sandbox`
 - Android label: `Sam Travels Driver TEST`
 - Android callback: `samtravelstest://backup/dropbox/callback`
-- PWA branch alias: `https://test.sam-travels-driver.pages.dev`
+- PWA branch alias: `https://environment-test.sam-travels-driver.pages.dev`
 - IndexedDB: `sam-travels-driver-test`
 - Worker: `sam-travels-backup-test`
 - Dropbox: separate Dropbox App Folder application with separate secrets and keys
