@@ -7,6 +7,13 @@
   --app-color-border: #d5e1eb;
   --app-color-primary: #176da8;
   --app-color-success: #58c58a;
+  --app-color-primary-strong: #124f7d;
+  --app-color-primary-soft: #eaf4fb;
+  --app-color-border-strong: #bdccd8;
+  --app-color-on-canvas: #f4f6f8;
+  --app-color-on-success: #102019;
+  --app-color-warning-surface: #fff2e5;
+  --app-color-warning-ink: #704016;
   --app-font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   --app-radius-control: 12px;
   --app-radius-card: 18px;
