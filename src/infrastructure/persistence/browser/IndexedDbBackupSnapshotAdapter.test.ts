@@ -40,7 +40,9 @@ describe('IndexedDB backup snapshot capture', () => {
       await expect(firstAttempt).rejects.toThrow('Database upgrade is blocked')
       blocker.close()
 
-      await expect(repository.getPendingLocationSnapshots(1)).resolves.toEqual([])
+      await expect(
+        repository.getPendingLocationSnapshots(1),
+      ).resolves.toEqual([])
     },
   )
 
