@@ -150,7 +150,7 @@ The detailed work-package decisions, test evidence, process IDs, signed-update l
 - [ ] Verify app process death, device restart, in-place update, timer restoration, and active-work recovery from the existing SQLite database.
 - [ ] Provide useful diagnostics without exposing secrets or sensitive data.
 
-## Phase 6 — Cloud backup and disaster recovery (Delivery 4 approved; 4A and 4B implemented)
+## Phase 6 — Cloud backup and disaster recovery (Deliveries 4A–4D implemented; 4E acceptance pending)
 
 The product and architecture direction is frozen. The authoritative specification, repository authentication audit, staged delivery plan, security controls, and acceptance gates are in [CLOUD_BACKUP_DELIVERY_4.md](./CLOUD_BACKUP_DELIVERY_4.md).
 
@@ -158,8 +158,8 @@ The product and architecture direction is frozen. The authoritative specificatio
 - [x] Confirm no existing app login, OPAQUE/PIN/ARK implementation, or Worker service exists in the audited PR #43 tree. Do not create a separate app-account system solely for backup.
 - [x] 4A — Worker/security foundation implemented and CI-validated: OAuth/PKCE, atomic owner binding, encrypted refresh-token persistence, key-versioned AES-GCM primitives, API contracts, runbook, security tests, and Wrangler dry-run. Production deployment/secrets and live Dropbox OAuth remain pending external provisioning.
 - [x] 4B — Dropbox App Folder storage adapter implemented and CI-validated: server-side refresh-token exchange, encrypted snapshot upload/read-back verification, listing/download, idempotent retry, and safe 30-object retention. Production provisioning/live Dropbox access remains external.
-- [ ] 4C — Integrate settings/connect/status UI and platform-appropriate automatic daily backup triggers without affecting offline operations.
-- [ ] 4D — Implement explicit replacement-device restore through the existing validated restore engine.
+- [x] 4C — Integrate settings/connect/status UI and platform-appropriate automatic daily backup triggers without affecting offline operations.
+- [x] 4D — Implement explicit replacement-device restore through the existing validated restore engine.
 - [ ] 4E — Complete security/key-continuity drills, failure testing, physical Android acceptance, documentation, and exact-head CI.
 - [ ] Keep cloud backup optional for normal operations; shift, trip, fare, cancellation, fuel, timeline, and drafts must continue to work offline.
 - [ ] Do not implement local SAF recovery folders, a local recovery vault, or a preservation outbox.
@@ -174,7 +174,7 @@ Clear Data/reinstall recovery remains unavailable until Delivery 4 passes its en
 - Upload success requires read-back verification. Authorized listing and download routes return metadata or a fully decrypted/revalidated package. Retention keeps 30 objects and runs only after the newly uploaded object has verified as the newest object.
 - Bounded retries cover network, 429, and 5xx failures. Revoked refresh credentials fail closed and request reconnection.
 - Automated tests cover token refresh/revocation, encrypted upload/read-back/list/download, duplicate IDs, corrupt remote objects, checksum rejection, Durable Object token ownership/update, and the 30-object retention boundary.
-- Production Dropbox OAuth and live storage remain unverified until the external Cloudflare/Dropbox app, hostnames, and secrets are provisioned. No production deployment is claimed. Delivery 4C app integration and Delivery 4D restore orchestration remain outstanding.
+- Production Dropbox OAuth and live storage were initially unverified at the 4B checkpoint. Later sections document 4C app integration and 4D restore orchestration as implemented; live service and physical-device acceptance remain separate proof requirements.
 - Code implementation SHA: `fc9738cd6712fb7e4be09b7ff319e66a856693f2`.
 - PWA CI run `52637866863`: SUCCESS on that exact SHA — formatting, app/Worker typecheck, Wrangler 4.177.0 dry-run bundle validation, lint, **53 test files / 266 tests**, and PWA production build.
 - Android workflow run `52637861367`: SUCCESS on that exact SHA. Android migration, APK, and signed-update jobs were correctly skipped because this delivery changed Worker/docs only.
