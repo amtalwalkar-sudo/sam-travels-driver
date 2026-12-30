@@ -5,6 +5,15 @@ apply plugin: 'kotlin-android'
 
 android {
     namespace "com.samtravels.driver"
+    signingConfigs {
+        // Stable, non-production identity for the side-by-side Test app.
+        testSandbox {
+            storeFile file("test-signing.keystore")
+            storePassword "sam-travels-test-only"
+            keyAlias "sam-travels-test"
+            keyPassword "sam-travels-test-only"
+        }
+    }
     sourceSets {
         main {
             // Shared by the PWA and native overlay renderers.
@@ -41,7 +50,8 @@ android {
         // isolates SQLite, WebView storage, preferences, and app files.
         sandbox {
             initWith debug
-            applicationIdSuffix ".sandbox"
+            applicationIdSuffix ".sandbox2"
+            signingConfig signingConfigs.testSandbox
             versionNameSuffix "-test"
             manifestPlaceholders = [
                 appScheme: "samtravelstest",
