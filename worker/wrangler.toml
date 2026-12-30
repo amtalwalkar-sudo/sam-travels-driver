@@ -7,6 +7,10 @@ workers_dev = true
 # Keep the same Worker deployment path through testing; add a separate
 # environment only when real production data and operational needs justify it.
 
+[observability.logs]
+enabled = true
+invocation_logs = true
+
 [vars]
 DROPBOX_REDIRECT_URI = "https://sam-travels-backup.amtalwalkar.workers.dev/oauth/dropbox/callback"
 APP_RETURN_URI_ANDROID = "samtravels://backup/dropbox/callback"
