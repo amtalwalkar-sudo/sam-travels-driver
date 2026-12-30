@@ -3,33 +3,11 @@ main = "src/index.ts"
 compatibility_date = "2026-12-30"
 workers_dev = true
 
-# Deploy only with an explicit environment: --env preview or --env production.
-# Each environment has an isolated Worker name, Durable Object namespace,
-# OAuth callback, PWA return URL, and origin allow-list.
+# Initial rollout: one Worker and one isolated Dropbox App Folder location.
+# Keep the same Worker deployment path through testing; add a separate
+# environment only when real production data and operational needs justify it.
 
-[env.preview]
-name = "sam-travels-backup-preview"
-
-[env.preview.vars]
-DROPBOX_REDIRECT_URI = "https://sam-travels-backup-preview.amtalwalkar.workers.dev/oauth/dropbox/callback"
-APP_RETURN_URI_ANDROID = "samtravels://backup/dropbox/callback"
-APP_RETURN_URI_PWA = "https://integration-backup-foundatio.sam-travels-driver.pages.dev/backup/oauth/callback"
-ALLOWED_APP_ORIGINS = "capacitor://localhost,http://localhost,https://integration-backup-foundatio.sam-travels-driver.pages.dev"
-ACTIVE_BACKUP_KEY_ID = "backup-2026-01"
-BACKUP_ROOT_PATH = "/snapshots"
-
-[[env.preview.durable_objects.bindings]]
-name = "OWNER_GUARD"
-class_name = "OwnerBinding"
-
-[[env.preview.migrations]]
-tag = "v1"
-new_sqlite_classes = ["OwnerBinding"]
-
-[env.production]
-name = "sam-travels-backup"
-
-[env.production.vars]
+[vars]
 DROPBOX_REDIRECT_URI = "https://sam-travels-backup.amtalwalkar.workers.dev/oauth/dropbox/callback"
 APP_RETURN_URI_ANDROID = "samtravels://backup/dropbox/callback"
 APP_RETURN_URI_PWA = "https://sam-travels-driver.pages.dev/backup/oauth/callback"
@@ -37,10 +15,10 @@ ALLOWED_APP_ORIGINS = "capacitor://localhost,http://localhost,https://sam-travel
 ACTIVE_BACKUP_KEY_ID = "backup-2026-01"
 BACKUP_ROOT_PATH = "/snapshots"
 
-[[env.production.durable_objects.bindings]]
+[[durable_objects.bindings]]
 name = "OWNER_GUARD"
 class_name = "OwnerBinding"
 
-[[env.production.migrations]]
+[[migrations]]
 tag = "v1"
 new_sqlite_classes = ["OwnerBinding"]
