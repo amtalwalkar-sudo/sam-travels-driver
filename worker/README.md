@@ -22,14 +22,14 @@ Deliveries 4A and 4B establish the Worker security foundation and restricted Dro
 
 The Worker has two explicitly named Cloudflare deployment environments. Keep Production dormant until launch preparation. Before launch, use Preview for all live Dropbox testing; do not operate both environments against real user backups.
 
-| Setting | Preview | Production |
-| --- | --- | --- |
-| Worker | `sam-travels-backup-preview` | `sam-travels-backup` |
-| Worker URL | `https://sam-travels-backup-preview.amtalwalkar.workers.dev` | `https://sam-travels-backup.amtalwalkar.workers.dev` |
-| PWA origin | `https://integration-backup-foundatio.sam-travels-driver.pages.dev` | `https://sam-travels-driver.pages.dev` |
-| OAuth callback | Preview Worker `/oauth/dropbox/callback` | Production Worker `/oauth/dropbox/callback` |
-| Durable Object | Preview namespace | Production namespace |
-| Backup key ID (initial pre-launch setup) | `backup-2026-01` | `backup-2026-01` |
+| Setting                                  | Preview                                                             | Production                                           |
+| ---------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------- |
+| Worker                                   | `sam-travels-backup-preview`                                        | `sam-travels-backup`                                 |
+| Worker URL                               | `https://sam-travels-backup-preview.amtalwalkar.workers.dev`        | `https://sam-travels-backup.amtalwalkar.workers.dev` |
+| PWA origin                               | `https://integration-backup-foundatio.sam-travels-driver.pages.dev` | `https://sam-travels-driver.pages.dev`               |
+| OAuth callback                           | Preview Worker `/oauth/dropbox/callback`                            | Production Worker `/oauth/dropbox/callback`          |
+| Durable Object                           | Preview namespace                                                   | Production namespace                                 |
+| Backup key ID (initial pre-launch setup) | `backup-2026-01`                                                    | `backup-2026-01`                                     |
 
 The preview Pages branch hostname is derived from the current integration branch. If the Pages project uses a different branch-alias hostname, update the preview PWA return URI and exact origin allow-list in `wrangler.toml` before provisioning. Do not add a wildcard origin. The production Pages hostname shown here is the repository's current Pages URL; confirm the actual production custom domain, if one is configured, and use that exact origin consistently.
 
@@ -54,19 +54,21 @@ Set these with Wrangler Secrets separately for each environment. Never commit va
 2. Confirm the Pages branch alias and production Pages origin. If either differs from the values in `wrangler.toml`, correct the PWA return URI and origin allow-list before deployment.
 3. Generate one initial 32-byte token-encryption key and one initial 32-byte backup key. Keep one access-controlled offline escrow copy and test recovery. Production-specific keys and a separate backup path are a launch-preparation task, not a pre-launch requirement.
 4. Configure the four Worker secrets in Preview only. Use the single Dropbox app credentials and the two initial encryption values generated above. The commands prompt securely; do not place secret values in CI or source control:
+
    ```sh
    npx wrangler@4 secret put DROPBOX_APP_KEY --env preview --config worker/wrangler.toml
    npx wrangler@4 secret put DROPBOX_APP_SECRET --env preview --config worker/wrangler.toml
    npx wrangler@4 secret put TOKEN_ENCRYPTION_KEY --env preview --config worker/wrangler.toml
    npx wrangler@4 secret put BACKUP_KEYRING_JSON --env preview --config worker/wrangler.toml
    ```
+
    Do not provision or deploy Production backup traffic yet. Before launch, configure Production secrets, distinct Production keys, and a separate Production Dropbox path, then test isolation and restore.
 
 5. For Android release builds, set the GitHub Actions repository secret `VITE_BACKUP_WORKER_URL` to the Production Worker URL. Android CI and release workflows pass this value into the Vite build; when the secret is absent, cloud backup remains disabled rather than defaulting to Production. Do not put Dropbox credentials or encryption keys in this secret.
 6. Set Cloudflare Pages build variable `VITE_BACKUP_WORKER_URL` independently:
    - Preview: `https://sam-travels-backup-preview.amtalwalkar.workers.dev`
    - Production: `https://sam-travels-backup.amtalwalkar.workers.dev`
-   Set it as a plain-text Pages environment variable for Preview and Production, then trigger a new build for each. A missing value intentionally disables cloud backup; the app never falls back to the production Worker.
+     Set it as a plain-text Pages environment variable for Preview and Production, then trigger a new build for each. A missing value intentionally disables cloud backup; the app never falls back to the production Worker.
 7. Deploy only the intended Worker environment:
    ```sh
    npx wrangler@4 deploy --env preview --config worker/wrangler.toml
