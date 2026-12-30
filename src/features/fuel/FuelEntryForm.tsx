@@ -54,7 +54,7 @@ export function FuelEntryForm({
   onEventAtLocalChange,
 }: FuelEntryFormProps) {
   return (
-    <>
+    <div className="fuel-screen">
       <ActionButton
         variant="secondary"
         className="fuel-shortcut-button"
@@ -250,6 +250,6 @@ export function FuelEntryForm({
           </DialogSurface>
         </div>
       )}
-    </>
+    </div>
   )
 }
