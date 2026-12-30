@@ -1,4 +1,5 @@
 import type { FormEvent } from 'react'
+import './fuel.css'
 import { BUSINESS_TIME_ZONE } from '../../domain/shared/BusinessTime'
 
 export interface FuelEntryFormProps {
