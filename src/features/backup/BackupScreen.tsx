@@ -19,6 +19,7 @@ interface NativeVault {
 const nativeVault = registerPlugin<NativeVault>('BackupVault')
 const VAULT_DB = 'sam-travels-backup-vault',
   LAST = 'sam-travels-driver:backup:last-success:v1',
+  CLEAN = 'sam-travels-driver:backup:clean-reset:v1',
   DAY = 86400000
 async function vault(
   token?: string | null,
@@ -182,6 +183,7 @@ export default function BackupScreen() {
         })
         const stamp = new Date().toISOString()
         localStorage.setItem(LAST, stamp)
+        localStorage.removeItem(CLEAN)
         setLast(stamp)
         setNotice(
           `Backup verified. ${result.retainedCount} snapshots retained.`,
@@ -241,7 +243,8 @@ export default function BackupScreen() {
         : false
       const remote = await refresh(session)
       const hasLocalSchedule = Boolean(localStorage.getItem(LAST))
-      if (remote.length === 0) await upload(session, true)
+      if (remote.length === 0 && localStorage.getItem(CLEAN) !== '1')
+        await upload(session, true)
       else if (hasLocalSchedule) await upload(session, due)
     } catch (e) {
       const message =
@@ -334,6 +337,7 @@ export default function BackupScreen() {
       if (!cloud.verified || cloud.remainingCount !== 0)
         throw new Error('Dropbox cleanup could not be verified.')
       localStorage.removeItem(LAST)
+      localStorage.setItem(CLEAN, '1')
       setLast(null)
       await refresh(token)
       setNotice(`Clean reset verified. Local records cleared; ${cloud.deletedCount} Dropbox snapshots deleted. Dropbox remains connected.`)
