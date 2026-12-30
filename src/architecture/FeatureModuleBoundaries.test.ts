@@ -8,7 +8,8 @@ const featureRoot = new URL('../features/', import.meta.url)
 function sourceFiles(directory: URL): URL[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const child = new URL(entry.name, directory)
-    if (entry.isDirectory()) return sourceFiles(new URL(`${entry.name}/`, directory))
+    if (entry.isDirectory())
+      return sourceFiles(new URL(`${entry.name}/`, directory))
     return /\.(?:ts|tsx)$/.test(entry.name) ? [child] : []
   })
 }
@@ -23,11 +24,13 @@ function crossFeatureImports(file: URL): string[] {
   if (!owner) return []
   const source = readFileSync(file, 'utf8')
   const imports = source.matchAll(/(?:from\s*|import\s*\()\s*['"]([^'"]+)['"]/g)
-  return Array.from(imports, (match) => match[1]).filter((specifier): specifier is string => {
-    if (!specifier?.startsWith('.')) return false
-    const target = featureOwner(new URL(specifier, file))
-    return target !== null && target !== owner
-  })
+  return Array.from(imports, (match) => match[1]).filter(
+    (specifier): specifier is string => {
+      if (!specifier?.startsWith('.')) return false
+      const target = featureOwner(new URL(specifier, file))
+      return target !== null && target !== owner
+    },
+  )
 }
 
 describe('independent feature module boundaries', () => {
