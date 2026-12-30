@@ -6,7 +6,6 @@ import {
   createDefaultBackupDatasetRegistry,
   validateBackupPackage,
   type BackupPackage,
-  type BackupRestoreAdapter,
 } from '../../application/backup'
 import { useBackupAdapter } from '../../app/BackupAdapterContext'
 import './backup.css'
