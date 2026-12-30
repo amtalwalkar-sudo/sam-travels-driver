@@ -39,7 +39,7 @@ jobs:
             src/app/styleOwnership.test.ts \
             src/features/drive/drive.css \
             src/features/fuel/fuel.css \
-            src/features/timeline/timeline.css \\
+            src/features/timeline/timeline.css \
             src/architecture/FeatureModuleBoundaries.test.ts
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -50,6 +50,7 @@ jobs:
             src/features/drive/drive.css \
             src/features/fuel/fuel.css \
             src/features/timeline/timeline.css
+            src/architecture/FeatureModuleBoundaries.test.ts
           if ! git diff --cached --quiet; then
             git commit -m "style: format feature UI foundation changes"
             git push origin HEAD:foundation/ui-foundations-validation
