@@ -33,7 +33,7 @@ The Worker has two explicitly named Cloudflare deployment environments. Keep Pro
 
 The preview Pages branch hostname is derived from the current integration branch. If the Pages project uses a different branch-alias hostname, update the preview PWA return URI and exact origin allow-list in `wrangler.toml` before provisioning. Do not add a wildcard origin. The production Pages hostname shown here is the repository's current Pages URL; confirm the actual production custom domain, if one is configured, and use that exact origin consistently.
 
-Use one Dropbox App Folder application for the project and register both exact Worker callback URLs in that same app. Reuse the same Dropbox app key and secret in both Worker environments. Before launch, provision and use Preview only, with one initial token-encryption key and one backup keyring; Production remains dormant. The two Worker environments retain separate Durable Object namespaces, but both currently address the same `/snapshots` location in the single Dropbox App Folder. Do not activate Production backup traffic until launch preparation establishes separate Production encryption keys and a separate Production backup path, then verifies isolation and recovery.
+Use one Dropbox App Folder application for the project and register both exact Worker callback URLs in that same app. Reuse the same Dropbox app key and secret in both Worker environments. Before launch, provision and use Preview only, with one initial token-encryption key and one backup keyring; Production remains dormant. The two Worker environments retain separate Durable Object namespaces and a configurable `BACKUP_ROOT_PATH`; both currently point to `/snapshots` in the single Dropbox App Folder. At launch, set Preview and Production to distinct roots without changing the storage adapter code. Do not activate Production backup traffic until launch preparation establishes separate Production encryption keys and a separate Production backup path, then verifies isolation and recovery.
 
 ## Bindings and secrets
 
@@ -46,7 +46,7 @@ Cloudflare Worker Secrets are scoped per environment. Configure the four secrets
 - `TOKEN_ENCRYPTION_KEY` — base64 of exactly 32 random bytes; separate from backup keys.
 - `BACKUP_KEYRING_JSON` — JSON object mapping key IDs to base64-encoded 32-byte keys. Retain old versions until all associated snapshots expire.
 
-`ACTIVE_BACKUP_KEY_ID` is a non-secret environment variable and must name a key in the configured keyring. For the initial pre-launch setup, use the same initial key IDs and key material in both environment configurations, but operate Preview only. Generate keys using a trusted shell, for example `openssl rand -base64 32`, and keep an access-controlled offline escrow copy. Never paste generated values into chat or source control. Before Production is activated, create and escrow separate Production keys and configure a separate backup path.
+`ACTIVE_BACKUP_KEY_ID` is a non-secret environment variable and must name a key in the configured keyring. For the initial pre-launch setup, use the same initial key IDs and key material in both environment configurations, but operate Preview only. Generate keys using a trusted shell, for example `openssl rand -base64 32`, and keep an access-controlled offline escrow copy. Never paste generated values into chat or source control. Before Production is activated, create and escrow separate Production keys and set distinct `BACKUP_ROOT_PATH` values for Preview and Production.
 
 ## Provisioning
 
