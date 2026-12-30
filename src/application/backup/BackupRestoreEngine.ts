@@ -83,14 +83,24 @@ export async function validateBackupPackage(
   }
 
   const definitions = registry.all()
-  // Reject malformed dataset containers before registry validators inspect records.
+  // Reject malformed dataset containers before registry validators inspect
+  // records.
   const datasetKeys = Object.keys(datasets)
   if (
     datasetKeys.length !== definitions.length ||
     datasetKeys.some((id) => {
       const dataset = (datasets as Record<string, unknown>)[id]
-      if (!dataset || typeof dataset !== 'object' || Array.isArray(dataset)) return true
-      const candidateDataset = dataset as { schemaVersion?: unknown; records?: unknown }
+      if (
+        !dataset ||
+        typeof dataset !== 'object' ||
+        Array.isArray(dataset)
+      ) {
+        return true
+      }
+      const candidateDataset = dataset as {
+        schemaVersion?: unknown
+        records?: unknown
+      }
       return (
         !Number.isSafeInteger(candidateDataset.schemaVersion) ||
         !Array.isArray(candidateDataset.records)
