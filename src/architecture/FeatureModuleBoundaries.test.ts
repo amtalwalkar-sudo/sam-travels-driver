@@ -72,7 +72,7 @@ describe('shared UI primitive adoption', () => {
     const missing = adoption.flatMap(({ file, required }) => {
       const source = readFileSync(file, 'utf8')
       const sharedImport = source.match(
-        /import\\s+\\{([^}]+)\\}\\s+from\\s+['"][^'"]*app\\/ui['"]/,
+        /import\s+\{([^}]+)\}\s+from\s+['"][^'"]*app\/ui['"],
       )
       const imported = new Set(
         (sharedImport?.[1] ?? '')
