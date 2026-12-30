@@ -22,7 +22,7 @@
 .timeline-intro,
 .timeline-footnote {
   max-width: 58ch;
-  color: #b9c7d1;
+  color: var(--app-color-muted-on-light);
   font-size: 0.9rem;
   line-height: 1.55;
 }
@@ -37,10 +37,10 @@
 .timeline-export {
   min-height: 46px;
   padding: 0 16px;
-  border: 1px solid #5b8caf;
+  border: 1px solid var(--app-color-timeline-border);
   border-radius: var(--app-radius-control);
-  background: #17334a;
-  color: #eef7ff;
+  background: var(--app-color-timeline-surface);
+  color: var(--app-color-timeline-ink);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -54,15 +54,15 @@
 .timeline-empty,
 .timeline-error {
   padding: 18px;
-  border: 1px solid #344956;
+  border: 1px solid var(--app-color-timeline-border-muted);
   border-radius: 14px;
-  background: #172630;
-  color: #d8e3ea;
+  background: var(--app-color-timeline-card);
+  color: var(--app-color-timeline-ink-soft);
 }
 
 .timeline-error {
-  border-color: #8a4b4b;
-  color: #ffd6d6;
+  border-color: var(--app-color-danger-border);
+  color: var(--app-color-danger-ink);
 }
 
 .timeline-list {
@@ -87,7 +87,7 @@
   bottom: -2px;
   left: 6px;
   width: 2px;
-  background: #3a5362;
+  background: var(--app-color-timeline-rule);
   content: '';
 }
 
@@ -98,26 +98,26 @@
   margin-top: 17px;
   border: 3px solid #101820;
   border-radius: 50%;
-  background: #6da8d0;
-  box-shadow: 0 0 0 1px #6da8d0;
+  background: var(--app-color-timeline-marker);
+  box-shadow: 0 0 0 1px var(--app-color-timeline-marker);
 }
 
 .timeline-item--fuel .timeline-marker {
-  background: #e1b35e;
-  box-shadow: 0 0 0 1px #e1b35e;
+  background: var(--app-color-warning-marker);
+  box-shadow: 0 0 0 1px var(--app-color-warning-marker);
 }
 
 .timeline-item--cancellation .timeline-marker {
-  background: #d28a78;
-  box-shadow: 0 0 0 1px #d28a78;
+  background: var(--app-color-danger-marker);
+  box-shadow: 0 0 0 1px var(--app-color-danger-marker);
 }
 
 .timeline-card {
   min-width: 0;
   padding: 14px 16px;
-  border: 1px solid #30434f;
+  border: 1px solid var(--app-color-timeline-card-border);
   border-radius: 14px;
-  background: #172630;
+  background: var(--app-color-timeline-card);
 }
 
 .timeline-card-heading {
@@ -134,27 +134,27 @@
 }
 
 .timeline-card-heading strong {
-  color: #dcecf8;
+  color: var(--app-color-timeline-amount);
   font-size: 0.94rem;
   white-space: nowrap;
 }
 
 .timeline-detail {
   margin: 8px 0;
-  color: #c2d0d9;
+  color: var(--app-color-timeline-detail);
   font-size: 0.88rem;
   line-height: 1.45;
 }
 
 .timeline-card time {
-  color: #e0e8ed;
+  color: var(--app-color-timeline-time);
   font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
 }
 
 .timeline-recorded {
   margin: 5px 0 0;
-  color: #8fa4b3;
+  color: var(--app-color-timeline-muted);
   font-size: 0.76rem;
 }
 
@@ -182,10 +182,10 @@
   min-height: 40px;
   margin-top: 10px;
   padding: 0 12px;
-  border: 1px solid #5b8caf;
+  border: 1px solid var(--app-color-timeline-border);
   border-radius: 10px;
-  background: #17334a;
-  color: #eef7ff;
+  background: var(--app-color-timeline-surface);
+  color: var(--app-color-timeline-ink);
   font-size: 0.82rem;
   font-weight: 700;
 }
@@ -194,9 +194,9 @@
   display: grid;
   gap: 14px;
   padding: 18px;
-  border: 1px solid #5b8caf;
+  border: 1px solid var(--app-color-timeline-border);
   border-radius: 16px;
-  background: #172630;
+  background: var(--app-color-timeline-card);
 }
 
 .correction-form-heading {
@@ -215,16 +215,16 @@
 .correction-form-actions button {
   min-height: 44px;
   padding: 0 14px;
-  border: 1px solid #536777;
+  border: 1px solid var(--app-color-border-strong-dark);
   border-radius: 10px;
   background: transparent;
-  color: #dce7ee;
+  color: var(--app-color-ink-soft);
   font-weight: 650;
 }
 
 .correction-target-id {
   margin: 0;
-  color: #91a4b5;
+  color: var(--app-color-muted-on-canvas);
   font-size: 0.78rem;
   overflow-wrap: anywhere;
 }
@@ -232,7 +232,7 @@
 .correction-form label {
   display: grid;
   gap: 7px;
-  color: #dce7ee;
+  color: var(--app-color-ink-soft);
   font-size: 0.88rem;
   font-weight: 650;
 }
@@ -243,10 +243,10 @@
   width: 100%;
   min-height: 48px;
   padding: 11px 12px;
-  border: 1px solid #536777;
+  border: 1px solid var(--app-color-border-strong-dark);
   border-radius: 10px;
-  background: #101b24;
-  color: #fff;
+  background: var(--app-color-input-dark);
+  color: var(--app-color-white);
   font: inherit;
 }
 
@@ -259,12 +259,12 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--app-space-3);
-  color: #aebfca;
+  color: var(--app-color-correction-muted);
   font-size: 0.84rem;
 }
 
 .correction-previous strong {
-  color: #fff;
+  color: var(--app-color-white);
   font-variant-numeric: tabular-nums;
 }
 
@@ -277,7 +277,7 @@
 .correction-form-actions .correction-save {
   border-color: var(--app-color-primary);
   background: var(--app-color-primary);
-  color: #fff;
+  color: var(--app-color-white);
 }
 
 .correction-form button:disabled {
@@ -286,13 +286,13 @@
 
 .correction-error {
   margin: 0;
-  color: #ffd6d6;
+  color: var(--app-color-danger-ink);
   font-size: 0.85rem;
 }
 
 .correction-audit-note {
   margin: 0;
-  color: #91a4b5;
+  color: var(--app-color-muted-on-canvas);
   font-size: 0.76rem;
   line-height: 1.45;
 }
@@ -301,7 +301,7 @@
   display: grid;
   gap: 3px;
   margin: 8px 0;
-  color: #f1f5f8;
+  color: var(--app-color-timeline-location);
   font-size: 0.84rem;
   line-height: 1.4;
 }
@@ -313,7 +313,7 @@
 .timeline-location-secondary,
 .timeline-location small,
 .timeline-location-full {
-  color: #aebfca;
+  color: var(--app-color-correction-muted);
   font-size: 0.76rem;
 }
 
@@ -329,18 +329,18 @@
 
 .timeline-location-full p {
   margin: 5px 0 0;
-  color: #d5e0e7;
+  color: var(--app-color-timeline-line);
   overflow-wrap: anywhere;
 }
 
 .timeline-attribution {
   margin: 0;
-  color: #8fa4b3;
+  color: var(--app-color-timeline-muted);
   font-size: 0.72rem;
 }
 
 .timeline-attribution a {
-  color: #a9cce5;
+  color: var(--app-color-timeline-accent);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
