@@ -327,8 +327,11 @@ export default function BackupScreen() {
       await adapter.replace(empty)
       const local = await adapter.capture()
       registry.assertComplete(local)
-      if (Object.values(local).some((dataset) => dataset.records.length !== 0))
+      if (
+        Object.values(local).some((dataset) => dataset.records.length !== 0)
+      ) {
         throw new Error('Local cleanup verification failed.')
+      }
       const cloud = await workerRequest<{
         deletedCount: number
         remainingCount: number
@@ -340,11 +343,15 @@ export default function BackupScreen() {
       localStorage.setItem(CLEAN, '1')
       setLast(null)
       await refresh(token)
-      setNotice(`Clean reset verified. Local records cleared; ${cloud.deletedCount} Dropbox snapshots deleted. Dropbox remains connected.`)
+      setNotice(
+        `Clean reset verified. Local records cleared; ${cloud.deletedCount} Dropbox snapshots deleted. Dropbox remains connected.`,
+      )
     } catch (e) {
-      setError(e instanceof Error
-        ? `Reset incomplete: ${e.message}. Local data may already be cleared; run reset again to finish cloud cleanup.`
-        : 'Reset incomplete. Check local and Dropbox storage before testing.')
+      setError(
+        e instanceof Error
+          ? `Reset incomplete: ${e.message}. Local data may already be cleared; run reset again to finish cloud cleanup.`
+          : 'Reset incomplete. Check local and Dropbox storage before testing.',
+      )
       try { await refresh(token) } catch { /* Preserve reset error. */ }
     } finally {
       setBusy(false)
