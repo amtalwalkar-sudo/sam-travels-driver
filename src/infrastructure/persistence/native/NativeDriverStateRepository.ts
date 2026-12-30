@@ -4,6 +4,7 @@ import type {
   BackupRestoreAdapter,
 } from '../../../application/backup'
 import { captureBrowserRecoveryState } from '../shared/BrowserRecoveryState'
+import { canonicalJson } from '../shared/CanonicalJson'
 import type { DriverStateRepository } from '../../../application/ports/DriverStateRepository'
 import type { LocationEnrichmentRepository } from '../../../application/ports/LocationEnrichmentRepository'
 import type {
@@ -18,20 +19,6 @@ import type { Trip } from '../../../domain/trip/Trip'
 import type { Cancellation } from '../../../domain/trip/Cancellation'
 import type { FuelEntry } from '../../../domain/fuel/FuelEntry'
 import type { OperationalCorrection } from '../../../domain/corrections/Correction'
-
-function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) {
-    return `[${value.map(canonicalJson).join(',')}]`
-  }
-  if (value && typeof value === 'object') {
-    const record = value as Record<string, unknown>
-    return `{${Object.keys(record)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`)
-      .join(',')}}`
-  }
-  return JSON.stringify(value) ?? 'null'
-}
 
 function canonicalRecords(id: string, records: unknown[]): string {
   const normalized = records.map((record) => {

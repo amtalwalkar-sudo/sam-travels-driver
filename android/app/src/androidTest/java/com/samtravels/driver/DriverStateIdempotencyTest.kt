@@ -11,6 +11,19 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class DriverStateIdempotencyTest {
+    @Test
+    fun canonicalJsonMatchesBrowserGoldenEncoding() {
+        val value = JSONObject()
+            .put("z", 78)
+            .put("nested", JSONObject().put("y", JSONObject.NULL).put("a", "ride"))
+            .put("list", org.json.JSONArray().put(2).put(JSONObject().put("b", true).put("a", 1)))
+
+        assertEquals(
+            """{"list":[2,{"a":1,"b":true}],"nested":{"a":"ride","y":null},"z":78}""",
+            DriverOperationReceipts.canonicalJson(value),
+        )
+    }
+
     private val startedAt = "2026-12-27T09:00:00.000+05:30"
 
     @Test

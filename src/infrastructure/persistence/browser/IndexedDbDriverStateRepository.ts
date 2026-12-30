@@ -19,26 +19,13 @@ import type {
   BackupRestoreAdapter,
 } from '../../../application/backup'
 import { captureBrowserRecoveryState } from '../shared/BrowserRecoveryState'
+import { canonicalJson } from '../shared/CanonicalJson'
 
 interface StoredOperation {
   operationId: string
   payload?: string
   payloadSha256?: string
   committedAt: string
-}
-
-function canonicalJson(value: unknown): string {
-  if (Array.isArray(value)) {
-    return `[${value.map(canonicalJson).join(',')}]`
-  }
-  if (value && typeof value === 'object') {
-    const record = value as Record<string, unknown>
-    return `{${Object.keys(record)
-      .sort()
-      .map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`)
-      .join(',')}}`
-  }
-  return JSON.stringify(value) ?? 'null'
 }
 
 function canonicalRecords(id: string, records: unknown[]): string {
@@ -557,7 +544,8 @@ export class IndexedDbDriverStateRepository
     operationId: OperationId,
   ): Promise<WriteReceipt> {
     const payload = JSON.stringify(correction)
-    const payloadSha256 = await digestPayload(payload)
+    const legacyPayloadSha256 = await digestPayload(payload)
+    const payloadSha256 = await digestPayload(canonicalJson(correction))
     const database = await this.openDatabase()
     const transaction = database.transaction(
       ['corrections', 'operations', 'trips', 'cancellations', 'fuelEntries'],
@@ -579,7 +567,8 @@ export class IndexedDbDriverStateRepository
       if (prior) {
         if (
           prior.payloadSha256
-            ? prior.payloadSha256 !== payloadSha256
+            ? prior.payloadSha256 !== payloadSha256 &&
+              prior.payloadSha256 !== legacyPayloadSha256
             : prior.payload !== payload
         ) {
           failure = new Error(
@@ -712,7 +701,8 @@ export class IndexedDbDriverStateRepository
     operationId: OperationId,
   ): Promise<WriteReceipt> {
     const payload = JSON.stringify(entry)
-    const payloadSha256 = await digestPayload(payload)
+    const legacyPayloadSha256 = await digestPayload(payload)
+    const payloadSha256 = await digestPayload(canonicalJson(entry))
     const database = await this.openDatabase()
     const transaction = database.transaction(
       ['fuelEntries', 'operations', 'shifts'],
@@ -732,7 +722,8 @@ export class IndexedDbDriverStateRepository
       if (prior) {
         if (
           prior.payloadSha256
-            ? prior.payloadSha256 !== payloadSha256
+            ? prior.payloadSha256 !== payloadSha256 &&
+              prior.payloadSha256 !== legacyPayloadSha256
             : prior.payload !== payload
         ) {
           failure = new Error(
@@ -833,7 +824,10 @@ export class IndexedDbDriverStateRepository
     operationId: OperationId,
   ): Promise<WriteReceipt> {
     const payload = JSON.stringify({ shift, cancellation })
-    const payloadSha256 = await digestPayload(payload)
+    const legacyPayloadSha256 = await digestPayload(payload)
+    const payloadSha256 = await digestPayload(
+      canonicalJson({ shift, cancellation }),
+    )
     const database = await this.openDatabase()
     const transaction = database.transaction(
       ['shifts', 'cancellations', 'operations'],
@@ -852,7 +846,8 @@ export class IndexedDbDriverStateRepository
       if (prior) {
         if (
           prior.payloadSha256
-            ? prior.payloadSha256 !== payloadSha256
+            ? prior.payloadSha256 !== payloadSha256 &&
+              prior.payloadSha256 !== legacyPayloadSha256
             : prior.payload !== payload
         ) {
           failure = new Error(
@@ -939,7 +934,10 @@ export class IndexedDbDriverStateRepository
     operationId: OperationId,
   ): Promise<WriteReceipt> {
     const payload = JSON.stringify(shift)
-    const payloadSha256 = await digestPayload(payload)
+    const legacyPayloadSha256 = await digestPayload(payload)
+    const payloadSha256 = await digestPayload(
+      canonicalJson(canonicalShiftPayload(shift)),
+    )
     const database = await this.openDatabase()
     const transaction = database.transaction(
       ['shifts', 'operations'],
@@ -958,7 +956,8 @@ export class IndexedDbDriverStateRepository
       if (prior) {
         if (
           prior.payloadSha256
-            ? prior.payloadSha256 !== payloadSha256
+            ? prior.payloadSha256 !== payloadSha256 &&
+              prior.payloadSha256 !== legacyPayloadSha256
             : prior.payload !== payload
         ) {
           failure = new Error(
@@ -1071,7 +1070,8 @@ export class IndexedDbDriverStateRepository
     operationId: OperationId,
   ): Promise<WriteReceipt> {
     const payload = JSON.stringify({ shift, trip })
-    const payloadSha256 = await digestPayload(payload)
+    const legacyPayloadSha256 = await digestPayload(payload)
+    const payloadSha256 = await digestPayload(canonicalJson({ shift, trip }))
     const database = await this.openDatabase()
     const transaction = database.transaction(
       ['shifts', 'trips', 'operations'],
@@ -1091,7 +1091,8 @@ export class IndexedDbDriverStateRepository
       if (prior) {
         if (
           prior.payloadSha256
-            ? prior.payloadSha256 !== payloadSha256
+            ? prior.payloadSha256 !== payloadSha256 &&
+              prior.payloadSha256 !== legacyPayloadSha256
             : prior.payload !== payload
         ) {
           failure = new Error(
@@ -1435,7 +1436,8 @@ export class IndexedDbDriverStateRepository
 
   private openDatabase(): Promise<IDBDatabase> {
     if (this.databasePromise) return this.databasePromise
-    this.databasePromise = new Promise((resolve, reject) => {
+
+    const attempt = new Promise<IDBDatabase>((resolve, reject) => {
       if (typeof indexedDB === 'undefined') {
         const failure: PersistenceFailure = {
           code: 'unavailable',
@@ -1444,6 +1446,13 @@ export class IndexedDbDriverStateRepository
         }
         reject(failure)
         return
+      }
+
+      let settled = false
+      const fail = (error: unknown) => {
+        if (settled) return
+        settled = true
+        reject(error)
       }
       const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION)
       request.onupgradeneeded = () => {
@@ -1476,21 +1485,40 @@ export class IndexedDbDriverStateRepository
         }
       }
       request.onsuccess = () => {
-        this.recoverPendingRestore(request.result).then(
-          () => resolve(request.result),
-          reject,
+        const database = request.result
+        if (settled) {
+          database.close()
+          return
+        }
+        this.recoverPendingRestore(database).then(
+          () => {
+            if (settled) {
+              database.close()
+              return
+            }
+            settled = true
+            resolve(database)
+          },
+          (error: unknown) => {
+            database.close()
+            fail(error)
+          },
         )
       }
-      request.onerror = () => {
-        reject(request.error ?? new Error('Could not open local database.'))
-      }
-      request.onblocked = () => {
-        reject(
+      request.onerror = () =>
+        fail(request.error ?? new Error('Could not open local database.'))
+      request.onblocked = () =>
+        fail(
           new Error('Database upgrade is blocked by another open app window.'),
         )
-      }
     })
-    return this.databasePromise
+
+    const opening = attempt.catch((error: unknown) => {
+      if (this.databasePromise === opening) this.databasePromise = null
+      throw error
+    })
+    this.databasePromise = opening
+    return opening
   }
 }
 
@@ -1510,6 +1538,26 @@ function normalizeShift(shift: Shift): Shift {
       stored.pickupLegStartedAt ?? stored.stateEnteredAt ?? stored.startedAt,
     pickupLocation: stored.pickupLocation ?? null,
     activeTripId: stored.activeTripId ?? null,
+  }
+}
+
+function canonicalShiftPayload(shift: Shift): Record<string, unknown> {
+  const normalized = normalizeShift(shift)
+  return {
+    id: normalized.id,
+    startedAt: normalized.startedAt,
+    startOdometerKm: normalized.startOdometerKm,
+    endedAt: normalized.endedAt ?? null,
+    endOdometerKm: normalized.endOdometerKm ?? null,
+    status: normalized.status,
+    driverState: normalized.driverState,
+    stateEnteredAt: normalized.stateEnteredAt,
+    pickupLegStartedAt: normalized.pickupLegStartedAt,
+    pickupLocation: normalized.pickupLocation ?? null,
+    pickupArrivalLocation: normalized.pickupArrivalLocation ?? null,
+    startLocation: normalized.startLocation ?? null,
+    endLocation: normalized.endLocation ?? null,
+    activeTripId: normalized.activeTripId ?? null,
   }
 }
 
