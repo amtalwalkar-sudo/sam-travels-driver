@@ -27,7 +27,7 @@ describe('feature registry', () => {
     ).toThrow('Duplicate feature id: drive')
   })
 
-  it('rejects identifiers outside the stable lowercase feature-id format', () => {
+  it('rejects blank feature identifiers', () => {
     expect(() =>
       createFeatureRegistry([{ id: ' ', label: 'Invalid', component: screen }]),
     ).toThrow(
