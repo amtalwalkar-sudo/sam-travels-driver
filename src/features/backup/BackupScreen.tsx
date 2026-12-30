@@ -137,10 +137,9 @@ type SnapshotSummary = {
   sizeBytes: number
 }
 export default function BackupScreen() {
-  const base = (
-    import.meta.env.VITE_BACKUP_WORKER_URL ||
-    'https://sam-travels-backup.amtalwalkar.workers.dev'
-  ).replace(/\/$/, '')
+  // Fail closed: the Pages Preview and Production environments must each
+  // provide their own Worker URL. Never silently send preview traffic to prod.
+  const base = (import.meta.env.VITE_BACKUP_WORKER_URL || '').replace(/\/$/, '')
   const registry = useMemo(() => createDefaultBackupDatasetRegistry(), [])
   const adapter = useBackupAdapter()
   const [token, setToken] = useState<string | null>(null),
