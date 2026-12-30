@@ -431,8 +431,11 @@ export class DropboxStorage {
     const entries = this.snapshotEntries(await this.listEntries())
     let deletedCount = 0
     for (const entry of entries) {
-      const response = await this.call('/files/delete_v2', { path: entry.path_lower })
-      if (!response.ok && response.status !== 409) throw new Error('dropbox_delete_failed')
+      const response = await this.call('/files/delete_v2', {
+        path: entry.path_lower,
+      })
+      if (!response.ok && response.status !== 409)
+        throw new Error('dropbox_delete_failed')
       if (response.ok) deletedCount++
     }
     const remaining = this.snapshotEntries(await this.listEntries())
