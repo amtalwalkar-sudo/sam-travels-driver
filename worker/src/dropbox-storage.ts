@@ -113,7 +113,10 @@ async function validate(input: unknown): Promise<Pkg> {
   }
   return p
 }
-async function readLimited(response: Response, maxBytes: number): Promise<string> {
+async function readLimited(
+  response: Response,
+  maxBytes: number,
+): Promise<string> {
   const reader = response.body?.getReader()
   if (!reader) {
     const raw = await response.text()
@@ -305,8 +308,7 @@ export class DropboxStorage {
     const r = await this.call('/files/download', { path }, true)
     if (!r.ok) throw new Error('dropbox_download_failed')
     const contentLength = Number(r.headers.get('Content-Length') ?? 0)
-    if (contentLength > LIMIT * 2)
-      throw new Error('backup_object_too_large')
+    if (contentLength > LIMIT * 2) throw new Error('backup_object_too_large')
     const raw = await readLimited(r, LIMIT * 2)
     try {
       const v = JSON.parse(raw) as Envelope

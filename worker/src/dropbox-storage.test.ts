@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { decryptBytes, encryptBytes, sha256, tokenAad, type Envelope } from './crypto'
+import {
+  decryptBytes,
+  encryptBytes,
+  sha256,
+  tokenAad,
+  type Envelope,
+} from './crypto'
 import { DropboxStorage } from './dropbox-storage'
 import type { Env } from './types'
 
@@ -277,9 +283,9 @@ describe('Dropbox encrypted storage adapter', () => {
       accountId,
     )
     await rotatedStorage.upload(await packageFixture('snapshot-000000000002'))
-    expect(await rotatedStorage.download(oldSnapshot.manifest.snapshotId)).toEqual(
-      oldSnapshot,
-    )
+    expect(
+      await rotatedStorage.download(oldSnapshot.manifest.snapshotId),
+    ).toEqual(oldSnapshot)
   })
   it('persists a provider-rotated refresh token only as a new encrypted envelope', async () => {
     const originalFetch = globalThis.fetch
@@ -296,11 +302,7 @@ describe('Dropbox encrypted storage adapter', () => {
     )
     const storage = new DropboxStorage(env, ownerRequest, accountId)
     await storage.list()
-    const clear = await decryptBytes(
-      storedToken,
-      tokenKey,
-      tokenAad(accountId),
-    )
+    const clear = await decryptBytes(storedToken, tokenKey, tokenAad(accountId))
     expect(new TextDecoder().decode(clear)).toBe(
       'rotated-refresh-token-long-enough',
     )
@@ -314,11 +316,11 @@ describe('Dropbox encrypted storage adapter', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        if (
-          String(input).endsWith('/files/list_folder') &&
-          failures++ === 0
-        )
-          return Response.json({ error: 'temporarily_unavailable' }, { status: 503 })
+        if (String(input).endsWith('/files/list_folder') && failures++ === 0)
+          return Response.json(
+            { error: 'temporarily_unavailable' },
+            { status: 503 },
+          )
         return originalFetch(input, init)
       }),
     )
