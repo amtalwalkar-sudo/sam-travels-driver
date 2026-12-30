@@ -226,7 +226,7 @@ export class DropboxStorage {
   }
   private async listEntries(): Promise<Entry[]> {
     const first = await this.call('/files/list_folder', {
-      path: '/snapshots',
+      path: this.env.BACKUP_ROOT_PATH,
       recursive: false,
       limit: 200,
     })
@@ -279,9 +279,9 @@ export class DropboxStorage {
       keyId,
       backupAad(this.accountId, p.manifest.snapshotId, keyId),
     )
-    const path = '/snapshots/' + p.manifest.snapshotId + '.json'
+    const path = this.env.BACKUP_ROOT_PATH + '/' + p.manifest.snapshotId + '.json'
     const folder = await this.call('/files/create_folder_v2', {
-      path: '/snapshots',
+      path: this.env.BACKUP_ROOT_PATH,
       autorename: false,
     })
     if (!folder.ok && folder.status !== 409)
