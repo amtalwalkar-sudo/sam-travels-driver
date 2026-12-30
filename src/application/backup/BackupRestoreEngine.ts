@@ -70,7 +70,7 @@ export async function validateBackupPackage(
     manifest.format !== BACKUP_FORMAT ||
     manifest.formatVersion !== BACKUP_FORMAT_VERSION ||
     typeof manifest.snapshotId !== 'string' ||
-    manifest.snapshotId.trim() === '' ||
+    !/^[A-Za-z0-9_-]{16,80}$/.test(manifest.snapshotId) ||
     typeof manifest.createdAt !== 'string' ||
     !Number.isFinite(Date.parse(manifest.createdAt)) ||
     !['android', 'pwa'].includes(manifest.platform) ||
@@ -82,8 +82,24 @@ export async function validateBackupPackage(
     throw new Error('Backup package manifest is invalid or unsupported.')
   }
 
-  registry.assertComplete(datasets)
   const definitions = registry.all()
+  // Reject malformed dataset containers before registry validators inspect records.
+  const datasetKeys = Object.keys(datasets)
+  if (
+    datasetKeys.length !== definitions.length ||
+    datasetKeys.some((id) => {
+      const dataset = (datasets as Record<string, unknown>)[id]
+      if (!dataset || typeof dataset !== 'object' || Array.isArray(dataset)) return true
+      const candidateDataset = dataset as { schemaVersion?: unknown; records?: unknown }
+      return (
+        !Number.isSafeInteger(candidateDataset.schemaVersion) ||
+        !Array.isArray(candidateDataset.records)
+      )
+    })
+  ) {
+    throw new Error('Backup dataset inventory or structure is invalid.')
+  }
+  registry.assertComplete(datasets)
   const manifestIds = new Set<string>()
   if (manifest.datasets.length !== definitions.length) {
     throw new Error('Backup manifest dataset inventory is incomplete.')
