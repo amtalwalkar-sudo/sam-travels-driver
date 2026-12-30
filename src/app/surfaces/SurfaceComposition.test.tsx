@@ -10,12 +10,12 @@ import type { SurfaceCompositionConfig } from './SurfaceComposition'
 import { createSurfaceRegistry } from './SurfaceDefinition'
 import { ResponsiveLayout } from '../layout/ResponsiveLayout'
 
-function DriveSurface() {
-  return <p>Drive surface</p>
+function DriveSurface({ active = true }: { active?: boolean }) {
+  return <p>Drive surface {active ? 'active' : 'inactive'}</p>
 }
 
-function TimelineSurface() {
-  return <p>Timeline surface</p>
+function TimelineSurface({ active = true }: { active?: boolean }) {
+  return <p>Timeline surface {active ? 'active' : 'inactive'}</p>
 }
 
 const registry = createSurfaceRegistry([
@@ -82,7 +82,8 @@ describe('independent surface composition', () => {
     expect(markup).toContain('data-feature-id="drive"')
     expect(markup).toContain('data-feature-id="timeline"')
     expect(markup).toContain('hidden=""')
-    expect(markup).toContain('Timeline surface')
+    expect(markup).toContain('Drive surface active')
+    expect(markup).toContain('Timeline surface inactive')
   })
 
   it('reorders surfaces without changing their definitions or owners', () => {
