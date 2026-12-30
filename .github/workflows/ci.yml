@@ -31,11 +31,6 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Show CI workflow formatter output (temporary)
-        run: |
-          npx prettier --write .github/workflows/ci.yml
-          git diff -- .github/workflows/ci.yml
-
       - name: Check formatting
         run: npm run format:check
 
