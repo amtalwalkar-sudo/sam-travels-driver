@@ -5,6 +5,7 @@ import {
   BackupRestoreEngine,
   createDefaultBackupDatasetRegistry,
   validateBackupPackage,
+  type BackupPackage,
   type BackupRestoreAdapter,
 } from '../../application/backup'
 import { createDriverStateRepository } from '../../infrastructure/persistence/createDriverStateRepository'
@@ -141,7 +142,7 @@ export default function BackupScreen() {
   const base = (import.meta.env.VITE_BACKUP_WORKER_URL ?? '').replace(/\/$/, '')
   const registry = useMemo(() => createDefaultBackupDatasetRegistry(), [])
   const adapter = useMemo(
-    () => createDriverStateRepository() as BackupRestoreAdapter,
+    () => createDriverStateRepository() as unknown as BackupRestoreAdapter,
     [],
   )
   const [token, setToken] = useState<string | null>(null),
@@ -210,7 +211,7 @@ export default function BackupScreen() {
         throw new Error(data.error ?? 'Dropbox connection failed.')
       await vault(data.sessionToken)
       if (Capacitor.isNativePlatform()) await nativeVault.scheduleDailyBackup()
-      else history.replaceState({}, document.title, location.pathname)
+      else window.history.replaceState({}, document.title, location.pathname)
       setToken(data.sessionToken)
       await refresh(data.sessionToken)
       setNotice('Dropbox connected securely.')
