@@ -42,15 +42,18 @@ function origins(env: Env) {
 }
 function cors(request: Request, response: Response, env: Env): Response {
   const origin = request.headers.get('Origin')
-  if (!origin) return response
-  if (!origins(env).includes(origin))
+  if (origin && !origins(env).includes(origin))
     return json({ error: 'origin_not_allowed' }, 403)
   const headers = new Headers(response.headers)
-  headers.set('Access-Control-Allow-Origin', origin)
-  headers.set('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS')
-  headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type')
-  headers.set('Access-Control-Max-Age', '600')
-  headers.append('Vary', 'Origin')
+  headers.set('X-Sam-Travels-Environment', env.APP_ENVIRONMENT)
+  headers.set('Access-Control-Expose-Headers', 'X-Sam-Travels-Environment')
+  if (origin) {
+    headers.set('Access-Control-Allow-Origin', origin)
+    headers.set('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS')
+    headers.set('Access-Control-Allow-Headers', 'Authorization, Content-Type')
+    headers.set('Access-Control-Max-Age', '600')
+    headers.append('Vary', 'Origin')
+  }
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -58,6 +61,8 @@ function cors(request: Request, response: Response, env: Env): Response {
   })
 }
 function configuration(env: Env) {
+  if (env.APP_ENVIRONMENT !== 'production' && env.APP_ENVIRONMENT !== 'test')
+    throw new Error('invalid_config')
   if (
     !env.DROPBOX_APP_KEY ||
     !env.DROPBOX_APP_SECRET ||
@@ -404,6 +409,8 @@ async function backupList(request: Request, env: Env): Promise<Response> {
   }
 }
 async function backupDeleteAll(request: Request, env: Env): Promise<Response> {
+  // Snapshot-wide deletion is a sandbox-only operation.
+  if (env.APP_ENVIRONMENT !== 'test') return json({ error: 'not_found' }, 404)
   const storage = await storageFor(request, env)
   if (storage instanceof Response) return storage
   try {
@@ -448,7 +455,11 @@ async function route(request: Request, env: Env): Promise<Response> {
     if (!rate.success) return json({ error: 'rate_limited' }, 429)
   }
   if (request.method === 'GET' && path === '/health')
-    return json({ status: 'ok', service: 'sam-travels-backup-worker' })
+    return json({
+      status: 'ok',
+      service: 'sam-travels-backup-worker',
+      environment: env.APP_ENVIRONMENT,
+    })
   if (request.method === 'GET' && path === '/oauth/dropbox/start')
     return oauthStart(request, env)
   if (request.method === 'GET' && path === '/oauth/dropbox/callback')

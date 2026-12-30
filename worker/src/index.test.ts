@@ -130,6 +130,7 @@ const oauthRateLimiter = new TestRateLimiter()
 const apiRateLimiter = new TestRateLimiter()
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes))
 const env: Env = {
+  APP_ENVIRONMENT: 'production',
   OAUTH_RATE_LIMITER: oauthRateLimiter,
   API_RATE_LIMITER: apiRateLimiter,
   OWNER_GUARD: { idFromName: () => 'owner', get: () => owner },
@@ -164,6 +165,16 @@ describe('Dropbox OAuth Worker', () => {
     oauthRateLimiter.blocked = false
     apiRateLimiter.blocked = false
     vi.restoreAllMocks()
+  })
+
+  it('keeps destructive all-snapshot deletion unavailable in Production', async () => {
+    const response = await worker.fetch(
+      req('/v1/backups', { method: 'DELETE' }),
+      env,
+      ctx,
+    )
+    expect(response.status).toBe(404)
+    expect(response.headers.get('X-Sam-Travels-Environment')).toBe('production')
   })
 
   it('rate limits OAuth and backup API requests', async () => {

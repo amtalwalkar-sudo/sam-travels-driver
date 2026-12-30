@@ -12,6 +12,7 @@ export interface Env {
   OAUTH_RATE_LIMITER: RateLimitBinding
   API_RATE_LIMITER: RateLimitBinding
   OWNER_GUARD: DurableNamespace
+  APP_ENVIRONMENT: 'production' | 'test'
   DROPBOX_APP_KEY: string
   DROPBOX_APP_SECRET: string
   DROPBOX_REDIRECT_URI: string

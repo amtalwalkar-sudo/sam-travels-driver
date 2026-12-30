@@ -1,6 +1,6 @@
 # Production and Development Data Isolation Policy
 
-Status: approved and frozen architectural requirement; documentation only.
+Status: approved; repository implementation is being introduced. Cloudflare and Dropbox provisioning remain external setup gates.
 Approved: 2026-12-30.
 Applies to: SAM Travels – Driver Edition and all future development, testing, financial, and analytics capabilities.
 
@@ -10,7 +10,7 @@ The existing SAM Travels Driver app and its persisted records are the **Producti
 
 Future development and testing must use a **separate Development/Testing app installation** (Option A), not a testing mode inside the Production app.
 
-This decision establishes a future architecture requirement. It does not create the second app, change the current app, migrate data, alter Dropbox, or implement any isolation mechanism now.
+The isolation contract is frozen. The implementation branch introduces a separately installable Android sandbox build, a separate browser database namespace, environment identity checks, and a separate Worker environment. It does not migrate or modify Production records. External Cloudflare Pages/Workers and Dropbox provisioning must be completed before the sandbox is considered operational.
 
 ## 2. Production environment
 
@@ -27,7 +27,7 @@ Production requirements:
 
 ## 3. Development and Testing environment
 
-A future Development/Testing build must be separately identifiable and installable alongside Production.
+The Development/Testing build must be separately identifiable and installable alongside Production. The repository now defines a sandbox Android build target; it is not operational until CI and external service provisioning pass.
 
 Before it is used, it must have:
 
@@ -100,3 +100,12 @@ This approval does not authorize or implement:
 - Deployment, release, or device-side actions.
 
 No current Production records or backups are to be modified as part of recording this decision.
+
+
+## 7. Implementation and provisioning status
+
+The repository implementation is being prepared on a dedicated review branch. It preserves the existing Production IndexedDB name, Android application ID, Production Worker configuration, and Production Dropbox settings. The sandbox uses a distinct Android application ID, IndexedDB name, callback scheme, Worker script and Durable Object namespace. The app checks a Worker environment response header and refuses backup operations when the environment does not match the app build.
+
+This does not provision Cloudflare or Dropbox automatically. Before the sandbox is used, a separate Test Worker build, Test Worker secrets, a separate Dropbox App Folder application, Pages Preview variables, and the Android CI Test Worker secret must be configured. See [Test / Production Isolation — Provisioning Checklist](./TEST_PRODUCTION_ISOLATION_SETUP.md).
+
+The Production Worker must return 404 for the all-snapshot deletion route. The reset control is visible only in the Test build. These controls reduce accidental cross-environment deletion; final acceptance must still verify Production records and snapshots remain unchanged.

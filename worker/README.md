@@ -18,46 +18,75 @@ Deliveries 4A and 4B establish the Worker security foundation and restricted Dro
 - Upload success is reported only after a read-back decrypt/digest check. Listing returns bounded snapshot metadata; download revalidates the encrypted envelope, authenticated context, package inventory, and dataset digests.
 - Retention is capped at 30 verified snapshot objects. Deletion is attempted only after the just-uploaded object has been read back successfully and appears as the newest Dropbox object. Monthly archives are not created.
 
-## Initial single-Worker deployment
+## Production and Test environments
 
-The initial rollout uses exactly one Cloudflare Worker, `sam-travels-backup`, and one Dropbox App Folder application. There is no separate Preview Worker or Preview namespace to provision. We will test the complete backup lifecycle using test data before the app is used operationally.
+| Setting | Production | Test / Sandbox |
+| --- | --- | --- |
+| Worker | `sam-travels-backup` | `sam-travels-backup-test` |
+| Worker URL | `https://sam-travels-backup.amtalwalkar.workers.dev` | `https://sam-travels-backup-test.amtalwalkar.workers.dev` |
+| PWA origin | `https://sam-travels-driver.pages.dev` | `https://test.sam-travels-driver.pages.dev` |
+| Android callback | `samtravels://backup/dropbox/callback` | `samtravelstest://backup/dropbox/callback` |
+| Environment | `production` | `test` |
+| Dropbox | Production App Folder app | Separate Test App Folder app |
+| Durable Object | Production namespace | Separate Test namespace |
+| Encryption | Production-only keys | Different Test-only keys |
 
-| Setting        | Initial rollout                                                             |
-| -------------- | --------------------------------------------------------------------------- |
-| Worker         | `sam-travels-backup`                                                        |
-| Worker URL     | `https://sam-travels-backup.amtalwalkar.workers.dev`                        |
-| PWA origin     | `https://sam-travels-driver.pages.dev`                                      |
-| OAuth callback | `https://sam-travels-backup.amtalwalkar.workers.dev/oauth/dropbox/callback` |
-| Durable Object | `OWNER_GUARD`                                                               |
-| Dropbox root   | `/snapshots`                                                                |
+The Worker returns `X-Sam-Travels-Environment`; the app refuses cloud backup actions if the response does not match its compiled environment. The Production Worker returns 404 for `DELETE /v1/backups`. Deleting all snapshots is Test-only.
 
-Use the existing Dropbox App Folder application. Its App Folder boundary limits the app to its own Dropbox application folder. The Worker uses the configured `BACKUP_ROOT_PATH` within that folder.
+The existing Cloudflare Workers Builds integration remains the Production deployment path. It deploys the default configuration:
 
-## Bindings, secrets and provisioning
+```sh
+npx wrangler@4 deploy --config worker/wrangler.toml
+```
 
-The Worker uses one singleton SQLite Durable Object binding named `OWNER_GUARD`. No KV namespace, D1 database, second Worker, or separate backup catalogue is required. Snapshot history is discovered from the Dropbox App Folder.
+Create a separate Workers Builds deployment for Test, using the same repository and this build command:
 
-Configure these four secrets on the **Production** Worker runtime (never in build variables, source control, or the PWA bundle):
+```sh
+npx wrangler@4 deploy --env test --config worker/wrangler.toml
+```
+
+Do not change or replace the Production build. The Test environment has its own Worker script, Durable Object namespace, and rate-limit namespaces.
+
+## Test Dropbox app and secrets
+
+Create a separate Dropbox App Folder application for Test. Grant only `account_info.read`, `files.metadata.read`, `files.content.read`, and `files.content.write`. Register this exact redirect URI:
+
+```
+https://sam-travels-backup-test.amtalwalkar.workers.dev/oauth/dropbox/callback
+```
+
+Configure these four secrets on the Test Worker environment only. Use new values; never reuse Production keys or credentials:
 
 - `DROPBOX_APP_KEY`
 - `DROPBOX_APP_SECRET`
-- `TOKEN_ENCRYPTION_KEY` — base64 of exactly 32 random bytes; separate from backup keys.
-- `BACKUP_KEYRING_JSON` — JSON object mapping key IDs to base64-encoded 32-byte keys. Retain old versions until all associated snapshots expire.
+- `TOKEN_ENCRYPTION_KEY` — base64 of a new 32-byte key
+- `BACKUP_KEYRING_JSON` — a new keyring with Test-only key material
 
-`ACTIVE_BACKUP_KEY_ID` is a non-secret Worker variable and must name a key in the configured keyring. Keep an access-controlled offline escrow copy of the encryption keys. Never paste secret values into chat or source control.
+Secure-prompt commands:
 
-1. Reuse the existing Dropbox App Folder application. Confirm it has the required permissions: `account_info.read`, `files.metadata.read`, `files.content.read`, and `files.content.write`. Register this exact redirect URI: `https://sam-travels-backup.amtalwalkar.workers.dev/oauth/dropbox/callback`.
-2. Confirm the PWA return URI and exact origin allow-list in `wrangler.toml` match the deployed Pages origin. Do not use wildcard origins.
-3. Configure the four Worker secrets listed above in the Production runtime. Do not enter them as Cloudflare build variables.
-4. Set the GitHub Actions repository secret `VITE_BACKUP_WORKER_URL` to `https://sam-travels-backup.amtalwalkar.workers.dev`. Android workflows pass this URL into the Vite build; if absent, cloud backup remains disabled rather than silently selecting a destination.
-5. Set the Cloudflare Pages Production build variable `VITE_BACKUP_WORKER_URL` to the same Worker URL and rebuild Pages. This is a URL, not a credential. Never put Dropbox credentials or encryption keys in Pages build variables.
-6. Deploy the single Worker from the integrated, reviewed branch using:
-   ```sh
-   npx wrangler@4 deploy --config worker/wrangler.toml
-   ```
-7. Verify `GET /health`, then exercise OAuth/account binding, encrypted upload/read-back, listing, download, restore/rollback, retry behavior, and retention using test data. Do not treat a successful deployment or upload as end-to-end acceptance.
+```sh
+npx wrangler@4 secret put DROPBOX_APP_KEY --env test --config worker/wrangler.toml
+npx wrangler@4 secret put DROPBOX_APP_SECRET --env test --config worker/wrangler.toml
+npx wrangler@4 secret put TOKEN_ENCRYPTION_KEY --env test --config worker/wrangler.toml
+npx wrangler@4 secret put BACKUP_KEYRING_JSON --env test --config worker/wrangler.toml
+```
 
-No separate Preview Worker, Preview secrets, Preview Durable Object namespace, second Dropbox app, or second storage root is required for this initial test phase. If/when real operational backup data is introduced, we can add a separate environment with distinct keys, namespace, and Dropbox root as a deliberate future change.
+The Test Worker's `BACKUP_ROOT_PATH` is `/snapshots` inside the separate Test Dropbox App Folder. It is not a subfolder of the Production Dropbox app.
+
+## Pages and Android configuration
+
+Set Cloudflare Pages variables independently:
+
+- Production: `VITE_APP_ENV=production` and the existing Production Worker URL.
+- Preview/Test: `VITE_APP_ENV=test` and `VITE_BACKUP_WORKER_URL=https://sam-travels-backup-test.amtalwalkar.workers.dev`.
+
+The Test Worker allows only the stable `https://test.sam-travels-driver.pages.dev` Pages branch origin (plus the Capacitor origins). Arbitrary preview deployment URLs are intentionally rejected.
+
+Keep the existing GitHub Actions secret `VITE_BACKUP_WORKER_URL` for Production. Add `VITE_BACKUP_WORKER_TEST_URL` for the sandbox APK. An absent Test secret leaves sandbox cloud backup disabled; there is no Production fallback.
+
+The Android sandbox APK uses application ID `com.samtravels.driver.sandbox`, label **Sam Travels Driver TEST**, and callback scheme `samtravelstest`. It installs alongside Production `com.samtravels.driver`. Android app-private SQLite, WebView storage, preferences and files are isolated by package identity. The PWA sandbox uses a distinct IndexedDB name and Test Pages origin.
+
+See [the environment provisioning checklist](../docs/TEST_PRODUCTION_ISOLATION_SETUP.md) for the external setup and acceptance steps.
 
 ## API contract
 
