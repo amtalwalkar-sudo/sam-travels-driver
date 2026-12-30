@@ -45,6 +45,7 @@ overlay-engine Vite config does not enable source maps.
 
 **Confirmed exposure on 2026-12-30:** the production Pages deployment returned
 HTTP 200 for both:
+
 - `/assets/index-CRgi_NZL.js.map`
 - `/assets/index-C5M3diuT.css.map`
 
