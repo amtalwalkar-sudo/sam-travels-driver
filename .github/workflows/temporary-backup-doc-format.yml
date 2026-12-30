@@ -1,0 +1,34 @@
+name: Temporary backup documentation formatter
+
+on:
+  push:
+    branches:
+      - integration/backup-foundation-run-1
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: integration/backup-foundation-run-1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx prettier --write docs/CLOUD_BACKUP_DELIVERY_4.md worker/README.md
+      - name: Commit formatting
+        run: |
+          if git diff --quiet; then
+            echo "No formatting changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/CLOUD_BACKUP_DELIVERY_4.md worker/README.md
+          git commit -m "Format single-worker backup deployment docs"
+          git push origin HEAD:integration/backup-foundation-run-1
