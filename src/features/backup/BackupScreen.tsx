@@ -216,11 +216,16 @@ export default function BackupScreen() {
   )
   const resume = useCallback(async () => {
     try {
-      const queuedUri = sessionStorage.getItem('sam-travels:backup-oauth-callback')
-      if (queuedUri) sessionStorage.removeItem('sam-travels:backup-oauth-callback')
-      const nativeUri = queuedUri ?? (Capacitor.isNativePlatform()
-        ? (await nativeVault.consumeBackupOAuthCallback()).uri
-        : null)
+      const queuedUri = sessionStorage.getItem(
+        'sam-travels:backup-oauth-callback',
+      )
+      if (queuedUri)
+        sessionStorage.removeItem('sam-travels:backup-oauth-callback')
+      const nativeUri =
+        queuedUri ??
+        (Capacitor.isNativePlatform()
+          ? (await nativeVault.consumeBackupOAuthCallback()).uri
+          : null)
       const callback = new URL(nativeUri ?? location.href)
       const ticket = callback.searchParams.get('ticket')
       const callbackError = callback.searchParams.get('error')

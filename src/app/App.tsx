@@ -16,7 +16,9 @@ import {
 import { composeSurfaces } from './surfaces/SurfaceComposition'
 import type { SurfaceCompositionConfig } from './surfaces/SurfaceComposition'
 import { createSurfaceRegistry } from './surfaces/SurfaceDefinition'
-const nativeBackupVault = registerPlugin<{ consumeBackupOAuthCallback(): Promise<{ uri: string | null }> }>('BackupVault')
+const nativeBackupVault = registerPlugin<{
+  consumeBackupOAuthCallback(): Promise<{ uri: string | null }>
+}>('BackupVault')
 
 const navigationRegistry = createNavigationRegistry(
   [
@@ -63,7 +65,9 @@ function AppWorkspace() {
         setActiveDestinationId('backup')
       }
     })
-    return () => { active = false }
+    return () => {
+      active = false
+    }
   }, [])
   const activeDestination = resolveActiveDestination(
     navigationRegistry,
