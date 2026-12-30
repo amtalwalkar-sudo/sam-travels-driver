@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { encryptBytes, sha256, tokenAad, type Envelope } from './crypto'
+import { decryptBytes, encryptBytes, sha256, tokenAad, type Envelope } from './crypto'
 import { DropboxStorage } from './dropbox-storage'
 import type { Env } from './types'
 
@@ -208,16 +208,23 @@ describe('Dropbox encrypted storage adapter', () => {
       storage.download(snapshot.manifest.snapshotId),
     ).rejects.toThrow()
   })
-  it('enforces the 30-object retention limit only after a verified upload', async () => {
+  it('enforces 30 snapshots without deleting unrelated files in the Dropbox folder', async () => {
     const storage = new DropboxStorage(env, ownerRequest, accountId)
-    for (let index = 1; index <= 31; index += 1) {
+    for (let index = 1; index <= 30; index += 1) {
       const snapshot = await packageFixture(
         'snapshot-' + String(index).padStart(12, '0'),
       )
       await storage.upload(snapshot)
     }
-    expect(objects.size).toBe(30)
+    objects.set('/snapshots/README.txt', 'unrelated folder content')
+    const newest = await packageFixture('snapshot-000000000031')
+    const result = await storage.upload(newest)
+    expect(result.retainedCount).toBe(30)
+    expect(
+      [...objects.keys()].filter((path) => /snapshot-[0-9]+\.json$/.test(path)),
+    ).toHaveLength(30)
     expect(objects.has('/snapshots/snapshot-000000000031.json')).toBe(true)
+    expect(objects.has('/snapshots/README.txt')).toBe(true)
   })
   it('rejects package checksum tampering before contacting Dropbox upload', async () => {
     const storage = new DropboxStorage(env, ownerRequest, accountId)
@@ -227,6 +234,128 @@ describe('Dropbox encrypted storage adapter', () => {
       'invalid_backup_dataset',
     )
     expect(objects.size).toBe(0)
+  })
+  it('rejects a reused snapshot ID when the existing encrypted object has different content', async () => {
+    const storage = new DropboxStorage(env, ownerRequest, accountId)
+    const original = await packageFixture()
+    await storage.upload(original)
+    const conflicting = await packageFixture()
+    conflicting.datasets.shifts.records.push({ id: 'different-content' })
+    const shifts = conflicting.manifest.datasets.find(
+      (item) => item.id === 'shifts',
+    )!
+    shifts.recordCount = 1
+    shifts.sha256 = await sha256('[{"id":"different-content"}]')
+    await expect(storage.upload(conflicting)).rejects.toThrow(
+      'dropbox_upload_verification_failed',
+    )
+    expect(objects.size).toBe(1)
+  })
+  it('keeps old snapshots decryptable after the active backup key rotates', async () => {
+    const oldStorage = new DropboxStorage(
+      {
+        ...env,
+        BACKUP_KEYRING_JSON: JSON.stringify({ 'backup-old': b64(backupKey) }),
+        ACTIVE_BACKUP_KEY_ID: 'backup-old',
+      },
+      ownerRequest,
+      accountId,
+    )
+    const oldSnapshot = await packageFixture()
+    await oldStorage.upload(oldSnapshot)
+    const nextKey = new Uint8Array(32).fill(5)
+    const rotatedStorage = new DropboxStorage(
+      {
+        ...env,
+        BACKUP_KEYRING_JSON: JSON.stringify({
+          'backup-old': b64(backupKey),
+          'backup-new': b64(nextKey),
+        }),
+        ACTIVE_BACKUP_KEY_ID: 'backup-new',
+      },
+      ownerRequest,
+      accountId,
+    )
+    await rotatedStorage.upload(await packageFixture('snapshot-000000000002'))
+    expect(await rotatedStorage.download(oldSnapshot.manifest.snapshotId)).toEqual(
+      oldSnapshot,
+    )
+  })
+  it('persists a provider-rotated refresh token only as a new encrypted envelope', async () => {
+    const originalFetch = globalThis.fetch
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).includes('/oauth2/token'))
+          return Response.json({
+            access_token: 'fresh-access-token',
+            refresh_token: 'rotated-refresh-token-long-enough',
+          })
+        return originalFetch(input, init)
+      }),
+    )
+    const storage = new DropboxStorage(env, ownerRequest, accountId)
+    await storage.list()
+    const clear = await decryptBytes(
+      storedToken,
+      tokenKey,
+      tokenAad(accountId),
+    )
+    expect(new TextDecoder().decode(clear)).toBe(
+      'rotated-refresh-token-long-enough',
+    )
+    expect(JSON.stringify(storedToken)).not.toContain(
+      'rotated-refresh-token-long-enough',
+    )
+  })
+  it('retries a transient Dropbox server failure with a bounded retry', async () => {
+    const originalFetch = globalThis.fetch
+    let failures = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        if (
+          String(input).endsWith('/files/list_folder') &&
+          failures++ === 0
+        )
+          return Response.json({ error: 'temporarily_unavailable' }, { status: 503 })
+        return originalFetch(input, init)
+      }),
+    )
+    const storage = new DropboxStorage(env, ownerRequest, accountId)
+    expect(await storage.list()).toEqual([])
+    expect(failures).toBe(2)
+  })
+  it('follows Dropbox list-folder cursors to enumerate every snapshot page', async () => {
+    const originalFetch = globalThis.fetch
+    const entry = (id: string) => ({
+      '.tag': 'file',
+      name: id + '.json',
+      path_lower: '/snapshots/' + id + '.json',
+      server_modified: '2026-12-30T00:00:00.000Z',
+      size: 512,
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input)
+        if (url.endsWith('/files/list_folder'))
+          return Response.json({
+            entries: [entry('snapshot-000000000001')],
+            has_more: true,
+            cursor: 'page-one',
+          })
+        if (url.endsWith('/files/list_folder/continue'))
+          return Response.json({
+            entries: [entry('snapshot-000000000002')],
+            has_more: false,
+            cursor: 'page-two',
+          })
+        return originalFetch(input, init)
+      }),
+    )
+    const storage = new DropboxStorage(env, ownerRequest, accountId)
+    expect(await storage.list()).toHaveLength(2)
   })
   it('fails closed when Dropbox refresh credentials have been revoked', async () => {
     vi.stubGlobal(
