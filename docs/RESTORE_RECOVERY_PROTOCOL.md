@@ -1,4 +1,4 @@
-# Backup Delivery 3 — Restore reliability and crash recovery
+# Backup Delivery 4 — Restore reliability and crash recovery
 
 ## Objective
 
@@ -48,4 +48,4 @@ Emulator and browser CI cannot prove behavior under every physical device's stor
 
 ## Completion gate
 
-Delivery 3 is complete only when the exact final commit passes the full PWA CI and full Android debug-build plus emulator instrumentation workflows. PR #43 must remain open and unmerged until separately authorized.
+Run 4 is complete only when the exact final PR head passes PWA formatting, typecheck, lint, unit tests, Worker bundle dry-run, PWA build, Android debug APK build, database migration tests, and emulator instrumentation. CI is code-side evidence only; it does not replace physical-device acceptance. PR #47 remains open and unmerged until all planned code-side runs are complete and the user authorizes the later merge.
