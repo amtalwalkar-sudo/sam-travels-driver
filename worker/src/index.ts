@@ -403,6 +403,17 @@ async function backupList(request: Request, env: Env): Promise<Response> {
     return storageError(error)
   }
 }
+async function backupDeleteAll(request: Request, env: Env): Promise<Response> {
+  const storage = await storageFor(request, env)
+  if (storage instanceof Response) return storage
+  try {
+    const result = await storage.deleteAllSnapshots()
+    if (result.remainingCount !== 0) return json({ error: 'backup_cleanup_incomplete', ...result }, 503)
+    return json({ ...result, verified: true })
+  } catch (error) {
+    return storageError(error)
+  }
+}
 async function backupDownload(
   request: Request,
   env: Env,
@@ -432,6 +443,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     return backupUpload(request, env)
   if (request.method === 'GET' && path === '/v1/backups')
     return backupList(request, env)
+  if (request.method === 'DELETE' && path === '/v1/backups')
+    return backupDeleteAll(request, env)
   const backupMatch = /^\/v1\/backups\/([A-Za-z0-9_-]{16,80})$/.exec(path)
   const snapshotId = backupMatch?.[1]
   if (request.method === 'GET' && snapshotId)
