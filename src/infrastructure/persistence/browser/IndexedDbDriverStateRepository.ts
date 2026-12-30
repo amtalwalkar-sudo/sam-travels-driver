@@ -1071,9 +1071,7 @@ export class IndexedDbDriverStateRepository
   ): Promise<WriteReceipt> {
     const payload = JSON.stringify({ shift, trip })
     const legacyPayloadSha256 = await digestPayload(payload)
-    const payloadSha256 = await digestPayload(
-      canonicalJson({ shift, trip }),
-    )
+    const payloadSha256 = await digestPayload(canonicalJson({ shift, trip }))
     const database = await this.openDatabase()
     const transaction = database.transaction(
       ['shifts', 'trips', 'operations'],
