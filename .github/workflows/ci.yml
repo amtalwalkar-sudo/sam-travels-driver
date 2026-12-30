@@ -31,11 +31,6 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Show audit markdown formatting diff (temporary)
-        run: |
-          npx prettier --write docs/IMPLEMENTATION_EXECUTION_PLAN.md docs/SECURITY_AND_DATA_INTEGRITY_AUDIT_2026-12-30.md
-          git diff -- docs/IMPLEMENTATION_EXECUTION_PLAN.md docs/SECURITY_AND_DATA_INTEGRITY_AUDIT_2026-12-30.md
-
       - name: Check formatting
         run: npm run format:check
 
