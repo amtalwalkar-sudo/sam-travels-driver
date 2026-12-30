@@ -20,16 +20,16 @@ Deliveries 4A and 4B establish the Worker security foundation and restricted Dro
 
 ## Production and Test environments
 
-| Setting | Production | Test / Sandbox |
-| --- | --- | --- |
-| Worker | `sam-travels-backup` | `sam-travels-backup-test` |
-| Worker URL | `https://sam-travels-backup.amtalwalkar.workers.dev` | `https://sam-travels-backup-test.amtalwalkar.workers.dev` |
-| PWA origin | `https://sam-travels-driver.pages.dev` | `https://test.sam-travels-driver.pages.dev` |
-| Android callback | `samtravels://backup/dropbox/callback` | `samtravelstest://backup/dropbox/callback` |
-| Environment | `production` | `test` |
-| Dropbox | Production App Folder app | Separate Test App Folder app |
-| Durable Object | Production namespace | Separate Test namespace |
-| Encryption | Production-only keys | Different Test-only keys |
+| Setting          | Production                                           | Test / Sandbox                                            |
+| ---------------- | ---------------------------------------------------- | --------------------------------------------------------- |
+| Worker           | `sam-travels-backup`                                 | `sam-travels-backup-test`                                 |
+| Worker URL       | `https://sam-travels-backup.amtalwalkar.workers.dev` | `https://sam-travels-backup-test.amtalwalkar.workers.dev` |
+| PWA origin       | `https://sam-travels-driver.pages.dev`               | `https://test.sam-travels-driver.pages.dev`               |
+| Android callback | `samtravels://backup/dropbox/callback`               | `samtravelstest://backup/dropbox/callback`                |
+| Environment      | `production`                                         | `test`                                                    |
+| Dropbox          | Production App Folder app                            | Separate Test App Folder app                              |
+| Durable Object   | Production namespace                                 | Separate Test namespace                                   |
+| Encryption       | Production-only keys                                 | Different Test-only keys                                  |
 
 The Worker returns `X-Sam-Travels-Environment`; the app refuses cloud backup actions if the response does not match its compiled environment. The Production Worker returns 404 for `DELETE /v1/backups`. Deleting all snapshots is Test-only.
 
