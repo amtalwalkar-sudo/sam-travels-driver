@@ -287,7 +287,7 @@
   border-radius: 22px;
   background: var(--app-color-surface);
   color: var(--app-color-ink);
-  box-shadow: 0 12px 32px rgb(4 18 32 / 12%);
+  box-shadow: 0 12px 32px var(--app-color-shadow-soft);
 }
 
 .drive-screen .welcome-panel h2 {
@@ -397,7 +397,7 @@
 
 .drive-screen .end-shift-form input:focus {
   border-color: var(--app-color-primary);
-  outline: 3px solid rgb(23 109 168 / 15%);
+  outline: 3px solid var(--app-color-primary-focus);
 }
 
 .drive-screen .end-shift-form button {
@@ -528,7 +528,7 @@
   border-radius: 14px;
   background: var(--app-color-white);
   color: var(--app-color-primary-strong);
-  box-shadow: 0 3px 10px rgb(4 18 32 / 22%);
+  box-shadow: 0 3px 10px var(--app-color-shadow-handle);
   font-size: 1.8rem;
   font-weight: 800;
   transition: transform 70ms linear;
@@ -548,7 +548,7 @@
 .drive-screen .swipe-action-hint {
   position: absolute;
   right: 14px;
-  color: rgb(255 255 255 / 75%);
+  color: var(--app-color-overlay-white-muted);
   font-size: 0.62rem;
   font-weight: 850;
   letter-spacing: 0.1em;
@@ -580,7 +580,7 @@
   padding: 12px;
   padding-top: max(12px, env(safe-area-inset-top));
   padding-bottom: max(12px, env(safe-area-inset-bottom));
-  background: rgb(8 20 30 / 68%);
+  background: var(--app-color-overlay-backdrop);
   overscroll-behavior: contain;
 }
 
@@ -596,7 +596,7 @@
   border-radius: 20px;
   background: var(--app-color-surface);
   color: var(--app-color-ink);
-  box-shadow: 0 20px 60px rgb(0 0 0 / 32%);
+  box-shadow: 0 20px 60px var(--app-color-shadow-strong);
   overscroll-behavior: contain;
 }
 
@@ -702,7 +702,7 @@
   border-color: var(--app-color-primary);
   background: var(--app-color-primary-soft);
   color: var(--app-color-primary-strong);
-  outline: 2px solid rgb(23 109 168 / 18%);
+  outline: 2px solid var(--app-color-primary-focus-strong);
 }
 
 .drive-screen .end-shift-form .zero-fee-button {
