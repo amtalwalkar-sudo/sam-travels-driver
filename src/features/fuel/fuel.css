@@ -29,7 +29,7 @@
   justify-content: center;
   padding: max(12px, env(safe-area-inset-top)) 12px
     max(12px, env(safe-area-inset-bottom));
-  background: rgb(8 20 30 / 72%);
+  background: var(--app-color-overlay-backdrop-strong);
   overscroll-behavior: contain;
 }
 
@@ -42,7 +42,7 @@
   border-radius: 20px;
   background: var(--app-color-surface);
   color: var(--app-color-ink);
-  box-shadow: 0 20px 60px rgb(0 0 0 / 32%);
+  box-shadow: 0 20px 60px var(--app-color-shadow-strong);
   overscroll-behavior: contain;
 }
 
@@ -109,7 +109,7 @@
 
 .fuel-screen .fuel-entry-form > input:focus {
   border-color: var(--app-color-primary);
-  outline: 3px solid rgb(23 109 168 / 15%);
+  outline: 3px solid var(--app-color-primary-focus);
 }
 
 .fuel-screen .fuel-total {
