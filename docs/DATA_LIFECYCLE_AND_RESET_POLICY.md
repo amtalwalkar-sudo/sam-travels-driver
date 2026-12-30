@@ -14,12 +14,12 @@ Every future feature that introduces persisted data must define its data lifecyc
 
 Each persisted dataset or record type must declare one of these lifecycle classes in the central data registry (or its future equivalent):
 
-| Class | Meaning | Default reset behaviour |
-| --- | --- | --- |
-| **Protected** | Durable business identity, configuration, or ongoing obligations needed beyond an operational test/reset. | Excluded from operational resets. |
-| **Operational** | Day-to-day activity and temporary workflow records that can be cleared when deliberately resetting operational activity. | Eligible for an explicitly selected operational reset. |
-| **Historical** | Audit trail, completed financial history, lifecycle changes, payments, corrections, and other records needed to explain past business state. | Retained; never silently discarded by a routine reset. |
-| **Configurable** | Data for which the owner may choose a documented retention action. | Requires an explicit, clearly scoped user choice. |
+| Class            | Meaning                                                                                                                                      | Default reset behaviour                                |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| **Protected**    | Durable business identity, configuration, or ongoing obligations needed beyond an operational test/reset.                                    | Excluded from operational resets.                      |
+| **Operational**  | Day-to-day activity and temporary workflow records that can be cleared when deliberately resetting operational activity.                     | Eligible for an explicitly selected operational reset. |
+| **Historical**   | Audit trail, completed financial history, lifecycle changes, payments, corrections, and other records needed to explain past business state. | Retained; never silently discarded by a routine reset. |
+| **Configurable** | Data for which the owner may choose a documented retention action.                                                                           | Requires an explicit, clearly scoped user choice.      |
 
 A feature may own multiple datasets with different classes. Do not assign one retention class to an entire feature merely because its records appear together in the UI.
 
@@ -27,15 +27,15 @@ A feature may own multiple datasets with different classes. Do not assign one re
 
 These are planning classifications, not claims that the modules or datasets exist today.
 
-| Future area | Expected class | Lifecycle requirement |
-| --- | --- | --- |
-| Driver profile and driver identity | Protected; changes may create Historical entries | Preserve the profile and trace meaningful changes. |
-| Vehicle profile and vehicle identity | Protected; lifecycle events are Historical | Preserve acquisition, activation, sale, retirement, and odometer endpoints as applicable. |
-| Compliance and renewals | Protected for current obligations; Historical for prior periods and completed renewals | Preserve validity periods, renewal dates, amounts, status changes, and completed history. |
-| Loans and repayment schedules | Protected for active obligations; Historical for payments and schedule changes | Preserve principal, EMI, interest allocation, outstanding balance, prepayments, and payment history. |
-| Fixed and recurring expenses | Protected while obligations are active; Historical for ended periods and changes | Preserve amount, frequency, start/end dates, association, and lifecycle history. |
-| Day-to-day shifts, trips, fuel, fares, cancellations, and temporary workflow records | Operational, with required audit/history records classified separately | Eligible for deliberate operational cleanup, subject to dependency and audit rules. |
-| Backup snapshots | Configurable and managed independently | Retention/deletion is a separate backup action, not a side effect of operational reset. |
+| Future area                                                                          | Expected class                                                                         | Lifecycle requirement                                                                                |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Driver profile and driver identity                                                   | Protected; changes may create Historical entries                                       | Preserve the profile and trace meaningful changes.                                                   |
+| Vehicle profile and vehicle identity                                                 | Protected; lifecycle events are Historical                                             | Preserve acquisition, activation, sale, retirement, and odometer endpoints as applicable.            |
+| Compliance and renewals                                                              | Protected for current obligations; Historical for prior periods and completed renewals | Preserve validity periods, renewal dates, amounts, status changes, and completed history.            |
+| Loans and repayment schedules                                                        | Protected for active obligations; Historical for payments and schedule changes         | Preserve principal, EMI, interest allocation, outstanding balance, prepayments, and payment history. |
+| Fixed and recurring expenses                                                         | Protected while obligations are active; Historical for ended periods and changes       | Preserve amount, frequency, start/end dates, association, and lifecycle history.                     |
+| Day-to-day shifts, trips, fuel, fares, cancellations, and temporary workflow records | Operational, with required audit/history records classified separately                 | Eligible for deliberate operational cleanup, subject to dependency and audit rules.                  |
+| Backup snapshots                                                                     | Configurable and managed independently                                                 | Retention/deletion is a separate backup action, not a side effect of operational reset.              |
 
 The exact classification of each dataset must be reviewed when its feature is designed. The table is a default direction, not permission to erase records that are needed for legal, accounting, audit, or reconciliation purposes.
 
