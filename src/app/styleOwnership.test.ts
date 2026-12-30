@@ -30,6 +30,15 @@ describe('feature stylesheet ownership', () => {
     ).toEqual([])
   })
 
+  it('keeps generic heading and control styling out of shared CSS', () => {
+    const selectors = selectorsFrom(sharedStyles)
+    expect(selectors).not.toContain('h1')
+    expect(selectors).not.toContain('h2')
+    expect(selectors).not.toContain('p')
+    expect(selectors).not.toContain('button')
+    expect(selectors).not.toContain('input')
+  })
+
   it('keeps representative feature selectors in their owning stylesheets', () => {
     expect(selectorsFrom(driveStyles)).toContain('.driver-state-panel')
     expect(selectorsFrom(driveStyles)).toContain('#fare-amount')
