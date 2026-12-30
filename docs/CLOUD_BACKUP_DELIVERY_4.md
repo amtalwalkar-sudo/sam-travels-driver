@@ -91,7 +91,7 @@ Conclusion: for the frozen single-owner backup product, Dropbox OAuth is the onl
 - **Android workflow:** run `52629377147` — success on the same SHA. Android-specific build/migration jobs were correctly skipped because the changes are Worker/docs-only.
 - PR #43 remains open and unmerged.
 
-**External provisioning still required before live Preview use:** create or reuse exactly one Dropbox App Folder application, register both Preview and Production Worker callback URLs in that app, confirm the Worker/PWA hostnames, provision only the Preview Worker, and securely configure the initial token-encryption and backup-key secrets with an offline escrow copy. Production remains dormant before launch. Placeholder values remain in `wrangler.toml`; never deploy them unchanged. Delivery 4B subsequently implemented Dropbox token refresh and encrypted snapshot upload/list/download.
+**External acceptance still required before live backup use:** deploy the single integrated Worker, verify its health endpoint and OAuth callback, then complete live Dropbox upload/list/download/restore and retention tests with test data. The user has already configured the required Worker secrets; do not request or expose their values again. Confirm the runtime secret bindings are present without copying secret values into chat or source control. The initial rollout has no separate Preview Worker. Delivery 4B subsequently implemented Dropbox token refresh and encrypted snapshot upload/list/download.
 
 ## Delivery 4B implementation record — Dropbox storage adapter
 
