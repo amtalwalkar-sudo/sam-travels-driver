@@ -31,6 +31,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Show Pages Function formatter output (temporary)
+        run: |
+          npx prettier --write 'functions/assets/[[asset]].ts'
+          git diff -- 'functions/assets/[[asset]].ts'
+
       - name: Check formatting
         run: npm run format:check
 
