@@ -20,11 +20,6 @@ body {
   background: var(--app-color-canvas);
 }
 
-button,
-input {
-  font: inherit;
-}
-
 .app-shell {
   width: min(100%, 760px);
   min-height: 100vh;
@@ -49,21 +44,15 @@ input {
   letter-spacing: 0.14em;
 }
 
-h1,
-h2,
-p {
-  margin-top: 0;
-}
-
-h1 {
-  margin-bottom: 0;
+.app-header h1 {
+  margin: 0;
   font-size: 1.35rem;
 }
 
-h2 {
-  margin-bottom: 12px;
-  font-size: clamp(1.8rem, 8vw, 2.6rem);
-  line-height: 1.08;
+.app-header button,
+.bottom-nav button,
+.startup-permission-screen button {
+  font: inherit;
 }
 
 .connection-state {
