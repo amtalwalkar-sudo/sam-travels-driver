@@ -319,10 +319,12 @@ export default function BackupScreen() {
     setNotice('')
     try {
       const empty = Object.fromEntries(
-        registry.all().map((dataset) => [
-          dataset.id,
-          { schemaVersion: dataset.schemaVersion, records: [] },
-        ]),
+        registry
+          .all()
+          .map((dataset) => [
+            dataset.id,
+            { schemaVersion: dataset.schemaVersion, records: [] },
+          ]),
       )
       await adapter.replace(empty)
       const local = await adapter.capture()
@@ -352,7 +354,11 @@ export default function BackupScreen() {
           ? `Reset incomplete: ${e.message}. Local data may already be cleared; run reset again to finish cloud cleanup.`
           : 'Reset incomplete. Check local and Dropbox storage before testing.',
       )
-      try { await refresh(token) } catch { /* Preserve reset error. */ }
+      try {
+        await refresh(token)
+      } catch {
+        /* Preserve reset error. */
+      }
     } finally {
       setBusy(false)
     }
