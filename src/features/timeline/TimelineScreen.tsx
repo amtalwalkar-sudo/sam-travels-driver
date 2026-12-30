@@ -53,7 +53,7 @@ const correctionErrorMessages: Record<string, string> = {
     'The correction could not be saved on this device. Your original record is unchanged.',
 }
 
-export default function TimelineScreen() {
+export default function TimelineScreen({ active = true }: { active?: boolean }) {
   const [entries, setEntries] = useState<TimelineEntry[]>([])
   const [source, setSource] = useState<TimelineSource | null>(null)
   const [corrections, setCorrections] = useState<OperationalCorrection[]>([])
@@ -65,7 +65,10 @@ export default function TimelineScreen() {
   const [error, setError] = useState('')
   const [refreshVersion, setRefreshVersion] = useState(0)
 
+  // Data loading is tied to activation and explicit refreshes, not to the
+  // lifetime of the polling/listener registrations.
   useEffect(() => {
+    if (!active) return
     let mounted = true
     setLoading(true)
     setError('')
@@ -86,6 +89,15 @@ export default function TimelineScreen() {
       .finally(() => {
         if (mounted) setLoading(false)
       })
+    return () => {
+      mounted = false
+    }
+  }, [active, refreshVersion])
+
+  // Polling and browser listeners are installed once per activation and are
+  // not torn down/recreated every time a refresh completes.
+  useEffect(() => {
+    if (!active) return
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') {
         setRefreshVersion((version) => version + 1)
@@ -96,16 +108,12 @@ export default function TimelineScreen() {
     window.addEventListener(LOCATION_ADDRESS_UPDATED_EVENT, refreshWhenVisible)
     document.addEventListener('visibilitychange', refreshWhenVisible)
     return () => {
-      mounted = false
       window.clearInterval(interval)
       window.removeEventListener('focus', refreshWhenVisible)
-      window.removeEventListener(
-        'sam-travels:location-address-updated',
-        refreshWhenVisible,
-      )
+      window.removeEventListener(LOCATION_ADDRESS_UPDATED_EVENT, refreshWhenVisible)
       document.removeEventListener('visibilitychange', refreshWhenVisible)
     }
-  }, [refreshVersion])
+  }, [active])
 
   const addressAttributions = Array.from(
     new Map(
