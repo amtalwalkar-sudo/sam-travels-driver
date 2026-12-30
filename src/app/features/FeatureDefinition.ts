@@ -16,7 +16,9 @@ export function createFeatureRegistry(
   const seen = new Set<string>()
   for (const feature of features) {
     if (!/^[a-z][a-z0-9-]*$/.test(feature.id)) {
-      throw new Error('Feature id must use lowercase letters, numbers, and hyphens.')
+      throw new Error(
+        'Feature id must use lowercase letters, numbers, and hyphens.',
+      )
     }
     if (!feature.label.trim()) {
       throw new Error('Feature label cannot be empty.')
@@ -26,5 +28,7 @@ export function createFeatureRegistry(
     }
     seen.add(feature.id)
   }
-  return Object.freeze(features.map((feature) => Object.freeze({ ...feature })))
+  return Object.freeze(
+    features.map((feature) => Object.freeze({ ...feature })),
+  )
 }
