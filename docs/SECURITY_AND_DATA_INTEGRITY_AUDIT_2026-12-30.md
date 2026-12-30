@@ -109,18 +109,22 @@ This cannot be completed from source inspection or emulator CI. It must be
 performed on the actual installed phone without uninstalling or clearing app
 data.
 
-Required evidence: 1. Start a shift; verify it survives app backgrounding and
-force-stop/reopen. 2. Complete pickup, trip, fare, and shift-end workflow;
-confirm Timeline records each event once. 3. Record fuel and cancellation;
-verify odometer and amounts after reopen. 4. Kill the app during an active
-shift; reopen and verify active state and drafts. 5. Switch between the app and
-another app, including the floating overlay; verify no duplicate or lost
-transition. 6. Test keyboard opening/closing and returning from external apps.
+Required evidence:
+
+1. Start a shift; verify it survives app backgrounding and force-stop/reopen.
+2. Complete pickup, trip, fare, and shift-end workflow; confirm Timeline records
+   each event once.
+3. Record fuel and cancellation; verify odometer and amounts after reopen.
+4. Kill the app during an active shift; reopen and verify active state and drafts.
+5. Switch between the app and another app, including the floating overlay;
+   verify no duplicate or lost transition.
+6. Test keyboard opening/closing and returning from external apps.
 7. Install a signed in-place update; verify existing database and drafts remain
-intact. 8. Disable connectivity, cold-start the installed app, create records,
-close/reopen, and verify persistence. 9. Restore a known Dropbox snapshot on the
-device; verify read-back and app state. 10. Reconnect and verify no duplicate
-uploads or duplicate operational records.
+   intact.
+8. Disable connectivity, cold-start the installed app, create records,
+   close/reopen, and verify persistence.
+9. Restore a known Dropbox snapshot on the device; verify read-back and app state.
+10. Reconnect and verify no duplicate uploads or duplicate operational records.
 
 Do not uninstall the app or clear app data as part of this acceptance. Emulator
 tests and browser/PWA restore tests are not substitutes.
@@ -128,11 +132,14 @@ tests and browser/PWA restore tests are not substitutes.
 ## Release status
 
 - Android backup exclusions: implemented in source; require Android build and
-  install verification. - Production source maps: disabled for new production
-  builds; prior deployment exposure not yet externally verified. - Worker rate
-  limiting: implemented in source/config; requires Worker CI and deployment with
-  bindings. - Browser receipt payload minimization: implemented for new writes;
-  legacy receipts remain. - Reset interruption protection: implemented; full
-  local/cloud atomicity remains intentionally unresolved. - Physical Android
-  acceptance: pending user-device execution. - Local database encryption and
-  backup schema migration: deferred by decision.
+  install verification.
+- Production source maps: disabled for new production builds; prior deployment
+  exposure not yet externally verified.
+- Worker rate limiting: implemented in source/config; requires Worker CI and
+  deployment with bindings.
+- Browser receipt payload minimization: implemented for new writes; legacy
+  receipts remain.
+- Reset interruption protection: implemented; full local/cloud atomicity
+  remains intentionally unresolved.
+- Physical Android acceptance: pending user-device execution.
+- Local database encryption and backup schema migration: deferred by decision.
