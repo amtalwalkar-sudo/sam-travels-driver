@@ -49,7 +49,7 @@ jobs:
             src/app/styleOwnership.test.ts \
             src/features/drive/drive.css \
             src/features/fuel/fuel.css \
-            src/features/timeline/timeline.css
+            src/features/timeline/timeline.css \
             src/architecture/FeatureModuleBoundaries.test.ts
           if ! git diff --cached --quiet; then
             git commit -m "style: format feature UI foundation changes"
