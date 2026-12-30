@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { startAddressEnrichment } from './addressEnrichment'
 import { OverlayPermissionStartup } from './OverlayPermissionStartup'
 import { FuelShortcut } from '../features/fuel/FuelShortcut'
@@ -15,6 +16,8 @@ import {
 import { composeSurfaces } from './surfaces/SurfaceComposition'
 import type { SurfaceCompositionConfig } from './surfaces/SurfaceComposition'
 import { createSurfaceRegistry } from './surfaces/SurfaceDefinition'
+const nativeBackupVault = registerPlugin<{ consumeBackupOAuthCallback(): Promise<{ uri: string | null }> }>('BackupVault')
+
 const navigationRegistry = createNavigationRegistry(
   [
     { id: 'drive', featureId: 'drive', label: 'Drive', order: 0 },
@@ -44,9 +47,24 @@ function AppWorkspace() {
     () => createDriverStateRepository() as unknown as BackupRestoreAdapter,
     [],
   )
-  const [activeDestinationId, setActiveDestinationId] = useState(
-    navigationRegistry.defaultDestinationId,
+  const [activeDestinationId, setActiveDestinationId] = useState(() =>
+    window.location.pathname === '/backup/oauth/callback' ||
+    new URLSearchParams(window.location.search).has('ticket') ||
+    new URLSearchParams(window.location.search).has('error')
+      ? 'backup'
+      : navigationRegistry.defaultDestinationId,
   )
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return
+    let active = true
+    void nativeBackupVault.consumeBackupOAuthCallback().then(({ uri }) => {
+      if (active && uri) {
+        sessionStorage.setItem('sam-travels:backup-oauth-callback', uri)
+        setActiveDestinationId('backup')
+      }
+    })
+    return () => { active = false }
+  }, [])
   const activeDestination = resolveActiveDestination(
     navigationRegistry,
     activeDestinationId,

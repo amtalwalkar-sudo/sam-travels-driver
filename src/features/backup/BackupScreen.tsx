@@ -216,9 +216,11 @@ export default function BackupScreen() {
   )
   const resume = useCallback(async () => {
     try {
-      const nativeUri = Capacitor.isNativePlatform()
+      const queuedUri = sessionStorage.getItem('sam-travels:backup-oauth-callback')
+      if (queuedUri) sessionStorage.removeItem('sam-travels:backup-oauth-callback')
+      const nativeUri = queuedUri ?? (Capacitor.isNativePlatform()
         ? (await nativeVault.consumeBackupOAuthCallback()).uri
-        : null
+        : null)
       const callback = new URL(nativeUri ?? location.href)
       const ticket = callback.searchParams.get('ticket')
       const callbackError = callback.searchParams.get('error')
@@ -362,7 +364,9 @@ export default function BackupScreen() {
         </span>
         <span>
           Last verified backup:{' '}
-          {last || history[0]?.createdAt ? new Date(last ?? history[0]!.createdAt).toLocaleString() : 'Not yet backed up'}
+          {(last ?? history[0]?.createdAt)
+            ? new Date(last ?? history[0]!.createdAt).toLocaleString()
+            : 'Not yet backed up'}
         </span>
         <div className="backup-actions">
           {connected ? (
