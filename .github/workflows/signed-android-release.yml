@@ -33,7 +33,7 @@ jobs:
   release:
     name: Build permanently signed Android APK
     if: >-
-      github.ref == 'refs/heads/feature/driver-acceptance-final' &&
+      (github.ref == 'refs/heads/feature/driver-acceptance-final' || startsWith(github.ref, 'refs/heads/release-verification/')) &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     # Pin the emulator job to the stable 22.04 hosted image. The ubuntu-latest
     # image rolled to 26.04 and the emulator process never registered with ADB.
