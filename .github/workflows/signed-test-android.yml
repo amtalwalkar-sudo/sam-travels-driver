@@ -123,6 +123,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: 'yes'
+          APK_PATH: ${{ github.workspace }}/android/app/build/outputs/apk/sandbox/app-sandbox.apk
         with:
           api-level: 34
           target: default
@@ -130,7 +131,7 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -no-snapshot-save
           script: |
-            APK_PATH="$GITHUB_WORKSPACE/android/app/build/outputs/apk/sandbox/app-sandbox.apk"
+            test -s "$APK_PATH"
             adb install "$APK_PATH"
             adb install -r "$APK_PATH"
             adb shell pm path com.samtravels.driver.sandbox
