@@ -504,13 +504,18 @@ export default function BackupScreen() {
         </p>
       )}
       {connected && (
-        <div className="backup-history">
-          <h3>Backup history</h3>
+        <details className="backup-history">
+          <summary>
+            Backup history <span>({history.length})</span>
+          </summary>
           {history.length ? (
-            history.map((s) => (
+            history.map((s, index) => (
               <article className="backup-snapshot" key={s.snapshotId}>
                 <div>
-                  <strong>{new Date(s.createdAt).toLocaleString()}</strong>
+                  <strong>
+                    {index === 0 ? 'Latest · ' : ''}
+                    {new Date(s.createdAt).toLocaleString()}
+                  </strong>
                   <span>
                     {s.sizeBytes.toLocaleString()} bytes · {s.snapshotId}
                   </span>
@@ -526,7 +531,7 @@ export default function BackupScreen() {
           ) : (
             <p className="form-hint">No cloud snapshots are available.</p>
           )}
-        </div>
+        </details>
       )}
     </section>
   )
