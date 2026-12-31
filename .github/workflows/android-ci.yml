@@ -141,7 +141,7 @@ jobs:
           VITE_APP_ENV: test
           VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
           # No Production fallback; absent secret leaves sandbox backup disabled.
-          VITE_BACKUP_WORKER_URL: https://sam-travels-backup-test.amtalwalkar-sudo.workers.dev
+          VITE_BACKUP_WORKER_URL: https://sam-travels-backup-test.amtalwalkar.workers.dev
         run: |
           npm run build
           npx cap sync android
