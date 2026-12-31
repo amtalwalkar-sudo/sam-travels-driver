@@ -135,32 +135,13 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Restore stable Test APK signing identity
-        id: test-signing-cache
-        uses: actions/cache@v4
-        with:
-          path: android/app/test-signing.keystore
-          key: sam-travels-test-signing-v1
-
-      - name: Generate Test signing identity on first build
-        if: steps.test-signing-cache.outputs.cache-hit != 'true'
-        run: |
-          keytool -genkeypair -v \
-            -keystore android/app/test-signing.keystore \
-            -storetype JKS \
-            -storepass sam-travels-test-only \
-            -alias sam-travels-test \
-            -keypass sam-travels-test-only \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -dname "CN=Sam Travels Test Build,O=Sam Travels,OU=Non-production,C=IN"
-
       - name: Build isolated Test APK
         env:
           APP_ENV: test
           VITE_APP_ENV: test
           VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
           # No Production fallback; absent secret leaves sandbox backup disabled.
-          VITE_BACKUP_WORKER_URL: https://sam-travels-backup-test.amtalwalkar.workers.dev
+          VITE_BACKUP_WORKER_URL: https://sam-travels-backup-test.amtalwalkar-sudo.workers.dev
         run: |
           npm run build
           npx cap sync android
