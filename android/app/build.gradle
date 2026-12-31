@@ -23,6 +23,8 @@ android {
     defaultConfig {
         applicationId "com.samtravels.driver"
         manifestPlaceholders = [appScheme: "samtravels", appLabel: "Sam Travels Driver"]
+        // Runtime callback validation follows the exact scheme registered by this variant.
+        resValue "string", "backup_oauth_scheme", "samtravels"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode (project.hasProperty("androidVersionCode") ? project.property("androidVersionCode").toString().toInteger() : 1)
@@ -47,6 +49,7 @@ android {
                 appScheme: "samtravelstest",
                 appLabel: "Sam Travels Driver TEST"
             ]
+            resValue "string", "backup_oauth_scheme", "samtravelstest"
             matchingFallbacks = ["debug"]
         }
     }
