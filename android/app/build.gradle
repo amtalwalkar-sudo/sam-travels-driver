@@ -71,6 +71,9 @@ if (releaseSigningValues.every { value -> value != null && !value.isEmpty() }) {
         keyPassword System.getenv('ANDROID_KEY_PASSWORD')
     }
     android.buildTypes.release.signingConfig = android.signingConfigs.release
+    // The isolated sandbox build type uses its own Test-only signing identity.
+    // Production release signing remains configured independently by its workflow.
+    android.buildTypes.sandbox.signingConfig = android.signingConfigs.release
 }
 
 repositories {
