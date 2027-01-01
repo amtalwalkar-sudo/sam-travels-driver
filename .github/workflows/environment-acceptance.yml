@@ -20,9 +20,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Verify both Worker environments and CORS boundaries
-        env:
-          TEST_WORKER_URL: ${{ secrets.VITE_BACKUP_WORKER_TEST_URL }}
-          PRODUCTION_WORKER_URL: ${{ secrets.VITE_BACKUP_WORKER_URL }}
         run: |
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
@@ -30,13 +27,13 @@ jobs:
           const environments = [
             {
               name: 'test',
-              base: process.env.TEST_WORKER_URL,
+              base: 'https://sam-travels-backup-test.amtalwalkar.workers.dev',
               pwaOrigin: 'https://test.sam-travels-driver.pages.dev',
               androidOrigin: 'capacitor://localhost',
             },
             {
               name: 'production',
-              base: process.env.PRODUCTION_WORKER_URL,
+              base: 'https://sam-travels-backup.amtalwalkar.workers.dev',
               pwaOrigin: 'https://sam-travels-driver.pages.dev',
               androidOrigin: 'capacitor://localhost',
             },
