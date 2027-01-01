@@ -61,8 +61,12 @@ export class BackupCoordinator {
     const stamp = new Date().toISOString()
     this.metadata.setLastSuccess(stamp)
     this.metadata.clearCleanReset()
-    const snapshots = await this.refresh(token)
-    return { stamp, retainedCount: result.retainedCount, snapshots }
+    const remote = await this.refresh(token)
+    return {
+      stamp,
+      retainedCount: result.retainedCount,
+      snapshots: remote.snapshots,
+    }
   }
 
   async prepareRestore(token: string, id: string): Promise<BackupPackage> {
