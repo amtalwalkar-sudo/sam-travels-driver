@@ -12,10 +12,12 @@ import type { BackupRestoreAdapter } from './BackupRestoreEngine'
 function createHarness() {
   const registry = createDefaultBackupDatasetRegistry()
   let current: Record<string, BackupDataset> = Object.fromEntries(
-    registry.all().map((dataset) => [
-      dataset.id,
-      { schemaVersion: dataset.schemaVersion, records: [] },
-    ]),
+    registry
+      .all()
+      .map((dataset) => [
+        dataset.id,
+        { schemaVersion: dataset.schemaVersion, records: [] },
+      ]),
   )
   const adapter: BackupRestoreAdapter = {
     platform: 'pwa',
@@ -34,7 +36,7 @@ function createHarness() {
   const gateway: BackupRemoteGateway = {
     baseUrl: 'https://backup.test',
     isConfigured: true,
-    publicRequest: async <T,>() => ({} as T),
+    publicRequest: async <T>() => ({}) as T,
     request: async <T,>() => ({} as T),
     getStatus: vi.fn(async () => ({ connected: true })),
     listSnapshots: vi.fn(async () => snapshots),
