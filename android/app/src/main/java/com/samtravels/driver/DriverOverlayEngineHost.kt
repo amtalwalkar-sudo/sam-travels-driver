@@ -25,8 +25,7 @@ internal class DriverOverlayEngineHost(
     private val pendingEngineCallbacks = ConcurrentHashMap<String, (JSONObject) -> Unit>()
 
     fun initialize() {
-private fun initializeOverlayEngine() {
-        overlayEngineWebView = WebView(context).apply {
+        overlayEngineWebView = WebView(applicationContext).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = false
             settings.allowFileAccess = true
@@ -47,7 +46,18 @@ private fun initializeOverlayEngine() {
         }
     }
 
-    inner class OverlayEngineRepositoryBridge {
+    fun destroy() {
+        if (::overlayEngineWebView.isInitialized) {
+            overlayEngineWebView.removeJavascriptInterface("NativeDriverState")
+            overlayEngineWebView.removeJavascriptInterface("NativeOverlayBridge")
+            overlayEngineWebView.stopLoading()
+            overlayEngineWebView.destroy()
+        }
+        pendingEngineCallbacks.clear()
+        pendingEngineCommands.clear()
+    }
+
+private inner class OverlayEngineRepositoryBridge {
         @JavascriptInterface fun getActiveShift(): String =
             database.getActiveShift()?.toString() ?: "null"
 
@@ -111,115 +121,6 @@ private fun initializeOverlayEngine() {
             database.saveCorrection(JSONObject(correction), operationId).toString()
     }
 
-    inner class OverlayEngineCallbackBridge {
-        @JavascriptInterface
-        fun onEngineReady() {
-            mainHandler.post {
-                overlayEngineReady = true
-                pendingEngineCommands.toMap().forEach { (requestId, commandJson) ->
-                    if (pendingEngineCommands.remove(requestId) != null) {
-                        evaluateOverlayEngine(requestId, commandJson)
-                    }
-                }
-            }
-        }
-
-        @JavascriptInterface
-        fun onEngineResult(requestId: String, resultJson: String) {
-            mainHandler.post {
-                val callback = pendingEngineCallbacks.remove(requestId) ?: return@post
-                runCatching { JSONObject(resultJson) }
-                    .onSuccess(callback)
-                    .onFailure {
-                        callback(
-                            JSONObject()
-                                .put("ok", false)
-                                .put("reason", "invalid-engine-response"),
-                        )
-                    }
-            }
-        }
-    }
-
-    
-    }
-
-    fun destroy() {
-        if (::overlayEngineWebView.isInitialized) {
-            overlayEngineWebView.removeJavascriptInterface("NativeDriverState")
-            overlayEngineWebView.removeJavascriptInterface("NativeOverlayBridge")
-            overlayEngineWebView.stopLoading()
-            overlayEngineWebView.destroy()
-        }
-        pendingEngineCallbacks.clear()
-        pendingEngineCommands.clear()
-    }
-
-private inner class OverlayEngineRepositoryBridge {
-        @JavascriptInterface fun getActiveShift(): String =
-            database.getActiveShift()?.toString() ?: "null"
-
-        @JavascriptInterface fun getLatestCompletedShift(): String =
-            database.getLatestCompletedShift()?.toString() ?: "null"
-
-        @JavascriptInterface fun getShiftById(id: String): String =
-            database.getShiftById(id)?.toString() ?: "null"
-
-        @JavascriptInterface fun getTripById(id: String): String =
-            database.getTripById(id)?.toString() ?: "null"
-
-        @JavascriptInterface fun getCancellationById(id: String): String =
-            database.getCancellationById(id)?.toString() ?: "null"
-
-        @JavascriptInterface fun getAllShifts(): String =
-            org.json.JSONArray().apply { database.getAllShifts().forEach { put(it) } }.toString()
-
-        @JavascriptInterface fun getAllTrips(): String =
-            org.json.JSONArray().apply { database.getAllTrips().forEach { put(it) } }.toString()
-
-        @JavascriptInterface fun getAllCancellations(): String =
-            org.json.JSONArray().apply { database.getAllCancellations().forEach { put(it) } }.toString()
-
-        @JavascriptInterface fun getAllFuelEntries(): String =
-            org.json.JSONArray().apply { database.getAllFuelEntries().forEach { put(it) } }.toString()
-
-        @JavascriptInterface fun getAllCorrections(): String =
-            org.json.JSONArray().apply { database.getAllCorrections().forEach { put(it) } }.toString()
-
-        @JavascriptInterface fun getLatestFuelEntry(): String =
-            database.getLatestFuelEntry()?.toString() ?: "null"
-
-        @JavascriptInterface fun saveShift(shift: String, operationId: String): String =
-            database.saveShift(org.json.JSONObject(shift), operationId).toString()
-
-        @JavascriptInterface fun saveTripTransition(
-            shift: String,
-            trip: String,
-            operationId: String,
-        ): String = database.saveTripTransition(
-            org.json.JSONObject(shift),
-            org.json.JSONObject(trip),
-            operationId,
-        ).toString()
-
-        @JavascriptInterface fun saveCancellationTransition(
-            shift: String,
-            cancellation: String,
-            operationId: String,
-        ): String = database.saveCancellationTransition(
-            org.json.JSONObject(shift),
-            org.json.JSONObject(cancellation),
-            operationId,
-        ).toString()
-
-        @JavascriptInterface fun saveFuelEntry(entry: String, operationId: String): String =
-            database.saveFuelEntry(org.json.JSONObject(entry), operationId).toString()
-
-        @JavascriptInterface fun saveCorrection(correction: String, operationId: String): String =
-            database.saveCorrection(org.json.JSONObject(correction), operationId).toString()
-    }
-
-    
 private inner class OverlayEngineCallbackBridge {
         @JavascriptInterface
         fun onEngineReady() {
@@ -249,8 +150,6 @@ private inner class OverlayEngineCallbackBridge {
             }
         }
     }
-
-    
 
 fun requestCommand(
         command: JSONObject,
@@ -301,10 +200,10 @@ fun requestCommand(
         if (needsLocation && !command.has("location")) {
             // Save the event with the best already-known fix immediately. Fresh
             // provider polling continues independently for the next transition.
-            val immediate = bestEffortLocationSnapshot()
+            val immediate = locationCapture.bestEffortLocationSnapshot()
             command.put("location", immediate ?: JSONObject.NULL)
             dispatch(immediate)
-            captureCurrentLocationSnapshot { /* cache is updated by the provider callback */ }
+            locationCapture.captureCurrentLocationSnapshot { }
         } else {
             dispatch(null)
         }
@@ -319,6 +218,4 @@ fun requestCommand(
                 ")"
         overlayEngineWebView.evaluateJavascript(script, null)
     }
-
-    
 }
