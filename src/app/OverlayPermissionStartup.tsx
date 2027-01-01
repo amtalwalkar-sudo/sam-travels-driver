@@ -54,7 +54,9 @@ export function OverlayPermissionStartup({ children }: Props) {
       const result = await nativeOverlay.requestLocationPermission()
       if (result.permissionGranted) {
         const overlay = await nativeOverlay.getStatus()
-        setStep(overlay.supported && !overlay.permissionGranted ? 'overlay' : 'ready')
+        setStep(
+          overlay.supported && !overlay.permissionGranted ? 'overlay' : 'ready',
+        )
       }
     } catch {
       // Location-dependent features remain best-effort when permission is denied.
@@ -89,7 +91,9 @@ export function OverlayPermissionStartup({ children }: Props) {
         >
           <p className="eyebrow">ONE-TIME APP SETUP</p>
           <h1 id="startup-permission-title">
-            {isLocation ? 'Allow location access' : 'Enable the floating driver bar'}
+            {isLocation
+              ? 'Allow location access'
+              : 'Enable the floating driver bar'}
           </h1>
           <p>
             {isLocation
@@ -99,7 +103,11 @@ export function OverlayPermissionStartup({ children }: Props) {
           <button
             className="startup-permission-primary"
             type="button"
-            onClick={() => void (isLocation ? requestLocationPermission() : requestOverlayPermission())}
+            onClick={() =>
+              void (isLocation
+                ? requestLocationPermission()
+                : requestOverlayPermission())
+            }
             disabled={busy}
           >
             {busy
@@ -117,7 +125,9 @@ export function OverlayPermissionStartup({ children }: Props) {
             }}
             disabled={busy}
           >
-            {isLocation ? 'Continue without location' : 'Continue without floating bar'}
+            {isLocation
+              ? 'Continue without location'
+              : 'Continue without floating bar'}
           </button>
           <p className="startup-permission-note">
             {isLocation
