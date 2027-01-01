@@ -95,7 +95,7 @@ export function useDriveController({
     }
     // Handlers come from the current render; state changes rebind listeners.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspace.activeShift?.id, workspace.activeShift?.driverState])
+  }, [workspace.activeShift?.id, workspace.activeShift?.driverState, runtime])
 
   const previousOdometer = workspace.previousShift?.endOdometerKm
   const needsPreviousConfirmation =
