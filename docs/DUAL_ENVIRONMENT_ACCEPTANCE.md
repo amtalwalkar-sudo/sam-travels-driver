@@ -36,16 +36,25 @@ The Geoapify smoke check makes one reverse-geocoding request against a fixed pub
 
 Automated service probes are necessary but are not sufficient. The following remain separate gates:
 
-| Capability | Test environment | Production environment |
-|---|---|---|
-| Driver workflows and forms | Test app on real phone | Production app on real phone |
-| GPS capture and Timeline | Verify affected/current build | Verify affected/current build |
-| Geoapify in actual Android WebView | Verify actual origin, address quality and attribution | Verify actual origin, address quality and attribution |
-| Dropbox OAuth | Complete Android authorization with Test Dropbox app | Complete Android authorization with Production Dropbox app |
-| Backup upload/list/download | Use disposable Test records | Use disposable controlled Production verification data only |
-| Restore | Restore into Test only | Restore into Production only, then return to approved empty state before release |
-| Offline/relaunch/process recovery | Real phone | Real phone |
-| Reset | Must be available and Test-only | Must be absent; Worker route must be 404 |
+### Test environment
+- Driver workflows and forms: verify the Test app on the real phone.
+- GPS capture and Timeline: verify on the affected/current build.
+- Geoapify: verify actual Android WebView origin, address quality and attribution.
+- Dropbox OAuth: complete Android authorization with the Test Dropbox app.
+- Backup upload/list/download: use disposable Test records.
+- Restore: restore into Test only.
+- Offline/relaunch/process recovery: verify on the real phone.
+- Reset: must be available and Test-only.
+
+### Production environment
+- Driver workflows and forms: verify the Production app on the real phone.
+- GPS capture and Timeline: verify on the affected/current build.
+- Geoapify: verify actual Android WebView origin, address quality and attribution.
+- Dropbox OAuth: complete Android authorization with the Production Dropbox app.
+- Backup upload/list/download: use disposable, controlled Production verification data only.
+- Restore: restore into Production only, then return to the approved empty state before release.
+- Offline/relaunch/process recovery: verify on the real phone.
+- Reset: must be absent; the Worker route must return 404.
 
 Do not run a Test reset against Production. Never share Dropbox authorization, Worker owner bindings, Durable Object namespaces, storage or encryption keys between environments.
 
