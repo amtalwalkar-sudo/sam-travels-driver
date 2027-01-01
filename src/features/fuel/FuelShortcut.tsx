@@ -110,11 +110,11 @@ export function FuelShortcut() {
     setMessage('')
     setEventAtLocal(formatBusinessDateTimeInput())
     setOpen(true)
-    void nativeOverlay.minimize()
+    void runtime.overlay.minimize()
     try {
       const [latest, activeShift] = await Promise.all([
         runtime.operations.getLatestFuelEntry(),
-        driverOperations.getActiveShift(),
+        runtime.operations.getActiveShift(),
       ])
       setLatestOdometerKm(latest?.odometerKm ?? null)
       setActiveShiftStartedAt(activeShift?.startedAt ?? null)
@@ -161,7 +161,7 @@ export function FuelShortcut() {
     }
     setOpen(false)
     clearFuelDraft()
-    await nativeOverlay.restoreSwipeBarAfterFormSubmit()
+    await runtime.overlay.restoreSwipeBarAfterFormSubmit()
   }
 
   async function submitFuel(event: FormEvent<HTMLFormElement>) {
@@ -218,7 +218,7 @@ export function FuelShortcut() {
         setPendingFuelWrite(attempt)
       }
 
-      const result = await driverOperations.recordFuel(
+      const result = await runtime.operations.recordFuel(
         attempt.submission,
         attempt.eventAt,
         attempt.recordedAt,
@@ -243,14 +243,14 @@ export function FuelShortcut() {
           'invalid-fuel-location':
             'The GPS snapshot is invalid. Try saving again.',
         }
-        setMessage(messages[result.reason])
+        setMessage(messages[result.reason] ?? 'Please check the fuel details and try again.')
         return
       }
-      if (attempt.submission.location) runtime.requestAddressEnrichment()
+      if (attempt.submission.location) runtime.runtime.requestAddressEnrichment()
       clearFuelDraft()
       setOpen(false)
       try {
-        await nativeOverlay.restoreSwipeBarAfterFormSubmit()
+        await runtime.overlay.restoreSwipeBarAfterFormSubmit()
       } catch {
         setMessage(
           'Fuel was saved locally. The floating driver bar could not be restored.',
