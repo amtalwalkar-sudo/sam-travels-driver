@@ -1391,6 +1391,102 @@ export class IndexedDbDriverStateRepository
     return completion
   }
 
+  async updateLocationSnapshotStatus(
+    snapshotId: string,
+    status: 'not-found' | 'invalid',
+  ): Promise<boolean> {
+    const database = await this.openDatabase()
+    const transaction = database.transaction(
+      ['shifts', 'trips', 'cancellations', 'fuelEntries'],
+      'readwrite',
+    )
+    const stores = [
+      transaction.objectStore('shifts'),
+      transaction.objectStore('trips'),
+      transaction.objectStore('cancellations'),
+      transaction.objectStore('fuelEntries'),
+    ]
+    let updated = false
+    let failure: Error | null = null
+    const completion = new Promise<boolean>((resolve, reject) => {
+      transaction.oncomplete = () => resolve(updated)
+      transaction.onabort = () =>
+        reject(failure ?? transaction.error ?? new Error('GPS status update failed.'))
+      transaction.onerror = () =>
+        reject(transaction.error ?? new Error('GPS status update failed.'))
+    })
+
+    const requests = stores.map((store) => store.getAll())
+    const results: unknown[][] = new Array(requests.length)
+    let remaining = requests.length
+    const setStatus = (location: GeoLocationSnapshot | null | undefined) => {
+      if (!location || location.id !== snapshotId || location.addressStatus !== 'pending') {
+        return false
+      }
+      location.addressStatus = status
+      return true
+    }
+
+    requests.forEach((request, index) => {
+      request.onsuccess = () => {
+        results[index] = request.result as unknown[]
+        remaining -= 1
+        if (remaining !== 0) return
+
+        for (const value of results[0] as Shift[]) {
+          let changed = false
+          changed = setStatus(value.startLocation) || changed
+          changed = setStatus(value.endLocation) || changed
+          changed = setStatus(value.pickupLocation) || changed
+          changed = setStatus(value.pickupArrivalLocation) || changed
+          if (changed) {
+            stores[0]?.put(value)
+            updated = true
+          }
+        }
+        for (const value of results[1] as Trip[]) {
+          const locations = value.locationSnapshots
+          if (!locations) continue
+          let changed = false
+          changed = setStatus(locations.pickup) || changed
+          changed = setStatus(locations.pickupArrived) || changed
+          changed = setStatus(locations.rideStarted) || changed
+          changed = setStatus(locations.rideEnded) || changed
+          if (changed) {
+            stores[1]?.put(value)
+            updated = true
+          }
+        }
+        for (const value of results[2] as Cancellation[]) {
+          let changed = false
+          changed = setStatus(value.location) || changed
+          changed = setStatus(value.pickupLocation) || changed
+          changed = setStatus(value.pickupArrivalLocation) || changed
+          if (changed) {
+            stores[2]?.put(value)
+            updated = true
+          }
+        }
+        for (const value of results[3] as FuelEntry[]) {
+          if (setStatus(value.location)) {
+            stores[3]?.put(value)
+            updated = true
+          }
+        }
+      }
+      request.onerror = () => {
+        failure = request.error ?? new Error('Could not read GPS snapshots.')
+        try {
+          transaction.abort()
+        } catch {
+          // The transaction has already completed or aborted.
+        }
+      }
+    })
+
+    return completion
+  }
+
   private async recoverPendingRestore(database: IDBDatabase): Promise<void> {
     const read = database.transaction('restoreJournal', 'readonly')
     const journal = await requestResult<
