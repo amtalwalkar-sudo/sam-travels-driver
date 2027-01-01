@@ -2,6 +2,8 @@
 
 Status: acceptance automation added for review; external service provisioning and physical-device acceptance remain independently required.
 
+<!-- prettier-ignore-start -->
+
 ## Governing rule
 
 Test and Production are two independently accepted deployments of one functional baseline. A pass in one environment never grants a pass in the other.
@@ -70,3 +72,5 @@ Do not run a Test reset against Production. Never share Dropbox authorization, W
 ## Limits
 
 GitHub Actions cannot prove that a real phone's installed WebView, OS permissions, overlay lifecycle, or user-driven Dropbox consent works. Nor can an HTTP smoke test prove backup recovery end-to-end. Those require real-device checks. Cloudflare and Dropbox provisioning must be completed in their respective dashboards; no secret value belongs in chat or source control.
+
+<!-- prettier-ignore-end -->
