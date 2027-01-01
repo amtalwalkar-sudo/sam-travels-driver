@@ -43,9 +43,9 @@ export function useDriveOverlay({
         })
 
         if (action === 'start') {
-          await nativeOverlay.start()
+          await runtime.overlay.start()
         } else if (action === 'stop') {
-          await nativeOverlay.stop()
+          await runtime.overlay.stop()
         }
       } catch {
         if (currentGeneration === generation.current) {
@@ -64,7 +64,7 @@ export function useDriveOverlay({
   }, [synchronize])
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return
+    if (!runtime.isNativePlatform()) return
 
     const synchronizeWhenForegrounded = () => {
       if (document.visibilityState === 'visible') void synchronize()
@@ -82,11 +82,11 @@ export function useDriveOverlay({
   }, [synchronize])
 
   async function startForActiveShift() {
-    if (!Capacitor.isNativePlatform()) return
+    if (!runtime.isNativePlatform()) return
     try {
-      const status = await nativeOverlay.getStatus()
+      const status = await runtime.overlay.getStatus()
       if (status.permissionGranted) {
-        await nativeOverlay.start()
+        await runtime.overlay.start()
         setMessage('Shift saved locally. The floating driver bar is active.')
       } else {
         setMessage(
@@ -101,9 +101,9 @@ export function useDriveOverlay({
   }
 
   async function stopAfterShiftEnd() {
-    if (!Capacitor.isNativePlatform()) return
+    if (!runtime.isNativePlatform()) return
     try {
-      await nativeOverlay.stop()
+      await runtime.overlay.stop()
     } catch {
       setMessage(
         'Shift ended and saved. The floating bar may need to be closed manually.',
