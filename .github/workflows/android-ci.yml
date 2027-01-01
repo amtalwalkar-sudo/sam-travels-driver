@@ -247,9 +247,7 @@ jobs:
           script: |
             adb shell settings put global package_verifier_enable 0
             adb shell settings put global verifier_verify_adb_installs 0
-            cd android
-            ./gradlew --no-daemon ":app:test${ANDROID_VARIANT}UnitTest" ":app:assemble${ANDROID_VARIANT}" ":app:assemble${ANDROID_VARIANT}AndroidTest"
-            cd ..
+            (cd android && ./gradlew --no-daemon ":app:test${ANDROID_VARIANT}UnitTest" ":app:assemble${ANDROID_VARIANT}" ":app:assemble${ANDROID_VARIANT}AndroidTest")
             APP_ID="${{ needs.detect-android-changes.outputs.app_id }}"
             TEST_RUNNER="${APP_ID}.test"
             APP_APK="android/app/build/outputs/apk/${{ needs.detect-android-changes.outputs.apk_dir }}/${{ needs.detect-android-changes.outputs.apk_name }}"
