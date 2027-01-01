@@ -18,15 +18,9 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
-import android.view.inputmethod.InputMethodManager
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import android.webkit.JavascriptInterface
-import android.webkit.WebView
-import android.webkit.WebChromeClient
-import android.webkit.ConsoleMessage
-import androidx.webkit.WebViewAssetLoader
 import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.FrameLayout
@@ -45,8 +39,7 @@ class DriverOverlayService : Service() {
     private lateinit var locationCapture: DriverOverlayLocationCapture
     private lateinit var engineHost: DriverOverlayEngineHost
     private var overlayView: View? = null
-    private var overlayFormWebView: WebView? = null
-    @Volatile private var formSubmitting = false
+    private lateinit var formHost: DriverOverlayFormHost
     private var bubbleView: TextView? = null
     private var stateLabel: TextView? = null
     private var swipeBarView: FrameLayout? = null
@@ -71,6 +64,15 @@ class DriverOverlayService : Service() {
         locationCapture = DriverOverlayLocationCapture(applicationContext, mainHandler)
         engineHost = DriverOverlayEngineHost(applicationContext, database, mainHandler, locationCapture)
         engineHost.initialize()
+        formHost = DriverOverlayFormHost(
+            applicationContext,
+            windowManager,
+            database,
+            mainHandler,
+            { command, callback -> engineHost.requestCommand(command, callback) },
+            { currentState() },
+            { mainHandler.post { removeFloatingViews(); showOverlay() } },
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -486,12 +488,7 @@ class DriverOverlayService : Service() {
     private fun removeFloatingViews() {
         overlayView?.let { runCatching { windowManager.removeView(it) } }
         bubbleView?.let { runCatching { windowManager.removeView(it) } }
-        overlayFormWebView?.let { webView ->
-            runCatching { webView.removeJavascriptInterface("NativeDriverForm") }
-            runCatching { webView.stopLoading() }
-            runCatching { webView.destroy() }
-        }
-        overlayFormWebView = null
+        if (::formHost.isInitialized) formHost.destroy()
         overlayView = null
         bubbleView = null
         stateLabel = null
@@ -551,226 +548,8 @@ class DriverOverlayService : Service() {
      * DriverOperationsEngine/SQLite repository as every other overlay action.
      */
     private fun showSharedForm(formType: String) {
-        require(formType == "fare" || formType == "cancellation")
         removeFloatingViews()
-        formSubmitting = false
-
-        val shift = database.getActiveShift()
-            ?: throw IllegalStateException("There is no active shift for this form.")
-        val draftStore = OverlayDraftStore(applicationContext, formType, shift, database)
-        val initial = draftStore.restoreInitialState()
-        android.util.Log.i(
-            "DriverOverlay",
-            "Restoring shared $formType form draft for shift=${shift.optString("id")} trip=${shift.optString("activeTripId")}: " +
-                "hasFare=${initial.optString("fareAmount").isNotBlank()}, hasCancellationType=${initial.optString("cancellationType").isNotBlank()}.",
-        )
-
-        val assetLoader = WebViewAssetLoader.Builder()
-            .addPathHandler(
-                "/assets/",
-                WebViewAssetLoader.AssetsPathHandler(applicationContext),
-            )
-            .build()
-        val formWebView = WebView(applicationContext).apply {
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.allowFileAccess = false
-            settings.allowContentAccess = false
-            isFocusable = true
-            isFocusableInTouchMode = true
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-            contentDescription = if (formType == "fare") "Shared fare form" else "Shared cancellation form"
-            setBackgroundColor(android.graphics.Color.TRANSPARENT)
-            addJavascriptInterface(
-                SharedDriverFormBridge(formType, draftStore, initial),
-                "NativeDriverForm",
-            )
-            webViewClient = object : WebViewClient() {
-                override fun shouldInterceptRequest(
-                    view: WebView,
-                    request: android.webkit.WebResourceRequest,
-                ): android.webkit.WebResourceResponse? =
-                    assetLoader.shouldInterceptRequest(request.url)
-
-                override fun shouldOverrideUrlLoading(
-                    view: WebView,
-                    request: android.webkit.WebResourceRequest,
-                ): Boolean = request.url.host != "appassets.androidplatform.net"
-
-                override fun onReceivedError(
-                    view: WebView,
-                    request: android.webkit.WebResourceRequest,
-                    error: android.webkit.WebResourceError,
-                ) {
-                    if (request.isForMainFrame) {
-                        android.util.Log.e(
-                            "DriverOverlay",
-                            "Shared form page failed to load: ${request.url} - ${error.description}",
-                        )
-                    }
-                }
-
-                override fun onPageFinished(view: WebView, url: String) {
-                    android.util.Log.i("DriverOverlay", "Shared form page loaded: $url")
-                    view.requestFocus()
-                    view.postDelayed({
-                        view.evaluateJavascript("document.querySelector('input')?.focus()", null)
-                        val keyboard = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
-                        keyboard.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
-                    }, 180)
-                }
-            }
-            webChromeClient = object : WebChromeClient() {
-                override fun onConsoleMessage(message: ConsoleMessage): Boolean {
-                    android.util.Log.d(
-                        "DriverOverlay",
-                        "Shared form JS: ${message.message()} (${message.sourceId()}:${message.lineNumber()})",
-                    )
-                    return true
-                }
-            }
-            loadUrl("https://appassets.androidplatform.net/assets/public/index.html?overlayForm=$formType")
-        }
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.MATCH_PARENT,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            } else {
-                WindowManager.LayoutParams.TYPE_PHONE
-            },
-            0,
-            PixelFormat.TRANSLUCENT,
-        ).apply {
-            gravity = Gravity.CENTER
-            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
-        }
-        windowManager.addView(formWebView, params)
-        android.util.Log.i("DriverOverlay", "Shared $formType form WebView attached to overlay window")
-        overlayView = formWebView
-        overlayFormWebView = formWebView
-        formWebView.requestFocus()
-    }
-
-    internal inner class SharedDriverFormBridge(
-        private val formType: String,
-        private val draftStore: OverlayDraftStore,
-        private val initialState: org.json.JSONObject,
-    ) {
-        @JavascriptInterface
-        fun getInitialState(): String = initialState.toString()
-
-        @JavascriptInterface
-        fun persistDraft(value: String) {
-            runCatching { draftStore.persist(value) }.onFailure {
-                android.util.Log.e("DriverOverlay", "Unable to persist shared form draft.", it)
-            }
-        }
-
-        @JavascriptInterface
-        fun submit(value: String) {
-            mainHandler.post {
-                if (formSubmitting) return@post
-                val payload = runCatching { org.json.JSONObject(value) }.getOrNull()
-                if (payload == null) {
-                    reportFormResult(false, "invalid-form-payload")
-                    return@post
-                }
-                val commandPayload = org.json.JSONObject()
-                val command = when (formType) {
-                    "fare" -> {
-                        val fare = readAmount(payload.optString("fareAmount", ""), required = true)
-                        val toll = readAmount(payload.optString("tollAmount", ""), required = false)
-                        val parking = readAmount(payload.optString("parkingAmount", ""), required = false)
-                        if (fare == null || toll == null || parking == null) {
-                            reportFormResult(false, "invalid-fare-amount")
-                            return@post
-                        }
-                        commandPayload
-                            .put("fareAmount", fare)
-                            .put("tollAmount", toll)
-                            .put("parkingAmount", parking)
-                        org.json.JSONObject()
-                            .put("action", "submitFare")
-                            .put("payload", commandPayload)
-                    }
-                    "cancellation" -> {
-                        val type = payload.optString("cancellationType", "")
-                        val fee = readAmount(payload.optString("feeAmount", ""), required = true)
-                        if ((type != "driver" && type != "passenger") || fee == null) {
-                            reportFormResult(false, "invalid-cancellation")
-                            return@post
-                        }
-                        commandPayload
-                            .put("cancellationType", type)
-                            .put("feeAmount", fee)
-                        org.json.JSONObject()
-                            .put("action", "submitCancellation")
-                            .put("payload", commandPayload)
-                    }
-                    else -> {
-                        reportFormResult(false, "unknown-form")
-                        return@post
-                    }
-                }
-                formSubmitting = true
-                android.util.Log.i(
-                    "DriverOverlay",
-                    "Submitting shared $formType form through DriverOperationsEngine.",
-                )
-                requestEngineCommand(command) { result ->
-                    formSubmitting = false
-                    if (result.optBoolean("ok")) {
-                        android.util.Log.i(
-                            "DriverOverlay",
-                            "Shared $formType form committed; persisted state=" + currentState() + ".",
-                        )
-                        if (!draftStore.clearAfterCommit()) {
-                            android.util.Log.w("DriverOverlay", "Committed form draft cleanup was deferred.")
-                        }
-                        removeFloatingViews()
-                        showOverlay()
-                    } else {
-                        val reason = result.optString("reason", "save-failed")
-                        android.util.Log.e(
-                            "DriverOverlay",
-                            "Shared $formType form rejected: " + reason + "; persisted state=" + currentState() + ".",
-                        )
-                        reportFormResult(false, reason)
-                    }
-                }
-            }
-        }
-
-        @JavascriptInterface
-        fun close() {
-            mainHandler.post {
-                formSubmitting = false
-                removeFloatingViews()
-                showOverlay()
-            }
-        }
-
-        private fun readAmount(rawValue: String, required: Boolean): Double? {
-            val raw = rawValue.trim()
-            if (raw.isEmpty()) return if (required) null else 0.0
-            val value = raw.toDoubleOrNull() ?: return null
-            return value.takeIf { it.isFinite() && it >= 0.0 }
-        }
-    }
-
-    private fun reportFormResult(ok: Boolean, reason: String) {
-        val result = org.json.JSONObject()
-            .put("ok", ok)
-            .put("reason", reason)
-        // Engine callbacks can arrive on a WebView bridge thread. All WebView
-        // evaluation must be marshalled back to Android's main thread.
-        mainHandler.post {
-            overlayFormWebView?.evaluateJavascript(
-                "window.__driverFormResult && window.__driverFormResult($result)",
-                null,
-            )
-        }
+        overlayView = formHost.show(formType)
     }
 
     private fun currentState(): String = runCatching {
