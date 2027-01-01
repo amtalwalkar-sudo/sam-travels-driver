@@ -5,7 +5,7 @@ import { createEntityId } from '../../domain/shared/EntityId'
 import type { EntityId } from '../../domain/shared/EntityId'
 import { createOperationId } from '../shared/OperationId'
 import type { OperationId } from '../shared/OperationId'
-import type { RecordFuelResult, FuelOperationIdentity } from './DriverOperationsEngine'
+import type { RecordFuelResult, FuelOperationIdentity } from './DriverOperationsContracts'
 
 /** Internal cohesive use-case group. The public engine remains the sole application facade. */
 export class DriverFuelUseCase {
