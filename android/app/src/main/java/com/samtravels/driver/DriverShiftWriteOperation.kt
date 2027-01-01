@@ -134,7 +134,9 @@ internal class DriverShiftWriteOperation(private val database: DriverStateDataba
                         current[1] == startOdometer.toString() &&
                         current[2] == "idle" &&
                         current[3] == null &&
-                        BusinessTime.parse(endedAt) >= BusinessTime.parse(current[4]),
+                        current[4]?.let {
+                            BusinessTime.parse(endedAt) >= BusinessTime.parse(it)
+                        } == true,
                 ) { "Only the active shift in Idle can be completed." }
             }
 
