@@ -179,8 +179,9 @@ describe('captureLocationSnapshot', () => {
       longitude: 72.8777,
       accuracyMeters: 12,
     })
+    const nextEventSnapshot = getLatestLocationSnapshot()
+    expect(nextEventSnapshot?.id).not.toBe(eventSnapshot?.id)
     stop()
     expect(clearWatch).toHaveBeenCalledWith(17)
   })
-
 })
