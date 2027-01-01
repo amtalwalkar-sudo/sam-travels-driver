@@ -1,14 +1,11 @@
 package com.samtravels.driver
 
-import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.location.LocationManager
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
 import android.graphics.Typeface
@@ -37,10 +34,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import java.time.Instant
-import java.util.UUID
-import java.util.concurrent.Executor
-import java.util.concurrent.ConcurrentHashMap
-import kotlin.math.abs
 
 /**
  * Floating companion to the PWA. A private headless WebView runs the same
@@ -49,11 +42,8 @@ import kotlin.math.abs
 class DriverOverlayService : Service() {
     private lateinit var windowManager: WindowManager
     private lateinit var database: DriverStateDatabase
-    private lateinit var overlayEngineWebView: WebView
-    @Volatile private var overlayEngineReady = false
-    private val pendingEngineCommands = ConcurrentHashMap<String, String>()
-    private val pendingEngineCallbacks =
-        ConcurrentHashMap<String, (org.json.JSONObject) -> Unit>()
+    private lateinit var locationCapture: DriverOverlayLocationCapture
+    private lateinit var engineHost: DriverOverlayEngineHost
     private var overlayView: View? = null
     private var overlayFormWebView: WebView? = null
     @Volatile private var formSubmitting = false
@@ -70,16 +60,17 @@ class DriverOverlayService : Service() {
     private var timerStateEnteredAt: String? = null
     private var timerElapsedBaselineSeconds = 0L
     private var timerElapsedBaselineRealtime = 0L
-    @Volatile private var latestBackgroundSnapshot: org.json.JSONObject? = null
 
     override fun onCreate() {
         super.onCreate()
         ClockIntegrityMonitor.inspect(applicationContext)
         database = DriverStateDatabase(applicationContext)
-        initializeOverlayEngine()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         refreshThread = HandlerThread("driver-overlay-state").apply { start() }
         refreshHandler = Handler(refreshThread.looper)
+        locationCapture = DriverOverlayLocationCapture(applicationContext, mainHandler)
+        engineHost = DriverOverlayEngineHost(applicationContext, database, mainHandler, locationCapture)
+        engineHost.initialize()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -124,14 +115,7 @@ class DriverOverlayService : Service() {
         removeFloatingViews()
         refreshRunnable?.let { refreshHandler.removeCallbacks(it) }
         if (::refreshThread.isInitialized) refreshThread.quitSafely()
-        if (::overlayEngineWebView.isInitialized) {
-            overlayEngineWebView.removeJavascriptInterface("NativeDriverState")
-            overlayEngineWebView.removeJavascriptInterface("NativeOverlayBridge")
-            overlayEngineWebView.stopLoading()
-            overlayEngineWebView.destroy()
-        }
-        pendingEngineCallbacks.clear()
-        pendingEngineCommands.clear()
+        if (::engineHost.isInitialized) engineHost.destroy()
         if (::database.isInitialized) database.close()
         DriverOverlayServiceState.isRunning = false
         foregroundStarted = false
@@ -177,308 +161,6 @@ class DriverOverlayService : Service() {
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
-    }
-
-    /**
-     * The overlay owns a tiny, UI-less WebView that runs the exact compiled
-     * TypeScript DriverOperationsEngine. It never creates or foregrounds the
-     * Capacitor MainActivity. All repository calls go to the same SQLite DB.
-     */
-    private fun initializeOverlayEngine() {
-        overlayEngineWebView = WebView(applicationContext).apply {
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = false
-            settings.allowFileAccess = true
-            settings.allowContentAccess = false
-            addJavascriptInterface(OverlayEngineRepositoryBridge(), "NativeDriverState")
-            addJavascriptInterface(OverlayEngineCallbackBridge(), "NativeOverlayBridge")
-            webViewClient = object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(
-                    view: WebView,
-                    request: android.webkit.WebResourceRequest,
-                ): Boolean = !request.url.toString().startsWith("file:///android_asset/overlay-engine/")
-
-                override fun onPageFinished(view: WebView, url: String) {
-                    android.util.Log.d("DriverOverlay", "Headless TypeScript engine page loaded")
-                }
-            }
-            loadUrl("file:///android_asset/overlay-engine/index.html")
-        }
-    }
-
-    inner class OverlayEngineRepositoryBridge {
-        @JavascriptInterface fun getActiveShift(): String =
-            database.getActiveShift()?.toString() ?: "null"
-
-        @JavascriptInterface fun getLatestCompletedShift(): String =
-            database.getLatestCompletedShift()?.toString() ?: "null"
-
-        @JavascriptInterface fun getShiftById(id: String): String =
-            database.getShiftById(id)?.toString() ?: "null"
-
-        @JavascriptInterface fun getTripById(id: String): String =
-            database.getTripById(id)?.toString() ?: "null"
-
-        @JavascriptInterface fun getCancellationById(id: String): String =
-            database.getCancellationById(id)?.toString() ?: "null"
-
-        @JavascriptInterface fun getAllShifts(): String =
-            org.json.JSONArray().apply { database.getAllShifts().forEach { put(it) } }.toString()
-
-        @JavascriptInterface fun getAllTrips(): String =
-            org.json.JSONArray().apply { database.getAllTrips().forEach { put(it) } }.toString()
-
-        @JavascriptInterface fun getAllCancellations(): String =
-            org.json.JSONArray().apply { database.getAllCancellations().forEach { put(it) } }.toString()
-
-        @JavascriptInterface fun getAllFuelEntries(): String =
-            org.json.JSONArray().apply { database.getAllFuelEntries().forEach { put(it) } }.toString()
-
-        @JavascriptInterface fun getAllCorrections(): String =
-            org.json.JSONArray().apply { database.getAllCorrections().forEach { put(it) } }.toString()
-
-        @JavascriptInterface fun getLatestFuelEntry(): String =
-            database.getLatestFuelEntry()?.toString() ?: "null"
-
-        @JavascriptInterface fun saveShift(shift: String, operationId: String): String =
-            database.saveShift(org.json.JSONObject(shift), operationId).toString()
-
-        @JavascriptInterface fun saveTripTransition(
-            shift: String,
-            trip: String,
-            operationId: String,
-        ): String = database.saveTripTransition(
-            org.json.JSONObject(shift),
-            org.json.JSONObject(trip),
-            operationId,
-        ).toString()
-
-        @JavascriptInterface fun saveCancellationTransition(
-            shift: String,
-            cancellation: String,
-            operationId: String,
-        ): String = database.saveCancellationTransition(
-            org.json.JSONObject(shift),
-            org.json.JSONObject(cancellation),
-            operationId,
-        ).toString()
-
-        @JavascriptInterface fun saveFuelEntry(entry: String, operationId: String): String =
-            database.saveFuelEntry(org.json.JSONObject(entry), operationId).toString()
-
-        @JavascriptInterface fun saveCorrection(correction: String, operationId: String): String =
-            database.saveCorrection(org.json.JSONObject(correction), operationId).toString()
-    }
-
-    inner class OverlayEngineCallbackBridge {
-        @JavascriptInterface
-        fun onEngineReady() {
-            mainHandler.post {
-                overlayEngineReady = true
-                pendingEngineCommands.toMap().forEach { (requestId, commandJson) ->
-                    if (pendingEngineCommands.remove(requestId) != null) {
-                        evaluateOverlayEngine(requestId, commandJson)
-                    }
-                }
-            }
-        }
-
-        @JavascriptInterface
-        fun onEngineResult(requestId: String, resultJson: String) {
-            mainHandler.post {
-                val callback = pendingEngineCallbacks.remove(requestId) ?: return@post
-                runCatching { org.json.JSONObject(resultJson) }
-                    .onSuccess(callback)
-                    .onFailure {
-                        callback(
-                            org.json.JSONObject()
-                                .put("ok", false)
-                                .put("reason", "invalid-engine-response"),
-                        )
-                    }
-            }
-        }
-    }
-
-    private fun isUsableLocation(location: android.location.Location): Boolean {
-        val ageMillis = System.currentTimeMillis() - location.time
-        return location.latitude.isFinite() &&
-            location.latitude in -90.0..90.0 &&
-            location.longitude.isFinite() &&
-            location.longitude in -180.0..180.0 &&
-            ageMillis in 0L..120_000L &&
-            (!location.hasAccuracy() ||
-                (location.accuracy.isFinite() && location.accuracy >= 0f))
-    }
-
-    /** Convert a validated recent Android fix into raw capture data for shared canonicalization. */
-    private fun locationSnapshot(location: android.location.Location): org.json.JSONObject =
-        DriverOverlayLocationSnapshot.capture(location)
-
-    /** Recent cached fallback across every enabled Android location provider. */
-    private fun bestEffortLocationSnapshot(): org.json.JSONObject? {
-        return runCatching {
-            val fineGranted = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED
-            val coarseGranted = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED
-            if (!fineGranted && !coarseGranted) {
-                null
-            } else {
-                val manager = getSystemService(LOCATION_SERVICE) as LocationManager
-                val lastKnown = manager.getProviders(true)
-                    .mapNotNull { provider ->
-                        runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
-                    }
-                    .filter(::isUsableLocation)
-                    .maxByOrNull { it.time }
-                val cached = latestBackgroundSnapshot
-                val cachedAt = cached?.let {
-                    runCatching { java.time.OffsetDateTime.parse(it.optString("capturedAt")).toInstant().toEpochMilli() }
-                        .getOrDefault(0L)
-                } ?: 0L
-                if (cached != null && cachedAt > (lastKnown?.time ?: 0L) &&
-                    System.currentTimeMillis() - cachedAt in 0L..120_000L
-                ) cached
-                else lastKnown?.let(::locationSnapshot)
-            }
-        }.getOrNull()
-    }
-
-    /**
-     * Poll all enabled Android location providers concurrently in the background.
-     * The first event never waits for this request: the best cached fix is used
-     * immediately and a fresh result becomes available to the next transition.
-     */
-    private fun captureCurrentLocationSnapshot(onResult: (org.json.JSONObject?) -> Unit) {
-        val granted =
-            checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (!granted || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            onResult(bestEffortLocationSnapshot())
-            return
-        }
-
-        val manager = getSystemService(LOCATION_SERVICE) as LocationManager
-        val providers = runCatching { manager.getProviders(true) }.getOrDefault(emptyList())
-        if (providers.isEmpty()) {
-            onResult(bestEffortLocationSnapshot())
-            return
-        }
-
-        val candidates = mutableListOf<android.location.Location>()
-        var remaining = providers.size
-        var completed = false
-        var timeout: Runnable? = null
-        fun finish(force: Boolean = false) {
-            if (completed || (!force && remaining > 0)) return
-            completed = true
-            timeout?.let(mainHandler::removeCallbacks)
-            val best = candidates.filter(::isUsableLocation)
-                .maxWithOrNull(
-                    compareBy<android.location.Location> { it.time }
-                        .thenBy { -(if (it.hasAccuracy()) it.accuracy else Float.MAX_VALUE) },
-                )
-            val snapshot = best?.let(::locationSnapshot) ?: bestEffortLocationSnapshot()
-            if (snapshot != null) latestBackgroundSnapshot = snapshot
-            onResult(snapshot)
-        }
-
-        timeout = Runnable { finish(force = true) }
-        mainHandler.postDelayed(timeout!!, 4_000L)
-        providers.forEach { provider ->
-            try {
-                manager.getCurrentLocation(
-                    provider,
-                    null,
-                    Executor { task -> mainHandler.post(task) },
-                ) { location ->
-                    if (!completed) {
-                        if (location != null && isUsableLocation(location)) candidates += location
-                        remaining -= 1
-                        finish()
-                    }
-                }
-            } catch (_: SecurityException) {
-                if (!completed) {
-                    remaining -= 1
-                    finish()
-                }
-            } catch (_: RuntimeException) {
-                if (!completed) {
-                    remaining -= 1
-                    finish()
-                }
-            }
-        }
-    }
-
-    private fun requestEngineCommand(
-        command: org.json.JSONObject,
-        onResult: (org.json.JSONObject) -> Unit,
-    ) {
-        val requestId = UUID.randomUUID().toString()
-        pendingEngineCallbacks[requestId] = onResult
-        mainHandler.postDelayed({
-            if (pendingEngineCallbacks.remove(requestId) != null) {
-                pendingEngineCommands.remove(requestId)
-                onResult(
-                    org.json.JSONObject()
-                        .put("ok", false)
-                        .put("reason", "operations-engine-timeout"),
-                )
-            }
-        }, 15_000L)
-
-        val needsLocation =
-            command.optString("action") == "swipe" ||
-                command.optString("action") == "submitCancellation"
-        val dispatch: (org.json.JSONObject?) -> Unit = { location ->
-            if (pendingEngineCallbacks.containsKey(requestId)) {
-                if (needsLocation && !command.has("location")) {
-                    command.put("location", location ?: org.json.JSONObject.NULL)
-                }
-                val commandJson = command.toString()
-                mainHandler.post {
-                    if (!pendingEngineCallbacks.containsKey(requestId)) {
-                        return@post
-                    }
-                    if (!::overlayEngineWebView.isInitialized) {
-                        pendingEngineCallbacks.remove(requestId)
-                        pendingEngineCommands.remove(requestId)
-                        onResult(
-                            org.json.JSONObject()
-                                .put("ok", false)
-                                .put("reason", "operations-engine-unavailable"),
-                        )
-                    } else if (overlayEngineReady) {
-                        evaluateOverlayEngine(requestId, commandJson)
-                    } else {
-                        pendingEngineCommands[requestId] = commandJson
-                    }
-                }
-            }
-        }
-        if (needsLocation && !command.has("location")) {
-            // Save the event with the best already-known fix immediately. Fresh
-            // provider polling continues independently for the next transition.
-            val immediate = bestEffortLocationSnapshot()
-            command.put("location", immediate ?: org.json.JSONObject.NULL)
-            dispatch(immediate)
-            captureCurrentLocationSnapshot { /* cache is updated by the provider callback */ }
-        } else {
-            dispatch(null)
-        }
-    }
-
-    private fun evaluateOverlayEngine(requestId: String, commandJson: String) {
-        if (!overlayEngineReady || !::overlayEngineWebView.isInitialized) return
-        val script =
-            "window.SamTravelsOverlayEngine.execute(" +
-                org.json.JSONObject.quote(requestId) + "," +
-                org.json.JSONObject.quote(commandJson) +
-                ")"
-        overlayEngineWebView.evaluateJavascript(script, null)
     }
 
     private fun showOverlay() {
@@ -824,7 +506,7 @@ class DriverOverlayService : Service() {
      * app remains in the foreground while the floating control updates.
      */
     private fun performCurrentStateAction() {
-        requestEngineCommand(org.json.JSONObject().put("action", "swipe")) { result ->
+        engineHost.requestCommand(org.json.JSONObject().put("action", "swipe")) { result ->
             if (!result.optBoolean("ok")) {
                 android.util.Log.w(
                     "DriverOverlay",
