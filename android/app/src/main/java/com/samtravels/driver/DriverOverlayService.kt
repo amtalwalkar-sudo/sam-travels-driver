@@ -436,9 +436,32 @@ class DriverOverlayService : Service() {
         val dispatch: (org.json.JSONObject?) -> Unit = { location ->
             if (pendingEngineCallbacks.containsKey(requestId)) {
                 if (needsLocation && !command.has("location")) {
-            // Commit the swipe with the best already-known fix. Fresh provider
-            // polling continues independently and updates the cache for the next
-            // event; no location callback can delay or retarget this command.
+                    command.put("location", location ?: org.json.JSONObject.NULL)
+                }
+                val commandJson = command.toString()
+                mainHandler.post {
+                    if (!pendingEngineCallbacks.containsKey(requestId)) {
+                        return@post
+                    }
+                    if (!::overlayEngineWebView.isInitialized) {
+                        pendingEngineCallbacks.remove(requestId)
+                        pendingEngineCommands.remove(requestId)
+                        onResult(
+                            org.json.JSONObject()
+                                .put("ok", false)
+                                .put("reason", "operations-engine-unavailable"),
+                        )
+                    } else if (overlayEngineReady) {
+                        evaluateOverlayEngine(requestId, commandJson)
+                    } else {
+                        pendingEngineCommands[requestId] = commandJson
+                    }
+                }
+            }
+        }
+        if (needsLocation && !command.has("location")) {
+            // Save the event with the best already-known fix immediately. Fresh
+            // provider polling continues independently for the next transition.
             val immediate = bestEffortLocationSnapshot()
             command.put("location", immediate ?: org.json.JSONObject.NULL)
             dispatch(immediate)
