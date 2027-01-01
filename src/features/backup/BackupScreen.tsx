@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import {
   BackupEngine,
@@ -161,11 +161,13 @@ export default function BackupScreen() {
   const adapter = useBackupAdapter()
   const [token, setToken] = useState<string | null>(null),
     [connected, setConnected] = useState(false),
+    [checkingConnection, setCheckingConnection] = useState(true)
     [history, setHistory] = useState<SnapshotSummary[]>([])
   const [last, setLast] = useState(() => localStorage.getItem(LAST)),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(''),
     [error, setError] = useState('')
+  const resumeInFlight = useRef(false)
   const refresh = useCallback(
     async (t: string): Promise<SnapshotSummary[]> => {
       const [status, list] = await Promise.all([
@@ -239,6 +241,9 @@ export default function BackupScreen() {
     [base, refresh],
   )
   const resume = useCallback(async () => {
+    if (resumeInFlight.current) return
+    resumeInFlight.current = true
+    if (!token) setCheckingConnection(true)
     try {
       const queuedUri = sessionStorage.getItem(
         'sam-travels:backup-oauth-callback',
@@ -256,7 +261,12 @@ export default function BackupScreen() {
         )
       if (ticket) await finishTicket(ticket)
       const session = await vault()
-      if (!session) return
+      if (!session) {
+        setToken(null)
+        setConnected(false)
+        setHistory([])
+        return
+      }
       setToken(session)
       if (Capacitor.isNativePlatform()) await nativeVault.scheduleDailyBackup()
       const due = Capacitor.isNativePlatform()
@@ -276,8 +286,11 @@ export default function BackupScreen() {
         setConnected(false)
       }
       setError(message)
+    } finally {
+      resumeInFlight.current = false
+      setCheckingConnection(false)
     }
-  }, [finishTicket, refresh, upload])
+  }, [finishTicket, refresh, upload, token])
   useEffect(() => {
     void resume()
     window.addEventListener('focus', resume)
@@ -441,12 +454,18 @@ export default function BackupScreen() {
       )}
       <div className="backup-status-card">
         <strong>
-          {connected ? 'Dropbox connected' : 'Dropbox not connected'}
+          {checkingConnection
+            ? 'Checking Dropbox connection…'
+            : connected
+              ? 'Dropbox connected'
+              : 'Dropbox not connected'}
         </strong>
         <span>
-          {connected
-            ? 'Encrypted backup service is authorized.'
-            : 'Connect the company Dropbox account to enable backups.'}
+          {checkingConnection
+            ? 'Checking the saved secure connection on this device.'
+            : connected
+              ? 'Encrypted backup service is authorized.'
+              : 'Connect the company Dropbox account to enable backups.'}
         </span>
         <span>
           Last verified backup:{' '}
@@ -455,7 +474,9 @@ export default function BackupScreen() {
             : 'Not yet backed up'}
         </span>
         <div className="backup-actions">
-          {connected ? (
+          {checkingConnection ? (
+            <span role="status">Checking saved connection…</span>
+          ) : connected ? (
             <>
               <button
                 disabled={busy}
