@@ -85,9 +85,9 @@ export function useDriveWorkspace({
       window.removeEventListener('focus', refreshWhenForegrounded)
       document.removeEventListener('visibilitychange', refreshWhenForegrounded)
     }
-  // Reconcile immediately when Drive becomes the selected screen. While
-  // another feature is selected, keep startup/focus/visibility recovery but
-  // suspend the one-second poll; the native overlay continues independently.
+    // Reconcile immediately when Drive becomes the selected screen. While
+    // another feature is selected, keep startup/focus/visibility recovery but
+    // suspend the one-second poll; the native overlay continues independently.
   }, [operations, screenActive])
 
   return {

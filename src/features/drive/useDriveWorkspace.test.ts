@@ -26,8 +26,6 @@ describe('shouldRefreshDriveWorkspace', () => {
   })
 
   it('resumes polling when Drive is selected again', () => {
-    expect(
-      shouldRefreshDriveWorkspace(activeShift, 'visible', true),
-    ).toBe(true)
+    expect(shouldRefreshDriveWorkspace(activeShift, 'visible', true)).toBe(true)
   })
 })
