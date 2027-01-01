@@ -246,7 +246,7 @@ export function FuelShortcut() {
         setMessage(messages[result.reason] ?? 'Please check the fuel details and try again.')
         return
       }
-      if (attempt.submission.location) runtime.runtime.requestAddressEnrichment()
+      if (attempt.submission.location) runtime.requestAddressEnrichment()
       clearFuelDraft()
       setOpen(false)
       try {
