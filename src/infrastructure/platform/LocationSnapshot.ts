@@ -25,7 +25,9 @@ function cachePosition(position: GeolocationPosition): void {
     !Number.isFinite(position.coords.latitude) ||
     !Number.isFinite(position.coords.longitude) ||
     (accuracyMeters !== null && accuracyMeters < 0)
-  ) return
+  ) {
+    return
+  }
 
   const next = {
     latitude: position.coords.latitude,
@@ -41,7 +43,9 @@ function cachePosition(position: GeolocationPosition): void {
     (next.capturedAtMs === cachedLocation.capturedAtMs &&
       (next.accuracyMeters ?? Number.POSITIVE_INFINITY) <
         (cachedLocation.accuracyMeters ?? Number.POSITIVE_INFINITY))
-  ) cachedLocation = next
+  ) {
+    cachedLocation = next
+  }
 }
 
 /**
@@ -68,7 +72,11 @@ export function startLocationSnapshotPolling(): () => void {
 
   return () => {
     if (activeWatchId !== null && typeof navigator !== 'undefined') {
-      try { navigator.geolocation.clearWatch(activeWatchId) } catch { /* best effort */ }
+      try {
+        navigator.geolocation.clearWatch(activeWatchId)
+      } catch {
+        // Best effort: the browser may already have stopped the watcher.
+      }
       activeWatchId = null
     }
   }
