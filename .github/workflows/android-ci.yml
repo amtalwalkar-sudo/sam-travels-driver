@@ -135,7 +135,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-
   signed-release-artifact:
     name: Signed APK and update compatibility gate
     if: >-
