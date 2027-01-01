@@ -135,25 +135,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Build isolated Test APK
-        env:
-          APP_ENV: test
-          VITE_APP_ENV: test
-          VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
-          # No Production fallback; absent secret leaves sandbox backup disabled.
-          VITE_BACKUP_WORKER_URL: https://sam-travels-backup-test.amtalwalkar.workers.dev
-        run: |
-          npm run build
-          npx cap sync android
-          cd android && ./gradlew --no-daemon assembleSandbox
-
-      - name: Upload isolated Test APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: sam-travels-driver-test-sandbox-apk
-          path: android/app/build/outputs/apk/sandbox/app-sandbox.apk
-          if-no-files-found: error
-          retention-days: 7
 
   signed-release-artifact:
     name: Signed APK and update compatibility gate
