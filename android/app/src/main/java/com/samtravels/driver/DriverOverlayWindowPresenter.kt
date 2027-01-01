@@ -71,15 +71,15 @@ fun showOverlay() {
         // state immediately before publishing a new overlay.
         if (!DriverOverlayWindowPolicy.shouldCreateSwipeBar(overlayView != null, bubbleView != null)) return
         if (!Settings.canDrawOverlays(context)) {
-            LocalDiagnostics.record(applicationContext, "overlay.show.permission_unavailable")
+            LocalDiagnostics.record(context, "overlay.show.permission_unavailable")
             return
         }
         val activeShift = runCatching { database.getActiveShift() }.getOrElse {
-            LocalDiagnostics.record(applicationContext, "overlay.show.database_read_failed", it)
+            LocalDiagnostics.record(context, "overlay.show.database_read_failed", it)
             return
         }
         if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(activeShift?.toRecoveryState(), true)) {
-            LocalDiagnostics.record(applicationContext, "overlay.show.stale_state_rejected")
+            LocalDiagnostics.record(context, "overlay.show.stale_state_rejected")
             return
         }
         val label = TextView(context).apply {
@@ -365,7 +365,7 @@ fun showOverlay() {
                     if (!moved) {
                         view.performClick()
                     } else {
-                        val dockRight = OverlayGesturePolicy.shouldDockRight(event.rawX, context.resources.displayMetrics.widthPixels)
+                        val dockRight = OverlayGesturePolicy.shouldDockRight(event.rawX, context.context.resources.displayMetrics.widthPixels)
                         params.gravity = Gravity.TOP or (if (dockRight) Gravity.END else Gravity.START)
                         params.x = dp(4)
                         params.y = params.y.coerceAtLeast(0)
@@ -418,7 +418,7 @@ private fun overlayLayoutParams(width: Int, height: Int): WindowManager.LayoutPa
         )
 
     private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density).toInt()
+        (value * context.resources.displayMetrics.density).toInt()
 
     companion object {
         private const val GESTURE_NONE = 0
