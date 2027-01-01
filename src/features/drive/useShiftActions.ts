@@ -29,14 +29,14 @@ export function useShiftActions(options: Options) {
     setSaving(true)
     try {
       const startedAt = formatBusinessTimestamp()
-      const startLocation = runtime.runtime.getLatestLocationSnapshot()
+      const startLocation = runtime.getLatestLocationSnapshot()
       const result = await runtime.operations.startShift(
         startedAt,
         Number(odometer),
         startLocation,
       )
       if (result.ok) {
-        if (startLocation) runtime.runtime.requestAddressEnrichment()
+        if (startLocation) runtime.requestAddressEnrichment()
         options.setActiveShift(result.shift)
         options.setPreviousShift(null)
         options.setEndOdometer('')
