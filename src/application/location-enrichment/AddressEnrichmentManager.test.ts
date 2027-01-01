@@ -33,7 +33,20 @@ function repositoryFor(snapshots: GeoLocationSnapshot[]) {
         )
         .slice(0, limit),
     ),
-    updateLocationSnapshotAddress: vi.fn(async () => true),
+    updateLocationSnapshotAddress: vi.fn(async (id: string) => {
+      const item = snapshots.find((entry) => entry.id === id)
+      if (!item) return false
+      item.addressStatus = 'resolved'
+      return true
+    }),
+    updateLocationSnapshotStatus: vi.fn(
+      async (id: string, status: 'not-found' | 'invalid') => {
+        const item = snapshots.find((entry) => entry.id === id)
+        if (!item) return false
+        item.addressStatus = status
+        return true
+      },
+    ),
   }
   return repository
 }
@@ -114,6 +127,64 @@ describe('AddressEnrichmentManager', () => {
     await new AddressEnrichmentManager(repository, provider).processPending()
 
     expect(provider.reverseGeocode).toHaveBeenCalledTimes(3)
+  })
+
+  it('classifies a genuine no-address result so it is not retried forever', async () => {
+    const snapshots = [snapshot('no-address')]
+    const repository = repositoryFor(snapshots)
+    const provider: ReverseGeocodingProvider = {
+      isConfigured: true,
+      reverseGeocode: vi.fn(async () => null),
+    }
+
+    await new AddressEnrichmentManager(repository, provider).processPending()
+    await new AddressEnrichmentManager(repository, provider).processPending()
+
+    expect(provider.reverseGeocode).toHaveBeenCalledOnce()
+    expect(repository.updateLocationSnapshotStatus).toHaveBeenCalledWith(
+      'no-address',
+      'not-found',
+    )
+    expect(snapshots[0]?.addressStatus).toBe('not-found')
+  })
+
+  it('classifies invalid coordinates instead of leaving them pending', async () => {
+    const invalid = { ...snapshot('invalid'), latitude: 91 }
+    const snapshots = [invalid]
+    const repository = repositoryFor(snapshots)
+    const provider: ReverseGeocodingProvider = {
+      isConfigured: true,
+      reverseGeocode: vi.fn(async () => address),
+    }
+
+    await new AddressEnrichmentManager(repository, provider).processPending()
+    await new AddressEnrichmentManager(repository, provider).processPending()
+
+    expect(provider.reverseGeocode).not.toHaveBeenCalled()
+    expect(repository.updateLocationSnapshotStatus).toHaveBeenCalledWith(
+      'invalid',
+      'invalid',
+    )
+    expect(invalid.addressStatus).toBe('invalid')
+  })
+
+  it('processes every pending snapshot even when the queue exceeds 60', async () => {
+    const snapshots = Array.from({ length: 137 }, (_, index) =>
+      snapshot(`snapshot-${index}`),
+    )
+    const repository = repositoryFor(snapshots)
+    const provider: ReverseGeocodingProvider = {
+      isConfigured: true,
+      reverseGeocode: vi.fn(async () => address),
+    }
+
+    await new AddressEnrichmentManager(repository, provider).processPending()
+
+    expect(provider.reverseGeocode).toHaveBeenCalledTimes(137)
+    expect(repository.updateLocationSnapshotAddress).toHaveBeenCalledTimes(137)
+    expect(snapshots.every((item) => item.addressStatus === 'resolved')).toBe(
+      true,
+    )
   })
 
   it('shares an in-flight run when multiple triggers arrive together', async () => {
