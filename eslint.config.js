@@ -103,12 +103,15 @@ export default tseslint.config(
             {
               group: [
                 '**/infrastructure/persistence/**',
+                '**/infrastructure/platform/**',
+                '**/app/**',
                 '**/overlay-engine/**',
                 '**/android/**',
                 '@capacitor/android',
               ],
+              allow: ['**/app/ui/**'],
               message:
-                'Feature UI must use application contracts and must not access persistence or Android adapters directly.',
+                'Feature UI must use application contracts and shared UI primitives, not app composition, persistence, or concrete platform adapters.',
             },
           ],
         },
