@@ -82,10 +82,7 @@ export class BackupWorkerGateway implements BackupRemoteGateway {
   }
 
   async getSnapshot<T>(token: string, id: string): Promise<T> {
-    return this.request(
-      `/v1/backups/${encodeURIComponent(id)}`,
-      token,
-    )
+    return this.request(`/v1/backups/${encodeURIComponent(id)}`, token)
   }
 
   async disconnect(token: string): Promise<void> {
@@ -115,9 +112,7 @@ export class BackupWorkerGateway implements BackupRemoteGateway {
         ...init.headers,
       },
     })
-    if (
-      response.headers.get('X-Sam-Travels-Environment') !== APP_ENVIRONMENT
-    ) {
+    if (response.headers.get('X-Sam-Travels-Environment') !== APP_ENVIRONMENT) {
       throw new Error(
         'Backup environment mismatch. Refusing to access cloud data.',
       )
