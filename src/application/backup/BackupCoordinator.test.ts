@@ -6,7 +6,8 @@ import type {
   BackupRemoteGateway,
   BackupSnapshotSummary,
 } from './BackupPorts'
-import type { BackupDataset, BackupRestoreAdapter } from './BackupPackage'
+import type { BackupDataset } from './BackupPackage'
+import type { BackupRestoreAdapter } from './BackupRestoreEngine'
 
 function createHarness() {
   const registry = createDefaultBackupDatasetRegistry()
@@ -60,12 +61,7 @@ function createHarness() {
     adapter,
     gateway,
     metadata,
-    coordinator: new BackupCoordinator(
-      registry,
-      adapter,
-      gateway,
-      metadata,
-    ),
+    coordinator: new BackupCoordinator(registry, adapter, gateway, metadata),
     current: () => current,
   }
 }
