@@ -146,12 +146,7 @@ jobs:
             test -s "$APK_PATH"
             echo "Downloaded previous APK files:"
             find "$GITHUB_WORKSPACE/previous-test-apk" -maxdepth 3 -type f -print
-            PREVIOUS_APK="$(find "$GITHUB_WORKSPACE/previous-test-apk" -maxdepth 3 -type f -name "*.apk" -print -quit)"
-            test -n "$PREVIOUS_APK"
-            test -s "$PREVIOUS_APK"
-            adb install "$PREVIOUS_APK"
-            adb install -r "$APK_PATH"
-            adb shell pm path com.samtravels.driver.sandbox
+            PREVIOUS_APK="$(find "$GITHUB_WORKSPACE/previous-test-apk" -maxdepth 3 -type f -name "*.apk" -print -quit)" && test -n "$PREVIOUS_APK" && test -s "$PREVIOUS_APK" && adb install "$PREVIOUS_APK" && adb install -r "$APK_PATH" && adb shell pm path com.samtravels.driver.sandbox
             echo "Previous signed Test APK to new signed Test APK update passed."
 
       - name: Upload permanently signed Test APK
