@@ -29,6 +29,7 @@ export class DriverShiftUseCase {
       startedAt,
       startOdometerKm,
       previousShift?.endOdometerKm,
+      previousShift?.endedAt,
     )
     if (validation === 'invalid-start-time') {
       return { ok: false, reason: validation }
@@ -37,6 +38,9 @@ export class DriverShiftUseCase {
       return { ok: false, reason: validation }
     }
     if (validation === 'start-odometer-before-previous-close') {
+      return { ok: false, reason: validation }
+    }
+    if (validation === 'start-before-previous-close') {
       return { ok: false, reason: validation }
     }
 

@@ -39,6 +39,7 @@ internal class DriverShiftWriteOperation(private val database: DriverStateDataba
                 "A shift can only end while Idle."
             }
             require(BusinessTime.parse(endedAt) >= BusinessTime.parse(startedAt)) { "Shift end precedes start." }
+            require(BusinessTime.parse(endedAt) >= BusinessTime.parse(stateEnteredAt)) { "Shift end precedes the latest driver-state transition." }
             require(endOdometer >= startOdometer) { "End odometer precedes start." }
         } else {
             require(endedAt == null && endOdometer == null) { "Active shifts cannot have end values." }
@@ -106,22 +107,30 @@ internal class DriverShiftWriteOperation(private val database: DriverStateDataba
                 ) { "Driver state transition is invalid." }
             } else if (status == "active") {
                 require(existingStatus == null) { "A shift with this ID already exists." }
+                val previousEndedAt = db.rawQuery(
+                    "SELECT ended_at FROM shifts WHERE status = 'completed' ORDER BY ended_at DESC LIMIT 1",
+                    null,
+                ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                require(previousEndedAt == null || BusinessTime.parse(startedAt) >= BusinessTime.parse(previousEndedAt)) {
+                    "A shift cannot start before the previous shift ends."
+                }
             } else {
                 require(existingStatus == "active") { "Only the active shift can be completed." }
                 val current = db.rawQuery(
-                    "SELECT started_at, start_odometer_km, driver_state, active_trip_id FROM shifts WHERE id = ? LIMIT 1",
+                    "SELECT started_at, start_odometer_km, driver_state, active_trip_id, state_entered_at FROM shifts WHERE id = ? LIMIT 1",
                     arrayOf(id),
                 ).use { cursor ->
                     if (!cursor.moveToFirst()) null else listOf(
                         cursor.getString(0), cursor.getDouble(1).toString(),
-                        cursor.getString(2), cursor.getString(3),
+                        cursor.getString(2), cursor.getString(3), cursor.getString(4),
                     )
                 } ?: throw IllegalArgumentException("The active shift could not be found.")
                 require(
                     current[0] == startedAt &&
                         current[1] == startOdometer.toString() &&
                         current[2] == "idle" &&
-                        current[3] == null,
+                        current[3] == null &&
+                        BusinessTime.parse(endedAt) >= BusinessTime.parse(current[4]),
                 ) { "Only the active shift in Idle can be completed." }
             }
 

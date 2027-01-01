@@ -705,7 +705,8 @@ export class IndexedDbDriverStateRepository
             shift.startedAt !== current.startedAt ||
             shift.startOdometerKm !== current.startOdometerKm ||
             shift.driverState !== 'idle' ||
-            shift.activeTripId !== null
+            shift.activeTripId !== null ||
+            Date.parse(shift.endedAt ?? '') < Date.parse(current.stateEnteredAt)
           ) {
             failure = new Error(
               'Only the active shift in Idle can be completed.',
@@ -723,6 +724,30 @@ export class IndexedDbDriverStateRepository
             transaction.abort()
             return
           }
+          if (shift.status === 'active' && !existing) {
+            const completedRequest = shifts.index('status').getAll('completed')
+            completedRequest.onsuccess = () => {
+              const completed = (completedRequest.result as Shift[])
+                .filter((item) => item.endedAt != null)
+                .sort((left, right) => Date.parse(right.endedAt ?? '') - Date.parse(left.endedAt ?? ''))
+              const previousEnd = completed[0]?.endedAt
+              if (previousEnd == null || Date.parse(shift.startedAt) >= Date.parse(previousEnd)) {
+                persistShift()
+                return
+              }
+              failure = new Error('A shift cannot start before the previous shift ends.')
+              transaction.abort()
+            }
+            completedRequest.onerror = () => {
+              failure = completedRequest.error ?? new Error('Could not validate previous shift chronology.')
+              transaction.abort()
+            }
+            return
+          }
+          persistShift()
+        }
+
+        const persistShift = () => {
           if (shift.status === 'completed' && active?.id !== shift.id) {
             failure = new Error('The shift is no longer active.')
             transaction.abort()
