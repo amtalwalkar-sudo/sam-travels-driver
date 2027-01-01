@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const featureNames = ['drive', 'fuel', 'timeline'] as const
+const featureNames = ['backup', 'drive', 'fuel', 'timeline'] as const
 type FeatureName = (typeof featureNames)[number]
 const featureRoot = new URL('../features/', import.meta.url)
 
