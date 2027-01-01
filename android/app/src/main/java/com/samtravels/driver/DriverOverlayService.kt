@@ -70,6 +70,7 @@ class DriverOverlayService : Service() {
     private var timerStateEnteredAt: String? = null
     private var timerElapsedBaselineSeconds = 0L
     private var timerElapsedBaselineRealtime = 0L
+    @Volatile private var latestBackgroundSnapshot: org.json.JSONObject? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -314,7 +315,7 @@ class DriverOverlayService : Service() {
     private fun locationSnapshot(location: android.location.Location): org.json.JSONObject =
         DriverOverlayLocationSnapshot.capture(location)
 
-    /** Recent cached fallback; never blocks an operational command. */
+    /** Recent cached fallback across every enabled Android location provider. */
     private fun bestEffortLocationSnapshot(): org.json.JSONObject? {
         return runCatching {
             val fineGranted = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
@@ -325,20 +326,29 @@ class DriverOverlayService : Service() {
                 null
             } else {
                 val manager = getSystemService(LOCATION_SERVICE) as LocationManager
-                val location = manager.getProviders(true)
+                val lastKnown = manager.getProviders(true)
                     .mapNotNull { provider ->
                         runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
                     }
                     .filter(::isUsableLocation)
                     .maxByOrNull { it.time }
-                location?.let(::locationSnapshot)
+                val cached = latestBackgroundSnapshot
+                val cachedAt = cached?.let {
+                    runCatching { java.time.OffsetDateTime.parse(it.optString("capturedAt")).toInstant().toEpochMilli() }
+                        .getOrDefault(0L)
+                } ?: 0L
+                if (cached != null && cachedAt > (lastKnown?.time ?: 0L) &&
+                    System.currentTimeMillis() - cachedAt in 0L..120_000L
+                ) cached
+                else lastKnown?.let(::locationSnapshot)
             }
         }.getOrNull()
     }
 
     /**
-     * Ask Android for one current fix for overlay transitions. The request is
-     * bounded; a recent cached fix is the fallback if no fresh fix arrives.
+     * Poll all enabled Android location providers concurrently in the background.
+     * The first event never waits for this request: the best cached fix is used
+     * immediately and a fresh result becomes available to the next transition.
      */
     private fun captureCurrentLocationSnapshot(onResult: (org.json.JSONObject?) -> Unit) {
         val granted =
@@ -350,40 +360,54 @@ class DriverOverlayService : Service() {
         }
 
         val manager = getSystemService(LOCATION_SERVICE) as LocationManager
-        val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            .firstOrNull { name -> runCatching { manager.isProviderEnabled(name) }.getOrDefault(false) }
-        if (provider == null) {
+        val providers = runCatching { manager.getProviders(true) }.getOrDefault(emptyList())
+        if (providers.isEmpty()) {
             onResult(bestEffortLocationSnapshot())
             return
         }
 
+        val candidates = mutableListOf<android.location.Location>()
+        var remaining = providers.size
         var completed = false
-        val timeout = Runnable {
-            if (!completed) {
-                completed = true
-                onResult(bestEffortLocationSnapshot())
-            }
+        fun finish(force: Boolean = false) {
+            if (completed || (!force && remaining > 0)) return
+            completed = true
+            mainHandler.removeCallbacks(timeout)
+            val best = candidates.filter(::isUsableLocation)
+                .maxWithOrNull(
+                    compareBy<android.location.Location> { it.time }
+                        .thenBy { -(if (it.hasAccuracy()) it.accuracy else Float.MAX_VALUE) },
+                )
+            val snapshot = best?.let(::locationSnapshot) ?: bestEffortLocationSnapshot()
+            if (snapshot != null) latestBackgroundSnapshot = snapshot
+            onResult(snapshot)
         }
+
+        val timeout = Runnable { finish(force = true) }
         mainHandler.postDelayed(timeout, 4_000L)
-        try {
-            manager.getCurrentLocation(provider, null, Executor { task -> mainHandler.post(task) }) { location ->
-                if (!completed) {
-                    completed = true
-                    mainHandler.removeCallbacks(timeout)
-                    onResult(location?.takeIf(::isUsableLocation)?.let(::locationSnapshot) ?: bestEffortLocationSnapshot())
+        providers.forEach { provider ->
+            try {
+                manager.getCurrentLocation(
+                    provider,
+                    null,
+                    Executor { task -> mainHandler.post(task) },
+                ) { location ->
+                    if (!completed) {
+                        if (location != null && isUsableLocation(location)) candidates += location
+                        remaining -= 1
+                        finish()
+                    }
                 }
-            }
-        } catch (_: SecurityException) {
-            if (!completed) {
-                completed = true
-                mainHandler.removeCallbacks(timeout)
-                onResult(bestEffortLocationSnapshot())
-            }
-        } catch (_: RuntimeException) {
-            if (!completed) {
-                completed = true
-                mainHandler.removeCallbacks(timeout)
-                onResult(bestEffortLocationSnapshot())
+            } catch (_: SecurityException) {
+                if (!completed) {
+                    remaining -= 1
+                    finish()
+                }
+            } catch (_: RuntimeException) {
+                if (!completed) {
+                    remaining -= 1
+                    finish()
+                }
             }
         }
     }
@@ -411,31 +435,13 @@ class DriverOverlayService : Service() {
         val dispatch: (org.json.JSONObject?) -> Unit = { location ->
             if (pendingEngineCallbacks.containsKey(requestId)) {
                 if (needsLocation && !command.has("location")) {
-                    command.put("location", location ?: org.json.JSONObject.NULL)
-                }
-                val commandJson = command.toString()
-                mainHandler.post {
-                    if (!pendingEngineCallbacks.containsKey(requestId)) {
-                        return@post
-                    }
-                    if (!::overlayEngineWebView.isInitialized) {
-                        pendingEngineCallbacks.remove(requestId)
-                        pendingEngineCommands.remove(requestId)
-                        onResult(
-                            org.json.JSONObject()
-                                .put("ok", false)
-                                .put("reason", "operations-engine-unavailable"),
-                        )
-                    } else if (overlayEngineReady) {
-                        evaluateOverlayEngine(requestId, commandJson)
-                    } else {
-                        pendingEngineCommands[requestId] = commandJson
-                    }
-                }
-            }
-        }
-        if (needsLocation && !command.has("location")) {
-            captureCurrentLocationSnapshot(dispatch)
+            // Commit the swipe with the best already-known fix. Fresh provider
+            // polling continues independently and updates the cache for the next
+            // event; no location callback can delay or retarget this command.
+            val immediate = bestEffortLocationSnapshot()
+            command.put("location", immediate ?: org.json.JSONObject.NULL)
+            dispatch(immediate)
+            captureCurrentLocationSnapshot { /* cache is updated by the provider callback */ }
         } else {
             dispatch(null)
         }
