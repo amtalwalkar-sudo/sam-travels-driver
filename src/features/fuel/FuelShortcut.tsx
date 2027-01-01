@@ -127,7 +127,7 @@ export function FuelShortcut() {
       setActiveShiftStartedAt(null)
       setActiveShiftStartOdometerKm(null)
     }
-  }, [pendingFuelWriteRecoveryBlocked])
+  }, [pendingFuelWriteRecoveryBlocked, runtime])
 
   useEffect(() => {
     const openFromOverlay = () => {
