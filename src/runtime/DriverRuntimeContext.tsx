@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react'
-import type { DriverOperationsEngine } from '../../application/driver-operations/DriverOperationsEngine'
-import type { PendingGeoLocationSnapshot } from '../../domain/shared/GeoLocation'
+import type { DriverOperationsEngine } from '../application/driver-operations/DriverOperationsEngine'
+import type { PendingGeoLocationSnapshot } from '../domain/shared/GeoLocation'
 
 type DriverOperations = Pick<
   DriverOperationsEngine,
