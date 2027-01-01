@@ -75,7 +75,7 @@ export class BackupWorkerGateway implements BackupRemoteGateway {
       '/v1/backups',
       token,
       {
-      method: 'POST',
+        method: 'POST',
         body: JSON.stringify({ snapshot }),
       },
     )
