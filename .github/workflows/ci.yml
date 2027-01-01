@@ -31,12 +31,6 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Inspect architecture boundary formatting
-        run: |
-          npx prettier --write eslint.config.js src/architecture/dependencyBoundaries.test.ts src/architecture/FeatureModuleBoundaries.test.ts
-          cat eslint.config.js
-          cat src/architecture/dependencyBoundaries.test.ts
-          cat src/architecture/FeatureModuleBoundaries.test.ts
       - name: Check formatting
         run: npm run format:check
 
