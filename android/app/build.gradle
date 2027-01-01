@@ -10,6 +10,13 @@ android {
             // Shared by the PWA and native overlay renderers.
             assets.srcDir("$projectDir/../../contracts")
         }
+        // The sandbox build type is a sibling of debug (initWith copies build
+        // settings, not source-set overlays). Include the same debug-only
+        // lifecycle harness so Test runs the real process-death checks too.
+        sandbox {
+            manifest.srcFile("src/debug/AndroidManifest.xml")
+            java.srcDir("src/debug/java")
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
