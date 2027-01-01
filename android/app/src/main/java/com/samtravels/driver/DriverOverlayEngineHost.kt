@@ -25,7 +25,7 @@ internal class DriverOverlayEngineHost(
     private val pendingEngineCallbacks = ConcurrentHashMap<String, (JSONObject) -> Unit>()
 
     fun initialize() {
-        overlayEngineWebView = WebView(applicationContext).apply {
+        overlayEngineWebView = WebView(context).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = false
             settings.allowFileAccess = true
