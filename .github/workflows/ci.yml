@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, 'foundation/**', 'feature/**', 'environment/test']
   pull_request:
-    branches: [main]
+    branches: [main, 'environment/test']
   workflow_dispatch:
 
 permissions:
