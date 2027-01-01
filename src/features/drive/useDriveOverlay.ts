@@ -57,11 +57,11 @@ export function useDriveOverlay({
     })
     syncQueue.current = task.catch(() => undefined)
     return task
-  }, [hasActiveShift, loading, workspaceRestored, setMessage])
+  }, [hasActiveShift, loading, workspaceRestored, setMessage, runtime])
 
   useEffect(() => {
     void synchronize()
-  }, [synchronize])
+  }, [synchronize, runtime])
 
   useEffect(() => {
     if (!runtime.isNativePlatform()) return
