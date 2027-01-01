@@ -1,13 +1,28 @@
 import type { DriverStateRepository } from '../ports/DriverStateRepository'
-import type { Cancellation, CancellationSubmission } from '../../domain/trip/Cancellation'
+import type {
+  Cancellation,
+  CancellationSubmission,
+} from '../../domain/trip/Cancellation'
 import { validateCancellation } from '../../domain/trip/Cancellation'
 import type { Shift } from '../../domain/shift/Shift'
 import type { GeoLocationSnapshot } from '../../domain/shared/GeoLocation'
-import type { FareSubmission, Trip } from '../../domain/trip/Trip'
-import { validateFareSubmission, validateTripEnd, validateTripStart } from '../../domain/trip/Trip'
+import type {
+  FareSubmission,
+  Trip,
+} from '../../domain/trip/Trip'
+import {
+  validateFareSubmission,
+  validateTripEnd,
+  validateTripStart,
+} from '../../domain/trip/Trip'
 import { createEntityId } from '../../domain/shared/EntityId'
 import { createOperationId } from '../shared/OperationId'
-import type { StartTripResult, EndTripResult, SubmitCancellationResult, SubmitFareResult } from './DriverOperationsContracts'
+import type {
+  StartTripResult,
+  EndTripResult,
+  SubmitCancellationResult,
+  SubmitFareResult,
+} from './DriverOperationsContracts'
 
 /** Internal cohesive use-case group. The public engine remains the sole application facade. */
 export class DriverTripUseCase {
