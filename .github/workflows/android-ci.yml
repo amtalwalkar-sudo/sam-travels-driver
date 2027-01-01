@@ -244,29 +244,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -no-snapshot-save
-          script: |
-            adb shell settings put global package_verifier_enable 0
-            adb shell settings put global verifier_verify_adb_installs 0
-            (cd android && ./gradlew --no-daemon -PandroidTestBuildType="$(printf '%s' "$ANDROID_VARIANT" | tr '[:upper:]' '[:lower:]')" ":app:test${ANDROID_VARIANT}UnitTest" ":app:assemble${ANDROID_VARIANT}" ":app:assemble${ANDROID_VARIANT}AndroidTest")
-            APP_ID="${{ needs.detect-android-changes.outputs.app_id }}"
-            TEST_RUNNER="${APP_ID}.test"
-            APP_APK="android/app/build/outputs/apk/${{ needs.detect-android-changes.outputs.apk_dir }}/${{ needs.detect-android-changes.outputs.apk_name }}"
-            TEST_APK="android/app/build/outputs/apk/androidTest/${{ needs.detect-android-changes.outputs.apk_dir }}/app-${{ needs.detect-android-changes.outputs.apk_dir }}-androidTest.apk"
-            test -s "$APP_APK"
-            test -s "$TEST_APK"
-            adb install -r "$APP_APK"
-            adb install -r -t "$TEST_APK"
-            adb shell cmd appops set --user 0 "$APP_ID" SYSTEM_ALERT_WINDOW allow
-            adb shell cmd appops get --user 0 "$APP_ID" SYSTEM_ALERT_WINDOW
-            # Persist the emulator's special overlay grant before reboot. Without
-            # an explicit AppOps settings flush, this emulator image resets the
-            # test-only shell grant to default on reboot (unlike a user grant in Settings).
-            adb shell cmd appops write-settings
-            # Invoke AndroidJUnitRunner directly. This executes the real instrumentation
-            # tests on the emulator while bypassing the broken Gradle UTP host plugin.
-            # Run the instrumentation command and validate its complete result in one shell.
-            # adb may exit zero even when AndroidJUnitRunner reports failed tests.
-            sh -c 'set +e; TEST_OUTPUT="$(adb shell am instrument -w -r "$ANDROID_TEST_RUNNER/androidx.test.runner.AndroidJUnitRunner" 2>&1)"; TEST_EXIT=$?; set -e; printf "%s\\n" "$TEST_OUTPUT"; if [ "$TEST_EXIT" -ne 0 ] || printf "%s" "$TEST_OUTPUT" | grep -Eq "FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed" || ! printf "%s" "$TEST_OUTPUT" | grep -Eq "OK \\([0-9]+ tests?\\)"; then echo "Android instrumentation tests failed or did not report a complete passing summary."; adb logcat -d -s DriverOverlay:V AndroidRuntime:E WindowManager:E; exit 1; fi'
+          script: bash .github/scripts/android-emulator-validation.sh
 
             # The lifecycle script seeds a committed active trip, starts the real
             # receiver recovery path, then kills that same app process (not force-stop).
