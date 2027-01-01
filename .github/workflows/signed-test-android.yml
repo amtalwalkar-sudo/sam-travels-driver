@@ -14,10 +14,12 @@ on:
       - 'capacitor.config.*'
       - 'vite.config.*'
       - '.github/workflows/signed-test-android.yml'
+      - '.github/workflows/android-ci.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: signed-test-android-${{ github.ref }}
@@ -120,7 +122,16 @@ jobs:
           printf '%s\n' "$BADGING" | grep -F "package: name='com.samtravels.driver.sandbox'"
           echo "Test APK signature and package identity verified."
 
-      - name: Verify clean install and in-place Test update
+      - name: Download previous permanently signed Test APK
+        uses: actions/download-artifact@v4
+        with:
+          name: sam-travels-driver-test-signed-apk
+          path: previous-test-apk
+          repository: amtalwalkar-sudo/sam-travels-driver
+          run-id: 53078452544
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify clean install and upgrade from previous signed Test APK
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: 'yes'
@@ -133,10 +144,12 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -no-snapshot-save
           script: |
             test -s "$APK_PATH"
-            adb install "$APK_PATH"
+            PREVIOUS_APK="${{ github.workspace }}/previous-test-apk/app-sandbox.apk"
+            test -s "$PREVIOUS_APK"
+            adb install "$PREVIOUS_APK"
             adb install -r "$APK_PATH"
             adb shell pm path com.samtravels.driver.sandbox
-            echo "Test APK clean install and same-certificate update both passed."
+            echo "Previous signed Test APK to new signed Test APK update passed."
 
       - name: Upload permanently signed Test APK
         uses: actions/upload-artifact@v4
