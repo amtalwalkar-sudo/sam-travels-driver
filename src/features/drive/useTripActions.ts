@@ -18,13 +18,13 @@ export function useTripActions(options: Options) {
     options.setMessage('')
     setTripBusy(true)
     try {
-      const location = runtime.runtime.getLatestLocationSnapshot()
+      const location = runtime.getLatestLocationSnapshot()
       const result = await runtime.operations.startPickupLeg(
         formatBusinessTimestamp(),
         location,
       )
       if (result.ok) {
-        if (location) runtime.runtime.requestAddressEnrichment()
+        if (location) runtime.requestAddressEnrichment()
         options.setActiveShift(result.shift)
         options.setMessage('Pickup leg started.')
       } else if (result.reason === 'shift-not-active') {
