@@ -114,7 +114,7 @@ export default tseslint.config(
             {
               regex: '(^|/)app/(?!ui(?:/|$)|components/SwipeAction(?:\\.|/|$)|features/FeatureDefinition(?:\\.|/|$))',
               message:
-                'Feature UI must not import app composition; shared primitives under app/ui are allowed.',
+                'Feature UI must not import app composition; only explicit shared UI and feature contracts are allowed.',
             },
           ],
         },
