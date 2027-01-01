@@ -31,6 +31,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Inspect coordinator test formatting
+        run: |
+          npx prettier --write src/application/backup/BackupCoordinator.test.ts
+          git diff -- src/application/backup/BackupCoordinator.test.ts
+
       - name: Check formatting
         run: npm run format:check
 
