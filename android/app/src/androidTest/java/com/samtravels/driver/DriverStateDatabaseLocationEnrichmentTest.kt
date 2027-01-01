@@ -69,6 +69,50 @@ class DriverStateDatabaseLocationEnrichmentTest {
         }
     }
 
+    @Test
+    fun terminalAddressStatusesPersistAndInvalidSnapshotsAreReturnedForClassification() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        context.stopService(Intent(context, DriverOverlayService::class.java))
+        context.deleteDatabase(DATABASE_NAME)
+        val database = DriverStateDatabase(context)
+        try {
+            val invalid = snapshot("invalid-capture").put("latitude", 91.0)
+            insertFuelSnapshot(database, "fuel-invalid", invalid)
+            insertFuelSnapshot(database, "fuel-no-address", snapshot("no-address-capture"))
+
+            val pending = database.getPendingLocationSnapshots(10)
+            assertEquals(2, pending.size)
+            assertTrue(
+                database.updateLocationSnapshotStatus("invalid-capture", "invalid"),
+            )
+            assertTrue(
+                database.updateLocationSnapshotStatus("no-address-capture", "not-found"),
+            )
+            assertTrue(database.getPendingLocationSnapshots(10).isEmpty())
+
+            val entries = database.getAllFuelEntries().associateBy { it.getString("id") }
+            assertEquals(
+                "invalid",
+                entries.getValue("fuel-invalid").getJSONObject("location")
+                    .getString("addressStatus"),
+            )
+            assertEquals(
+                "not-found",
+                entries.getValue("fuel-no-address").getJSONObject("location")
+                    .getString("addressStatus"),
+            )
+            assertEquals(
+                91.0,
+                entries.getValue("fuel-invalid").getJSONObject("location")
+                    .getDouble("latitude"),
+                0.000001,
+            )
+        } finally {
+            database.close()
+            context.deleteDatabase(DATABASE_NAME)
+        }
+    }
+
     private fun snapshot(id: String) = JSONObject()
         .put("id", id)
         .put("addressStatus", "pending")
