@@ -37,7 +37,7 @@ function createHarness() {
     baseUrl: 'https://backup.test',
     isConfigured: true,
     publicRequest: async <T>() => ({}) as T,
-    request: async <T,>() => ({} as T),
+    request: async <T>() => ({}) as T,
     getStatus: vi.fn(async () => ({ connected: true })),
     listSnapshots: vi.fn(async () => snapshots),
     startAuthorization: vi.fn(async () => 'https://www.dropbox.com/authorize'),
