@@ -1,3 +1,4 @@
+import type { BackupRemoteGateway } from '../../application/backup/BackupPorts'
 import { APP_ENVIRONMENT } from './BackupEnvironment'
 
 export interface SnapshotSummary {
@@ -6,7 +7,7 @@ export interface SnapshotSummary {
   sizeBytes: number
 }
 
-export class BackupWorkerGateway {
+export class BackupWorkerGateway implements BackupRemoteGateway {
   readonly baseUrl: string
 
   constructor(baseUrl = import.meta.env.VITE_BACKUP_WORKER_URL || '') {
