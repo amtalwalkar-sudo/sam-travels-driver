@@ -9,10 +9,7 @@ import {
   formatBusinessTimestamp,
   parseBusinessDateTimeInput,
 } from '../../domain/shared/BusinessTime'
-import { driverOperations } from '../../app/driverOperations'
-import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
-import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
-import { requestAddressEnrichment } from '../../app/addressEnrichment'
+import { useDriverRuntime } from '../runtime/DriverRuntimeContext'
 import {
   clearPendingFuelWrite,
   loadPendingFuelWrite,
@@ -42,6 +39,7 @@ function removeStoredPendingFuelWrite() {
 }
 
 export function FuelShortcut() {
+  const runtime = useDriverRuntime()
   const [pendingFuelWriteLoad] = useState(restorePendingFuelWrite)
   const [pendingFuelWrite, setPendingFuelWrite] =
     useState<PendingFuelWrite | null>(
@@ -106,7 +104,7 @@ export function FuelShortcut() {
       pendingFuelWriteRef.current !== null
     ) {
       setOpen(true)
-      void nativeOverlay.minimize()
+      void runtime.overlay.minimize()
       return
     }
     setMessage('')
@@ -115,7 +113,7 @@ export function FuelShortcut() {
     void nativeOverlay.minimize()
     try {
       const [latest, activeShift] = await Promise.all([
-        driverOperations.getLatestFuelEntry(),
+        runtime.operations.getLatestFuelEntry(),
         driverOperations.getActiveShift(),
       ])
       setLatestOdometerKm(latest?.odometerKm ?? null)
@@ -189,7 +187,7 @@ export function FuelShortcut() {
         // Capture once per logical write. If the bridge reports an uncertain
         // result, retry the exact payload and operation identity; do not take
         // a new GPS point or generate a new receipt key.
-        const location = await captureLocationSnapshot()
+        const location = await runtime.captureLocationSnapshot()
         attempt = {
           submission: {
             amountPaid: Number(amountPaid),
@@ -248,7 +246,7 @@ export function FuelShortcut() {
         setMessage(messages[result.reason])
         return
       }
-      if (attempt.submission.location) requestAddressEnrichment()
+      if (attempt.submission.location) runtime.requestAddressEnrichment()
       clearFuelDraft()
       setOpen(false)
       try {

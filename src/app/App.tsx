@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
-import { startAddressEnrichment } from './addressEnrichment'
-import { startLocationSnapshotPolling } from '../infrastructure/platform/LocationSnapshot'
+import { startAddressEnrichment, requestAddressEnrichment } from './addressEnrichment'
+import { startLocationSnapshotPolling, getLatestLocationSnapshot, captureLocationSnapshot } from '../infrastructure/platform/LocationSnapshot'
 import { OverlayPermissionStartup } from './OverlayPermissionStartup'
 import { FuelShortcut } from '../features/fuel/FuelShortcut'
 import DriveScreen from '../features/drive/DriveScreen'
 import { AppShell } from './AppShell'
 import { BackupAdapterProvider } from './BackupAdapterContext'
 import { createDriverStateRepository } from '../infrastructure/persistence/createDriverStateRepository'
+import { driverOperations } from './driverOperations'
+import { nativeOverlay } from '../infrastructure/platform/OverlayControl'
+import { DriverRuntimeProvider } from '../features/runtime/DriverRuntimeContext'
 import type { BackupRestoreAdapter } from '../application/backup'
 import { featureRegistry, getFeatureById } from './features/featureRegistry'
 import {
@@ -145,11 +148,22 @@ function AppWorkspace() {
     </BackupAdapterProvider>
   )
 }
+const driverRuntime = {
+  operations: driverOperations,
+  overlay: nativeOverlay,
+  getLatestLocationSnapshot,
+  captureLocationSnapshot,
+  requestAddressEnrichment,
+  isNativePlatform: () => Capacitor.isNativePlatform(),
+}
+
 export default function App() {
   useEffect(() => startAddressEnrichment(), [])
   return (
     <OverlayPermissionStartup>
-      <AppWorkspace />
+      <DriverRuntimeProvider value={driverRuntime}>
+        <AppWorkspace />
+      </DriverRuntimeProvider>
     </OverlayPermissionStartup>
   )
 }
