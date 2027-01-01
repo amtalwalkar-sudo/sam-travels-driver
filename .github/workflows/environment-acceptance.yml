@@ -29,7 +29,7 @@ jobs:
               name: 'test',
               base: 'https://sam-travels-backup-test.amtalwalkar.workers.dev',
               pwaOrigin: 'https://test.sam-travels-driver.pages.dev',
-              androidOrigin: 'capacitor://localhost',
+              androidOrigins: ['https://localhost', 'capacitor://localhost'],
             },
             {
               name: 'production',
@@ -48,7 +48,7 @@ jobs:
             assert.equal(new URL(base).hostname, expectedHost,
               `${env.name} Worker URL points to the wrong environment`);
 
-            for (const origin of [env.androidOrigin, env.pwaOrigin]) {
+            for (const origin of [...env.androidOrigins, env.pwaOrigin]) {
               const health = await fetch(`${base}/health`, {
                 headers: { Origin: origin },
                 cache: 'no-store',
@@ -81,13 +81,13 @@ jobs:
             // owner-state binding. It creates only a short-lived OAuth state;
             // it does not connect Dropbox or write/delete any backup snapshot.
             const oauth = await fetch(`${base}/oauth/dropbox/start?platform=android`, {
-              headers: { Origin: env.androidOrigin },
+              headers: { Origin: env.androidOrigins[0] },
               cache: 'no-store',
             });
             assert.equal(oauth.status, 200,
               `${env.name} OAuth start/configuration failed: HTTP ${oauth.status}`);
             assert.equal(oauth.headers.get('x-sam-travels-environment'), env.name);
-            assert.equal(oauth.headers.get('access-control-allow-origin'), env.androidOrigin);
+            assert.equal(oauth.headers.get('access-control-allow-origin'), env.androidOrigins[0]);
             const oauthPayload = await oauth.json();
             assert.ok(
               typeof oauthPayload.authorizationUrl === 'string' &&
@@ -100,7 +100,7 @@ jobs:
             // request can delete data.
             const resetProbe = await fetch(`${base}/v1/backups`, {
               method: 'DELETE',
-              headers: { Origin: env.androidOrigin },
+              headers: { Origin: env.androidOrigins[0] },
               cache: 'no-store',
             });
             assert.equal(resetProbe.status, env.name === 'test' ? 401 : 404,
