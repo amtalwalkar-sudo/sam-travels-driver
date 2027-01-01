@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { startAddressEnrichment } from './addressEnrichment'
+import { startLocationSnapshotPolling } from '../infrastructure/platform/LocationSnapshot'
 import { OverlayPermissionStartup } from './OverlayPermissionStartup'
 import { FuelShortcut } from '../features/fuel/FuelShortcut'
 import DriveScreen from '../features/drive/DriveScreen'
@@ -56,6 +57,7 @@ function AppWorkspace() {
       ? 'backup'
       : navigationRegistry.defaultDestinationId,
   )
+  useEffect(() => startLocationSnapshotPolling(), [])
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
     let active = true
