@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useBackupRuntime } from '../../runtime/BackupRuntimeContext'
 import type { BackupSnapshotSummary } from '../../application/backup/BackupPorts'
+import { useBackupRuntime } from '../../runtime/BackupRuntimeContext'
 
 export function useBackupController() {
   const runtime = useBackupRuntime()
@@ -18,50 +18,51 @@ export function useBackupController() {
 
   const refresh = useCallback(
     async (sessionToken: string) => {
-    const remote = await runtime.coordinator.refresh(sessionToken)
-    setConnected(remote.connected)
-    setHistory(remote.snapshots)
-    return remote.snapshots
+      const remote = await runtime.coordinator.refresh(sessionToken)
+      setConnected(remote.connected)
+      setHistory(remote.snapshots)
+      return remote.snapshots
     },
     [runtime],
   )
 
   const upload = useCallback(
     async (sessionToken: string, force = false) => {
-    if (!navigator.onLine || busy) return
-    setBusy(true)
-    setError('')
-    try {
-      const result = await runtime.coordinator.upload(sessionToken, force)
-      if (!result) return
-      setLast(result.stamp)
-      setNotice(
-        `Backup verified. ${result.retainedCount} snapshots retained.`,
-      )
-      setHistory(result.snapshots)
-      setConnected(true)
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Backup failed.')
-    } finally {
-      setBusy(false)
-    }
+      if (!navigator.onLine || busy) return
+      setBusy(true)
+      setError('')
+      try {
+        const result = await runtime.coordinator.upload(sessionToken, force)
+        if (!result) return
+        setLast(result.stamp)
+        setNotice(
+          `Backup verified. ${result.retainedCount} snapshots retained.`,
+        )
+        setHistory(result.snapshots)
+        setConnected(true)
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : 'Backup failed.')
+      } finally {
+        setBusy(false)
+      }
     },
     [busy, runtime],
   )
 
   const finishTicket = useCallback(
     async (ticket: string) => {
-    const sessionToken = await runtime.gateway.completeAuthorization(ticket)
-    await runtime.session.save(sessionToken)
-    if (runtime.session.isNative) {
-      await runtime.session.scheduleDailyBackup()
-    } else {
-      window.history.replaceState({}, document.title, location.pathname)
-    }
-    setToken(sessionToken)
-    setSessionAvailable(true)
-    setCheckingRemote(true)
-    setNotice('Dropbox connected. Verifying the cloud session…')
+      const sessionToken =
+        await runtime.gateway.completeAuthorization(ticket)
+      await runtime.session.save(sessionToken)
+      if (runtime.session.isNative) {
+        await runtime.session.scheduleDailyBackup()
+      } else {
+        window.history.replaceState({}, document.title, location.pathname)
+      }
+      setToken(sessionToken)
+      setSessionAvailable(true)
+      setCheckingRemote(true)
+      setNotice('Dropbox connected. Verifying the cloud session…')
     },
     [runtime],
   )
