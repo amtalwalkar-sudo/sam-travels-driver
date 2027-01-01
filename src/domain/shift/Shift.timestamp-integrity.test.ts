@@ -14,38 +14,39 @@ const shift: Shift = {
   activeTripId: null,
 }
 
+const startBeforePreviousClose = () =>
+  validateShiftStart(
+    '2026-01-01T09:59:59.999Z',
+    12010,
+    12000,
+    '2026-01-01T10:00:00.000Z',
+  )
+const startAtPreviousClose = () =>
+  validateShiftStart(
+    '2026-01-01T10:00:00.000Z',
+    12010,
+    12000,
+    '2026-01-01T10:00:00.000Z',
+  )
+const endBeforeStateTransition = () =>
+  validateShiftEnd(shift, '2026-01-01T09:59:59.999Z', 12010)
+const endAtStateTransition = () =>
+  validateShiftEnd(shift, '2026-01-01T10:00:00.000Z', 12010)
+
 describe('shift timestamp integrity', () => {
-  it('rejects a new shift before the previous shift ended', () => {
-    expect(
-      validateShiftStart(
-        '2026-01-01T09:59:59.999Z',
-        12010,
-        12000,
-        '2026-01-01T10:00:00.000Z',
-      ),
-    ).toBe('start-before-previous-close')
+  it('rejects overlapping shifts', () => {
+    expect(startBeforePreviousClose()).toBe('start-before-previous-close')
   })
 
-  it('allows a new shift at the previous shift end', () => {
-    expect(
-      validateShiftStart(
-        '2026-01-01T10:00:00.000Z',
-        12010,
-        12000,
-        '2026-01-01T10:00:00.000Z',
-      ),
-    ).toBeNull()
+  it('allows a shift to start at the previous close', () => {
+    expect(startAtPreviousClose()).toBeNull()
   })
 
-  it('rejects ending before the latest driver-state transition', () => {
-    expect(
-      validateShiftEnd(shift, '2026-01-01T09:59:59.999Z', 12010),
-    ).toBe('invalid-end-time')
+  it('rejects ending before the latest state transition', () => {
+    expect(endBeforeStateTransition()).toBe('invalid-end-time')
   })
 
-  it('allows ending at the latest driver-state transition', () => {
-    expect(
-      validateShiftEnd(shift, '2026-01-01T10:00:00.000Z', 12010),
-    ).toBeNull()
+  it('allows ending at the latest state transition', () => {
+    expect(endAtStateTransition()).toBeNull()
   })
 })

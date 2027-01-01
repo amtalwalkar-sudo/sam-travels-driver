@@ -108,9 +108,13 @@ internal class DriverShiftWriteOperation(private val database: DriverStateDataba
             } else if (status == "active") {
                 require(existingStatus == null) { "A shift with this ID already exists." }
                 val previousEndedAt = db.rawQuery(
-                    "SELECT ended_at FROM shifts WHERE status = 'completed' ORDER BY ended_at DESC LIMIT 1",
+                    "SELECT ended_at FROM shifts WHERE status = 'completed'",
                     null,
-                ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                ).use { cursor ->
+                    buildList {
+                        while (cursor.moveToNext()) add(cursor.getString(0))
+                    }.maxByOrNull { BusinessTime.parse(it) }
+                }
                 require(previousEndedAt == null || BusinessTime.parse(startedAt) >= BusinessTime.parse(previousEndedAt)) {
                     "A shift cannot start before the previous shift ends."
                 }

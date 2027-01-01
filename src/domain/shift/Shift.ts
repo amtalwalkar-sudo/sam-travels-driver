@@ -54,10 +54,7 @@ export function validateShiftStart(
   if (!Number.isFinite(startTime)) return 'invalid-start-time'
   if (previousEndedAt != null) {
     const previousEndTime = Date.parse(previousEndedAt)
-    if (
-      !Number.isFinite(previousEndTime) ||
-      startTime < previousEndTime
-    ) {
+    if (!Number.isFinite(previousEndTime) || startTime < previousEndTime) {
       return 'start-before-previous-close'
     }
   }
