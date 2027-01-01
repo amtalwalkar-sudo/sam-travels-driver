@@ -19,7 +19,7 @@ The GitHub Actions workflow `.github/workflows/environment-acceptance.yml` runs 
 
 1. URL identity is pinned to the expected Test or Production Worker hostname.
 2. Health endpoint responds with the expected environment payload and response header.
-3. CORS allows both the Android Capacitor origin and the matching PWA origin.
+3. CORS allows the Android WebView origin (`https://localhost`), the legacy Capacitor origin (`capacitor://localhost`), and the matching PWA origin.
 4. OAuth preflight succeeds for both origins.
 5. OAuth-start completes Worker configuration validation and returns a Dropbox authorization URL.
 6. The unauthenticated reset boundary is correct: Test returns 401 (route exists but requires a session); Production returns 404 (route disabled).
