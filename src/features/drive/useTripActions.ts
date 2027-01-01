@@ -47,7 +47,10 @@ export function useTripActions(options: Options) {
     try {
       const arrivedAt = formatBusinessTimestamp()
       const location = runtime.getLatestLocationSnapshot()
-      const result = await runtime.operations.arriveAtPickup(arrivedAt, location)
+      const result = await runtime.operations.arriveAtPickup(
+        arrivedAt,
+        location,
+      )
       if (result.ok) {
         if (location) runtime.requestAddressEnrichment()
         options.setActiveShift(result.shift)
