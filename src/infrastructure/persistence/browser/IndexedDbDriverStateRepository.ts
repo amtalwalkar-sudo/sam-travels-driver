@@ -1328,17 +1328,6 @@ function transactionReceipt(
   })
 }
 
-function waitForTransaction(
-  transaction: IDBTransaction,
-  message: string,
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve()
-    transaction.onabort = () => reject(transaction.error ?? new Error(message))
-    transaction.onerror = () => reject(transaction.error ?? new Error(message))
-  })
-}
-
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result)
