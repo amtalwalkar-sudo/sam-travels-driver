@@ -31,7 +31,7 @@ export class BackupWorkerGateway implements BackupRemoteGateway {
   }
 
   async getStatus(token: string): Promise<{ connected: boolean }> {
-    return this.request('/v1/backup/status', token)
+    return this.request<{ connected: boolean }>('/v1/backup/status', token)
   }
 
   async listSnapshots(token: string): Promise<SnapshotSummary[]> {
@@ -71,7 +71,7 @@ export class BackupWorkerGateway implements BackupRemoteGateway {
     token: string,
     snapshot: unknown,
   ): Promise<{ verified: true; retainedCount: number }> {
-    return this.request('/v1/backups', token, {
+    return this.request<{ verified: true; retainedCount: number }>('/v1/backups', token, {
       method: 'POST',
       body: JSON.stringify({ snapshot }),
     })
@@ -85,7 +85,7 @@ export class BackupWorkerGateway implements BackupRemoteGateway {
   }
 
   async disconnect(token: string): Promise<void> {
-    await this.request('/v1/dropbox/connection', token, {
+    await this.request<unknown>('/v1/dropbox/connection', token, {
       method: 'DELETE',
     })
   }
