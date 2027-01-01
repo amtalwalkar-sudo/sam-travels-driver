@@ -4,6 +4,7 @@ import type { OperationalCorrection, CorrectionValidationError } from '../../dom
 import { applyCorrections, validateCorrection } from '../../domain/corrections/Correction'
 import { createEntityId } from '../../domain/shared/EntityId'
 import { createOperationId } from '../shared/OperationId'
+import { DriverOperationsReadModel } from './DriverOperationsReadModel'
 
 /** Internal cohesive use-case group. The public engine remains the sole application facade. */
 export class DriverCorrectionUseCase {
@@ -23,7 +24,7 @@ export class DriverCorrectionUseCase {
 
     try {
       const [source, existingCorrections] = await Promise.all([
-        this.getTimelineSource(),
+        new DriverOperationsReadModel(this.repository).getTimelineSource(),
         this.repository.getAllCorrections(),
       ])
       const latestForField = existingCorrections
