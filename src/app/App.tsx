@@ -17,7 +17,7 @@ import { BackupAdapterProvider } from './BackupAdapterContext'
 import { createDriverStateRepository } from '../infrastructure/persistence/createDriverStateRepository'
 import { driverOperations } from './driverOperations'
 import { nativeOverlay } from '../infrastructure/platform/OverlayControl'
-import { DriverRuntimeProvider } from '../features/runtime/DriverRuntimeContext'
+import { DriverRuntimeProvider } from '../runtime/DriverRuntimeContext'
 import type { BackupRestoreAdapter } from '../application/backup'
 import { featureRegistry, getFeatureById } from './features/featureRegistry'
 import {
