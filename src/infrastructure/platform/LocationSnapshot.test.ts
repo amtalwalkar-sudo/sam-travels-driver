@@ -9,9 +9,9 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
   it('uses a background-polled fix immediately without requesting a new fix on the event path', () => {
+    vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-26T06:00:10.000Z'))
     const position = makePosition(Date.now() - 2_000)
-    const success = vi.fn()
     const clearWatch = vi.fn()
     const watchPosition = vi.fn((callback: PositionCallback) => {
       callback(position)
@@ -39,7 +39,6 @@ afterEach(() => {
       longitude: 72.8777,
       accuracyMeters: 12,
     })
-    expect(success).not.toHaveBeenCalled()
     stop()
     expect(clearWatch).toHaveBeenCalledWith(17)
   })
