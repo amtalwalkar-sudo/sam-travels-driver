@@ -1,8 +1,5 @@
 import type { DriverStateRepository } from '../ports/DriverStateRepository'
-import type {
-  FuelEntry,
-  FuelSubmission,
-} from '../../domain/fuel/FuelEntry'
+import type { FuelEntry, FuelSubmission } from '../../domain/fuel/FuelEntry'
 import {
   calculateFuelQuantity,
   validateFuelSubmission,
