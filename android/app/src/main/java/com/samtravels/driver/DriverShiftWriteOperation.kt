@@ -129,13 +129,14 @@ internal class DriverShiftWriteOperation(private val database: DriverStateDataba
                         cursor.getString(2), cursor.getString(3), cursor.getString(4),
                     )
                 } ?: throw IllegalArgumentException("The active shift could not be found.")
-                val currentStateEnteredAt = current[4]
+                val currentStateEnteredAt = requireNotNull(current[4]) {
+                    "The active shift has no state transition timestamp."
+                }
                 require(
                     current[0] == startedAt &&
                         current[1] == startOdometer.toString() &&
                         current[2] == "idle" &&
                         current[3] == null &&
-                        currentStateEnteredAt != null &&
                         BusinessTime.parse(endedAt) >= BusinessTime.parse(currentStateEnteredAt),
                 ) { "Only the active shift in Idle can be completed." }
             }
