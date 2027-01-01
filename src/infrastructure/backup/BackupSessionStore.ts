@@ -62,7 +62,7 @@ class NativeBackupSessionStore implements BackupSessionPort {
   }
 }
 
-class BrowserBackupSessionStore implements BackupSessionStore {
+class BrowserBackupSessionStore implements BackupSessionPort {
   readonly isNative = false
 
   async get(): Promise<string | null> {
