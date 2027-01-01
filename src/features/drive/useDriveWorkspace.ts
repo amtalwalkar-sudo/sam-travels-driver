@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Shift } from '../../domain/shift/Shift'
 import type { Trip } from '../../domain/trip/Trip'
-import { driverOperations } from '../../app/driverOperations'
+import { useDriverRuntime } from '../runtime/DriverRuntimeContext'
 import { restoreDriveWorkspace } from './restoreDriveWorkspace'
 
 export function shouldRefreshDriveWorkspace(
@@ -12,6 +12,7 @@ export function shouldRefreshDriveWorkspace(
 }
 
 export function useDriveWorkspace() {
+  const { operations } = useDriverRuntime()
   const [activeShift, setActiveShift] = useState<Shift | null>(null)
   const activeShiftRef = useRef<Shift | null>(null)
   activeShiftRef.current = activeShift
@@ -30,7 +31,7 @@ export function useDriveWorkspace() {
     const restore = () => {
       const generation = ++refreshGeneration
       void restoreDriveWorkspace(
-        driverOperations,
+        operations,
         {
           setActiveShift,
           setPendingFareTrip,

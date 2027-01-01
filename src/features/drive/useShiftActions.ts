@@ -1,11 +1,8 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Capacitor } from '@capacitor/core'
 import type { Shift } from '../../domain/shift/Shift'
-import { driverOperations } from '../../app/driverOperations'
-import { getLatestLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
 import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
-import { requestAddressEnrichment } from '../../app/addressEnrichment'
+import { useDriverRuntime } from '../runtime/DriverRuntimeContext'
 
 interface Options {
   setActiveShift: (shift: Shift | null) => void
@@ -19,6 +16,7 @@ interface Options {
 }
 
 export function useShiftActions(options: Options) {
+  const runtime = useDriverRuntime()
   const [saving, setSaving] = useState(false)
   const [ending, setEnding] = useState(false)
 
@@ -31,14 +29,14 @@ export function useShiftActions(options: Options) {
     setSaving(true)
     try {
       const startedAt = formatBusinessTimestamp()
-      const startLocation = getLatestLocationSnapshot()
-      const result = await driverOperations.startShift(
+      const startLocation = runtime.getLatestLocationSnapshot()
+      const result = await runtime.operations.startShift(
         startedAt,
         Number(odometer),
         startLocation,
       )
       if (result.ok) {
-        if (startLocation) requestAddressEnrichment()
+        if (startLocation) runtime.requestAddressEnrichment()
         options.setActiveShift(result.shift)
         options.setPreviousShift(null)
         options.setEndOdometer('')
@@ -123,7 +121,7 @@ export function useShiftActions(options: Options) {
       options.setOdometerConfirmed(false)
       options.setEndOdometer('')
       options.setMessage('Shift ended and saved on this device.')
-      if (Capacitor.isNativePlatform()) {
+      if (runtime.isNativePlatform()) {
         try {
           await options.stopOverlayAfterShiftEnd()
         } catch {

@@ -9,7 +9,7 @@ import {
   readFareDraft,
   writeFareDraft,
 } from './fareDraft'
-import { driverOperations } from '../../app/driverOperations'
+import { useDriverRuntime } from '../runtime/DriverRuntimeContext'
 import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
 import { restoreOverlayAfterCommittedAction } from './restoreOverlayAfterCommittedAction'
 
@@ -30,6 +30,7 @@ function persistenceErrorMessage(error: unknown): string {
 }
 
 export function useFareActions(options: Options) {
+  const { operations } = useDriverRuntime()
   const [fareAmount, setFareAmount] = useState('')
   const [tollAmount, setTollAmount] = useState('')
   const [parkingAmount, setParkingAmount] = useState('')
@@ -74,7 +75,7 @@ export function useFareActions(options: Options) {
     options.setMessage('')
     setFareBusy(true)
     try {
-      const result = await driverOperations.submitFare(
+      const result = await operations.submitFare(
         {
           fareAmount: Number(fareAmount),
           tollAmount: tollAmount.trim() ? Number(tollAmount) : 0,

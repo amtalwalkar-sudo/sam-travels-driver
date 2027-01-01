@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { Capacitor } from '@capacitor/core'
 import type { Shift } from '../../domain/shift/Shift'
-import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
+import { useDriverRuntime } from '../runtime/DriverRuntimeContext'
 import { getOverlayLifecycleAction } from './overlayLifecycle'
 
 interface Options {
@@ -17,12 +16,13 @@ export function useDriveOverlay({
   workspaceRestored,
   setMessage,
 }: Options) {
+  const runtime = useDriverRuntime()
   const generation = useRef(0)
   const syncQueue = useRef<Promise<void>>(Promise.resolve())
   const hasActiveShift = activeShift !== null
 
   const synchronize = useCallback(() => {
-    if (loading || !workspaceRestored || !Capacitor.isNativePlatform()) {
+    if (loading || !workspaceRestored || !runtime.isNativePlatform()) {
       return
     }
 
@@ -30,7 +30,7 @@ export function useDriveOverlay({
     const task = syncQueue.current.then(async () => {
       if (currentGeneration !== generation.current) return
       try {
-        const status = await nativeOverlay.getStatus()
+        const status = await runtime.overlay.getStatus()
         if (currentGeneration !== generation.current || !status.supported) {
           return
         }

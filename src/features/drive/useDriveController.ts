@@ -6,11 +6,12 @@ import { useShiftActions } from './useShiftActions'
 import { useTripActions } from './useTripActions'
 import { useFareActions } from './useFareActions'
 import { useCancellationActions } from './useCancellationActions'
-import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
+import { useDriverRuntime } from '../runtime/DriverRuntimeContext'
 
 export function useDriveController({
   screenActive = true,
 }: { screenActive?: boolean } = {}) {
+  const runtime = useDriverRuntime()
   const workspace = useDriveWorkspace()
   const stateTimer = useDriveClock(
     workspace.activeShift?.stateEnteredAt,
@@ -38,7 +39,7 @@ export function useDriveController({
     setMessage: workspace.setMessage,
   })
   const restoreSwipeBarAfterFormSubmit = () =>
-    nativeOverlay.restoreSwipeBarAfterFormSubmit()
+    runtime.overlay.restoreSwipeBarAfterFormSubmit()
 
   const cancellations = useCancellationActions({
     activeShift: workspace.activeShift,

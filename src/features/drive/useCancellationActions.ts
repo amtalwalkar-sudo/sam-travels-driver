@@ -2,10 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import type { CancellationType } from '../../domain/trip/Cancellation'
 import type { Shift } from '../../domain/shift/Shift'
-import { driverOperations } from '../../app/driverOperations'
-import { getLatestLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
 import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
-import { requestAddressEnrichment } from '../../app/addressEnrichment'
 import {
   cancellationDraftKey,
   clearCancellationDraft,
@@ -14,6 +11,7 @@ import {
   writeCancellationDraft,
 } from './cancellationDraft'
 import { restoreOverlayAfterCommittedAction } from './restoreOverlayAfterCommittedAction'
+import { useDriverRuntime } from '../runtime/DriverRuntimeContext'
 
 interface Options {
   activeShift: Shift | null
@@ -23,6 +21,7 @@ interface Options {
 }
 
 export function useCancellationActions(options: Options) {
+  const runtime = useDriverRuntime()
   const { activeShift, setActiveShift, setMessage } = options
   const key = cancellationDraftKey(activeShift)
   const [showCancellationForm, setShowCancellationForm] = useState(false)
@@ -75,10 +74,10 @@ export function useCancellationActions(options: Options) {
     setMessage('')
     setCancellationBusy(true)
     try {
-      const location = getLatestLocationSnapshot()
+      const location = runtime.getLatestLocationSnapshot()
       const eventAt = formatBusinessTimestamp()
       const recordedAt = formatBusinessTimestamp()
-      const result = await driverOperations.submitCancellation(
+      const result = await runtime.operations.submitCancellation(
         { cancellationType, feeAmount: Number(cancellationFee) },
         eventAt,
         recordedAt,
@@ -94,7 +93,7 @@ export function useCancellationActions(options: Options) {
         )
         return
       }
-      if (location) requestAddressEnrichment()
+      if (location) runtime.requestAddressEnrichment()
       clearCancellationDraft(getCancellationDraftStorage(), key)
       setActiveShift(result.shift)
       setShowCancellationForm(false)
