@@ -98,4 +98,6 @@ internal class DriverOverlayStatePresenter(
     }
 
 
+    private fun dp(value: Int): Int =
+        (value * context.resources.displayMetrics.density).toInt()
 }
