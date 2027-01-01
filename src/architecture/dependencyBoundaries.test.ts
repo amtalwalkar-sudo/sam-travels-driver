@@ -173,11 +173,11 @@ function getViolation(
   if (
     sourceFeature &&
     target.startsWith('src/app/') &&
-    !targetsAny(target, [
-      'src/app/ui',
-      'src/app/components/SwipeAction',
-      'src/app/features/FeatureDefinition',
-    ])
+    !(
+      isWithin(target, 'src/app/ui') ||
+      target.startsWith('src/app/components/SwipeAction.') ||
+      target.startsWith('src/app/features/FeatureDefinition.')
+    )
   ) {
     return 'features must depend on application contracts, not app composition or platform wiring'
   }
