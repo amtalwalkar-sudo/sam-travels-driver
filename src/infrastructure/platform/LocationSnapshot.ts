@@ -5,11 +5,11 @@ import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
 /**
  * Best-effort, point-in-time location capture. Permission, provider and timeout
  * failures resolve to null and never reject an operational command.
- * Android may need several seconds for a fresh fix; a recent cached fix is
- * acceptable for a point-in-time operational snapshot.
+ * Operational state changes must remain responsive. Prefer a recent cached
+ * fix and cap fresh location lookup so GPS never blocks a driver action.
  */
 export async function captureLocationSnapshot(
-  timeoutMs = 4_000,
+  timeoutMs = 1_000,
 ): Promise<PendingGeoLocationSnapshot | null> {
   if (typeof navigator === 'undefined' || !navigator.geolocation) {
     return null
