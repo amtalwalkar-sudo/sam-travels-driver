@@ -1,15 +1,7 @@
+import type { BackupMetadataPort } from '../../application/backup/BackupPorts'
 import { BACKUP_METADATA_KEYS } from './BackupEnvironment'
 
-export interface BackupMetadataStore {
-  getLastSuccess(): string | null
-  setLastSuccess(value: string): void
-  clearLastSuccess(): void
-  isCleanResetMarked(): boolean
-  markCleanReset(): void
-  clearCleanReset(): void
-}
-
-export class LocalStorageBackupMetadataStore implements BackupMetadataStore {
+export class LocalStorageBackupMetadataStore implements BackupMetadataPort {
   getLastSuccess(): string | null {
     return localStorage.getItem(BACKUP_METADATA_KEYS.lastSuccess)
   }
