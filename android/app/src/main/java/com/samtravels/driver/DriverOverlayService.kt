@@ -7,27 +7,14 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.graphics.PixelFormat
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
-import android.os.SystemClock
 import android.provider.Settings
-import android.view.Gravity
-import android.view.MotionEvent
-import android.view.View
 import android.view.WindowManager
-import android.webkit.WebViewClient
-import android.widget.Button
-import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.core.app.NotificationCompat
-import java.time.Instant
 
 /**
  * Floating companion to the PWA. A private headless WebView runs the same
@@ -38,13 +25,9 @@ class DriverOverlayService : Service() {
     private lateinit var database: DriverStateDatabase
     private lateinit var locationCapture: DriverOverlayLocationCapture
     private lateinit var engineHost: DriverOverlayEngineHost
-    private var overlayView: View? = null
     private lateinit var formHost: DriverOverlayFormHost
     private lateinit var statePresenter: DriverOverlayStatePresenter
-    private var bubbleView: TextView? = null
-    private var stateLabel: TextView? = null
-    private var swipeBarView: FrameLayout? = null
-    private var cancellationButton: Button? = null
+    private lateinit var windowPresenter: DriverOverlayWindowPresenter
     private lateinit var refreshThread: HandlerThread
     private lateinit var refreshHandler: Handler
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -72,6 +55,19 @@ class DriverOverlayService : Service() {
             { statePresenter.currentState() },
             { mainHandler.post { removeFloatingViews(); showOverlay() } },
         )
+        windowPresenter = DriverOverlayWindowPresenter(
+            applicationContext,
+            windowManager,
+            database,
+            statePresenter,
+            object : DriverOverlayWindowPresenter.Callbacks {
+                override fun performCurrentStateAction() = this@DriverOverlayService.performCurrentStateAction()
+                override fun openFareForm() = this@DriverOverlayService.openFareFormSafely()
+                override fun openCancellationForm() = this@DriverOverlayService.openCancellationFormSafely()
+                override fun canCancelPickup(): Boolean = this@DriverOverlayService.canCancelPickup()
+                override fun onWindowShown() = this@DriverOverlayService.startStateRefresh()
+            },
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -98,15 +94,15 @@ class DriverOverlayService : Service() {
         }
         DriverOverlayServiceState.isRunning = true
         if (intent?.action == ACTION_MINIMIZE) {
-            if (overlayView != null) minimizeOverlay()
+            if (windowPresenter.hasOverlay()) minimizeOverlay()
             return START_STICKY
         }
         if (intent?.action == ACTION_EXPAND) {
-            if (bubbleView != null) expandOverlay()
-            else if (overlayView == null) showOverlay()
+            if (windowPresenter.hasBubble()) expandOverlay()
+            else if (!windowPresenter.hasOverlay()) showOverlay()
             return START_STICKY
         }
-        if (DriverOverlayWindowPolicy.shouldCreateSwipeBar(overlayView != null, bubbleView != null)) {
+        if (windowPresenter.shouldCreateSwipeBar()) {
             showOverlay()
         }
         return START_STICKY
@@ -164,335 +160,15 @@ class DriverOverlayService : Service() {
         }
     }
 
-    private fun showOverlay() {
-        // Service start intents may be delivered repeatedly. Never create a
-        // second window for the same service instance, and re-check persisted
-        // state immediately before publishing a new overlay.
-        if (!DriverOverlayWindowPolicy.shouldCreateSwipeBar(overlayView != null, bubbleView != null)) return
-        if (!Settings.canDrawOverlays(this)) {
-            LocalDiagnostics.record(applicationContext, "overlay.show.permission_unavailable")
-            return
-        }
-        val activeShift = runCatching { database.getActiveShift() }.getOrElse {
-            LocalDiagnostics.record(applicationContext, "overlay.show.database_read_failed", it)
-            return
-        }
-        if (!DriverLifecycleRecoveryPolicy.shouldRestoreOverlay(activeShift?.toRecoveryState(), true)) {
-            LocalDiagnostics.record(applicationContext, "overlay.show.stale_state_rejected")
-            return
-        }
-        val label = TextView(this).apply {
-            text = statePresenter.overlayLabel()
-            textSize = 13f
-            maxLines = 2
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(0xFFFFFFFF.toInt())
-            gravity = Gravity.CENTER
-            setPadding(dp(72), dp(12), dp(20), dp(12))
-        }
-        val handle = TextView(this).apply {
-            text = "›"
-            textSize = 34f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(0xFFFFFFFF.toInt())
-            gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
-                setColor(0xFF176DA8.toInt())
-                shape = GradientDrawable.OVAL
-                setStroke(dp(1), 0x99FFFFFF.toInt())
-            }
-            contentDescription = "Swipe handle. Drag right to perform the current driver action."
-            elevation = dp(3).toFloat()
-        }
-        val swipeBar = FrameLayout(this).apply {
-            minimumHeight = dp(SWIPE_BAR_HEIGHT_DP)
-            background = statePresenter.stateBackground(currentState(), 0xB8)
-            contentDescription = "Full-width swipe bar. Drag the round handle to the right and release to continue."
-            // Tap handling is performed by the shared gesture listener below.
-            addView(
-                label,
-                FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                ),
-            )
-            addView(
-                handle,
-                FrameLayout.LayoutParams(
-                    dp(SWIPE_HANDLE_SIZE_DP),
-                    dp(SWIPE_HANDLE_SIZE_DP),
-                    Gravity.START or Gravity.CENTER_VERTICAL,
-                ).apply {
-                    marginStart = dp(8)
-                },
-            )
-        }
+    private fun showOverlay() = windowPresenter.showOverlay()
 
-        val cancel = Button(this).apply {
-            text = "CANCEL PICKUP"
-            isAllCaps = true
-            setOnClickListener { openCancellationFormSafely() }
-            visibility = if (canCancelPickup()) View.VISIBLE else View.GONE
-            contentDescription = "Open cancellation entry before Start Ride"
-        }
+    private fun minimizeOverlay() = windowPresenter.minimizeOverlay()
 
-        val actionRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            setPadding(dp(8), 0, dp(8), dp(6))
-            addView(
-                cancel,
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                ),
-            )
-        }
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, 0, 0)
-            background = GradientDrawable().apply {
-                setColor(0xA814202C.toInt())
-                cornerRadius = dp(16).toFloat()
-            }
-            addView(
-                swipeBar,
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    dp(SWIPE_BAR_HEIGHT_DP),
-                ),
-            )
-            addView(
-                actionRow,
-                LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                ),
-            )
-        }
-
-        val params = overlayLayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-        ).apply {
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            x = 0
-            y = dp(140)
-        }
-
-        attachFullBarGesture(swipeBar, handle, label, container, params)
-        windowManager.addView(container, params)
-        overlayView = container
-        stateLabel = label
-        swipeBarView = swipeBar
-        cancellationButton = cancel
-        startStateRefresh()
-    }
-
-    private fun attachFullBarGesture(
-        bar: FrameLayout,
-        handle: TextView,
-        label: TextView,
-        windowView: View,
-        params: WindowManager.LayoutParams,
-    ) {
-        var downX = 0f
-        var downY = 0f
-        var startY = 0
-        var gestureMode = GESTURE_NONE
-        val touchSlop = android.view.ViewConfiguration.get(this).scaledTouchSlop.toFloat()
-
-        // Android dispatches touches to the deepest child under the finger.
-        // Attach the same recognizer to the bar, label and handle so a swipe
-        // behaves identically no matter where the driver starts it.
-        val gestureListener = View.OnTouchListener { _, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    downX = event.rawX
-                    downY = event.rawY
-                    startY = params.y
-                    gestureMode = GESTURE_NONE
-                    true
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    val dx = event.rawX - downX
-                    val dy = event.rawY - downY
-                    if (gestureMode == GESTURE_NONE &&
-                        OverlayGesturePolicy.exceedsTouchSlop(dx, dy, touchSlop)
-                    ) {
-                        gestureMode = if (OverlayGesturePolicy.isVerticalDrag(dx, dy)) {
-                            GESTURE_VERTICAL
-                        } else {
-                            GESTURE_HORIZONTAL
-                        }
-                    }
-
-                    when (gestureMode) {
-                        GESTURE_VERTICAL -> {
-                            params.y = startY + dy.toInt()
-                            runCatching { windowManager.updateViewLayout(windowView, params) }
-                        }
-                        GESTURE_HORIZONTAL -> {
-                            val maxTranslation =
-                                (bar.width - handle.width - dp(16)).coerceAtLeast(0).toFloat()
-                            handle.translationX = dx.coerceIn(0f, maxTranslation)
-                            label.text =
-                                if (dx >= dp(SWIPE_ACTIVATION_DP)) {
-                                    "RELEASE TO CONTINUE  →"
-                                } else if (dx > 0) {
-                                    "SWIPE RIGHT TO CONTINUE"
-                                } else {
-                                    overlayLabel()
-                                }
-                        }
-                    }
-                    true
-                }
-                MotionEvent.ACTION_UP -> {
-                    val dx = event.rawX - downX
-                    val dy = event.rawY - downY
-                    // Decide from the completed gesture's actual displacement,
-                    // not only the intermediate MOVE classification. This avoids
-                    // a valid quick swipe falling through to a click action.
-                    when {
-                        OverlayGesturePolicy.shouldActivateSwipe(dx, dy, dp(SWIPE_ACTIVATION_DP).toFloat()) -> {
-                            performCurrentStateAction()
-                        }
-                        gestureMode == GESTURE_VERTICAL && params.y < -dp(28) -> {
-                            minimizeOverlay()
-                        }
-                        OverlayGesturePolicy.isTap(dx, dy, touchSlop) &&
-                            currentState() == "fare-pending" -> {
-                            android.util.Log.d(
-                                "DriverOverlay",
-                                "Fare-pending tap received; opening shared React fare form.",
-                            )
-                            openFareFormSafely()
-                        }
-                        // Taps in other states and incomplete swipes are intentional no-ops.
-                        // They must never launch/foreground the PWA MainActivity.
-                    }
-                    handle.animate().translationX(0f).setDuration(120).start()
-                    label.text = overlayLabel()
-                    gestureMode = GESTURE_NONE
-                    true
-                }
-                MotionEvent.ACTION_CANCEL -> {
-                    handle.animate().translationX(0f).setDuration(120).start()
-                    label.text = overlayLabel()
-                    gestureMode = GESTURE_NONE
-                    true
-                }
-                else -> true
-            }
-        }
-        bar.setOnTouchListener(gestureListener)
-        handle.setOnTouchListener(gestureListener)
-        label.setOnTouchListener(gestureListener)
-    }
-
-    private fun minimizeOverlay() {
-        val old = overlayView ?: return
-        runCatching { windowManager.removeView(old) }
-        overlayView = null
-        stateLabel = null
-        swipeBarView = null
-        cancellationButton = null
-        showBubble()
-        startStateRefresh()
-    }
-
-    private fun showBubble() {
-        val bubble = TextView(this).apply {
-            text = statePresenter.currentTimer()
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(0xFFFFFFFF.toInt())
-            gravity = Gravity.CENTER
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = stateBackground(currentState(), 0xE8)
-            contentDescription = "Sam Travels state timer bubble. Tap to expand. Drag to dock at either screen edge."
-            setOnClickListener { expandOverlay() }
-        }
-        val params = overlayLayoutParams(dp(BUBBLE_WIDTH_DP), dp(BUBBLE_HEIGHT_DP)).apply {
-            gravity = Gravity.TOP or Gravity.END
-            x = dp(4)
-            y = dp(180)
-        }
-        attachBubbleGesture(bubble, params)
-        windowManager.addView(bubble, params)
-        bubbleView = bubble
-    }
-
-    private fun attachBubbleGesture(
-        bubble: View,
-        params: WindowManager.LayoutParams,
-    ) {
-        var downX = 0f
-        var downY = 0f
-        var moved = false
-
-        bubble.setOnTouchListener { view, event ->
-            when (event.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    downX = event.rawX
-                    downY = event.rawY
-                    moved = false
-                    true
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    val dx = event.rawX - downX
-                    val dy = event.rawY - downY
-                    if (OverlayGesturePolicy.isBubbleDrag(dx, dy, dp(8).toFloat())) moved = true
-                    if (moved) {
-                        params.gravity = Gravity.TOP or Gravity.START
-                        params.x = OverlayGesturePolicy.bubbleX(
-                            event.rawX,
-                            dp(BUBBLE_WIDTH_DP),
-                            resources.displayMetrics.widthPixels,
-                        )
-                        params.y = OverlayGesturePolicy.bubbleY(
-                            event.rawY,
-                            dp(BUBBLE_HEIGHT_DP),
-                        )
-                        runCatching { windowManager.updateViewLayout(view, params) }
-                    }
-                    true
-                }
-                MotionEvent.ACTION_UP -> {
-                    if (!moved) {
-                        view.performClick()
-                    } else {
-                        val dockRight = OverlayGesturePolicy.shouldDockRight(event.rawX, resources.displayMetrics.widthPixels)
-                        params.gravity = Gravity.TOP or (if (dockRight) Gravity.END else Gravity.START)
-                        params.x = dp(4)
-                        params.y = params.y.coerceAtLeast(0)
-                        runCatching { windowManager.updateViewLayout(view, params) }
-                    }
-                    true
-                }
-                MotionEvent.ACTION_CANCEL -> true
-                else -> true
-            }
-        }
-    }
-
-    private fun expandOverlay() {
-        bubbleView?.let { runCatching { windowManager.removeView(it) } }
-        bubbleView = null
-        showOverlay()
-    }
+    private fun expandOverlay() = windowPresenter.expandOverlay()
 
     private fun removeFloatingViews() {
-        overlayView?.let { runCatching { windowManager.removeView(it) } }
-        bubbleView?.let { runCatching { windowManager.removeView(it) } }
+        if (::windowPresenter.isInitialized) windowPresenter.removeFloatingViews()
         if (::formHost.isInitialized) formHost.destroy()
-        overlayView = null
-        bubbleView = null
-        stateLabel = null
-        swipeBarView = null
-        cancellationButton = null
     }
 
     /**
@@ -508,13 +184,12 @@ class DriverOverlayService : Service() {
                     "DriverOverlay",
                     "DriverOperationsEngine rejected swipe: ${result.optString("reason")}",
                 )
-                return@requestEngineCommand
+                return@requestCommand
             }
             when (result.optString("nextAction")) {
                 "open-fare-form" -> openFareFormSafely()
                 else -> {
-                    stateLabel?.text = overlayLabel()
-                    swipeBarView?.background = stateBackground(currentState(), 0xB8)
+                    windowPresenter.render(statePresenter.currentState(), statePresenter.currentTimer())
                 }
             }
         }
@@ -548,7 +223,7 @@ class DriverOverlayService : Service() {
      */
     private fun showSharedForm(formType: String) {
         removeFloatingViews()
-        overlayView = formHost.show(formType)
+        windowPresenter.setFormView(formHost.show(formType))
     }
 
     private fun startStateRefresh() {
@@ -589,21 +264,10 @@ class DriverOverlayService : Service() {
                     }
                     return
                 }
-                val updatedTimer = currentTimer()
+                val updatedTimer = statePresenter.currentTimer()
                 val state = activeShift.optString("driverState", "idle")
                 mainHandler.post {
-                    stateLabel?.let { label ->
-                        if (label.text.toString() != overlayLabel()) {
-                            label.text = overlayLabel()
-                        }
-                    }
-                    swipeBarView?.background = stateBackground(state, 0xB8)
-                    cancellationButton?.visibility =
-                        if (canCancelPickup()) View.VISIBLE else View.GONE
-                    bubbleView?.let { bubble ->
-                        bubble.text = updatedTimer
-                        bubble.background = stateBackground(state, 0xE8)
-                    }
+                    windowPresenter.render(state, updatedTimer)
                 }
                 refreshHandler.postDelayed(this, STATE_REFRESH_INTERVAL_MS)
             }
@@ -619,23 +283,6 @@ class DriverOverlayService : Service() {
     }.getOrDefault(false)
 
 
-    private fun overlayLayoutParams(width: Int, height: Int): WindowManager.LayoutParams =
-        WindowManager.LayoutParams(
-            width,
-            height,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            } else {
-                WindowManager.LayoutParams.TYPE_PHONE
-            },
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT,
-        )
-
-    private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density).toInt()
-
     companion object {
         const val ACTION_START = "com.samtravels.driver.overlay.START"
         const val ACTION_STOP = "com.samtravels.driver.overlay.STOP"
@@ -645,15 +292,6 @@ class DriverOverlayService : Service() {
         private const val CHANNEL_ID = "driver-floating-bar"
         private const val NOTIFICATION_ID = 4102
         private const val STATE_REFRESH_INTERVAL_MS = 1_000L
-        private const val GESTURE_NONE = 0
-        private const val GESTURE_HORIZONTAL = 1
-        private const val GESTURE_VERTICAL = 2
-        // A fixed dp threshold keeps the swipe usable across narrow and wide phones.
-        private const val SWIPE_ACTIVATION_DP = 64
-        private const val BUBBLE_WIDTH_DP = 76
-        private const val BUBBLE_HEIGHT_DP = 56
-        private const val SWIPE_BAR_HEIGHT_DP = 72
-        private const val SWIPE_HANDLE_SIZE_DP = 52
     }
 }
 
