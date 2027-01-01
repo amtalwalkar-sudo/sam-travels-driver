@@ -120,6 +120,9 @@ internal class DriverShiftWriteOperation(private val database: DriverStateDataba
                 }
             } else {
                 require(existingStatus == "active") { "Only the active shift can be completed." }
+                val completedEndedAt = requireNotNull(endedAt) {
+                    "A completed shift requires an end timestamp."
+                }
                 val current = db.rawQuery(
                     "SELECT started_at, start_odometer_km, driver_state, active_trip_id, state_entered_at FROM shifts WHERE id = ? LIMIT 1",
                     arrayOf(id),
@@ -137,7 +140,7 @@ internal class DriverShiftWriteOperation(private val database: DriverStateDataba
                         current[1] == startOdometer.toString() &&
                         current[2] == "idle" &&
                         current[3] == null &&
-                        BusinessTime.parse(endedAt) >= BusinessTime.parse(currentStateEnteredAt),
+                        BusinessTime.parse(completedEndedAt) >= BusinessTime.parse(currentStateEnteredAt),
                 ) { "Only the active shift in Idle can be completed." }
             }
 
