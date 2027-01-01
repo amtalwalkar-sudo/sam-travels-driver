@@ -9,11 +9,7 @@ export function shouldRefreshDriveWorkspace(
   visibilityState: DocumentVisibilityState,
   screenActive = true,
 ): boolean {
-  return (
-    screenActive &&
-    activeShift !== null &&
-    visibilityState === 'visible'
-  )
+  return screenActive && activeShift !== null && visibilityState === 'visible'
 }
 
 export function useDriveWorkspace({
