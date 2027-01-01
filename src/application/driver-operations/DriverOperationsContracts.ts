@@ -21,6 +21,7 @@ export type StartShiftResult =
         | 'invalid-start-time'
         | 'invalid-start-odometer'
         | 'start-odometer-before-previous-close'
+        | 'start-before-previous-close'
     }
 
 export type EndShiftResult =

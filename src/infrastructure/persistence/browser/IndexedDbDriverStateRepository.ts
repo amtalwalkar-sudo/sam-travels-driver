@@ -739,7 +739,7 @@ export class IndexedDbDriverStateRepository
                 previousEnd == null ||
                 Date.parse(shift.startedAt) >= Date.parse(previousEnd)
               ) {
-                persistShift()
+                persistShift(active)
                 return
               }
               failure = new Error(
@@ -755,11 +755,11 @@ export class IndexedDbDriverStateRepository
             }
             return
           }
-          persistShift()
+          persistShift(active)
         }
 
-        const persistShift = () => {
-          if (shift.status === 'completed' && active?.id !== shift.id) {
+        const persistShift = (activeShift: Shift | undefined) => {
+          if (shift.status === 'completed' && activeShift?.id !== shift.id) {
             failure = new Error('The shift is no longer active.')
             transaction.abort()
             return
