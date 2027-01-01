@@ -351,7 +351,7 @@ fun showOverlay() {
                         params.x = OverlayGesturePolicy.bubbleX(
                             event.rawX,
                             dp(BUBBLE_WIDTH_DP),
-                            context.context.resources.displayMetrics.widthPixels,
+                            context.resources.displayMetrics.widthPixels,
                         )
                         params.y = OverlayGesturePolicy.bubbleY(
                             event.rawY,
@@ -365,7 +365,7 @@ fun showOverlay() {
                     if (!moved) {
                         view.performClick()
                     } else {
-                        val dockRight = OverlayGesturePolicy.shouldDockRight(event.rawX, context.context.resources.displayMetrics.widthPixels)
+                        val dockRight = OverlayGesturePolicy.shouldDockRight(event.rawX, context.resources.displayMetrics.widthPixels)
                         params.gravity = Gravity.TOP or (if (dockRight) Gravity.END else Gravity.START)
                         params.x = dp(4)
                         params.y = params.y.coerceAtLeast(0)
