@@ -20,6 +20,8 @@ android {
         jvmTarget = '21'
     }
     compileSdk rootProject.ext.compileSdkVersion
+    // Keep Production instrumentation on debug by default; CI can select the isolated sandbox variant.
+    testBuildType (project.hasProperty("androidTestBuildType") ? project.property("androidTestBuildType").toString() : "debug")
     defaultConfig {
         applicationId "com.samtravels.driver"
         manifestPlaceholders = [appScheme: "samtravels", appLabel: "Sam Travels Driver"]
