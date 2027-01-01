@@ -40,97 +40,97 @@ export class DriverOperationsEngine {
   }
 
   getActiveShift(
-    ...args: Parameters<DriverOperationsReadModel['getActiveShift']>,
+    ...args: Parameters<DriverOperationsReadModel['getActiveShift']>
   ): ReturnType<DriverOperationsReadModel['getActiveShift']> {
     return this.reads.getActiveShift(...args)
   }
 
   getLatestCompletedShift(
-    ...args: Parameters<DriverOperationsReadModel['getLatestCompletedShift']>,
+    ...args: Parameters<DriverOperationsReadModel['getLatestCompletedShift']>
   ): ReturnType<DriverOperationsReadModel['getLatestCompletedShift']> {
     return this.reads.getLatestCompletedShift(...args)
   }
 
   getLatestFuelEntry(
-    ...args: Parameters<DriverOperationsReadModel['getLatestFuelEntry']>,
+    ...args: Parameters<DriverOperationsReadModel['getLatestFuelEntry']>
   ): ReturnType<DriverOperationsReadModel['getLatestFuelEntry']> {
     return this.reads.getLatestFuelEntry(...args)
   }
 
   getTimelineCorrections(
-    ...args: Parameters<DriverOperationsReadModel['getTimelineCorrections']>,
+    ...args: Parameters<DriverOperationsReadModel['getTimelineCorrections']>
   ): ReturnType<DriverOperationsReadModel['getTimelineCorrections']> {
     return this.reads.getTimelineCorrections(...args)
   }
 
   getTimelineSource(
-    ...args: Parameters<DriverOperationsReadModel['getTimelineSource']>,
+    ...args: Parameters<DriverOperationsReadModel['getTimelineSource']>
   ): ReturnType<DriverOperationsReadModel['getTimelineSource']> {
     return this.reads.getTimelineSource(...args)
   }
 
   getActiveTrip(
-    ...args: Parameters<DriverOperationsReadModel['getActiveTrip']>,
+    ...args: Parameters<DriverOperationsReadModel['getActiveTrip']>
   ): ReturnType<DriverOperationsReadModel['getActiveTrip']> {
     return this.reads.getActiveTrip(...args)
   }
 
   recordCorrection(
-    ...args: Parameters<DriverCorrectionUseCase['recordCorrection']>,
+    ...args: Parameters<DriverCorrectionUseCase['recordCorrection']>
   ): ReturnType<DriverCorrectionUseCase['recordCorrection']> {
     return this.corrections.recordCorrection(...args)
   }
 
   recordFuel(
-    ...args: Parameters<DriverFuelUseCase['recordFuel']>,
+    ...args: Parameters<DriverFuelUseCase['recordFuel']>
   ): ReturnType<DriverFuelUseCase['recordFuel']> {
     return this.fuel.recordFuel(...args)
   }
 
   startShift(
-    ...args: Parameters<DriverShiftUseCase['startShift']>,
+    ...args: Parameters<DriverShiftUseCase['startShift']>
   ): ReturnType<DriverShiftUseCase['startShift']> {
     return this.shifts.startShift(...args)
   }
 
   startPickupLeg(
-    ...args: Parameters<DriverShiftUseCase['startPickupLeg']>,
+    ...args: Parameters<DriverShiftUseCase['startPickupLeg']>
   ): ReturnType<DriverShiftUseCase['startPickupLeg']> {
     return this.shifts.startPickupLeg(...args)
   }
 
   endShift(
-    ...args: Parameters<DriverShiftUseCase['endShift']>,
+    ...args: Parameters<DriverShiftUseCase['endShift']>
   ): ReturnType<DriverShiftUseCase['endShift']> {
     return this.shifts.endShift(...args)
   }
 
   arriveAtPickup(
-    ...args: Parameters<DriverShiftUseCase['arriveAtPickup']>,
+    ...args: Parameters<DriverShiftUseCase['arriveAtPickup']>
   ): ReturnType<DriverShiftUseCase['arriveAtPickup']> {
     return this.shifts.arriveAtPickup(...args)
   }
 
   startTrip(
-    ...args: Parameters<DriverTripUseCase['startTrip']>,
+    ...args: Parameters<DriverTripUseCase['startTrip']>
   ): ReturnType<DriverTripUseCase['startTrip']> {
     return this.trips.startTrip(...args)
   }
 
   endTrip(
-    ...args: Parameters<DriverTripUseCase['endTrip']>,
+    ...args: Parameters<DriverTripUseCase['endTrip']>
   ): ReturnType<DriverTripUseCase['endTrip']> {
     return this.trips.endTrip(...args)
   }
 
   submitCancellation(
-    ...args: Parameters<DriverTripUseCase['submitCancellation']>,
+    ...args: Parameters<DriverTripUseCase['submitCancellation']>
   ): ReturnType<DriverTripUseCase['submitCancellation']> {
     return this.trips.submitCancellation(...args)
   }
 
   submitFare(
-    ...args: Parameters<DriverTripUseCase['submitFare']>,
+    ...args: Parameters<DriverTripUseCase['submitFare']>
   ): ReturnType<DriverTripUseCase['submitFare']> {
     return this.trips.submitFare(...args)
   }
