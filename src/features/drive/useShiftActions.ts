@@ -29,14 +29,14 @@ export function useShiftActions(options: Options) {
     setSaving(true)
     try {
       const startedAt = formatBusinessTimestamp()
-      const startLocation = runtime.getLatestLocationSnapshot()
+      const startLocation = runtime.runtime.getLatestLocationSnapshot()
       const result = await runtime.operations.startShift(
         startedAt,
         Number(odometer),
         startLocation,
       )
       if (result.ok) {
-        if (startLocation) runtime.requestAddressEnrichment()
+        if (startLocation) runtime.runtime.requestAddressEnrichment()
         options.setActiveShift(result.shift)
         options.setPreviousShift(null)
         options.setEndOdometer('')
@@ -77,8 +77,8 @@ export function useShiftActions(options: Options) {
     setEnding(true)
     try {
       const endedAt = formatBusinessTimestamp()
-      const endLocation = getLatestLocationSnapshot()
-      const result = await driverOperations.endShift(
+      const endLocation = runtime.getLatestLocationSnapshot()
+      const result = await runtime.operations.endShift(
         endedAt,
         Number(endOdometer),
         endLocation,
@@ -114,7 +114,7 @@ export function useShiftActions(options: Options) {
         }
         return
       }
-      if (endLocation) requestAddressEnrichment()
+      if (endLocation) runtime.requestAddressEnrichment()
       options.setActiveShift(null)
       options.setPreviousShift(result.shift)
       options.setOdometer(String(result.shift.endOdometerKm))
