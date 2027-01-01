@@ -1411,7 +1411,9 @@ export class IndexedDbDriverStateRepository
     const completion = new Promise<boolean>((resolve, reject) => {
       transaction.oncomplete = () => resolve(updated)
       transaction.onabort = () =>
-        reject(failure ?? transaction.error ?? new Error('GPS status update failed.'))
+        reject(
+          failure ?? transaction.error ?? new Error('GPS status update failed.'),
+        )
       transaction.onerror = () =>
         reject(transaction.error ?? new Error('GPS status update failed.'))
     })
@@ -1420,7 +1422,11 @@ export class IndexedDbDriverStateRepository
     const results: unknown[][] = new Array(requests.length)
     let remaining = requests.length
     const setStatus = (location: GeoLocationSnapshot | null | undefined) => {
-      if (!location || location.id !== snapshotId || location.addressStatus !== 'pending') {
+      if (
+        !location ||
+        location.id !== snapshotId ||
+        location.addressStatus !== 'pending'
+      ) {
         return false
       }
       location.addressStatus = status
