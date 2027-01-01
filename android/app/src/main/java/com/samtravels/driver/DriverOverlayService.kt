@@ -40,6 +40,7 @@ class DriverOverlayService : Service() {
     private lateinit var engineHost: DriverOverlayEngineHost
     private var overlayView: View? = null
     private lateinit var formHost: DriverOverlayFormHost
+    private lateinit var statePresenter: DriverOverlayStatePresenter
     private var bubbleView: TextView? = null
     private var stateLabel: TextView? = null
     private var swipeBarView: FrameLayout? = null
@@ -50,9 +51,6 @@ class DriverOverlayService : Service() {
     private var refreshRunnable: Runnable? = null
     private var refreshFailureLogged = false
     private var foregroundStarted = false
-    private var timerStateEnteredAt: String? = null
-    private var timerElapsedBaselineSeconds = 0L
-    private var timerElapsedBaselineRealtime = 0L
 
     override fun onCreate() {
         super.onCreate()
@@ -64,13 +62,14 @@ class DriverOverlayService : Service() {
         locationCapture = DriverOverlayLocationCapture(applicationContext, mainHandler)
         engineHost = DriverOverlayEngineHost(applicationContext, database, mainHandler, locationCapture)
         engineHost.initialize()
+        statePresenter = DriverOverlayStatePresenter(applicationContext, database)
         formHost = DriverOverlayFormHost(
             applicationContext,
             windowManager,
             database,
             mainHandler,
             { command, callback -> engineHost.requestCommand(command, callback) },
-            { currentState() },
+            { statePresenter.currentState() },
             { mainHandler.post { removeFloatingViews(); showOverlay() } },
         )
     }
@@ -183,7 +182,7 @@ class DriverOverlayService : Service() {
             return
         }
         val label = TextView(this).apply {
-            text = overlayLabel()
+            text = statePresenter.overlayLabel()
             textSize = 13f
             maxLines = 2
             typeface = Typeface.DEFAULT_BOLD
@@ -207,7 +206,7 @@ class DriverOverlayService : Service() {
         }
         val swipeBar = FrameLayout(this).apply {
             minimumHeight = dp(SWIPE_BAR_HEIGHT_DP)
-            background = stateBackground(currentState(), 0xB8)
+            background = statePresenter.stateBackground(currentState(), 0xB8)
             contentDescription = "Full-width swipe bar. Drag the round handle to the right and release to continue."
             // Tap handling is performed by the shared gesture listener below.
             addView(
@@ -406,7 +405,7 @@ class DriverOverlayService : Service() {
 
     private fun showBubble() {
         val bubble = TextView(this).apply {
-            text = currentTimer()
+            text = statePresenter.currentTimer()
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(0xFFFFFFFF.toInt())
@@ -550,84 +549,6 @@ class DriverOverlayService : Service() {
     private fun showSharedForm(formType: String) {
         removeFloatingViews()
         overlayView = formHost.show(formType)
-    }
-
-    private fun currentState(): String = runCatching {
-        database.getActiveShift()?.optString("driverState", "going-to-pickup")
-            ?: "no-shift"
-    }.getOrDefault("unavailable")
-
-    private fun overlayLabel(): String {
-        val shift = try {
-            database.getActiveShift()
-        } catch (_: Exception) {
-            return "SAM TRAVELS  •  STATUS UNAVAILABLE  •  TAP TO OPEN"
-        }
-        if (shift == null) return "SAM TRAVELS  •  NO ACTIVE SHIFT  •  TAP TO OPEN"
-
-        val state = shift.optString("driverState", "going-to-pickup")
-        val stateLabel = when (state) {
-            "idle" -> "IDLE  ·  SWIPE → GO TO PICKUP"
-            "going-to-pickup" -> "GOING TO PICKUP  ·  SWIPE → ARRIVED AT PICKUP"
-            "at-pickup" -> "AT PICKUP  ·  SWIPE → START TRIP"
-            "passenger-onboard" -> "PASSENGER TRIP  ·  SWIPE → END TRIP"
-            "fare-pending" -> "FARE ENTRY REQUIRED  ·  TAP TO OPEN FORM"
-            else -> "DRIVER STATE"
-        }
-        val enteredAt = shift.optString("stateEnteredAt", shift.optString("startedAt"))
-        return "SAM TRAVELS  •  " + stateLabel + "  •  " + formatDuration(elapsedSecondsFor(enteredAt))
-    }
-
-    private fun currentTimer(): String {
-        val shift = runCatching { database.getActiveShift() }.getOrNull()
-            ?: return "--:--"
-        val enteredAt = shift.optString("stateEnteredAt", shift.optString("startedAt"))
-        return formatDuration(elapsedSecondsFor(enteredAt))
-    }
-
-    /**
-     * Recover elapsed time from the saved event timestamp once, then use the
-     * monotonic Android clock so network time corrections cannot jump a timer.
-     */
-    @Synchronized
-    private fun elapsedSecondsFor(enteredAt: String): Long {
-        if (timerStateEnteredAt != enteredAt || timerElapsedBaselineRealtime == 0L) {
-            timerElapsedBaselineSeconds = OverlayTimerPolicy.baselineSeconds(
-                enteredAt,
-                Instant.now(),
-            )
-            timerStateEnteredAt = enteredAt
-            timerElapsedBaselineRealtime = SystemClock.elapsedRealtime()
-        }
-        val monotonicDelta = SystemClock.elapsedRealtime() - timerElapsedBaselineRealtime
-        return OverlayTimerPolicy.elapsedSeconds(
-            timerElapsedBaselineSeconds,
-            monotonicDelta,
-        )
-    }
-
-    private fun stateBackground(state: String, alpha: Int): GradientDrawable {
-        val colour = when (state) {
-            "idle" -> 0xCC354657.toInt()
-            "going-to-pickup" -> 0xCC124F7D.toInt()
-            "at-pickup" -> 0xCC79521A.toInt()
-            "passenger-onboard" -> 0xCC1B6246.toInt()
-            "fare-pending" -> 0xCC76511B.toInt()
-            else -> 0xCC354657.toInt()
-        }
-        val withAlpha = (colour and 0x00FFFFFF) or (alpha shl 24)
-        return GradientDrawable().apply {
-            setColor(withAlpha)
-            cornerRadius = dp(18).toFloat()
-            setStroke(dp(1), 0x99FFFFFF.toInt())
-        }
-    }
-
-    private fun formatDuration(totalSeconds: Long): String {
-        val hours = totalSeconds / 3600
-        val minutes = (totalSeconds % 3600) / 60
-        val seconds = totalSeconds % 60
-        return "%02d:%02d:%02d".format(hours, minutes, seconds)
     }
 
     private fun startStateRefresh() {
