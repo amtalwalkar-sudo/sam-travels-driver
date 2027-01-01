@@ -1,4 +1,7 @@
-import type { BackupDataset, BackupRestoreAdapter } from '../../../application/backup'
+import type {
+  BackupDataset,
+  BackupRestoreAdapter,
+} from '../../../application/backup'
 import { captureBrowserRecoveryState } from '../shared/BrowserRecoveryState'
 import { canonicalJson } from '../shared/CanonicalJson'
 
@@ -61,7 +64,6 @@ async function digestPayload(payload: string): Promise<string> {
     .map((byte) => byte.toString(16).padStart(2, '0'))
     .join('')
 }
-
 
 export class IndexedDbBackupStore implements BackupRestoreAdapter {
   constructor(private readonly openDatabase: () => Promise<IDBDatabase>) {}
@@ -156,7 +158,6 @@ export class IndexedDbBackupStore implements BackupRestoreAdapter {
     }
   }
 
-
   async replace(datasets: Record<string, BackupDataset>): Promise<void> {
     const database = await this.openDatabase()
     const journalStore = database
@@ -235,7 +236,6 @@ export class IndexedDbBackupStore implements BackupRestoreAdapter {
       'Could not clear committed restore journal.',
     ).catch(() => undefined)
   }
-
 
   private async applyReplacement(
     datasets: Record<string, BackupDataset>,
@@ -359,7 +359,6 @@ export class IndexedDbBackupStore implements BackupRestoreAdapter {
       throw error
     }
   }
-
 
   async recoverPendingRestore(database: IDBDatabase): Promise<void> {
     const read = database.transaction('restoreJournal', 'readonly')
