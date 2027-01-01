@@ -182,10 +182,7 @@ function getViolation(
     return 'features must depend on application contracts, not app composition or platform wiring'
   }
 
-  if (
-    sourceFeature &&
-    targetsAny(target, ['src/infrastructure/platform'])
-  ) {
+  if (sourceFeature && targetsAny(target, ['src/infrastructure/platform'])) {
     return 'features must depend on application ports, not concrete platform adapters'
   }
 
