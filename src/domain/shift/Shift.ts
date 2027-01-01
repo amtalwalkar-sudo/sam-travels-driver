@@ -30,6 +30,7 @@ export type ShiftStartValidationError =
   | 'invalid-start-time'
   | 'invalid-start-odometer'
   | 'start-odometer-before-previous-close'
+  | 'start-before-previous-close'
 
 export type ShiftValidationError =
   | 'invalid-start-time'
@@ -47,8 +48,16 @@ export function validateShiftStart(
   startedAt: string,
   startOdometerKm: number,
   previousClosingOdometerKm?: number | null,
+  previousEndedAt?: string | null,
 ): ShiftStartValidationError | null {
-  if (!Number.isFinite(Date.parse(startedAt))) return 'invalid-start-time'
+  const startTime = Date.parse(startedAt)
+  if (!Number.isFinite(startTime)) return 'invalid-start-time'
+  if (previousEndedAt != null) {
+    const previousEndTime = Date.parse(previousEndedAt)
+    if (!Number.isFinite(previousEndTime) || startTime < previousEndTime) {
+      return 'start-before-previous-close'
+    }
+  }
   if (!Number.isFinite(startOdometerKm) || startOdometerKm < 0) {
     return 'invalid-start-odometer'
   }
@@ -81,8 +90,12 @@ export function validateShiftEnd(
   }
   if (shift.activeTripId) return 'trip-in-progress'
   if (!Number.isFinite(Date.parse(endedAt))) return 'invalid-end-time'
-  if (Date.parse(endedAt) < Date.parse(shift.startedAt)) {
+  const endTime = Date.parse(endedAt)
+  if (endTime < Date.parse(shift.startedAt)) {
     return 'end-before-start'
+  }
+  if (endTime < Date.parse(shift.stateEnteredAt)) {
+    return 'invalid-end-time'
   }
   if (!Number.isFinite(endOdometerKm) || endOdometerKm < 0) {
     return 'invalid-end-odometer'

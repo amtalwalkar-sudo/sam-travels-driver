@@ -8,7 +8,7 @@ on:
       - 'feature/driver-acceptance-final'
       - 'environment/test'
   pull_request:
-    branches: [main, 'workflow/**', 'feature/**']
+    branches: [main, 'workflow/**', 'feature/**', 'environment/test']
   workflow_dispatch:
 
 permissions:
@@ -26,7 +26,40 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       android: ${{ steps.filter.outputs.android }}
+      app_env: ${{ steps.resolve.outputs.app_env }}
+      worker_url: ${{ steps.resolve.outputs.worker_url }}
+      variant: ${{ steps.resolve.outputs.variant }}
+      app_id: ${{ steps.resolve.outputs.app_id }}
+      apk_dir: ${{ steps.resolve.outputs.apk_dir }}
+      apk_name: ${{ steps.resolve.outputs.apk_name }}
     steps:
+      - name: Resolve branch-specific Android environment
+        id: resolve
+        shell: bash
+        env:
+          BASE_REF: ${{ github.base_ref || '' }}
+          PRODUCTION_WORKER_URL: ${{ secrets.VITE_BACKUP_WORKER_URL }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_NAME" == "environment/test" || "$BASE_REF" == "environment/test" ]]; then
+            echo "app_env=test" >> "$GITHUB_OUTPUT"
+            echo "worker_url=https://sam-travels-backup-test.amtalwalkar.workers.dev" >> "$GITHUB_OUTPUT"
+            echo "variant=Sandbox" >> "$GITHUB_OUTPUT"
+            echo "app_id=com.samtravels.driver.sandbox" >> "$GITHUB_OUTPUT"
+            echo "apk_dir=sandbox" >> "$GITHUB_OUTPUT"
+            echo "apk_name=app-sandbox.apk" >> "$GITHUB_OUTPUT"
+            echo "Selected isolated Test Android identity and Worker."
+          else
+            test -n "$PRODUCTION_WORKER_URL" || { echo "Missing VITE_BACKUP_WORKER_URL for Production Android build." >&2; exit 1; }
+            echo "app_env=production" >> "$GITHUB_OUTPUT"
+            echo "worker_url=$PRODUCTION_WORKER_URL" >> "$GITHUB_OUTPUT"
+            echo "variant=Debug" >> "$GITHUB_OUTPUT"
+            echo "app_id=com.samtravels.driver" >> "$GITHUB_OUTPUT"
+            echo "apk_dir=debug" >> "$GITHUB_OUTPUT"
+            echo "apk_name=app-debug.apk" >> "$GITHUB_OUTPUT"
+            echo "Selected Production Android identity and Worker."
+          fi
+
       - name: Check out source and history
         uses: actions/checkout@v4
         with:
@@ -101,12 +134,12 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Build and synchronize web assets
-        # The app receives only the Worker URL selected for this build environment; no fallback is permitted.
+        # Environment, application identity and Worker URL are selected together above.
         env:
-          APP_ENV: production
-          VITE_APP_ENV: production
+          APP_ENV: ${{ needs.detect-android-changes.outputs.app_env }}
+          VITE_APP_ENV: ${{ needs.detect-android-changes.outputs.app_env }}
           VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
-          VITE_BACKUP_WORKER_URL: ${{ secrets.VITE_BACKUP_WORKER_URL }}
+          VITE_BACKUP_WORKER_URL: ${{ needs.detect-android-changes.outputs.worker_url }}
         run: |
           npm run build
           npx cap sync android
@@ -123,15 +156,23 @@ jobs:
         with:
           packages: ''
 
-      - name: Build Android debug APK
+      - name: Build Android environment APK
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug
+        env:
+          ANDROID_VARIANT: ${{ needs.detect-android-changes.outputs.variant }}
+        run: ./gradlew --no-daemon "assemble${ANDROID_VARIANT}"
 
-      - name: Upload Production debug APK
+      - name: Run Android architecture and unit tests
+        working-directory: android
+        env:
+          ANDROID_VARIANT: ${{ needs.detect-android-changes.outputs.variant }}
+        run: ./gradlew --no-daemon "test${ANDROID_VARIANT}UnitTest"
+
+      - name: Upload environment-specific debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: sam-travels-driver-production-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: sam-travels-driver-${{ needs.detect-android-changes.outputs.app_env }}-debug-apk
+          path: android/app/build/outputs/apk/${{ needs.detect-android-changes.outputs.apk_dir }}/${{ needs.detect-android-changes.outputs.apk_name }}
           if-no-files-found: error
           retention-days: 7
 
@@ -166,10 +207,10 @@ jobs:
 
       - name: Build and synchronize web assets
         env:
-          APP_ENV: production
-          VITE_APP_ENV: production
+          APP_ENV: ${{ needs.detect-android-changes.outputs.app_env }}
+          VITE_APP_ENV: ${{ needs.detect-android-changes.outputs.app_env }}
           VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
-          VITE_BACKUP_WORKER_URL: ${{ secrets.VITE_BACKUP_WORKER_URL }}
+          VITE_BACKUP_WORKER_URL: ${{ needs.detect-android-changes.outputs.worker_url }}
         run: |
           npm run build
           npx cap sync android
@@ -199,30 +240,14 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: 'yes'
+          ANDROID_VARIANT: ${{ needs.detect-android-changes.outputs.variant }}
+          ANDROID_APP_ID: ${{ needs.detect-android-changes.outputs.app_id }}
+          ANDROID_TEST_RUNNER: ${{ needs.detect-android-changes.outputs.app_id }}.test
+          ANDROID_APK_DIR: ${{ needs.detect-android-changes.outputs.apk_dir }}
         with:
           api-level: 34
           target: default
           arch: x86_64
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -no-snapshot-save
-          script: |
-            adb shell settings put global package_verifier_enable 0
-            adb shell settings put global verifier_verify_adb_installs 0
-            cd android && ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
-            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            adb install -r -t android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell cmd appops set --user 0 com.samtravels.driver SYSTEM_ALERT_WINDOW allow
-            adb shell cmd appops get --user 0 com.samtravels.driver SYSTEM_ALERT_WINDOW
-            # Persist the emulator's special overlay grant before reboot. Without
-            # an explicit AppOps settings flush, this emulator image resets the
-            # test-only shell grant to default on reboot (unlike a user grant in Settings).
-            adb shell cmd appops write-settings
-            # Invoke AndroidJUnitRunner directly. This executes the real instrumentation
-            # tests on the emulator while bypassing the broken Gradle UTP host plugin.
-            # Run the instrumentation command and validate its complete result in one shell.
-            # adb may exit zero even when AndroidJUnitRunner reports failed tests.
-            sh -c 'set +e; TEST_OUTPUT="$(adb shell am instrument -w -r com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner 2>&1)"; TEST_EXIT=$?; set -e; printf "%s\\n" "$TEST_OUTPUT"; if [ "$TEST_EXIT" -ne 0 ] || printf "%s" "$TEST_OUTPUT" | grep -Eq "FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed" || ! printf "%s" "$TEST_OUTPUT" | grep -Eq "OK \\([0-9]+ tests?\\)"; then echo "Android instrumentation tests failed or did not report a complete passing summary."; adb logcat -d -s DriverOverlay:V AndroidRuntime:E WindowManager:E; exit 1; fi'
-
-            # The lifecycle script seeds a committed active trip, starts the real
-            # receiver recovery path, then kills that same app process (not force-stop).
-            sh .github/scripts/android-lifecycle-recovery.sh
+          script: bash .github/scripts/android-emulator-validation.sh

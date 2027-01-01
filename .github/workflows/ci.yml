@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, 'foundation/**', 'feature/**', 'environment/test']
   pull_request:
-    branches: [main]
+    branches: [main, 'environment/test']
   workflow_dispatch:
 
 permissions:
@@ -42,6 +42,49 @@ jobs:
 
       - name: Validate isolated Test Worker bundle
         run: npx wrangler@4 deploy --dry-run --env test --outdir /tmp/sam-travels-backup-worker-test --config worker/wrangler.toml
+
+      - name: Live-verify Test Worker health and CORS
+        if: github.ref == 'refs/heads/environment/test' || github.base_ref == 'environment/test'
+        env:
+          TEST_WORKER_URL: https://sam-travels-backup-test.amtalwalkar.workers.dev
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const base = process.env.TEST_WORKER_URL;
+          const origins = [
+            'https://localhost',
+            'capacitor://localhost',
+            'http://localhost',
+            'https://environment-test.sam-travels-driver.pages.dev',
+          ];
+          for (const origin of origins) {
+            const health = await fetch(`${base}/health`, {
+              headers: { Origin: origin }, cache: 'no-store',
+              signal: AbortSignal.timeout(15000),
+            });
+            assert.equal(health.status, 200, `Test Worker health failed for ${origin}: HTTP ${health.status}`);
+            assert.equal(health.headers.get('x-sam-travels-environment'), 'test', 'Worker environment identity mismatch');
+            assert.equal(health.headers.get('access-control-allow-origin'), origin, `Health CORS mismatch for ${origin}`);
+            const payload = await health.json();
+            assert.equal(payload.environment, 'test', 'Health payload is not the Test Worker');
+
+            const preflight = await fetch(`${base}/oauth/dropbox/start?platform=android`, {
+              method: 'OPTIONS',
+              headers: {
+                Origin: origin,
+                'Access-Control-Request-Method': 'GET',
+                'Access-Control-Request-Headers': 'authorization,content-type',
+              },
+              cache: 'no-store', signal: AbortSignal.timeout(15000),
+            });
+            assert.equal(preflight.status, 204, `OAuth preflight failed for ${origin}: HTTP ${preflight.status}`);
+            assert.equal(preflight.headers.get('access-control-allow-origin'), origin, `Preflight CORS mismatch for ${origin}`);
+            assert.match(preflight.headers.get('access-control-allow-methods') ?? '', /GET/);
+            assert.match(preflight.headers.get('access-control-allow-headers') ?? '', /authorization/i);
+            assert.match(preflight.headers.get('access-control-allow-headers') ?? '', /content-type/i);
+            console.log(`PASS Test Worker health + OAuth preflight: ${origin}`);
+          }
+          NODE
 
       - name: Lint
         run: npm run lint

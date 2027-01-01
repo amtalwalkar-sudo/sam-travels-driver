@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { Capacitor } from '@capacitor/core'
 import type { Shift } from '../../domain/shift/Shift'
-import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
+import { useDriverRuntime } from '../../runtime/DriverRuntimeContext'
 import { getOverlayLifecycleAction } from './overlayLifecycle'
 
 interface Options {
@@ -17,12 +16,13 @@ export function useDriveOverlay({
   workspaceRestored,
   setMessage,
 }: Options) {
+  const runtime = useDriverRuntime()
   const generation = useRef(0)
   const syncQueue = useRef<Promise<void>>(Promise.resolve())
   const hasActiveShift = activeShift !== null
 
   const synchronize = useCallback(() => {
-    if (loading || !workspaceRestored || !Capacitor.isNativePlatform()) {
+    if (loading || !workspaceRestored || !runtime.isNativePlatform()) {
       return
     }
 
@@ -30,7 +30,7 @@ export function useDriveOverlay({
     const task = syncQueue.current.then(async () => {
       if (currentGeneration !== generation.current) return
       try {
-        const status = await nativeOverlay.getStatus()
+        const status = await runtime.overlay.getStatus()
         if (currentGeneration !== generation.current || !status.supported) {
           return
         }
@@ -43,9 +43,9 @@ export function useDriveOverlay({
         })
 
         if (action === 'start') {
-          await nativeOverlay.start()
+          await runtime.overlay.start()
         } else if (action === 'stop') {
-          await nativeOverlay.stop()
+          await runtime.overlay.stop()
         }
       } catch {
         if (currentGeneration === generation.current) {
@@ -57,14 +57,14 @@ export function useDriveOverlay({
     })
     syncQueue.current = task.catch(() => undefined)
     return task
-  }, [hasActiveShift, loading, workspaceRestored, setMessage])
+  }, [hasActiveShift, loading, workspaceRestored, setMessage, runtime])
 
   useEffect(() => {
     void synchronize()
-  }, [synchronize])
+  }, [synchronize, runtime])
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return
+    if (!runtime.isNativePlatform()) return
 
     const synchronizeWhenForegrounded = () => {
       if (document.visibilityState === 'visible') void synchronize()
@@ -82,11 +82,11 @@ export function useDriveOverlay({
   }, [synchronize])
 
   async function startForActiveShift() {
-    if (!Capacitor.isNativePlatform()) return
+    if (!runtime.isNativePlatform()) return
     try {
-      const status = await nativeOverlay.getStatus()
+      const status = await runtime.overlay.getStatus()
       if (status.permissionGranted) {
-        await nativeOverlay.start()
+        await runtime.overlay.start()
         setMessage('Shift saved locally. The floating driver bar is active.')
       } else {
         setMessage(
@@ -101,9 +101,9 @@ export function useDriveOverlay({
   }
 
   async function stopAfterShiftEnd() {
-    if (!Capacitor.isNativePlatform()) return
+    if (!runtime.isNativePlatform()) return
     try {
-      await nativeOverlay.stop()
+      await runtime.overlay.stop()
     } catch {
       setMessage(
         'Shift ended and saved. The floating bar may need to be closed manually.',
