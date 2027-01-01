@@ -33,7 +33,7 @@ jobs:
           const environments = {
             test: {
               base: 'https://sam-travels-backup-test.amtalwalkar.workers.dev',
-              pwaOrigin: 'https://test.sam-travels-driver.pages.dev',
+              pwaOrigin: 'https://environment-test.sam-travels-driver.pages.dev',
             },
             production: {
               base: 'https://sam-travels-backup.amtalwalkar.workers.dev',
