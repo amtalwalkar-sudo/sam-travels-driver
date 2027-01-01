@@ -5,7 +5,6 @@ import {
 } from '../ports/ReverseGeocodingProvider'
 import type { GeoLocationSnapshot } from '../../domain/shared/GeoLocation'
 
-const MAX_SNAPSHOTS_PER_TRIGGER = 60
 const BATCH_SIZE = 12
 const CONCURRENCY = 3
 
@@ -35,15 +34,9 @@ export class AddressEnrichmentManager {
 
   private async processBatches(): Promise<void> {
     const attempted = new Set<string>()
-    let attemptedCount = 0
-
-    while (attemptedCount < MAX_SNAPSHOTS_PER_TRIGGER) {
-      const limit = Math.min(
-        BATCH_SIZE,
-        MAX_SNAPSHOTS_PER_TRIGGER - attemptedCount,
-      )
+    while (true) {
       const snapshots = await this.repository.getPendingLocationSnapshots(
-        limit,
+        BATCH_SIZE,
         [...attempted],
       )
       const pending = snapshots.filter(
@@ -52,21 +45,27 @@ export class AddressEnrichmentManager {
       )
       if (pending.length === 0) return
       pending.forEach((snapshot) => attempted.add(snapshot.id))
-      attemptedCount += pending.length
-
-      const batch = pending.filter(
-        (snapshot) =>
+      const valid: Array<GeoLocationSnapshot & { id: string }> = []
+      for (const snapshot of pending) {
+        if (
           Number.isFinite(snapshot.latitude) &&
           snapshot.latitude >= -90 &&
           snapshot.latitude <= 90 &&
           Number.isFinite(snapshot.longitude) &&
           snapshot.longitude >= -180 &&
-          snapshot.longitude <= 180,
-      )
-      if (batch.length === 0) continue
+          snapshot.longitude <= 180
+        ) {
+          valid.push(snapshot)
+        } else {
+          await this.repository.updateLocationSnapshotStatus(
+            snapshot.id,
+            'invalid',
+          )
+        }
+      }
 
-      for (let offset = 0; offset < batch.length; offset += CONCURRENCY) {
-        const concurrentBatch = batch.slice(offset, offset + CONCURRENCY)
+      for (let offset = 0; offset < valid.length; offset += CONCURRENCY) {
+        const concurrentBatch = valid.slice(offset, offset + CONCURRENCY)
         const outcomes = await Promise.all(
           concurrentBatch.map((snapshot) => this.enrich(snapshot)),
         )
@@ -83,7 +82,13 @@ export class AddressEnrichmentManager {
   ): Promise<EnrichmentOutcome> {
     try {
       const address = await this.provider.reverseGeocode(snapshot)
-      if (!address) return 'no-result'
+      if (!address) {
+        const classified = await this.repository.updateLocationSnapshotStatus(
+          snapshot.id,
+          'not-found',
+        )
+        return classified ? 'no-result' : 'failed'
+      }
 
       const updated = await this.repository.updateLocationSnapshotAddress(
         snapshot.id,
