@@ -16,14 +16,18 @@ export function useBackupController() {
   const [error, setError] = useState('')
   const resumeInFlight = useRef(false)
 
-  const refresh = useCallback(async (sessionToken: string) => {
+  const refresh = useCallback(
+    async (sessionToken: string) => {
     const remote = await runtime.coordinator.refresh(sessionToken)
     setConnected(remote.connected)
     setHistory(remote.snapshots)
     return remote.snapshots
-  }, [runtime])
+    },
+    [runtime],
+  )
 
-  const upload = useCallback(async (sessionToken: string, force = false) => {
+  const upload = useCallback(
+    async (sessionToken: string, force = false) => {
     if (!navigator.onLine || busy) return
     setBusy(true)
     setError('')
@@ -41,9 +45,12 @@ export function useBackupController() {
     } finally {
       setBusy(false)
     }
-  }, [busy, runtime])
+    },
+    [busy, runtime],
+  )
 
-  const finishTicket = useCallback(async (ticket: string) => {
+  const finishTicket = useCallback(
+    async (ticket: string) => {
     const sessionToken = await runtime.gateway.completeAuthorization(ticket)
     await runtime.session.save(sessionToken)
     if (runtime.session.isNative) {
@@ -55,7 +62,9 @@ export function useBackupController() {
     setSessionAvailable(true)
     setCheckingRemote(true)
     setNotice('Dropbox connected. Verifying the cloud session…')
-  }, [runtime])
+    },
+    [runtime],
+  )
 
   const resume = useCallback(async () => {
     if (resumeInFlight.current) return
