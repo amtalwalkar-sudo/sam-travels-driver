@@ -143,7 +143,7 @@ fun show(formType: String): WebView {
         return formWebView
     }
 
-    private inner class SharedDriverFormBridge(
+    inner class SharedDriverFormBridge(
         private val formType: String,
         private val draftStore: OverlayDraftStore,
         private val initialState: org.json.JSONObject,
