@@ -1,6 +1,3 @@
-import type { BackupPackage } from './BackupPackage'
-import type { BackupRestoreAdapter } from './BackupRestoreEngine'
-
 export interface BackupSnapshotSummary {
   snapshotId: string
   createdAt: string
