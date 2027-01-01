@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Shift } from '../../domain/shift/Shift'
 import type { Trip } from '../../domain/trip/Trip'
-import { useDriverRuntime } from '../runtime/DriverRuntimeContext'
+import { useDriverRuntime } from '../../runtime/DriverRuntimeContext'
 import { restoreDriveWorkspace } from './restoreDriveWorkspace'
 
 export function shouldRefreshDriveWorkspace(
