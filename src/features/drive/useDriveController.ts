@@ -6,7 +6,7 @@ import { useShiftActions } from './useShiftActions'
 import { useTripActions } from './useTripActions'
 import { useFareActions } from './useFareActions'
 import { useCancellationActions } from './useCancellationActions'
-import { useDriverRuntime } from '../runtime/DriverRuntimeContext'
+import { useDriverRuntime } from '../../runtime/DriverRuntimeContext'
 
 export function useDriveController({
   screenActive = true,
