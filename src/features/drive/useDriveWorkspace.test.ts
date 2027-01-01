@@ -20,12 +20,20 @@ describe('shouldRefreshDriveWorkspace', () => {
   })
 
   it('does not poll while Drive is mounted behind another feature', () => {
-    expect(
-      shouldRefreshDriveWorkspace(activeShift, 'visible', false),
-    ).toBe(false)
+    const shouldRefresh = shouldRefreshDriveWorkspace(
+      activeShift,
+      'visible',
+      false,
+    )
+    expect(shouldRefresh).toBe(false)
   })
 
   it('resumes polling when Drive is selected again', () => {
-    expect(shouldRefreshDriveWorkspace(activeShift, 'visible', true)).toBe(true)
+    const shouldRefresh = shouldRefreshDriveWorkspace(
+      activeShift,
+      'visible',
+      true,
+    )
+    expect(shouldRefresh).toBe(true)
   })
 })
