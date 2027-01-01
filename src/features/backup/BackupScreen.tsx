@@ -161,7 +161,9 @@ export default function BackupScreen() {
   const adapter = useBackupAdapter()
   const [token, setToken] = useState<string | null>(null),
     [connected, setConnected] = useState(false),
+    [sessionAvailable, setSessionAvailable] = useState(false),
     [checkingConnection, setCheckingConnection] = useState(true),
+    [checkingRemote, setCheckingRemote] = useState(false),
     [history, setHistory] = useState<SnapshotSummary[]>([])
   const [last, setLast] = useState(() => localStorage.getItem(LAST)),
     [busy, setBusy] = useState(false),
