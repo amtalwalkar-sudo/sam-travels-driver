@@ -16,98 +16,104 @@ concurrency:
 
 jobs:
   worker-acceptance:
-    name: Verify Test and Production backup Workers independently
+    name: Verify ${{ matrix.environment }} backup Worker independently
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [test, production]
     runs-on: ubuntu-latest
     steps:
-      - name: Verify both Worker environments and CORS boundaries
+      - name: Verify Worker identity, CORS, OAuth configuration and reset boundary
+        env:
+          TARGET_ENVIRONMENT: ${{ matrix.environment }}
         run: |
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
 
-          const environments = [
-            {
-              name: 'test',
+          const environments = {
+            test: {
               base: 'https://sam-travels-backup-test.amtalwalkar.workers.dev',
               pwaOrigin: 'https://test.sam-travels-driver.pages.dev',
-              androidOrigins: ['https://localhost', 'capacitor://localhost'],
             },
-            {
-              name: 'production',
+            production: {
               base: 'https://sam-travels-backup.amtalwalkar.workers.dev',
               pwaOrigin: 'https://sam-travels-driver.pages.dev',
-              androidOrigins: ['https://localhost', 'capacitor://localhost'],
             },
+          };
+          const name = process.env.TARGET_ENVIRONMENT;
+          const env = environments[name];
+          assert.ok(env, `Unknown target environment: ${name}`);
+          const base = env.base;
+          const expectedHost = name === 'test'
+            ? 'sam-travels-backup-test.amtalwalkar.workers.dev'
+            : 'sam-travels-backup.amtalwalkar.workers.dev';
+          assert.equal(new URL(base).hostname, expectedHost,
+            `${name} Worker URL points to the wrong environment`);
+
+          const origins = [
+            'https://localhost',
+            'capacitor://localhost',
+            env.pwaOrigin,
           ];
-
-          for (const env of environments) {
-            assert.ok(env.base, `Missing Worker URL for ${env.name}`);
-            const base = env.base.replace(/\/$/, '');
-            const expectedHost = env.name === 'test'
-              ? 'sam-travels-backup-test.amtalwalkar.workers.dev'
-              : 'sam-travels-backup.amtalwalkar.workers.dev';
-            assert.equal(new URL(base).hostname, expectedHost,
-              `${env.name} Worker URL points to the wrong environment`);
-
-            for (const origin of [...env.androidOrigins, env.pwaOrigin]) {
-              const health = await fetch(`${base}/health`, {
-                headers: { Origin: origin },
-                cache: 'no-store',
-              });
-              assert.equal(health.status, 200, `${env.name} health failed for ${origin}`);
-              assert.equal(health.headers.get('x-sam-travels-environment'), env.name,
-                `${env.name} Worker identity header mismatch`);
-              assert.equal(health.headers.get('access-control-allow-origin'), origin,
-                `${env.name} CORS does not allow ${origin}`);
-              const payload = await health.json();
-              assert.equal(payload.environment, env.name,
-                `${env.name} health payload mismatch`);
-
-              const preflight = await fetch(`${base}/oauth/dropbox/start?platform=android`, {
-                method: 'OPTIONS',
-                headers: {
-                  Origin: origin,
-                  'Access-Control-Request-Method': 'GET',
-                  'Access-Control-Request-Headers': 'content-type',
-                },
-                cache: 'no-store',
-              });
-              assert.ok([200, 204].includes(preflight.status),
-                `${env.name} OAuth preflight failed for ${origin}: HTTP ${preflight.status}`);
-              assert.equal(preflight.headers.get('access-control-allow-origin'), origin,
-                `${env.name} OAuth preflight CORS mismatch for ${origin}`);
-            }
-
-            // This validates the complete Worker-side configuration and its
-            // owner-state binding. It creates only a short-lived OAuth state;
-            // it does not connect Dropbox or write/delete any backup snapshot.
-            const oauth = await fetch(`${base}/oauth/dropbox/start?platform=android`, {
-              headers: { Origin: env.androidOrigins[0] },
+          for (const origin of origins) {
+            const health = await fetch(`${base}/health`, {
+              headers: { Origin: origin },
               cache: 'no-store',
             });
-            assert.equal(oauth.status, 200,
-              `${env.name} OAuth start/configuration failed: HTTP ${oauth.status}`);
-            assert.equal(oauth.headers.get('x-sam-travels-environment'), env.name);
-            assert.equal(oauth.headers.get('access-control-allow-origin'), env.androidOrigins[0]);
-            const oauthPayload = await oauth.json();
-            assert.ok(
-              typeof oauthPayload.authorizationUrl === 'string' &&
-              new URL(oauthPayload.authorizationUrl).hostname === 'www.dropbox.com',
-              `${env.name} did not produce a valid Dropbox authorization URL`,
-            );
+            assert.equal(health.status, 200, `${name} health failed for ${origin}`);
+            assert.equal(health.headers.get('x-sam-travels-environment'), name,
+              `${name} Worker identity header mismatch`);
+            assert.equal(health.headers.get('access-control-allow-origin'), origin,
+              `${name} CORS does not allow ${origin}`);
+            const payload = await health.json();
+            assert.equal(payload.environment, name,
+              `${name} health payload mismatch`);
 
-            // No Authorization header is supplied. Test must reach the protected
-            // reset route (401); Production must hide that route (404). Neither
-            // request can delete data.
-            const resetProbe = await fetch(`${base}/v1/backups`, {
-              method: 'DELETE',
-              headers: { Origin: env.androidOrigins[0] },
+            const preflight = await fetch(`${base}/oauth/dropbox/start?platform=android`, {
+              method: 'OPTIONS',
+              headers: {
+                Origin: origin,
+                'Access-Control-Request-Method': 'GET',
+                'Access-Control-Request-Headers': 'content-type',
+              },
               cache: 'no-store',
             });
-            assert.equal(resetProbe.status, env.name === 'test' ? 401 : 404,
-              `${env.name} reset boundary returned HTTP ${resetProbe.status}`);
-
-            console.log(`${env.name}: health, Android/PWA CORS, OAuth configuration, and reset boundary passed.`);
+            assert.ok([200, 204].includes(preflight.status),
+              `${name} OAuth preflight failed for ${origin}: HTTP ${preflight.status}`);
+            assert.equal(preflight.headers.get('access-control-allow-origin'), origin,
+              `${name} OAuth preflight CORS mismatch for ${origin}`);
           }
+
+          // This validates Worker-side configuration and the owner-state binding.
+          // It creates only a short-lived OAuth state; it does not connect Dropbox
+          // or upload, restore, or delete any backup snapshot.
+          const oauth = await fetch(`${base}/oauth/dropbox/start?platform=android`, {
+            headers: { Origin: 'https://localhost' },
+            cache: 'no-store',
+          });
+          assert.equal(oauth.status, 200,
+            `${name} OAuth start/configuration failed: HTTP ${oauth.status}`);
+          assert.equal(oauth.headers.get('x-sam-travels-environment'), name);
+          assert.equal(oauth.headers.get('access-control-allow-origin'), 'https://localhost');
+          const oauthPayload = await oauth.json();
+          assert.ok(
+            typeof oauthPayload.authorizationUrl === 'string' &&
+            new URL(oauthPayload.authorizationUrl).hostname === 'www.dropbox.com',
+            `${name} did not produce a valid Dropbox authorization URL`,
+          );
+
+          // No Authorization header is supplied. Test must reach the protected
+          // reset route (401); Production must hide that route (404). Neither
+          // request can delete data.
+          const resetProbe = await fetch(`${base}/v1/backups`, {
+            method: 'DELETE',
+            headers: { Origin: 'https://localhost' },
+            cache: 'no-store',
+          });
+          assert.equal(resetProbe.status, name === 'test' ? 401 : 404,
+            `${name} reset boundary returned HTTP ${resetProbe.status}`);
+
+          console.log(`${name}: health, Android/PWA CORS, OAuth configuration, and reset boundary passed.`);
           NODE
 
   geoapify-live-acceptance:
