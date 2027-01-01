@@ -27,7 +27,9 @@ export type EndShiftResult =
   | { ok: true; shift: Shift; outcome: 'ended' }
   | {
       ok: false
-      reason: import('../../domain/shift/Shift').ShiftValidationError | 'shift-not-active'
+      reason:
+        | import('../../domain/shift/Shift').ShiftValidationError
+        | 'shift-not-active'
     }
   | {
       ok: false
