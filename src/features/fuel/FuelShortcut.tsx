@@ -243,8 +243,9 @@ export function FuelShortcut() {
           'invalid-fuel-location':
             'The GPS snapshot is invalid. Try saving again.',
         }
+        const validationMessage = messages[result.reason]
         setMessage(
-          messages[result.reason] ?? 'Please check the fuel details and try again.',
+          validationMessage ?? 'Please check the fuel details and try again.',
         )
         return
       }
