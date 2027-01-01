@@ -71,10 +71,14 @@ export class BackupWorkerGateway implements BackupRemoteGateway {
     token: string,
     snapshot: unknown,
   ): Promise<{ verified: true; retainedCount: number }> {
-    return this.request<{ verified: true; retainedCount: number }>('/v1/backups', token, {
+    return this.request<{ verified: true; retainedCount: number }>(
+      '/v1/backups',
+      token,
+      {
       method: 'POST',
-      body: JSON.stringify({ snapshot }),
-    })
+        body: JSON.stringify({ snapshot }),
+      },
+    )
   }
 
   async getSnapshot<T>(token: string, id: string): Promise<T> {
