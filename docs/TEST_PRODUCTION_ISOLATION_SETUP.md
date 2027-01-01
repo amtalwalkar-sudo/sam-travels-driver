@@ -25,6 +25,8 @@ Do not run the reset operation against Production. The Production Worker rejects
 
 ## Cloudflare actions still required
 
+The deployed Worker must allow the actual Android Capacitor WebView origin `https://localhost` as well as the PWA origin. The repository Worker configuration now includes `https://localhost`, `capacitor://localhost`, and `http://localhost` for both environments. Deploy the matching environment configuration; changing this repository file alone does not change a live Worker.
+
 1. Add a second Workers Builds deployment for this repository using the Test deploy command above. Keep the existing Production deployment unchanged.
 2. Add the four Test Worker secrets: `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `TOKEN_ENCRYPTION_KEY`, and `BACKUP_KEYRING_JSON`. Use Test-only values.
 3. Configure Pages Preview variables: `VITE_APP_ENV=test` and `VITE_BACKUP_WORKER_URL=https://sam-travels-backup-test.amtalwalkar.workers.dev`.
