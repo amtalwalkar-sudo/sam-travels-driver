@@ -369,10 +369,11 @@ class DriverOverlayService : Service() {
         val candidates = mutableListOf<android.location.Location>()
         var remaining = providers.size
         var completed = false
+        var timeout: Runnable? = null
         fun finish(force: Boolean = false) {
             if (completed || (!force && remaining > 0)) return
             completed = true
-            mainHandler.removeCallbacks(timeout)
+            timeout?.let(mainHandler::removeCallbacks)
             val best = candidates.filter(::isUsableLocation)
                 .maxWithOrNull(
                     compareBy<android.location.Location> { it.time }
@@ -383,8 +384,8 @@ class DriverOverlayService : Service() {
             onResult(snapshot)
         }
 
-        val timeout = Runnable { finish(force = true) }
-        mainHandler.postDelayed(timeout, 4_000L)
+        timeout = Runnable { finish(force = true) }
+        mainHandler.postDelayed(timeout!!, 4_000L)
         providers.forEach { provider ->
             try {
                 manager.getCurrentLocation(
