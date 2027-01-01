@@ -1,7 +1,10 @@
+@import './design-tokens.css';
+
 :root {
   font-family: var(--app-font-family);
   color: var(--app-color-on-canvas);
   background: var(--app-color-canvas);
+  color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -13,11 +16,18 @@
   box-sizing: border-box;
 }
 
+html {
+  min-height: 100%;
+  background: var(--app-color-canvas);
+  color-scheme: light;
+}
+
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
   background: var(--app-color-canvas);
+  color: var(--app-color-ink);
 }
 
 .app-shell {
@@ -72,21 +82,42 @@ body {
 
 .bottom-nav {
   position: fixed;
+  z-index: 1000;
   right: 0;
   bottom: 0;
   left: 0;
-  display: flex;
-  justify-content: space-around;
-  padding: 16px 8px max(16px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--app-color-border-dark);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  padding: 8px 8px max(8px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--app-color-border);
   background: var(--app-color-nav-surface);
   color: var(--app-color-nav-muted);
+  box-shadow: 0 -4px 18px var(--app-color-shadow-soft);
   font-size: 0.82rem;
 }
 
-.bottom-nav [aria-current='page'] {
-  color: var(--app-color-white);
-  font-weight: 700;
+.bottom-nav .nav-item {
+  display: grid;
+  min-width: 0;
+  min-height: 48px;
+  width: 100%;
+  place-items: center;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bottom-nav .nav-item[aria-current='page'] {
+  background: var(--app-color-primary-soft);
+  color: var(--app-color-primary-strong);
+  font-weight: 750;
 }
 
 @media (min-width: 760px) {
@@ -95,6 +126,7 @@ body {
     margin-top: 24px;
     border: 0;
     background: transparent;
+    box-shadow: none;
   }
 }
 
@@ -142,7 +174,7 @@ body {
 
 .startup-permission-card h1 {
   margin: 0;
-  color: var(--app-color-white);
+  color: var(--app-color-ink);
   font-size: clamp(1.55rem, 6vw, 2rem);
   line-height: 1.12;
 }
