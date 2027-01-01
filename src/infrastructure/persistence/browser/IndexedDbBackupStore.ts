@@ -408,7 +408,6 @@ export class IndexedDbBackupStore implements BackupRestoreAdapter {
       'Could not clear recovered restore journal.',
     )
   }
-
 }
 
 function waitForTransaction(
