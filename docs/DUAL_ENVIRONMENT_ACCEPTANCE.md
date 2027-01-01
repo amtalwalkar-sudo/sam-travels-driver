@@ -25,10 +25,10 @@ The GitHub Actions workflow `.github/workflows/environment-acceptance.yml` runs 
 6. The unauthenticated reset boundary is correct: Test returns 401 (route exists but requires a session); Production returns 404 (route disabled).
 7. The live Geoapify key returns a usable reverse-geocoding response for a fixed public Mumbai test coordinate.
 
-Required GitHub Actions secrets:
-- `VITE_BACKUP_WORKER_TEST_URL` — Test Worker URL.
-- `VITE_BACKUP_WORKER_URL` — Production Worker URL.
+Required GitHub Actions secret:
 - `VITE_GEOAPIFY_API_KEY` — currently shared Geoapify build key used by the app.
+
+The Worker endpoints are fixed public service URLs in the workflow, not secrets.
 
 The OAuth-start smoke check creates only a short-lived, unconsumed OAuth state record (10-minute expiry). It does not authorize a Dropbox account, exchange tokens, or upload, restore, or delete snapshots. The reset-boundary probes carry no bearer token and cannot delete data.
 
