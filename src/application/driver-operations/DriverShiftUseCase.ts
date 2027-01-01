@@ -1,9 +1,6 @@
 import type { DriverStateRepository } from '../ports/DriverStateRepository'
 import type { Shift } from '../../domain/shift/Shift'
-import {
-  validateShiftEnd,
-  validateShiftStart,
-} from '../../domain/shift/Shift'
+import { validateShiftEnd, validateShiftStart } from '../../domain/shift/Shift'
 import type { GeoLocationSnapshot } from '../../domain/shared/GeoLocation'
 import type { Cancellation } from '../../domain/trip/Cancellation'
 import { createEntityId } from '../../domain/shared/EntityId'
