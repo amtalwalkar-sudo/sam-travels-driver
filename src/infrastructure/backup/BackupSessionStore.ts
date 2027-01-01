@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
+import type { BackupSessionPort } from '../../application/backup/BackupPorts'
 import { APP_ENVIRONMENT } from './BackupEnvironment'
 
 interface NativeBackupVault {
@@ -7,15 +8,6 @@ interface NativeBackupVault {
   clearBackupSession(): Promise<void>
   scheduleDailyBackup(): Promise<void>
   consumeBackupDue(): Promise<{ due: boolean }>
-}
-
-export interface BackupSessionStore {
-  readonly isNative: boolean
-  get(): Promise<string | null>
-  save(token: string): Promise<void>
-  clear(): Promise<void>
-  scheduleDailyBackup(): Promise<void>
-  consumeDailyBackupDue(): Promise<boolean>
 }
 
 const nativeVault = registerPlugin<NativeBackupVault>('BackupVault')
@@ -46,7 +38,7 @@ function transactionComplete(transaction: IDBTransaction): Promise<void> {
   })
 }
 
-class NativeBackupSessionStore implements BackupSessionStore {
+class NativeBackupSessionStore implements BackupSessionPort {
   readonly isNative = true
 
   async get(): Promise<string | null> {
@@ -154,7 +146,7 @@ class BrowserBackupSessionStore implements BackupSessionStore {
   }
 }
 
-export function createBackupSessionStore(): BackupSessionStore {
+export function createBackupSessionStore(): BackupSessionPort {
   return Capacitor.isNativePlatform()
     ? new NativeBackupSessionStore()
     : new BrowserBackupSessionStore()
