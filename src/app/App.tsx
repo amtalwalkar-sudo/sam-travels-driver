@@ -65,7 +65,8 @@ function ConnectionStatusSlot() {
 }
 function AppWorkspace() {
   const backupRuntime = useMemo(() => {
-    const adapter = createDriverStateRepository() as unknown as BackupRestoreAdapter
+    const adapter = createDriverStateRepository() as unknown as
+      BackupRestoreAdapter
     const registry = createDefaultBackupDatasetRegistry()
     const gateway = new BackupWorkerGateway()
     return {
