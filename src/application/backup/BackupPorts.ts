@@ -1,4 +1,5 @@
-import type { BackupPackage, BackupRestoreAdapter } from './BackupPackage'
+import type { BackupPackage } from './BackupPackage'
+import type { BackupRestoreAdapter } from './BackupRestoreEngine'
 
 export interface BackupSnapshotSummary {
   snapshotId: string
@@ -18,7 +19,7 @@ export interface BackupRemoteGateway {
   uploadSnapshot(
     token: string,
     snapshot: unknown,
-  ): Promise<{ verified: true; retainedCount: number }
+  ): Promise<{ verified: true; retainedCount: number }>
   getSnapshot<T>(token: string, id: string): Promise<T>
   disconnect(token: string): Promise<void>
   checkHealth(): Promise<void>
