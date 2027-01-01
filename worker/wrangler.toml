@@ -3,6 +3,9 @@ main = "src/index.ts"
 compatibility_date = "2026-12-30"
 workers_dev = true
 
+# Enable Cloudflare Workers Builds preview execution (wrangler preview).
+[previews]
+
 [observability.logs]
 enabled = true
 invocation_logs = true
