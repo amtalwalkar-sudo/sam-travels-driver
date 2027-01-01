@@ -163,7 +163,8 @@ function AppWorkspace() {
       <>
         {activeFeature.id !== 'drive' && (
           <div aria-hidden="true" style={{ display: 'none' }}>
-            <DriveScreen />
+            {/* Keep Drive's workspace and overlay listeners mounted, but pause its presentation clock. */}
+            <DriveScreen active={false} />
           </div>
         )}
         <AppShell
