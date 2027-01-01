@@ -44,7 +44,7 @@ verify_draft_file_on_disk() {
 }
 
 kill_app_process_and_wait_for_sticky_recovery() {
-  adb shell am start -n "${ANDROID_APP_ID}/.LifecycleRecoveryTestActivity"
+  adb shell am start -n "${ANDROID_APP_ID}/com.samtravels.driver.LifecycleRecoveryTestActivity"
   APP_PID=""
   for attempt in $(seq 1 60); do
     APP_PID="$(adb shell pidof "$ANDROID_APP_ID" | tr -d '\r')"
@@ -124,7 +124,7 @@ adb shell am instrument -w -r \
 
 # Start the service from a short-lived, foreground debug Activity. This is a
 # genuine app-UID start with no instrumentation session attached.
-adb shell am start -n "${ANDROID_APP_ID}/.LifecycleRecoveryTestActivity"
+adb shell am start -n "${ANDROID_APP_ID}/com.samtravels.driver.LifecycleRecoveryTestActivity"
 APP_PID=""
 for attempt in $(seq 1 60); do
   APP_PID="$(adb shell pidof "$ANDROID_APP_ID" | tr -d '\r')"
@@ -176,7 +176,7 @@ if [ -z "$RECOVERED_PID" ] || [ "$RECOVERED_PID" = "$APP_PID" ] || ! adb shell d
 fi
 echo "Verified sticky foreground-service recovery after app-process death (PID $APP_PID -> $RECOVERED_PID)."
 echo "Overlay AppOp before reboot:"
-adb shell cmd appops get --user 0 ${ANDROID_APP_ID} SYSTEM_ALERT_WINDOW || true
+adb shell cmd appops get --user 0 "$ANDROID_APP_ID" SYSTEM_ALERT_WINDOW || true
 
 # Reboot the emulator and verify the manifest BOOT_COMPLETED receiver restores
 # the overlay from the same committed SQLite shift. Keep the CI emulator's
@@ -213,7 +213,7 @@ if [ "$USER_UNLOCKED" != "true" ]; then
   exit 1
 fi
 echo "Android user 0 unlocked; overlay AppOp after reboot:"
-adb shell cmd appops get --user 0 ${ANDROID_APP_ID} SYSTEM_ALERT_WINDOW || true
+adb shell cmd appops get --user 0 "$ANDROID_APP_ID" SYSTEM_ALERT_WINDOW || true
 echo "Waiting for BOOT_COMPLETED receiver and overlay service."
 for attempt in $(seq 1 60); do
   if adb shell dumpsys activity services "$ANDROID_APP_ID" | grep -q "DriverOverlayService"; then break; fi
@@ -222,7 +222,7 @@ done
 BOOT_PID="$(adb shell pidof "$ANDROID_APP_ID" | tr -d '\r')"
 if [ -z "$BOOT_PID" ] || ! adb shell dumpsys activity services "$ANDROID_APP_ID" | grep -q "DriverOverlayService"; then
   echo "BOOT_COMPLETED did not restore the overlay service after reboot."
-  adb shell dumpsys package ${ANDROID_APP_ID} | grep -A12 -B4 "DriverLifecycleReceiver" || true
+  adb shell dumpsys package "$ANDROID_APP_ID" | grep -A12 -B4 "DriverLifecycleReceiver" || true
   adb logcat -d -v time -s DriverLifecycle:V ActivityManager:V ActivityTaskManager:V AndroidRuntime:E
   exit 1
 fi
