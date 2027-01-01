@@ -5,7 +5,7 @@ import type { GeoLocationSnapshot } from '../../domain/shared/GeoLocation'
 import type { Cancellation } from '../../domain/trip/Cancellation'
 import { createEntityId } from '../../domain/shared/EntityId'
 import { createOperationId } from '../shared/OperationId'
-import type { StartShiftResult, EndShiftResult, StartPickupLegResult, ArriveAtPickupResult } from './DriverOperationsEngine'
+import type { StartShiftResult, EndShiftResult, StartPickupLegResult, ArriveAtPickupResult } from './DriverOperationsContracts'
 
 /** Internal cohesive use-case group. The public engine remains the sole application facade. */
 export class DriverShiftUseCase {
