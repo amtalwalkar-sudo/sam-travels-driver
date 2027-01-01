@@ -79,7 +79,7 @@ export function useDriveWorkspace() {
       window.removeEventListener('focus', refreshWhenForegrounded)
       document.removeEventListener('visibilitychange', refreshWhenForegrounded)
     }
-  }, [])
+  }, [operations])
 
   return {
     activeShift,
