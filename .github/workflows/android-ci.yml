@@ -162,6 +162,12 @@ jobs:
           ANDROID_VARIANT: ${{ needs.detect-android-changes.outputs.variant }}
         run: ./gradlew --no-daemon "assemble${ANDROID_VARIANT}"
 
+      - name: Run Android architecture and unit tests
+        working-directory: android
+        env:
+          ANDROID_VARIANT: ${{ needs.detect-android-changes.outputs.variant }}
+        run: ./gradlew --no-daemon "test${ANDROID_VARIANT}UnitTest"
+
       - name: Upload environment-specific debug APK
         uses: actions/upload-artifact@v4
         with:
