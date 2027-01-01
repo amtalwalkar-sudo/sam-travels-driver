@@ -18,13 +18,13 @@ export function useTripActions(options: Options) {
     options.setMessage('')
     setTripBusy(true)
     try {
-      const location = runtime.getLatestLocationSnapshot()
+      const location = runtime.runtime.getLatestLocationSnapshot()
       const result = await runtime.operations.startPickupLeg(
         formatBusinessTimestamp(),
         location,
       )
       if (result.ok) {
-        if (location) runtime.requestAddressEnrichment()
+        if (location) runtime.runtime.requestAddressEnrichment()
         options.setActiveShift(result.shift)
         options.setMessage('Pickup leg started.')
       } else if (result.reason === 'shift-not-active') {
@@ -46,10 +46,10 @@ export function useTripActions(options: Options) {
     setTripBusy(true)
     try {
       const arrivedAt = formatBusinessTimestamp()
-      const location = getLatestLocationSnapshot()
-      const result = await driverOperations.arriveAtPickup(arrivedAt, location)
+      const location = runtime.getLatestLocationSnapshot()
+      const result = await runtime.operations.arriveAtPickup(arrivedAt, location)
       if (result.ok) {
-        if (location) requestAddressEnrichment()
+        if (location) runtime.requestAddressEnrichment()
         options.setActiveShift(result.shift)
         options.setMessage(
           'Arrived at pickup. Start the trip when the passenger boards.',
@@ -74,13 +74,13 @@ export function useTripActions(options: Options) {
     options.setMessage('')
     setTripBusy(true)
     try {
-      const location = getLatestLocationSnapshot()
-      const result = await driverOperations.startTrip(
+      const location = runtime.getLatestLocationSnapshot()
+      const result = await runtime.operations.startTrip(
         formatBusinessTimestamp(),
         location,
       )
       if (result.ok) {
-        if (location) requestAddressEnrichment()
+        if (location) runtime.requestAddressEnrichment()
         options.setActiveShift(result.shift)
         options.setMessage('Passenger trip started.')
       } else if (result.reason === 'shift-not-active') {
@@ -113,13 +113,13 @@ export function useTripActions(options: Options) {
     options.setMessage('')
     setTripBusy(true)
     try {
-      const location = getLatestLocationSnapshot()
-      const result = await driverOperations.endTrip(
+      const location = runtime.getLatestLocationSnapshot()
+      const result = await runtime.operations.endTrip(
         formatBusinessTimestamp(),
         location,
       )
       if (result.ok) {
-        if (location) requestAddressEnrichment()
+        if (location) runtime.requestAddressEnrichment()
         options.setActiveShift(result.shift)
         options.setPendingFareTrip(result.trip)
         options.setMessage('Trip ended. Fare entry is now required.')
