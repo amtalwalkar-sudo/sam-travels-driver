@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import type { CancellationType } from '../../domain/trip/Cancellation'
 import type { Shift } from '../../domain/shift/Shift'
 import { driverOperations } from '../../app/driverOperations'
-import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
+import { getLatestLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
 import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
 import { requestAddressEnrichment } from '../../app/addressEnrichment'
 import {
@@ -75,7 +75,7 @@ export function useCancellationActions(options: Options) {
     setMessage('')
     setCancellationBusy(true)
     try {
-      const location = await captureLocationSnapshot()
+      const location = getLatestLocationSnapshot()
       const eventAt = formatBusinessTimestamp()
       const recordedAt = formatBusinessTimestamp()
       const result = await driverOperations.submitCancellation(
