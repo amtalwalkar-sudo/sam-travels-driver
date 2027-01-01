@@ -13,14 +13,13 @@ import { OverlayPermissionStartup } from './OverlayPermissionStartup'
 import { FuelShortcut } from '../features/fuel/FuelShortcut'
 import DriveScreen from '../features/drive/DriveScreen'
 import { AppShell } from './AppShell'
-import { createDriverStateRepository } from '../infrastructure/persistence/createDriverStateRepository'
+import { createBackupRestoreAdapter } from '../infrastructure/persistence/createDriverStateRepository'
 import { driverOperations } from './driverOperations'
 import { nativeOverlay } from '../infrastructure/platform/OverlayControl'
 import { DriverRuntimeProvider } from '../runtime/DriverRuntimeContext'
 import {
   BackupCoordinator,
   createDefaultBackupDatasetRegistry,
-  type BackupRestoreAdapter,
 } from '../application/backup'
 import { BackupRuntimeProvider } from '../runtime/BackupRuntimeContext'
 import { BackupWorkerGateway } from '../infrastructure/backup/BackupWorkerGateway'
@@ -65,8 +64,7 @@ function ConnectionStatusSlot() {
 }
 function AppWorkspace() {
   const backupRuntime = useMemo(() => {
-    const adapter =
-      createDriverStateRepository() as unknown as BackupRestoreAdapter
+    const adapter = createBackupRestoreAdapter()
     const registry = createDefaultBackupDatasetRegistry()
     const gateway = new BackupWorkerGateway()
     return {
