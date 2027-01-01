@@ -172,6 +172,21 @@ function getViolation(
 
   if (
     sourceFeature &&
+    target.startsWith('src/app/') &&
+    !isWithin(target, 'src/app/ui')
+  ) {
+    return 'features must depend on application contracts, not app composition or platform wiring'
+  }
+
+  if (
+    sourceFeature &&
+    targetsAny(target, ['src/infrastructure/platform'])
+  ) {
+    return 'features must depend on application ports, not concrete platform adapters'
+  }
+
+  if (
+    sourceFeature &&
     (androidPackage ||
       androidPath ||
       targetsAny(target, [
@@ -271,6 +286,21 @@ describe('architecture dependency boundaries', () => {
       'another feature',
       aliasOptions,
     )
+  })
+
+  it('rejects feature access to app composition and concrete platform adapters', () => {
+    const importer = path.join(sourceRoot, 'features', 'drive', 'Probe.ts')
+    expectViolation(
+      importer,
+      '../../app/driverOperations',
+      'app composition',
+    )
+    expectViolation(
+      importer,
+      '../../infrastructure/platform/OverlayControl',
+      'concrete platform adapters',
+    )
+    expectAllowed(importer, '../../app/ui/ActionButton')
   })
 
   it('rejects feature access to persistence and overlay adapters', () => {
