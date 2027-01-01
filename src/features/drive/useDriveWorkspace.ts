@@ -66,24 +66,26 @@ export function useDriveWorkspace({
     // Activity is backgrounded or recreated. Startup and focus/visibility
     // reconciliation plus this same-SQLite read avoid stale state without a
     // second event-delivery subsystem.
-    const refreshTimer = window.setInterval(() => {
-      // The overlay can only change workflow state during an active shift.
-      // Avoid restoring the setup screen every second: that would repeatedly
-      // overwrite a driver's edited next-shift starting odometer.
-      if (
-        shouldRefreshDriveWorkspace(
-          activeShiftRef.current,
-          document.visibilityState,
-          screenActive,
-        )
-      ) {
-        restore()
-      }
-    }, 1000)
+    const refreshTimer = screenActive
+      ? window.setInterval(() => {
+          // The overlay can only change workflow state during an active shift.
+          // Avoid restoring the setup screen every second: that would repeatedly
+          // overwrite a driver's edited next-shift starting odometer.
+          if (
+            shouldRefreshDriveWorkspace(
+              activeShiftRef.current,
+              document.visibilityState,
+              screenActive,
+            )
+          ) {
+            restore()
+          }
+        }, 1000)
+      : undefined
 
     return () => {
       mounted = false
-      window.clearInterval(refreshTimer)
+      if (refreshTimer !== undefined) window.clearInterval(refreshTimer)
       window.removeEventListener('focus', refreshWhenForegrounded)
       document.removeEventListener('visibilitychange', refreshWhenForegrounded)
     }
