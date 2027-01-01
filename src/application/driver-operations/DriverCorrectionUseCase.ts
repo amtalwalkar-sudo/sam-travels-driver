@@ -1,5 +1,5 @@
 import type { DriverStateRepository } from '../ports/DriverStateRepository'
-import type { CorrectionSubmission, RecordCorrectionResult } from './DriverOperationsEngine'
+import type { CorrectionSubmission, RecordCorrectionResult } from './DriverOperationsContracts'
 import type { OperationalCorrection, CorrectionValidationError } from '../../domain/corrections/Correction'
 import { applyCorrections, validateCorrection } from '../../domain/corrections/Correction'
 import { createEntityId } from '../../domain/shared/EntityId'
