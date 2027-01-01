@@ -51,8 +51,7 @@ export function useBackupController() {
 
   const finishTicket = useCallback(
     async (ticket: string) => {
-      const sessionToken =
-        await runtime.gateway.completeAuthorization(ticket)
+      const sessionToken = await runtime.gateway.completeAuthorization(ticket)
       await runtime.session.save(sessionToken)
       if (runtime.session.isNative) {
         await runtime.session.scheduleDailyBackup()
@@ -120,9 +119,7 @@ export function useBackupController() {
           const snapshots = await refresh(savedSession)
           setCheckingRemote(false)
 
-          const hasLocalSchedule = Boolean(
-            runtime.coordinator.getLastSuccess(),
-          )
+          const hasLocalSchedule = Boolean(runtime.coordinator.getLastSuccess())
           if (
             snapshots.length === 0 &&
             !runtime.coordinator.isCleanResetMarked()
@@ -251,9 +248,7 @@ export function useBackupController() {
     setError('')
     try {
       const snapshot = await runtime.coordinator.prepareRestore(token, id)
-      const createdAt = new Date(
-        snapshot.manifest.createdAt,
-      ).toLocaleString()
+      const createdAt = new Date(snapshot.manifest.createdAt).toLocaleString()
       const platform = snapshot.manifest.platform.toUpperCase()
       if (
         !confirm(
