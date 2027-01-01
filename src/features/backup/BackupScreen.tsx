@@ -161,7 +161,9 @@ export default function BackupScreen() {
   const adapter = useBackupAdapter()
   const [token, setToken] = useState<string | null>(null),
     [connected, setConnected] = useState(false),
+    [sessionAvailable, setSessionAvailable] = useState(false),
     [checkingConnection, setCheckingConnection] = useState(true),
+    [checkingRemote, setCheckingRemote] = useState(false),
     [history, setHistory] = useState<SnapshotSummary[]>([])
   const [last, setLast] = useState(() => localStorage.getItem(LAST)),
     [busy, setBusy] = useState(false),
@@ -235,15 +237,17 @@ export default function BackupScreen() {
       if (Capacitor.isNativePlatform()) await nativeVault.scheduleDailyBackup()
       else window.history.replaceState({}, document.title, location.pathname)
       setToken(data.sessionToken)
-      await refresh(data.sessionToken)
-      setNotice('Dropbox connected securely.')
+      setSessionAvailable(true)
+      setCheckingRemote(true)
+      setNotice('Dropbox connected. Verifying the cloud session…')
     },
-    [base, refresh],
+    [base],
   )
   const resume = useCallback(async () => {
     if (resumeInFlight.current) return
     resumeInFlight.current = true
-    if (!token) setCheckingConnection(true)
+    if (!sessionAvailable) setCheckingConnection(true)
+    let backgroundStarted = false
     try {
       const queuedUri = sessionStorage.getItem(
         'sam-travels:backup-oauth-callback',
@@ -260,37 +264,75 @@ export default function BackupScreen() {
             : 'Dropbox authorization was not completed.',
         )
       if (ticket) await finishTicket(ticket)
+
+      // Only local secure-storage work gates the initial screen state.
       const session = await vault()
       if (!session) {
         setToken(null)
+        setSessionAvailable(false)
         setConnected(false)
         setHistory([])
+        setCheckingRemote(false)
         return
       }
+
       setToken(session)
-      if (Capacitor.isNativePlatform()) await nativeVault.scheduleDailyBackup()
-      const due = Capacitor.isNativePlatform()
-        ? (await nativeVault.consumeBackupDue()).due
-        : false
-      const remote = await refresh(session)
-      const hasLocalSchedule = Boolean(localStorage.getItem(LAST))
-      if (remote.length === 0 && localStorage.getItem(CLEAN) !== '1')
-        await upload(session, true)
-      else if (hasLocalSchedule) await upload(session, due)
+      setSessionAvailable(true)
+      setCheckingConnection(false)
+      setCheckingRemote(true)
+      backgroundStarted = true
+
+      // Cloud status/history and any scheduled first backup are deliberately
+      // detached from screen readiness. Local session recovery is the only
+      // prerequisite for rendering the screen's saved-session state. Keep the resume lock until this work
+      // finishes so focus/visibility events cannot start duplicate uploads.
+      void (async () => {
+        try {
+          const due = Capacitor.isNativePlatform()
+            ? await (async () => {
+                await nativeVault.scheduleDailyBackup()
+                return (await nativeVault.consumeBackupDue()).due
+              })()
+            : false
+          const remote = await refresh(session)
+          setCheckingRemote(false)
+
+          const hasLocalSchedule = Boolean(localStorage.getItem(LAST))
+          if (remote.length === 0 && localStorage.getItem(CLEAN) !== '1')
+            await upload(session, true)
+          else if (hasLocalSchedule) await upload(session, due)
+        } catch (e) {
+          const message =
+            e instanceof Error ? e.message : 'Backup service unavailable.'
+          if (message.includes('authorization expired')) {
+            await vault(null, true)
+            setToken(null)
+            setSessionAvailable(false)
+            setConnected(false)
+          }
+          setError(message)
+        } finally {
+          setCheckingRemote(false)
+          resumeInFlight.current = false
+        }
+      })()
     } catch (e) {
       const message =
         e instanceof Error ? e.message : 'Backup service unavailable.'
       if (message.includes('authorization expired')) {
         await vault(null, true)
         setToken(null)
+        setSessionAvailable(false)
         setConnected(false)
       }
       setError(message)
     } finally {
-      resumeInFlight.current = false
-      setCheckingConnection(false)
+      if (!backgroundStarted) {
+        setCheckingConnection(false)
+        resumeInFlight.current = false
+      }
     }
-  }, [finishTicket, refresh, upload, token])
+  }, [finishTicket, refresh, sessionAvailable, upload])
   useEffect(() => {
     void resume()
     window.addEventListener('focus', resume)
@@ -342,6 +384,7 @@ export default function BackupScreen() {
       })
       await vault(null, true)
       setToken(null)
+      setSessionAvailable(false)
       setConnected(false)
       setHistory([])
       setNotice('Dropbox disconnected.')
@@ -455,17 +498,25 @@ export default function BackupScreen() {
       <div className="backup-status-card">
         <strong>
           {checkingConnection
-            ? 'Checking Dropbox connection…'
-            : connected
-              ? 'Dropbox connected'
-              : 'Dropbox not connected'}
+            ? 'Checking saved Dropbox session…'
+            : checkingRemote
+              ? 'Saved Dropbox session · verifying cloud…'
+              : connected
+                ? 'Dropbox connected'
+                : sessionAvailable
+                  ? 'Saved session needs attention'
+                  : 'Dropbox not connected'}
         </strong>
         <span>
           {checkingConnection
-            ? 'Checking the saved secure connection on this device.'
-            : connected
-              ? 'Encrypted backup service is authorized.'
-              : 'Connect the company Dropbox account to enable backups.'}
+            ? 'Restoring the saved secure session from this device.'
+            : checkingRemote
+              ? 'The screen is ready. Cloud status and backup history are loading in the background.'
+              : connected
+                ? 'Encrypted backup service is authorized.'
+                : sessionAvailable
+                  ? 'The saved session could not be verified. Reconnect Dropbox to continue.'
+                  : 'Connect the company Dropbox account to enable backups.'}
         </span>
         <span>
           Last verified backup:{' '}
@@ -474,8 +525,12 @@ export default function BackupScreen() {
             : 'Not yet backed up'}
         </span>
         <div className="backup-actions">
-          {checkingConnection ? (
-            <span role="status">Checking saved connection…</span>
+          {checkingConnection || checkingRemote ? (
+            <span role="status">
+              {checkingConnection
+                ? 'Restoring saved connection…'
+                : 'Verifying cloud connection…'}
+            </span>
           ) : connected ? (
             <>
               <button
