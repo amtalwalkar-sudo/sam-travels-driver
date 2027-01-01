@@ -138,10 +138,7 @@ class BrowserBackupSessionStore implements BackupSessionPort {
     return false
   }
 
-  private read<T>(
-    store: IDBObjectStore,
-    key: string,
-  ): Promise<T | undefined> {
+  private read<T>(store: IDBObjectStore, key: string): Promise<T | undefined> {
     return new Promise((resolve, reject) => {
       const request = store.get(key)
       request.onsuccess = () => resolve(request.result as T | undefined)
