@@ -47,7 +47,7 @@ internal class DriverStateLocationStore(private val database: DriverStateDatabas
         require(address.optString("primaryAddress").isNotBlank()) {
             "Primary address is required."
         }
-        val db = writableDatabase
+        val db = database.writableDatabase
         db.beginTransaction()
         try {
             var updated = false
@@ -164,7 +164,7 @@ internal class DriverStateLocationStore(private val database: DriverStateDatabas
         require(status == "not-found" || status == "invalid") {
             "GPS snapshot status is invalid."
         }
-        val db = writableDatabase
+        val db = database.writableDatabase
         db.beginTransaction()
         try {
             var updated = false
