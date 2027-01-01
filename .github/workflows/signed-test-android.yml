@@ -144,7 +144,10 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -no-snapshot-save
           script: |
             test -s "$APK_PATH"
-            PREVIOUS_APK="${{ github.workspace }}/previous-test-apk/app-sandbox.apk"
+            echo "Downloaded previous APK files:"
+            find "$GITHUB_WORKSPACE/previous-test-apk" -maxdepth 3 -type f -print
+            PREVIOUS_APK="$(find "$GITHUB_WORKSPACE/previous-test-apk" -maxdepth 3 -type f -name "*.apk" -print -quit)"
+            test -n "$PREVIOUS_APK"
             test -s "$PREVIOUS_APK"
             adb install "$PREVIOUS_APK"
             adb install -r "$APK_PATH"
