@@ -7,37 +7,40 @@ interface Props {
   children: ReactNode
 }
 
+type SetupStep = 'location' | 'overlay' | 'ready'
+
 /**
- * Collect the Android overlay permission once at app startup, outside the
- * operational workspace. The driver may continue without it; shift work
- * remains available and the overlay starts automatically when permission
- * has been granted.
+ * Collect foreground location and optional overlay permissions before opening
+ * the driver workspace. Denial never locks the driver out of offline operations.
  */
 export function OverlayPermissionStartup({ children }: Props) {
-  const [ready, setReady] = useState(false)
-  const [showPrompt, setShowPrompt] = useState(false)
+  const [step, setStep] = useState<SetupStep>('location')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) {
-      setReady(true)
+      setStep('ready')
       return
     }
 
     let mounted = true
-    void nativeOverlay
-      .getStatus()
-      .then((status) => {
+    void Promise.all([
+      nativeOverlay.getLocationStatus(),
+      nativeOverlay.getStatus(),
+    ])
+      .then(([location, overlay]) => {
         if (!mounted) return
-        if (!status.supported || status.permissionGranted) {
-          setReady(true)
+        if (!location.permissionGranted) {
+          setStep('location')
+        } else if (overlay.supported && !overlay.permissionGranted) {
+          setStep('overlay')
         } else {
-          setShowPrompt(true)
+          setStep('ready')
         }
       })
       .catch(() => {
         // Permission discovery must never prevent access to the offline app.
-        if (mounted) setReady(true)
+        if (mounted) setStep('location')
       })
 
     return () => {
@@ -45,14 +48,26 @@ export function OverlayPermissionStartup({ children }: Props) {
     }
   }, [])
 
+  async function requestLocationPermission() {
+    setBusy(true)
+    try {
+      const result = await nativeOverlay.requestLocationPermission()
+      if (result.permissionGranted) {
+        const overlay = await nativeOverlay.getStatus()
+        setStep(overlay.supported && !overlay.permissionGranted ? 'overlay' : 'ready')
+      }
+    } catch {
+      // Location-dependent features remain best-effort when permission is denied.
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function requestOverlayPermission() {
     setBusy(true)
     try {
       const result = await nativeOverlay.requestPermission()
-      if (result.permissionGranted) {
-        setShowPrompt(false)
-        setReady(true)
-      }
+      if (result.permissionGranted) setStep('ready')
     } catch {
       // The driver can continue without the optional floating companion.
     } finally {
@@ -60,54 +75,65 @@ export function OverlayPermissionStartup({ children }: Props) {
     }
   }
 
-  if (!ready) {
+  if (step === 'ready') return <>{children}</>
+
+  if (step === 'location' || step === 'overlay') {
+    const isLocation = step === 'location'
     return (
       <main className="startup-permission-screen">
-        {showPrompt ? (
-          <section
-            className="startup-permission-card"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="overlay-permission-title"
-          >
-            <p className="eyebrow">ONE-TIME APP SETUP</p>
-            <h1 id="overlay-permission-title">
-              Enable the floating driver bar
-            </h1>
-            <p>
-              Allow Sam Travels to display a small driver control over other
-              apps. It appears only while a shift is active, can be minimised to
-              a timer bubble, and closes when the shift ends.
-            </p>
-            <button
-              className="startup-permission-primary"
-              type="button"
-              onClick={() => void requestOverlayPermission()}
-              disabled={busy}
-            >
-              {busy ? 'Waiting for Android…' : 'Allow floating bar'}
-            </button>
-            <button
-              className="startup-permission-secondary"
-              type="button"
-              onClick={() => setReady(true)}
-              disabled={busy}
-            >
-              Continue without floating bar
-            </button>
-            <p className="startup-permission-note">
-              You can continue using shifts and trips without this permission.
-              The app will offer setup again the next time it starts.
-            </p>
-          </section>
-        ) : (
-          <p className="startup-permission-loading" role="status">
-            Preparing Sam Travels…
+        <section
+          className="startup-permission-card"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="startup-permission-title"
+        >
+          <p className="eyebrow">ONE-TIME APP SETUP</p>
+          <h1 id="startup-permission-title">
+            {isLocation ? 'Allow location access' : 'Enable the floating driver bar'}
+          </h1>
+          <p>
+            {isLocation
+              ? 'Allow Sam Travels to access your location while you use the app. This records trip and shift location snapshots. Location capture stays best-effort and never blocks saving a trip or changing shift state.'
+              : 'Allow Sam Travels to display a small driver control over other apps. It appears only while a shift is active, can be minimised to a timer bubble, and closes when the shift ends.'}
           </p>
-        )}
+          <button
+            className="startup-permission-primary"
+            type="button"
+            onClick={() => void (isLocation ? requestLocationPermission() : requestOverlayPermission())}
+            disabled={busy}
+          >
+            {busy
+              ? 'Waiting for Android…'
+              : isLocation
+                ? 'Allow location'
+                : 'Allow floating bar'}
+          </button>
+          <button
+            className="startup-permission-secondary"
+            type="button"
+            onClick={() => {
+              if (isLocation) setStep('overlay')
+              else setStep('ready')
+            }}
+            disabled={busy}
+          >
+            {isLocation ? 'Continue without location' : 'Continue without floating bar'}
+          </button>
+          <p className="startup-permission-note">
+            {isLocation
+              ? 'Without location access, trips and shifts still work, but their GPS snapshots will be unavailable. You can enable permission later in Android settings.'
+              : 'You can use shifts and trips without the floating bar. You can enable it later in Android settings.'}
+          </p>
+        </section>
       </main>
     )
   }
 
-  return <>{children}</>
+  return (
+    <main className="startup-permission-screen">
+      <p className="startup-permission-loading" role="status">
+        Preparing Sam Travels…
+      </p>
+    </main>
+  )
 }
