@@ -46,7 +46,7 @@ function createHarness() {
       verified: true as const,
       retainedCount: 3,
     })),
-    getSnapshot: async <T,>() => ({} as T),
+    getSnapshot: async <T>() => ({}) as T,
     disconnect: vi.fn(async () => undefined),
     checkHealth: vi.fn(async () => undefined),
   }
