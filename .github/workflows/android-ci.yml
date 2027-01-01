@@ -234,6 +234,10 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: 'yes'
+          ANDROID_VARIANT: ${{ needs.detect-android-changes.outputs.variant }}
+          ANDROID_APP_ID: ${{ needs.detect-android-changes.outputs.app_id }}
+          ANDROID_TEST_RUNNER: ${{ needs.detect-android-changes.outputs.app_id }}.test
+          ANDROID_APK_DIR: ${{ needs.detect-android-changes.outputs.apk_dir }}
         with:
           api-level: 34
           target: default
