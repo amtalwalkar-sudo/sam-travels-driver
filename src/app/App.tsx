@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
-import { startAddressEnrichment, requestAddressEnrichment } from './addressEnrichment'
-import { startLocationSnapshotPolling, getLatestLocationSnapshot, captureLocationSnapshot } from '../infrastructure/platform/LocationSnapshot'
+import {
+  startAddressEnrichment,
+  requestAddressEnrichment,
+} from './addressEnrichment'
+import {
+  startLocationSnapshotPolling,
+  getLatestLocationSnapshot,
+  captureLocationSnapshot,
+} from '../infrastructure/platform/LocationSnapshot'
 import { OverlayPermissionStartup } from './OverlayPermissionStartup'
 import { FuelShortcut } from '../features/fuel/FuelShortcut'
 import DriveScreen from '../features/drive/DriveScreen'
