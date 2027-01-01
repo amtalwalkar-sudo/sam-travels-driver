@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
 
+ANDROID_APP_ID="${ANDROID_APP_ID:-${ANDROID_APP_ID}}"
+ANDROID_TEST_RUNNER="${ANDROID_TEST_RUNNER:-${ANDROID_APP_ID}.test}"
+
 # Run a host-controlled two-phase draft test. The first instrumentation process
 # creates a real draft through the shared WebView form. A separate app process
 # is then started, killed with SIGKILL (without clearing app data), and allowed
@@ -13,7 +16,7 @@ run_instrumentation_phase() {
   TEST_OUTPUT="$(adb shell am instrument -w -r \
     -e class "${TEST_CLASS}#${TEST_METHOD}" \
     -e hostDraftRecoveryPhase "${PHASE}" \
-    com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner 2>&1)" || {
+    ${ANDROID_TEST_RUNNER}/androidx.test.runner.AndroidJUnitRunner 2>&1)" || {
       printf "%s\\n" "$TEST_OUTPUT"
       exit 1
     }
@@ -30,7 +33,7 @@ verify_draft_file_on_disk() {
   PREF_FILE="$1"
   EXPECTED_PATTERN="$2"
   PHASE="$3"
-  DRAFT_JSON="$(adb shell run-as com.samtravels.driver cat "files/${PREF_FILE}" 2>/dev/null | tr -d '\r' || true)"
+  DRAFT_JSON="$(adb shell run-as ${ANDROID_APP_ID} cat "files/${PREF_FILE}" 2>/dev/null | tr -d '\r' || true)"
   ENTRY="$(printf "%s\\n" "$DRAFT_JSON" | grep -E "$EXPECTED_PATTERN" || true)"
   if [ -z "$ENTRY" ]; then
     echo "Atomic draft JSON was not durable on disk during $PHASE (file=$PREF_FILE, expected=$EXPECTED_PATTERN)."
@@ -41,41 +44,41 @@ verify_draft_file_on_disk() {
 }
 
 kill_app_process_and_wait_for_sticky_recovery() {
-  adb shell am start -n com.samtravels.driver/.LifecycleRecoveryTestActivity
+  adb shell am start -n ${ANDROID_APP_ID}/.LifecycleRecoveryTestActivity
   APP_PID=""
   for attempt in $(seq 1 60); do
-    APP_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
-    if [ -n "$APP_PID" ] && adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
+    APP_PID="$(adb shell pidof ${ANDROID_APP_ID} | tr -d '\r')"
+    if [ -n "$APP_PID" ] && adb shell dumpsys activity services ${ANDROID_APP_ID} | grep -q "DriverOverlayService"; then
       break
     fi
     sleep 1
   done
-  if [ -z "$APP_PID" ] || ! adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
+  if [ -z "$APP_PID" ] || ! adb shell dumpsys activity services ${ANDROID_APP_ID} | grep -q "DriverOverlayService"; then
     echo "The app did not establish its overlay service before the draft process-death check."
-    adb shell ps -A | grep "com.samtravels.driver" || true
-    adb shell dumpsys activity services com.samtravels.driver || true
+    adb shell ps -A | grep "${ANDROID_APP_ID}" || true
+    adb shell dumpsys activity services ${ANDROID_APP_ID} || true
     exit 1
   fi
 
   echo "Draft recovery: terminating app process PID(s): $APP_PID"
-  adb shell run-as com.samtravels.driver kill -9 $APP_PID
+  adb shell run-as ${ANDROID_APP_ID} kill -9 $APP_PID
   if [ -n "${DRAFT_PREF_FILE:-}" ]; then
     verify_draft_file_on_disk "$DRAFT_PREF_FILE" "$DRAFT_PREF_PATTERN" "immediately after process termination"
   fi
   NEW_PID=""
   for attempt in $(seq 1 60); do
-    NEW_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
+    NEW_PID="$(adb shell pidof ${ANDROID_APP_ID} | tr -d '\r')"
     if [ -n "$NEW_PID" ] && [ "$NEW_PID" != "$APP_PID" ] &&
-        adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
+        adb shell dumpsys activity services ${ANDROID_APP_ID} | grep -q "DriverOverlayService"; then
       break
     fi
     sleep 1
   done
   if [ -z "$NEW_PID" ] || [ "$NEW_PID" = "$APP_PID" ] ||
-      ! adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
+      ! adb shell dumpsys activity services ${ANDROID_APP_ID} | grep -q "DriverOverlayService"; then
     echo "The overlay service did not recover in a new process after draft process death."
-    adb shell ps -A | grep "com.samtravels.driver" || true
-    adb shell dumpsys activity services com.samtravels.driver || true
+    adb shell ps -A | grep "${ANDROID_APP_ID}" || true
+    adb shell dumpsys activity services ${ANDROID_APP_ID} || true
     adb logcat -d -v time -s ActivityManager:V DriverOverlay:V AndroidRuntime:E
     exit 1
   fi
@@ -117,32 +120,32 @@ run_draft_recovery_scenario cancellation \
 adb shell am instrument -w -r \
   -e class com.samtravels.driver.DriverLifecycleReceiverTest#bootAndPackageReplacementRestoreOverlayFromCommittedActiveShift \
   -e preserveRecoveryFixture true \
-  com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner
+  ${ANDROID_TEST_RUNNER}/androidx.test.runner.AndroidJUnitRunner
 
 # Start the service from a short-lived, foreground debug Activity. This is a
 # genuine app-UID start with no instrumentation session attached.
-adb shell am start -n com.samtravels.driver/.LifecycleRecoveryTestActivity
+adb shell am start -n ${ANDROID_APP_ID}/.LifecycleRecoveryTestActivity
 APP_PID=""
 for attempt in $(seq 1 60); do
-  APP_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
-  if [ -n "$APP_PID" ] && adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
+  APP_PID="$(adb shell pidof ${ANDROID_APP_ID} | tr -d '\r')"
+  if [ -n "$APP_PID" ] && adb shell dumpsys activity services ${ANDROID_APP_ID} | grep -q "DriverOverlayService"; then
     break
   fi
   sleep 1
 done
-if [ -z "$APP_PID" ] || ! adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
+if [ -z "$APP_PID" ] || ! adb shell dumpsys activity services ${ANDROID_APP_ID} | grep -q "DriverOverlayService"; then
   echo "Debug lifecycle Activity did not establish the active overlay service."
-  adb shell ps -A | grep "com.samtravels.driver" || true
-  adb shell dumpsys activity services com.samtravels.driver || true
+  adb shell ps -A | grep "${ANDROID_APP_ID}" || true
+  adb shell dumpsys activity services ${ANDROID_APP_ID} || true
   adb logcat -d -s DriverOverlay:V DriverLifecycle:V AndroidRuntime:E
   exit 1
 fi
 
 echo "Lifecycle test: killing app process PID(s): $APP_PID"
-adb shell run-as com.samtravels.driver kill -9 "$APP_PID"
+adb shell run-as ${ANDROID_APP_ID} kill -9 "$APP_PID"
 OLD_PROCESS_GONE=false
 for attempt in $(seq 1 20); do
-  CURRENT_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
+  CURRENT_PID="$(adb shell pidof ${ANDROID_APP_ID} | tr -d '\r')"
   if [ "$CURRENT_PID" != "$APP_PID" ]; then
     OLD_PROCESS_GONE=true
     break
@@ -151,29 +154,29 @@ for attempt in $(seq 1 20); do
 done
 if [ "$OLD_PROCESS_GONE" != "true" ]; then
   echo "The requested app process kill did not produce a new process identity."
-  adb shell ps -A | grep "com.samtravels.driver" || true
-  adb shell dumpsys activity services com.samtravels.driver || true
+  adb shell ps -A | grep "${ANDROID_APP_ID}" || true
+  adb shell dumpsys activity services ${ANDROID_APP_ID} || true
   exit 1
 fi
 
 RECOVERED_PID=""
 for attempt in $(seq 1 60); do
-  RECOVERED_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
-  if [ -n "$RECOVERED_PID" ] && [ "$RECOVERED_PID" != "$APP_PID" ] && adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
+  RECOVERED_PID="$(adb shell pidof ${ANDROID_APP_ID} | tr -d '\r')"
+  if [ -n "$RECOVERED_PID" ] && [ "$RECOVERED_PID" != "$APP_PID" ] && adb shell dumpsys activity services ${ANDROID_APP_ID} | grep -q "DriverOverlayService"; then
     break
   fi
   sleep 1
 done
-if [ -z "$RECOVERED_PID" ] || [ "$RECOVERED_PID" = "$APP_PID" ] || ! adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
+if [ -z "$RECOVERED_PID" ] || [ "$RECOVERED_PID" = "$APP_PID" ] || ! adb shell dumpsys activity services ${ANDROID_APP_ID} | grep -q "DriverOverlayService"; then
   echo "Sticky foreground service did not recover after app-process death (old PID $APP_PID, observed PID $RECOVERED_PID)."
-  adb shell ps -A | grep "com.samtravels.driver" || true
-  adb shell dumpsys activity services com.samtravels.driver || true
+  adb shell ps -A | grep "${ANDROID_APP_ID}" || true
+  adb shell dumpsys activity services ${ANDROID_APP_ID} || true
   adb logcat -d -v time -s ActivityManager:V ActivityTaskManager:V DriverOverlay:V DriverLifecycle:V AndroidRuntime:E
   exit 1
 fi
 echo "Verified sticky foreground-service recovery after app-process death (PID $APP_PID -> $RECOVERED_PID)."
 echo "Overlay AppOp before reboot:"
-adb shell cmd appops get --user 0 com.samtravels.driver SYSTEM_ALERT_WINDOW || true
+adb shell cmd appops get --user 0 ${ANDROID_APP_ID} SYSTEM_ALERT_WINDOW || true
 
 # Reboot the emulator and verify the manifest BOOT_COMPLETED receiver restores
 # the overlay from the same committed SQLite shift. Keep the CI emulator's
@@ -210,16 +213,16 @@ if [ "$USER_UNLOCKED" != "true" ]; then
   exit 1
 fi
 echo "Android user 0 unlocked; overlay AppOp after reboot:"
-adb shell cmd appops get --user 0 com.samtravels.driver SYSTEM_ALERT_WINDOW || true
+adb shell cmd appops get --user 0 ${ANDROID_APP_ID} SYSTEM_ALERT_WINDOW || true
 echo "Waiting for BOOT_COMPLETED receiver and overlay service."
 for attempt in $(seq 1 60); do
-  if adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then break; fi
+  if adb shell dumpsys activity services ${ANDROID_APP_ID} | grep -q "DriverOverlayService"; then break; fi
   sleep 1
 done
-BOOT_PID="$(adb shell pidof com.samtravels.driver | tr -d '\r')"
-if [ -z "$BOOT_PID" ] || ! adb shell dumpsys activity services com.samtravels.driver | grep -q "DriverOverlayService"; then
+BOOT_PID="$(adb shell pidof ${ANDROID_APP_ID} | tr -d '\r')"
+if [ -z "$BOOT_PID" ] || ! adb shell dumpsys activity services ${ANDROID_APP_ID} | grep -q "DriverOverlayService"; then
   echo "BOOT_COMPLETED did not restore the overlay service after reboot."
-  adb shell dumpsys package com.samtravels.driver | grep -A12 -B4 "DriverLifecycleReceiver" || true
+  adb shell dumpsys package ${ANDROID_APP_ID} | grep -A12 -B4 "DriverLifecycleReceiver" || true
   adb logcat -d -v time -s DriverLifecycle:V ActivityManager:V ActivityTaskManager:V AndroidRuntime:E
   exit 1
 fi
