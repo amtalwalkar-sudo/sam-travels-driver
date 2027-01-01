@@ -22,7 +22,7 @@ export type {
 
 /**
  * Single authoritative application facade shared by PWA and Android overlay.
- * Business rules live in cohesive use cases; this class preserves the stable API.
+ * This facade preserves the shared PWA and Android overlay API.
  */
 export class DriverOperationsEngine {
   private readonly reads: DriverOperationsReadModel
