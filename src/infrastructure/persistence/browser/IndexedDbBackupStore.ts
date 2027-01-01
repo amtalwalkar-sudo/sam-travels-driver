@@ -361,7 +361,7 @@ export class IndexedDbBackupStore implements BackupRestoreAdapter {
   }
 
 
-  private async recoverPendingRestore(database: IDBDatabase): Promise<void> {
+  async recoverPendingRestore(database: IDBDatabase): Promise<void> {
     const read = database.transaction('restoreJournal', 'readonly')
     const journal = await requestResult<
       | {
