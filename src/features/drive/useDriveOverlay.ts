@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import type { Shift } from '../../domain/shift/Shift'
-import { useDriverRuntime } from '../runtime/DriverRuntimeContext'
+import { useDriverRuntime } from '../../runtime/DriverRuntimeContext'
 import { getOverlayLifecycleAction } from './overlayLifecycle'
 
 interface Options {
