@@ -7,7 +7,7 @@ import type { FareSubmission, Trip } from '../../domain/trip/Trip'
 import { validateFareSubmission, validateTripEnd, validateTripStart } from '../../domain/trip/Trip'
 import { createEntityId } from '../../domain/shared/EntityId'
 import { createOperationId } from '../shared/OperationId'
-import type { StartTripResult, EndTripResult, SubmitCancellationResult, SubmitFareResult } from './DriverOperationsEngine'
+import type { StartTripResult, EndTripResult, SubmitCancellationResult, SubmitFareResult } from './DriverOperationsContracts'
 
 /** Internal cohesive use-case group. The public engine remains the sole application facade. */
 export class DriverTripUseCase {
