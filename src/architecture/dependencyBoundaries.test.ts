@@ -291,11 +291,7 @@ describe('architecture dependency boundaries', () => {
 
   it('rejects feature access to app composition and concrete platform adapters', () => {
     const importer = path.join(sourceRoot, 'features', 'drive', 'Probe.ts')
-    expectViolation(
-      importer,
-      '../../app/driverOperations',
-      'app composition',
-    )
+    expectViolation(importer, '../../app/driverOperations', 'app composition')
     expectViolation(
       importer,
       '../../infrastructure/platform/OverlayControl',
