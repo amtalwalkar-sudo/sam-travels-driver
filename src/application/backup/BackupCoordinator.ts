@@ -10,6 +10,8 @@ import type {
 import type { BackupDatasetRegistry } from './BackupDatasetRegistry'
 import type { BackupMetadataPort, BackupRemoteGateway, BackupSnapshotSummary } from './BackupPorts'
 
+const DAILY_BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000
+
 export class BackupCoordinator {
   constructor(
     private readonly registry: BackupDatasetRegistry,
@@ -30,9 +32,8 @@ export class BackupCoordinator {
     token: string,
     force = false,
   ): Promise<{ stamp: string; retainedCount: number; snapshots: BackupSnapshotSummary[] } | null> {
-    if (!navigator.onLine) return null
     const previous = this.metadata.getLastSuccess()
-    if (!force && previous && Date.now() - Date.parse(previous) < 86400000) {
+    if (!force && previous && Date.now() - Date.parse(previous) < DAILY_BACKUP_INTERVAL_MS) {
       return null
     }
     const snapshot = await new BackupEngine(
