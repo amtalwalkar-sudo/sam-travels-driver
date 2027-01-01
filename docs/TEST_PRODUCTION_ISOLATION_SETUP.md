@@ -17,7 +17,7 @@ Do not run the reset operation against Production. The Production Worker rejects
 - Android ID: `com.samtravels.driver.sandbox`
 - Android label: `Sam Travels Driver TEST`
 - Android callback: `samtravelstest://backup/dropbox/callback`
-- PWA branch alias: `https://test.sam-travels-driver.pages.dev`
+- PWA branch alias: `https://environment-test.sam-travels-driver.pages.dev`
 - IndexedDB: `sam-travels-driver-test`
 - Worker: `sam-travels-backup-test`
 - Dropbox: separate Dropbox App Folder application with separate secrets and keys
@@ -32,7 +32,7 @@ The deployed Worker must allow the actual Android Capacitor WebView origin `http
 3. Configure Pages Preview variables: `VITE_APP_ENV=test` and `VITE_BACKUP_WORKER_URL=https://sam-travels-backup-test.amtalwalkar.workers.dev`.
 4. Keep Pages Production variables at `VITE_APP_ENV=production` and the existing Production Worker URL.
 5. Add GitHub Actions secret `VITE_BACKUP_WORKER_TEST_URL` for the sandbox APK. Keep existing `VITE_BACKUP_WORKER_URL` unchanged for Production.
-6. Ensure Pages builds the `test` branch so the stable `test.sam-travels-driver.pages.dev` origin exists.
+6. Ensure Pages builds the `environment/test` branch so the stable `environment-test.sam-travels-driver.pages.dev` origin exists.
 
 ## Dropbox actions still required
 
