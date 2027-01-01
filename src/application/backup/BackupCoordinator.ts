@@ -10,29 +10,28 @@ import type {
   BackupRestoreAdapter,
 } from './BackupRestoreEngine'
 import type { BackupDatasetRegistry } from './BackupDatasetRegistry'
-import type { BackupWorkerGateway, SnapshotSummary } from '../../infrastructure/backup/BackupWorkerGateway'
-import type { BackupMetadataStore } from '../../infrastructure/backup/BackupMetadataStore'
+import type { BackupMetadataPort, BackupRemoteGateway, BackupSnapshotSummary } from './BackupPorts'
 
 export class BackupCoordinator {
   constructor(
     private readonly registry: BackupDatasetRegistry,
     private readonly adapter: BackupRestoreAdapter,
-    private readonly gateway: BackupWorkerGateway,
-    private readonly metadata: BackupMetadataStore,
+    private readonly gateway: BackupRemoteGateway,
+    private readonly metadata: BackupMetadataPort,
   ) {}
 
-  async refresh(token: string): Promise<SnapshotSummary[]> {
+  async refresh(token: string): Promise<{ connected: boolean; snapshots: BackupSnapshotSummary[] }> {
     const [status, snapshots] = await Promise.all([
       this.gateway.getStatus(token),
       this.gateway.listSnapshots(token),
     ])
-    return snapshots
+    return { connected: status.connected, snapshots }
   }
 
   async upload(
     token: string,
     force = false,
-  ): Promise<{ stamp: string; retainedCount: number; snapshots: SnapshotSummary[] } | null> {
+  ): Promise<{ stamp: string; retainedCount: number; snapshots: BackupSnapshotSummary[] } | null> {
     if (!navigator.onLine) return null
     const previous = this.metadata.getLastSuccess()
     if (!force && previous && Date.now() - Date.parse(previous) < 86400000) {
