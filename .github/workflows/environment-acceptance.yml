@@ -35,7 +35,7 @@ jobs:
               name: 'production',
               base: 'https://sam-travels-backup.amtalwalkar.workers.dev',
               pwaOrigin: 'https://sam-travels-driver.pages.dev',
-              androidOrigin: 'capacitor://localhost',
+              androidOrigins: ['https://localhost', 'capacitor://localhost'],
             },
           ];
 
