@@ -18,4 +18,16 @@ describe('shouldRefreshDriveWorkspace', () => {
   it('does not poll while the PWA document is hidden', () => {
     expect(shouldRefreshDriveWorkspace(activeShift, 'hidden')).toBe(false)
   })
+
+  it('does not poll while Drive is mounted behind another feature', () => {
+    expect(shouldRefreshDriveWorkspace(activeShift, 'visible', false)).toBe(
+      false,
+    )
+  })
+
+  it('resumes polling when Drive is selected again', () => {
+    expect(shouldRefreshDriveWorkspace(activeShift, 'visible', true)).toBe(
+      true,
+    )
+  })
 })

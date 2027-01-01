@@ -7,11 +7,18 @@ import { restoreDriveWorkspace } from './restoreDriveWorkspace'
 export function shouldRefreshDriveWorkspace(
   activeShift: Shift | null,
   visibilityState: DocumentVisibilityState,
+  screenActive = true,
 ): boolean {
-  return activeShift !== null && visibilityState === 'visible'
+  return (
+    screenActive &&
+    activeShift !== null &&
+    visibilityState === 'visible'
+  )
 }
 
-export function useDriveWorkspace() {
+export function useDriveWorkspace({
+  screenActive = true,
+}: { screenActive?: boolean } = {}) {
   const { operations } = useDriverRuntime()
   const [activeShift, setActiveShift] = useState<Shift | null>(null)
   const activeShiftRef = useRef<Shift | null>(null)
@@ -67,6 +74,7 @@ export function useDriveWorkspace() {
         shouldRefreshDriveWorkspace(
           activeShiftRef.current,
           document.visibilityState,
+          screenActive,
         )
       ) {
         restore()
@@ -79,7 +87,10 @@ export function useDriveWorkspace() {
       window.removeEventListener('focus', refreshWhenForegrounded)
       document.removeEventListener('visibilitychange', refreshWhenForegrounded)
     }
-  }, [operations])
+  // Reconcile immediately when Drive becomes the selected screen. While
+  // another feature is selected, keep startup/focus/visibility recovery but
+  // suspend the one-second poll; the native overlay continues independently.
+  }, [operations, screenActive])
 
   return {
     activeShift,
