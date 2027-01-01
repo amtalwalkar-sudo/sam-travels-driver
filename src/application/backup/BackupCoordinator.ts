@@ -3,10 +3,8 @@ import {
   BackupRestoreEngine,
   validateBackupPackage,
 } from './BackupRestoreEngine'
-import type {
-  BackupPackage,
-  BackupRestoreAdapter,
-} from './BackupRestoreEngine'
+import type { BackupPackage } from './BackupPackage'
+import type { BackupRestoreAdapter } from './BackupRestoreEngine'
 import type { BackupDatasetRegistry } from './BackupDatasetRegistry'
 import type {
   BackupMetadataPort,
@@ -24,9 +22,7 @@ export class BackupCoordinator {
     private readonly metadata: BackupMetadataPort,
   ) {}
 
-  async refresh(
-    token: string,
-  ): Promise<{
+  async refresh(token: string): Promise<{
     connected: boolean
     snapshots: BackupSnapshotSummary[]
   }> {
@@ -90,10 +86,12 @@ export class BackupCoordinator {
     this.metadata.clearLastSuccess()
     this.metadata.markCleanReset()
     const empty = Object.fromEntries(
-      this.registry.all().map((dataset) => [
-        dataset.id,
-        { schemaVersion: dataset.schemaVersion, records: [] },
-      ]),
+      this.registry
+        .all()
+        .map((dataset) => [
+          dataset.id,
+          { schemaVersion: dataset.schemaVersion, records: [] },
+        ]),
     )
     await this.adapter.replace(empty)
     const local = await this.adapter.capture()
