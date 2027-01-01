@@ -62,7 +62,7 @@ export function useDriveController({
     const consumeOverlayAction = async () => {
       if (document.visibilityState !== 'visible') return
       try {
-        const result = await nativeOverlay.consumePendingAction()
+        const result = await runtime.overlay.consumePendingAction()
         if (!mounted) return
         if (result.action === 'go-to-pickup') {
           if (workspace.activeShift?.driverState === 'idle') {
