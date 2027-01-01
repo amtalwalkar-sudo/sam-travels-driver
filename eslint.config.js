@@ -104,14 +104,17 @@ export default tseslint.config(
               group: [
                 '**/infrastructure/persistence/**',
                 '**/infrastructure/platform/**',
-                '**/app/**',
                 '**/overlay-engine/**',
                 '**/android/**',
                 '@capacitor/android',
               ],
-              allow: ['**/app/ui/**'],
               message:
                 'Feature UI must use application contracts and shared UI primitives, not app composition, persistence, or concrete platform adapters.',
+            },
+            {
+              regex: '(^|/)app/(?!ui(?:/|$))',
+              message:
+                'Feature UI must not import app composition; shared primitives under app/ui are allowed.',
             },
           ],
         },
