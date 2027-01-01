@@ -6,10 +6,7 @@ import type {
 import { validateCancellation } from '../../domain/trip/Cancellation'
 import type { Shift } from '../../domain/shift/Shift'
 import type { GeoLocationSnapshot } from '../../domain/shared/GeoLocation'
-import type {
-  FareSubmission,
-  Trip,
-} from '../../domain/trip/Trip'
+import type { FareSubmission, Trip } from '../../domain/trip/Trip'
 import {
   validateFareSubmission,
   validateTripEnd,
