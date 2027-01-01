@@ -4,7 +4,7 @@ import android.database.sqlite.SQLiteDatabase
 
 /** Owns the Android SQLite schema and ordered, in-place migrations. */
 internal object DriverStateSchema {
-    override fun onCreate(db: SQLiteDatabase) {
+    fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE shifts (
                 id TEXT PRIMARY KEY NOT NULL,
@@ -31,7 +31,7 @@ internal object DriverStateSchema {
         createOperationsTable(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+    fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) {
             db.execSQL("ALTER TABLE shifts ADD COLUMN driver_state TEXT NOT NULL DEFAULT 'going-to-pickup'")
             db.execSQL("ALTER TABLE shifts ADD COLUMN state_entered_at TEXT")
@@ -257,12 +257,7 @@ internal object DriverStateSchema {
         )
     }
 
-    /**
-     * Reads every SQLite-backed backup dataset inside one SQLite transaction.
-     * Android's SQLiteDatabase transaction reads committed WAL state through
-     * SQLite itself; the main database file is never copied directly.
-
-    private fun createOperationsTable(db: SQLiteDatabase) {
+        private fun createOperationsTable(db: SQLiteDatabase) {
         db.execSQL(
             """CREATE TABLE IF NOT EXISTS operations (
                 operation_id TEXT PRIMARY KEY NOT NULL,
