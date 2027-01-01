@@ -1412,7 +1412,9 @@ export class IndexedDbDriverStateRepository
       transaction.oncomplete = () => resolve(updated)
       transaction.onabort = () =>
         reject(
-          failure ?? transaction.error ?? new Error('GPS status update failed.'),
+          failure ??
+            transaction.error ??
+            new Error('GPS status update failed.'),
         )
       transaction.onerror = () =>
         reject(
