@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Shift } from '../../domain/shift/Shift'
 import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
-import { useDriverRuntime } from '../runtime/DriverRuntimeContext'
+import { useDriverRuntime } from '../../runtime/DriverRuntimeContext'
 
 interface Options {
   setActiveShift: (shift: Shift | null) => void
