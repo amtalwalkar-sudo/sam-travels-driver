@@ -8,7 +8,11 @@ import type {
   BackupRestoreAdapter,
 } from './BackupRestoreEngine'
 import type { BackupDatasetRegistry } from './BackupDatasetRegistry'
-import type { BackupMetadataPort, BackupRemoteGateway, BackupSnapshotSummary } from './BackupPorts'
+import type {
+  BackupMetadataPort,
+  BackupRemoteGateway,
+  BackupSnapshotSummary,
+} from './BackupPorts'
 
 const DAILY_BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000
 
@@ -20,7 +24,12 @@ export class BackupCoordinator {
     private readonly metadata: BackupMetadataPort,
   ) {}
 
-  async refresh(token: string): Promise<{ connected: boolean; snapshots: BackupSnapshotSummary[] }> {
+  async refresh(
+    token: string,
+  ): Promise<{
+    connected: boolean
+    snapshots: BackupSnapshotSummary[]
+  }> {
     const [status, snapshots] = await Promise.all([
       this.gateway.getStatus(token),
       this.gateway.listSnapshots(token),
@@ -31,9 +40,17 @@ export class BackupCoordinator {
   async upload(
     token: string,
     force = false,
-  ): Promise<{ stamp: string; retainedCount: number; snapshots: BackupSnapshotSummary[] } | null> {
+  ): Promise<{
+    stamp: string
+    retainedCount: number
+    snapshots: BackupSnapshotSummary[]
+  } | null> {
     const previous = this.metadata.getLastSuccess()
-    if (!force && previous && Date.now() - Date.parse(previous) < DAILY_BACKUP_INTERVAL_MS) {
+    if (
+      !force &&
+      previous &&
+      Date.now() - Date.parse(previous) < DAILY_BACKUP_INTERVAL_MS
+    ) {
       return null
     }
     const snapshot = await new BackupEngine(
