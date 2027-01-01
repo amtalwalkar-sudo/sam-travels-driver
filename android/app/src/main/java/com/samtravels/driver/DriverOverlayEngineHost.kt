@@ -57,7 +57,7 @@ internal class DriverOverlayEngineHost(
         pendingEngineCommands.clear()
     }
 
-private inner class OverlayEngineRepositoryBridge {
+inner class OverlayEngineRepositoryBridge {
         @JavascriptInterface fun getActiveShift(): String =
             database.getActiveShift()?.toString() ?: "null"
 
