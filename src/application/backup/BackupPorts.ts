@@ -15,7 +15,10 @@ export interface BackupRemoteGateway {
   listSnapshots(token: string): Promise<BackupSnapshotSummary[]>
   startAuthorization(platform: 'android' | 'pwa'): Promise<string>
   completeAuthorization(ticket: string): Promise<string>
-  uploadSnapshot(token: string, snapshot: unknown): Promise<{ verified: true; retainedCount: number }>
+  uploadSnapshot(
+    token: string,
+    snapshot: unknown,
+  ): Promise<{ verified: true; retainedCount: number }
   getSnapshot<T>(token: string, id: string): Promise<T>
   disconnect(token: string): Promise<void>
   checkHealth(): Promise<void>
