@@ -1,6 +1,4 @@
-import {
-  BackupEngine,
-} from './BackupEngine'
+import { BackupEngine } from './BackupEngine'
 import {
   BackupRestoreEngine,
   validateBackupPackage,
@@ -66,7 +64,7 @@ export class BackupCoordinator {
     return result.restoredSnapshotId
   }
 
-  async resetLocalTestData(): Promise<number> {
+  async resetLocalTestData(): Promise<void> {
     this.metadata.clearLastSuccess()
     this.metadata.markCleanReset()
     const empty = Object.fromEntries(
@@ -81,7 +79,6 @@ export class BackupCoordinator {
     if (Object.values(local).some((dataset) => dataset.records.length !== 0)) {
       throw new Error('Local cleanup verification failed.')
     }
-    return 0
   }
 
   getLastSuccess(): string | null {
