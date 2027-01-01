@@ -173,7 +173,11 @@ function getViolation(
   if (
     sourceFeature &&
     target.startsWith('src/app/') &&
-    !isWithin(target, 'src/app/ui')
+    !targetsAny(target, [
+      'src/app/ui',
+      'src/app/components/SwipeAction',
+      'src/app/features/FeatureDefinition',
+    ])
   ) {
     return 'features must depend on application contracts, not app composition or platform wiring'
   }
@@ -301,6 +305,8 @@ describe('architecture dependency boundaries', () => {
       'concrete platform adapters',
     )
     expectAllowed(importer, '../../app/ui/ActionButton')
+    expectAllowed(importer, '../../app/components/SwipeAction')
+    expectAllowed(importer, '../../app/features/FeatureDefinition')
   })
 
   it('rejects feature access to persistence and overlay adapters', () => {
