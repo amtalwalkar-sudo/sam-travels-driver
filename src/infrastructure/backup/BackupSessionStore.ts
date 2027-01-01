@@ -131,7 +131,7 @@ class BrowserBackupSessionStore implements BackupSessionPort {
   }
 
   async scheduleDailyBackup(): Promise<void> {
-    // Browser execution is opportunistic; the app resumes and checks online state.
+    // Browser execution is opportunistic. The app resumes and checks online state.
   }
 
   async consumeDailyBackupDue(): Promise<boolean> {
