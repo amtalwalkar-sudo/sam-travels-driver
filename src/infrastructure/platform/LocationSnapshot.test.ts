@@ -1,9 +1,49 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { captureLocationSnapshot } from './LocationSnapshot'
+import {
+  captureLocationSnapshot,
+  getLatestLocationSnapshot,
+  startLocationSnapshotPolling,
+} from './LocationSnapshot'
 
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
+  it('uses a background-polled fix immediately without requesting a new fix on the event path', () => {
+    vi.setSystemTime(new Date('2026-12-26T06:00:10.000Z'))
+    const position = makePosition(Date.now() - 2_000)
+    const success = vi.fn()
+    const clearWatch = vi.fn()
+    const watchPosition = vi.fn((callback: PositionCallback) => {
+      callback(position)
+      return 17
+    })
+    vi.stubGlobal('navigator', {
+      geolocation: {
+        watchPosition,
+        clearWatch,
+      },
+    } as unknown as Navigator)
+
+    const stop = startLocationSnapshotPolling()
+    const eventSnapshot = getLatestLocationSnapshot()
+
+    expect(watchPosition).toHaveBeenCalledOnce()
+    expect(watchPosition).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.any(Function),
+      { enableHighAccuracy: true, maximumAge: 30_000, timeout: 4_000 },
+    )
+    expect(eventSnapshot).toMatchObject({
+      id: expect.any(String),
+      latitude: 19.076,
+      longitude: 72.8777,
+      accuracyMeters: 12,
+    })
+    expect(success).not.toHaveBeenCalled()
+    stop()
+    expect(clearWatch).toHaveBeenCalledWith(17)
+  })
+
 })
 
 function makePosition(
