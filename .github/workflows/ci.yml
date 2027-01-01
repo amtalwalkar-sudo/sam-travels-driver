@@ -31,11 +31,6 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Diagnose GPS repository formatting
-        run: |
-          npx prettier src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts > /tmp/formatted.ts
-          diff -u src/infrastructure/persistence/browser/IndexedDbDriverStateRepository.ts /tmp/formatted.ts || true
-
       - name: Check formatting
         run: npm run format:check
 
