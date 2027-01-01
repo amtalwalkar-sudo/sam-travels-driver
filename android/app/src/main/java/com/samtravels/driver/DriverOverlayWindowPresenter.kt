@@ -388,7 +388,6 @@ fun showOverlay() {
     fun removeFloatingViews() {
         overlayView?.let { runCatching { windowManager.removeView(it) } }
         bubbleView?.let { runCatching { windowManager.removeView(it) } }
-        if (::formHost.isInitialized) formHost.destroy()
         overlayView = null
         bubbleView = null
         stateLabel = null
@@ -396,12 +395,6 @@ fun showOverlay() {
         cancellationButton = null
     }
 
-    /**
-     * Execute the two in-motion swipe transitions in the foreground service.
-     * The database transition methods are the same transactional persistence
-     * boundary used by the PWA repository; no Activity is launched, so another
-     * app remains in the foreground while the floating control updates.
-     */
 
 private fun overlayLayoutParams(width: Int, height: Int): WindowManager.LayoutParams =
         WindowManager.LayoutParams(
