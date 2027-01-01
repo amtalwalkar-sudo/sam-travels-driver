@@ -65,7 +65,7 @@ internal class DriverOverlayWindowPresenter(
         }
     }
 
-private fun showOverlay() {
+fun showOverlay() {
         // Service start intents may be delivered repeatedly. Never create a
         // second window for the same service instance, and re-check persisted
         // state immediately before publishing a new overlay.
@@ -351,7 +351,7 @@ private fun showOverlay() {
                         params.x = OverlayGesturePolicy.bubbleX(
                             event.rawX,
                             dp(BUBBLE_WIDTH_DP),
-                            context.resources.displayMetrics.widthPixels,
+                            context.context.resources.displayMetrics.widthPixels,
                         )
                         params.y = OverlayGesturePolicy.bubbleY(
                             event.rawY,
