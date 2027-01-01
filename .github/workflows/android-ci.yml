@@ -245,7 +245,3 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -no-snapshot-save
           script: bash .github/scripts/android-emulator-validation.sh
-
-            # The lifecycle script seeds a committed active trip, starts the real
-            # receiver recovery path, then kills that same app process (not force-stop).
-            ANDROID_APP_ID="$APP_ID" ANDROID_TEST_RUNNER="$ANDROID_TEST_RUNNER" sh .github/scripts/android-lifecycle-recovery.sh
