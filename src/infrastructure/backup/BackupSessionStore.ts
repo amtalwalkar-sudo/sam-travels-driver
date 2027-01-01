@@ -34,7 +34,9 @@ function transactionComplete(transaction: IDBTransaction): Promise<void> {
     transaction.oncomplete = () => resolve()
     transaction.onerror = () => reject(transaction.error)
     transaction.onabort = () =>
-      reject(transaction.error ?? new Error('Backup vault transaction aborted.'))
+      reject(
+        transaction.error ?? new Error('Backup vault transaction aborted.'),
+      )
   })
 }
 
@@ -93,7 +95,9 @@ class BrowserBackupSessionStore implements BackupSessionPort {
   async save(token: string): Promise<void> {
     const db = await openVaultDatabase()
     try {
-      const readStore = db.transaction('secrets', 'readonly').objectStore('secrets')
+      const readStore = db
+        .transaction('secrets', 'readonly')
+        .objectStore('secrets')
       let key = await this.read<CryptoKey>(readStore, 'key')
       key ??= await crypto.subtle.generateKey(
         { name: 'AES-GCM', length: 256 },
