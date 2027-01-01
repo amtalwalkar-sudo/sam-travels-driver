@@ -13,12 +13,20 @@ import { OverlayPermissionStartup } from './OverlayPermissionStartup'
 import { FuelShortcut } from '../features/fuel/FuelShortcut'
 import DriveScreen from '../features/drive/DriveScreen'
 import { AppShell } from './AppShell'
-import { BackupAdapterProvider } from './BackupAdapterContext'
 import { createDriverStateRepository } from '../infrastructure/persistence/createDriverStateRepository'
 import { driverOperations } from './driverOperations'
 import { nativeOverlay } from '../infrastructure/platform/OverlayControl'
 import { DriverRuntimeProvider } from '../runtime/DriverRuntimeContext'
-import type { BackupRestoreAdapter } from '../application/backup'
+import {
+  BackupCoordinator,
+  createDefaultBackupDatasetRegistry,
+  type BackupRestoreAdapter,
+} from '../application/backup'
+import { BackupRuntimeProvider } from '../runtime/BackupRuntimeContext'
+import { BackupWorkerGateway } from '../infrastructure/backup/BackupWorkerGateway'
+import { createBackupSessionStore } from '../infrastructure/backup/BackupSessionStore'
+import { LocalStorageBackupMetadataStore } from '../infrastructure/backup/BackupMetadataStore'
+import { APP_ENVIRONMENT } from '../infrastructure/backup/BackupEnvironment'
 import { featureRegistry, getFeatureById } from './features/featureRegistry'
 import {
   createNavigationRegistry,
@@ -56,10 +64,22 @@ function ConnectionStatusSlot() {
   )
 }
 function AppWorkspace() {
-  const backupAdapter = useMemo(
-    () => createDriverStateRepository() as unknown as BackupRestoreAdapter,
-    [],
-  )
+  const backupRuntime = useMemo(() => {
+    const adapter = createDriverStateRepository() as unknown as BackupRestoreAdapter
+    const registry = createDefaultBackupDatasetRegistry()
+    const gateway = new BackupWorkerGateway()
+    return {
+      coordinator: new BackupCoordinator(
+        registry,
+        adapter,
+        gateway,
+        new LocalStorageBackupMetadataStore(),
+      ),
+      session: createBackupSessionStore(),
+      gateway,
+      environment: APP_ENVIRONMENT,
+    }
+  }, [])
   const [activeDestinationId, setActiveDestinationId] = useState(() =>
     window.location.pathname === '/backup/oauth/callback' ||
     new URLSearchParams(window.location.search).has('ticket') ||
@@ -138,7 +158,7 @@ function AppWorkspace() {
     contentRegions: composeSurfaces(surfaceRegistry, surfaceComposition),
   }
   return (
-    <BackupAdapterProvider adapter={backupAdapter}>
+    <BackupRuntimeProvider value={backupRuntime}>
       <>
         {activeFeature.id !== 'drive' && (
           <div aria-hidden="true" style={{ display: 'none' }}>
@@ -152,7 +172,7 @@ function AppWorkspace() {
           onNavigate={setActiveDestinationId}
         />
       </>
-    </BackupAdapterProvider>
+    </BackupRuntimeProvider>
   )
 }
 const driverRuntime = {
