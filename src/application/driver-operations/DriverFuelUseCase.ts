@@ -1,10 +1,8 @@
 import type { DriverStateRepository } from '../ports/DriverStateRepository'
-import type { FuelEntry, FuelSubmission, FuelValidationError } from '../../domain/fuel/FuelEntry'
+import type { FuelEntry, FuelSubmission } from '../../domain/fuel/FuelEntry'
 import { calculateFuelQuantity, validateFuelSubmission } from '../../domain/fuel/FuelEntry'
 import { createEntityId } from '../../domain/shared/EntityId'
-import type { EntityId } from '../../domain/shared/EntityId'
 import { createOperationId } from '../shared/OperationId'
-import type { OperationId } from '../shared/OperationId'
 import type { RecordFuelResult, FuelOperationIdentity } from './DriverOperationsContracts'
 
 /** Internal cohesive use-case group. The public engine remains the sole application facade. */
