@@ -243,7 +243,9 @@ export function FuelShortcut() {
           'invalid-fuel-location':
             'The GPS snapshot is invalid. Try saving again.',
         }
-        setMessage(messages[result.reason] ?? 'Please check the fuel details and try again.')
+        setMessage(
+          messages[result.reason] ?? 'Please check the fuel details and try again.',
+        )
         return
       }
       if (attempt.submission.location) runtime.requestAddressEnrichment()
