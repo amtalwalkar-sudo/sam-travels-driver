@@ -49,6 +49,7 @@ jobs:
           VITE_BACKUP_WORKER_URL: https://sam-travels-backup-test.amtalwalkar.workers.dev
         run: |
           npm run build
+          grep -R -F "https://sam-travels-backup-test.amtalwalkar.workers.dev" dist/assets/*.js >/dev/null
           npx cap sync android
 
       - name: Set up Java
