@@ -66,6 +66,8 @@ async function digestPayload(payload: string): Promise<string> {
 }
 
 export class IndexedDbBackupStore implements BackupRestoreAdapter {
+  readonly platform = 'pwa' as const
+
   constructor(private readonly openDatabase: () => Promise<IDBDatabase>) {}
 
   async capture(
