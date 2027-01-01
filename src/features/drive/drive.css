@@ -786,3 +786,25 @@
   color: var(--app-color-muted);
   font-size: 0.82rem;
 }
+
+
+/* Keep the starting odometer readable on the light driver workspace. */
+.drive-screen .shift-form input {
+  border-color: var(--app-color-border-input);
+  background: var(--app-color-white);
+  color: var(--app-color-ink);
+  -webkit-text-fill-color: var(--app-color-ink);
+  caret-color: var(--app-color-primary);
+}
+
+.drive-screen .shift-form input::placeholder {
+  color: var(--app-color-muted);
+  opacity: 1;
+  -webkit-text-fill-color: var(--app-color-muted);
+}
+
+.drive-screen .shift-form input:focus {
+  border-color: var(--app-color-primary);
+  outline: 3px solid var(--app-color-primary-focus);
+  outline-offset: 1px;
+}
