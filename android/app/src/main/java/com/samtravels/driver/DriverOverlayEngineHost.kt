@@ -121,7 +121,7 @@ inner class OverlayEngineRepositoryBridge {
             database.saveCorrection(JSONObject(correction), operationId).toString()
     }
 
-private inner class OverlayEngineCallbackBridge {
+inner class OverlayEngineCallbackBridge {
         @JavascriptInterface
         fun onEngineReady() {
             mainHandler.post {
