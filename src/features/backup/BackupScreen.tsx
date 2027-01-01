@@ -281,7 +281,8 @@ export default function BackupScreen() {
       backgroundStarted = true
 
       // Cloud status/history and any scheduled first backup are deliberately
-      // detached from screen readiness. Keep the resume lock until this work
+      // detached from screen readiness. Local session recovery is the only
+      // prerequisite for rendering the screen's saved-session state. Keep the resume lock until this work
       // finishes so focus/visibility events cannot start duplicate uploads.
       void (async () => {
         try {
