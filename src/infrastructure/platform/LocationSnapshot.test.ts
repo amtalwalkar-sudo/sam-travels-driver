@@ -61,7 +61,7 @@ describe('captureLocationSnapshot', () => {
     expect(getCurrentPosition).toHaveBeenCalledWith(
       expect.any(Function),
       expect.any(Function),
-      { enableHighAccuracy: true, maximumAge: 30_000, timeout: 1_000 },
+      { enableHighAccuracy: true, maximumAge: 30_000, timeout: 4_000 },
     )
   })
 

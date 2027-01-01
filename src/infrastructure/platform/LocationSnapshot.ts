@@ -5,11 +5,11 @@ import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
 /**
  * Best-effort, point-in-time location capture. Permission, provider and timeout
  * failures resolve to null and never reject an operational command.
- * Operational state changes must remain responsive. Prefer a recent cached
- * fix and cap fresh location lookup so GPS never blocks a driver action.
+ * GPS capture is best-effort and should run independently of driver UI state
+ * transitions. Preserve the normal provider timeout for background capture.
  */
 export async function captureLocationSnapshot(
-  timeoutMs = 1_000,
+  timeoutMs = 4_000,
 ): Promise<PendingGeoLocationSnapshot | null> {
   if (typeof navigator === 'undefined' || !navigator.geolocation) {
     return null
