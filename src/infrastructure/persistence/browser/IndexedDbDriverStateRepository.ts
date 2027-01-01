@@ -1415,7 +1415,9 @@ export class IndexedDbDriverStateRepository
           failure ?? transaction.error ?? new Error('GPS status update failed.'),
         )
       transaction.onerror = () =>
-        reject(transaction.error ?? new Error('GPS status update failed.'))
+        reject(
+          transaction.error ?? new Error('GPS status update failed.'),
+        )
     })
 
     const requests = stores.map((store) => store.getAll())
