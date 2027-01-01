@@ -54,7 +54,12 @@ export function validateShiftStart(
   if (!Number.isFinite(startTime)) return 'invalid-start-time'
   if (previousEndedAt != null) {
     const previousEndTime = Date.parse(previousEndedAt)
-    if (!Number.isFinite(previousEndTime) || startTime < previousEndTime) return 'start-before-previous-close'
+    if (
+      !Number.isFinite(previousEndTime) ||
+      startTime < previousEndTime
+    ) {
+      return 'start-before-previous-close'
+    }
   }
   if (!Number.isFinite(startOdometerKm) || startOdometerKm < 0) {
     return 'invalid-start-odometer'
@@ -89,8 +94,12 @@ export function validateShiftEnd(
   if (shift.activeTripId) return 'trip-in-progress'
   if (!Number.isFinite(Date.parse(endedAt))) return 'invalid-end-time'
   const endTime = Date.parse(endedAt)
-  if (endTime < Date.parse(shift.startedAt)) return 'end-before-start'
-  if (endTime < Date.parse(shift.stateEnteredAt)) return 'invalid-end-time'
+  if (endTime < Date.parse(shift.startedAt)) {
+    return 'end-before-start'
+  }
+  if (endTime < Date.parse(shift.stateEnteredAt)) {
+    return 'invalid-end-time'
+  }
   if (!Number.isFinite(endOdometerKm) || endOdometerKm < 0) {
     return 'invalid-end-odometer'
   }

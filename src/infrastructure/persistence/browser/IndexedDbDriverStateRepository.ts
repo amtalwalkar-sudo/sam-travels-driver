@@ -729,17 +729,28 @@ export class IndexedDbDriverStateRepository
             completedRequest.onsuccess = () => {
               const completed = (completedRequest.result as Shift[])
                 .filter((item) => item.endedAt != null)
-                .sort((left, right) => Date.parse(right.endedAt ?? '') - Date.parse(left.endedAt ?? ''))
+                .sort(
+                  (left, right) =>
+                    Date.parse(right.endedAt ?? '') -
+                    Date.parse(left.endedAt ?? ''),
+                )
               const previousEnd = completed[0]?.endedAt
-              if (previousEnd == null || Date.parse(shift.startedAt) >= Date.parse(previousEnd)) {
+              if (
+                previousEnd == null ||
+                Date.parse(shift.startedAt) >= Date.parse(previousEnd)
+              ) {
                 persistShift()
                 return
               }
-              failure = new Error('A shift cannot start before the previous shift ends.')
+              failure = new Error(
+                'A shift cannot start before the previous shift ends.',
+              )
               transaction.abort()
             }
             completedRequest.onerror = () => {
-              failure = completedRequest.error ?? new Error('Could not validate previous shift chronology.')
+              failure =
+                completedRequest.error ??
+                new Error('Could not validate previous shift chronology.')
               transaction.abort()
             }
             return
