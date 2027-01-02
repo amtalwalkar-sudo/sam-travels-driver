@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PREVIOUS_APK="$RUNNER_TEMP/sam-travels-v16.apk"
+PREVIOUS_APK="$RUNNER_TEMP/sam-travels-1.0.1888.apk"
 CURRENT_APK="$RUNNER_TEMP/sam-travels-current.apk"
 TEST_APK="$RUNNER_TEMP/sam-travels-update-tests.apk"
 AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
@@ -13,7 +13,9 @@ test -s "$TEST_APK"
 PREVIOUS_VERSION_CODE="$("$AAPT" dump badging "$PREVIOUS_APK" | sed -n "1s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p")"
 CURRENT_VERSION_CODE="$("$AAPT" dump badging "$CURRENT_APK" | sed -n "1s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p")"
 CURRENT_VERSION_NAME="$("$AAPT" dump badging "$CURRENT_APK" | sed -n "1s/.*versionName='\\([^']*\\)'.*/\\1/p")"
+test "$PREVIOUS_VERSION_CODE" -eq 1888
 test "$CURRENT_VERSION_NAME" = "1.0.$GITHUB_RUN_NUMBER"
+test "$CURRENT_VERSION_CODE" -gt "$PREVIOUS_VERSION_CODE"
 
 adb install "$PREVIOUS_APK"
 adb install -r -t "$TEST_APK"
