@@ -69,6 +69,7 @@ if (releaseSigningValues.every { value -> value != null && !value.isEmpty() }) {
     android.buildTypes.release.signingConfig = android.signingConfigs.release
 }
 
+// Test applicationId and signing identity must remain stable for in-place updates.
 // Test builds use a separate persistent keystore so updates remain installable
 // across GitHub-hosted runners without sharing the Production signing identity.
 def testSigningValues = [
