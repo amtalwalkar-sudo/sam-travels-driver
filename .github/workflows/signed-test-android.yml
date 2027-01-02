@@ -1,0 +1,158 @@
+name: Test Android Signed APK
+
+on:
+  push:
+    branches:
+      - environment/test
+    paths:
+      - 'android/**'
+      - 'src/**'
+      - 'contracts/**'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.*'
+      - 'vite.config.*'
+      - '.github/workflows/signed-test-android.yml'
+      - '.github/workflows/android-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: signed-test-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  signed-test-apk:
+    name: Build and verify permanently signed Test APK
+    if: github.ref == 'refs/heads/environment/test'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out Test branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install web dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build isolated Test web assets
+        env:
+          APP_ENV: test
+          VITE_APP_ENV: test
+          VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
+          VITE_BACKUP_WORKER_URL: https://sam-travels-backup-test.amtalwalkar.workers.dev
+        run: |
+          npm run build
+          grep -R -F "https://sam-travels-backup-test.amtalwalkar.workers.dev" dist/assets/*.js >/dev/null
+          npx cap sync android
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+
+      - name: Install Android SDK components
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Verify Test signing secrets are configured
+        env:
+          KEYSTORE_BASE64: ${{ secrets.TEST_ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.TEST_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TEST_ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.TEST_ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "::error::Missing TEST_ANDROID_KEYSTORE_BASE64"; exit 1; }
+          test -n "$KEYSTORE_PASSWORD" || { echo "::error::Missing TEST_ANDROID_KEYSTORE_PASSWORD"; exit 1; }
+          test -n "$KEY_ALIAS" || { echo "::error::Missing TEST_ANDROID_KEY_ALIAS"; exit 1; }
+          test -n "$KEY_PASSWORD" || { echo "::error::Missing TEST_ANDROID_KEY_PASSWORD"; exit 1; }
+
+      - name: Prepare Test-only signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.TEST_ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/sam-travels-test-release.jks"
+          test -s "$RUNNER_TEMP/sam-travels-test-release.jks"
+
+      - name: Verify Test keystore and alias
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.TEST_ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TEST_ANDROID_KEY_ALIAS }}
+        run: |
+          keytool -list -keystore "$RUNNER_TEMP/sam-travels-test-release.jks" \
+            -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          echo "Test keystore and alias verified."
+
+      - name: Build permanently signed Test APK
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/sam-travels-test-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.TEST_ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.TEST_ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.TEST_ANDROID_KEY_PASSWORD }}
+        working-directory: android
+        run: ./gradlew --no-daemon assembleSandbox
+
+      - name: Verify APK signature, certificate and package identity
+        run: |
+          set -euo pipefail
+          APK_PATH="android/app/build/outputs/apk/sandbox/app-sandbox.apk"
+          APK_SIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          EXPECTED_CERT_SHA256="2f991d6d994b85f34d8ca52eb03bb8e4daa52b3b8a93edea76975b0a0a40b20c"
+          test -s "$APK_PATH"
+          "$APK_SIGNER" verify --verbose "$APK_PATH"
+          APK_CERT_SHA256="$("$APK_SIGNER" verify --print-certs "$APK_PATH" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ { gsub(/:/, "", $2); print tolower($2); exit }')"
+          test "$APK_CERT_SHA256" = "$EXPECTED_CERT_SHA256"
+          BADGING="$("$AAPT" dump badging "$APK_PATH")"
+          printf '%s\n' "$BADGING" | grep -F "package: name='com.samtravels.driver.sandbox'"
+          echo "Test APK signature and package identity verified."
+
+      - name: Download previous permanently signed Test APK
+        uses: actions/download-artifact@v4
+        with:
+          name: sam-travels-driver-test-signed-apk
+          path: previous-test-apk
+          repository: amtalwalkar-sudo/sam-travels-driver
+          run-id: 53078452544
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify clean install and upgrade from previous signed Test APK
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
+          APK_PATH: ${{ github.workspace }}/android/app/build/outputs/apk/sandbox/app-sandbox.apk
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -no-snapshot-save
+          script: |
+            test -s "$APK_PATH"
+            echo "Downloaded previous APK files:"
+            find "$GITHUB_WORKSPACE/previous-test-apk" -maxdepth 3 -type f -print
+            PREVIOUS_APK="$(find "$GITHUB_WORKSPACE/previous-test-apk" -maxdepth 3 -type f -name "*.apk" -print -quit)" && test -n "$PREVIOUS_APK" && test -s "$PREVIOUS_APK" && adb install "$PREVIOUS_APK" && adb install -r "$APK_PATH" && adb shell pm path com.samtravels.driver.sandbox
+            echo "Previous signed Test APK to new signed Test APK update passed."
+
+      - name: Upload permanently signed Test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: sam-travels-driver-test-signed-apk
+          path: android/app/build/outputs/apk/sandbox/app-sandbox.apk
+          if-no-files-found: error
+          retention-days: 30

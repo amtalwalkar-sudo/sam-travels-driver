@@ -21,7 +21,10 @@ export function CancellationEntryForm(props: Props) {
   const feeField = formContract.cancellation.fee
 
   return (
-    <ContextualFormSurface title={formContract.cancellation.title}>
+    <ContextualFormSurface
+      title={formContract.cancellation.title}
+      className="cancellation-form-surface"
+    >
       <form
         className="end-shift-form driver-context-form"
         onSubmit={props.onSubmit}

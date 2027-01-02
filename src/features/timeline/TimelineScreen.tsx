@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ActionButton } from '../../app/ui'
-import { driverOperations } from '../../app/driverOperations'
+import { useDriverRuntime } from '../../runtime/DriverRuntimeContext'
 import { LOCATION_ADDRESS_UPDATED_EVENT } from '../../application/ports/LocationEnrichmentEvents'
 import { buildTimeline } from '../../domain/timeline/Timeline'
 import {
@@ -69,6 +69,7 @@ export default function TimelineScreen({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [refreshVersion, setRefreshVersion] = useState(0)
+  const { operations } = useDriverRuntime()
 
   // Data loading is tied to activation and explicit refreshes, not to the
   // lifetime of the polling/listener registrations.
@@ -78,8 +79,8 @@ export default function TimelineScreen({
     setLoading(true)
     setError('')
     void Promise.all([
-      driverOperations.getTimelineSource(),
-      driverOperations.getTimelineCorrections(),
+      operations.getTimelineSource(),
+      operations.getTimelineCorrections(),
     ])
       .then(([nextSource, nextCorrections]) => {
         if (mounted) {
@@ -218,7 +219,7 @@ export default function TimelineScreen({
     if (!selectedTarget) return
     setSavingCorrection(true)
     setCorrectionError('')
-    const result = await driverOperations.recordCorrection(
+    const result = await operations.recordCorrection(
       {
         targetType: selectedTarget.targetType,
         targetId: selectedTarget.targetId,
