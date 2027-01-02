@@ -4,13 +4,17 @@ on:
   push:
     branches:
       - main
-      - 'platform/android-native-shell'
-      - 'feature/driver-acceptance-final'
   pull_request:
-    branches: [main, 'workflow/**', 'feature/**']
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      test_accepted_sha:
+        description: Exact main commit physically accepted in Test before Production candidate verification
+        required: true
+        type: string
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -31,6 +35,17 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
+
+      - name: Verify manually supplied Test-accepted source commit
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TEST_ACCEPTED_SHA: ${{ github.event.inputs.test_accepted_sha }}
+        run: |
+          test -n "$TEST_ACCEPTED_SHA"
+          test "$TEST_ACCEPTED_SHA" = "$GITHUB_SHA" || {
+            echo "::error::The supplied Test-accepted SHA must exactly match the main commit being built."
+            exit 1
+          }
 
       - name: Classify changed files
         id: filter
@@ -199,14 +214,17 @@ jobs:
           retention-days: 7
 
   signed-release-artifact:
-    name: Signed APK and update compatibility gate
+    name: Approval-gated Production candidate and installed-update verification
     if: >-
-      github.ref == 'refs/heads/feature/driver-acceptance-final' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' &&
+      github.event.inputs.test_accepted_sha == github.sha
     needs:
       - debug-apk
       - database-migration-tests
     uses: ./.github/workflows/signed-android-release.yml
+    with:
+      test_accepted_sha: ${{ github.event.inputs.test_accepted_sha }}
     secrets: inherit
 
   database-migration-tests:
