@@ -52,7 +52,7 @@ android {
         // isolates SQLite, WebView storage, preferences, and app files.
         sandbox {
             initWith debug
-            applicationIdSuffix ".sandbox"
+            applicationIdSuffix ".test"
             versionNameSuffix "-test"
             manifestPlaceholders = [
                 appScheme: "samtravelstest",
@@ -80,9 +80,22 @@ if (releaseSigningValues.every { value -> value != null && !value.isEmpty() }) {
         keyPassword System.getenv('ANDROID_KEY_PASSWORD')
     }
     android.buildTypes.release.signingConfig = android.signingConfigs.release
-    // The isolated sandbox build type uses its own Test-only signing identity.
-    // Production release signing remains configured independently by its workflow.
-    android.buildTypes.sandbox.signingConfig = android.signingConfigs.release
+}
+
+def testSigningValues = [
+    System.getenv('TEST_ANDROID_KEYSTORE_PATH'),
+    System.getenv('TEST_ANDROID_KEYSTORE_PASSWORD'),
+    System.getenv('TEST_ANDROID_KEY_ALIAS'),
+    System.getenv('TEST_ANDROID_KEY_PASSWORD')
+]
+if (testSigningValues.every { value -> value != null && !value.isEmpty() }) {
+    android.signingConfigs.create('test') {
+        storeFile rootProject.file(System.getenv('TEST_ANDROID_KEYSTORE_PATH'))
+        storePassword System.getenv('TEST_ANDROID_KEYSTORE_PASSWORD')
+        keyAlias System.getenv('TEST_ANDROID_KEY_ALIAS')
+        keyPassword System.getenv('TEST_ANDROID_KEY_PASSWORD')
+    }
+    android.buildTypes.sandbox.signingConfig = android.signingConfigs.test
 }
 
 repositories {
