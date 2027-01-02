@@ -43,7 +43,7 @@ Never send secret values in chat. Enter them directly in Cloudflare/Wrangler's s
 
 ## Acceptance gates
 
-- CI builds the Production debug APK and the separately installable sandbox APK.
+- CI verifies the separately installable, persistently signed Test APK and the Production candidate using their independent identities and environment configuration.
 - Test OAuth, upload, list, download, restore and reset use Test-only services.
 - Production reset endpoint returns 404.
 - Production local records and cloud snapshots remain unchanged during Test acceptance.
