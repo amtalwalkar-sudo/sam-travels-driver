@@ -1,6 +1,6 @@
 # Test / Production Isolation — Provisioning Checklist
 
-Repository code is being prepared to support these separate environments. This checklist is not evidence that Cloudflare or Dropbox has already been provisioned.
+This is an infrastructure provisioning and verification checklist. It is not evidence that Cloudflare or Dropbox has already been provisioned. Follow `docs/RELEASE_ARCHITECTURE.md`: `main` is source-only; `environment/test` and `environment/production` are separate release/deployment branches.
 
 ## Existing Production — leave untouched
 
@@ -12,9 +12,9 @@ Repository code is being prepared to support these separate environments. This c
 
 Do not run the reset operation against Production. The Production Worker rejects the all-snapshot deletion route.
 
-## Test / Sandbox
+## Test
 
-- Android ID: `com.samtravels.driver.sandbox`
+- Android ID: `com.samtravels.driver.test`
 - Android label: `Sam Travels Driver TEST`
 - Android callback: `samtravelstest://backup/dropbox/callback`
 - PWA branch alias: `https://environment-test.sam-travels-driver.pages.dev`
@@ -29,8 +29,8 @@ Do not run the reset operation against Production. The Production Worker rejects
 2. Add the four Test Worker secrets: `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `TOKEN_ENCRYPTION_KEY`, and `BACKUP_KEYRING_JSON`. Use Test-only values.
 3. Configure Pages Preview variables: `VITE_APP_ENV=test` and `VITE_BACKUP_WORKER_URL=https://sam-travels-backup-test.amtalwalkar.workers.dev`.
 4. Keep Pages Production variables at `VITE_APP_ENV=production` and the existing Production Worker URL.
-5. Add GitHub Actions secret `VITE_BACKUP_WORKER_TEST_URL` for the sandbox APK. Keep existing `VITE_BACKUP_WORKER_URL` unchanged for Production.
-6. Ensure Pages builds the `test` branch so the stable `test.sam-travels-driver.pages.dev` origin exists.
+5. Configure the persistent Test Android signing secrets: `TEST_ANDROID_KEYSTORE_BASE64`, `TEST_ANDROID_KEYSTORE_PASSWORD`, `TEST_ANDROID_KEY_ALIAS`, and `TEST_ANDROID_KEY_PASSWORD`. Keep Production signing secrets separate.
+6. Ensure the Test Pages deployment uses the `environment/test` branch and the stable `environment-test.sam-travels-driver.pages.dev` origin. Configure the Production Pages deployment to use `environment/production` only after that release branch is created and verified.
 
 ## Dropbox actions still required
 
