@@ -163,9 +163,10 @@ jobs:
           APP_ENV: test
           VITE_APP_ENV: test
           VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
-          # No Production fallback; absent secret leaves Test backup disabled.
+          # Test must fail closed if its dedicated Worker URL is missing or misrouted.
           VITE_BACKUP_WORKER_URL: ${{ secrets.VITE_BACKUP_WORKER_TEST_URL }}
         run: |
+          test "$VITE_BACKUP_WORKER_URL" = "https://sam-travels-backup-test.amtalwalkar.workers.dev"
           npm run build
           npx cap sync android
           cd android && ./gradlew --no-daemon -PandroidVersionCode="$GITHUB_RUN_NUMBER" -PandroidVersionName="1.0-test.$GITHUB_RUN_NUMBER" assembleSandbox
@@ -233,6 +234,7 @@ jobs:
           VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
           VITE_BACKUP_WORKER_URL: ${{ secrets.VITE_BACKUP_WORKER_TEST_URL }}
         run: |
+          test "$VITE_BACKUP_WORKER_URL" = "https://sam-travels-backup-test.amtalwalkar.workers.dev"
           npm run build
           npx cap sync android
 
