@@ -21,19 +21,19 @@ Code is shared. Environment identity, data, credentials, services, storage and d
 
 Test and Production must be separate end-to-end. Separate APK package names alone are insufficient.
 
-| Boundary | Test | Production |
-| --- | --- | --- |
-| Android application ID | `com.samtravels.driver.test` | `com.samtravels.driver` |
-| APK signing | Dedicated persistent Test key/certificate | Separate persistent Production key/certificate |
-| Database | Dedicated Test database/project | Dedicated Production database/project |
-| Backend/API | Test endpoints and services | Production endpoints and services |
-| Authentication | Test users and credentials | Live users and credentials |
-| File storage/uploads | Test bucket/container and policy | Production bucket/container and policy |
-| Backups/recovery | Test destination and restore process | Production destination and restore process |
-| Push notifications | Test app/configuration and targets | Production app/configuration and targets |
-| External integrations | Test credentials/configuration | Production credentials/configuration |
-| Analytics/telemetry | Test project and data | Production project and data |
-| Secrets and CI/CD | Test-only secrets and targets | Production-only secrets and targets |
+| Boundary               | Test                                      | Production                                      |
+| ---------------------- | ----------------------------------------- | ---------------------------------------------- |
+| Android application ID | `com.samtravels.driver.test`              | `com.samtravels.driver`                        |
+| APK signing            | Dedicated persistent Test key/certificate | Separate persistent Production key/certificate |
+| Database               | Dedicated Test database/project           | Dedicated Production database/project          |
+| Backend/API            | Test endpoints and services               | Production endpoints and services              |
+| Authentication         | Test users and credentials                | Live users and credentials                     |
+| File storage/uploads   | Test bucket/container and policy          | Production bucket/container and policy         |
+| Backups/recovery       | Test destination and restore process      | Production destination and restore process     |
+| Push notifications    | Test app/configuration and targets       | Production app/configuration and targets       |
+| External integrations  | Test credentials/configuration            | Production credentials/configuration           |
+| Analytics/telemetry    | Test project and data                     | Production project and data                    |
+| Secrets and CI/CD      | Test-only secrets and targets             | Production-only secrets and targets            |
 
 Requirements:
 1. No Test client, credential, service identity or workflow may read, mutate, delete, overwrite or restore Production data.
