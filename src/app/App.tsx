@@ -1,13 +1,31 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
-import { startAddressEnrichment } from './addressEnrichment'
+import {
+  startAddressEnrichment,
+  requestAddressEnrichment,
+} from './addressEnrichment'
+import {
+  startLocationSnapshotPolling,
+  getLatestLocationSnapshot,
+  captureLocationSnapshot,
+} from '../infrastructure/platform/LocationSnapshot'
 import { OverlayPermissionStartup } from './OverlayPermissionStartup'
 import { FuelShortcut } from '../features/fuel/FuelShortcut'
 import DriveScreen from '../features/drive/DriveScreen'
 import { AppShell } from './AppShell'
-import { BackupAdapterProvider } from './BackupAdapterContext'
-import { createDriverStateRepository } from '../infrastructure/persistence/createDriverStateRepository'
-import type { BackupRestoreAdapter } from '../application/backup'
+import { createBackupRestoreAdapter } from '../infrastructure/persistence/createDriverStateRepository'
+import { driverOperations } from './driverOperations'
+import { nativeOverlay } from '../infrastructure/platform/OverlayControl'
+import { DriverRuntimeProvider } from '../runtime/DriverRuntimeContext'
+import {
+  BackupCoordinator,
+  createDefaultBackupDatasetRegistry,
+} from '../application/backup'
+import { BackupRuntimeProvider } from '../runtime/BackupRuntimeContext'
+import { BackupWorkerGateway } from '../infrastructure/backup/BackupWorkerGateway'
+import { createBackupSessionStore } from '../infrastructure/backup/BackupSessionStore'
+import { LocalStorageBackupMetadataStore } from '../infrastructure/backup/BackupMetadataStore'
+import { APP_ENVIRONMENT } from '../infrastructure/backup/BackupEnvironment'
 import { featureRegistry, getFeatureById } from './features/featureRegistry'
 import {
   createNavigationRegistry,
@@ -45,10 +63,22 @@ function ConnectionStatusSlot() {
   )
 }
 function AppWorkspace() {
-  const backupAdapter = useMemo(
-    () => createDriverStateRepository() as unknown as BackupRestoreAdapter,
-    [],
-  )
+  const backupRuntime = useMemo(() => {
+    const adapter = createBackupRestoreAdapter()
+    const registry = createDefaultBackupDatasetRegistry()
+    const gateway = new BackupWorkerGateway()
+    return {
+      coordinator: new BackupCoordinator(
+        registry,
+        adapter,
+        gateway,
+        new LocalStorageBackupMetadataStore(),
+      ),
+      session: createBackupSessionStore(),
+      gateway,
+      environment: APP_ENVIRONMENT as 'test' | 'production',
+    }
+  }, [])
   const [activeDestinationId, setActiveDestinationId] = useState(() =>
     window.location.pathname === '/backup/oauth/callback' ||
     new URLSearchParams(window.location.search).has('ticket') ||
@@ -56,6 +86,7 @@ function AppWorkspace() {
       ? 'backup'
       : navigationRegistry.defaultDestinationId,
   )
+  useEffect(() => startLocationSnapshotPolling(), [])
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return
     let active = true
@@ -126,11 +157,12 @@ function AppWorkspace() {
     contentRegions: composeSurfaces(surfaceRegistry, surfaceComposition),
   }
   return (
-    <BackupAdapterProvider adapter={backupAdapter}>
+    <BackupRuntimeProvider value={backupRuntime}>
       <>
         {activeFeature.id !== 'drive' && (
           <div aria-hidden="true" style={{ display: 'none' }}>
-            <DriveScreen />
+            {/* Keep Drive's workspace and overlay listeners mounted, but pause its presentation clock. */}
+            <DriveScreen active={false} />
           </div>
         )}
         <AppShell
@@ -140,14 +172,25 @@ function AppWorkspace() {
           onNavigate={setActiveDestinationId}
         />
       </>
-    </BackupAdapterProvider>
+    </BackupRuntimeProvider>
   )
 }
+const driverRuntime = {
+  operations: driverOperations,
+  overlay: nativeOverlay,
+  getLatestLocationSnapshot,
+  captureLocationSnapshot,
+  requestAddressEnrichment,
+  isNativePlatform: () => Capacitor.isNativePlatform(),
+}
+
 export default function App() {
   useEffect(() => startAddressEnrichment(), [])
   return (
     <OverlayPermissionStartup>
-      <AppWorkspace />
+      <DriverRuntimeProvider value={driverRuntime}>
+        <AppWorkspace />
+      </DriverRuntimeProvider>
     </OverlayPermissionStartup>
   )
 }

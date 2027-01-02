@@ -15,4 +15,10 @@ export interface LocationEnrichmentRepository {
     snapshotId: string,
     address: GeoLocationAddress,
   ): Promise<boolean>
+
+  /** Permanently classifies a snapshot that cannot produce an address. */
+  updateLocationSnapshotStatus(
+    snapshotId: string,
+    status: 'not-found' | 'invalid',
+  ): Promise<boolean>
 }

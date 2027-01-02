@@ -9,10 +9,7 @@ import {
   formatBusinessTimestamp,
   parseBusinessDateTimeInput,
 } from '../../domain/shared/BusinessTime'
-import { driverOperations } from '../../app/driverOperations'
-import { nativeOverlay } from '../../infrastructure/platform/OverlayControl'
-import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
-import { requestAddressEnrichment } from '../../app/addressEnrichment'
+import { useDriverRuntime } from '../../runtime/DriverRuntimeContext'
 import {
   clearPendingFuelWrite,
   loadPendingFuelWrite,
@@ -42,6 +39,7 @@ function removeStoredPendingFuelWrite() {
 }
 
 export function FuelShortcut() {
+  const runtime = useDriverRuntime()
   const [pendingFuelWriteLoad] = useState(restorePendingFuelWrite)
   const [pendingFuelWrite, setPendingFuelWrite] =
     useState<PendingFuelWrite | null>(
@@ -106,17 +104,17 @@ export function FuelShortcut() {
       pendingFuelWriteRef.current !== null
     ) {
       setOpen(true)
-      void nativeOverlay.minimize()
+      void runtime.overlay.minimize()
       return
     }
     setMessage('')
     setEventAtLocal(formatBusinessDateTimeInput())
     setOpen(true)
-    void nativeOverlay.minimize()
+    void runtime.overlay.minimize()
     try {
       const [latest, activeShift] = await Promise.all([
-        driverOperations.getLatestFuelEntry(),
-        driverOperations.getActiveShift(),
+        runtime.operations.getLatestFuelEntry(),
+        runtime.operations.getActiveShift(),
       ])
       setLatestOdometerKm(latest?.odometerKm ?? null)
       setActiveShiftStartedAt(activeShift?.startedAt ?? null)
@@ -129,7 +127,7 @@ export function FuelShortcut() {
       setActiveShiftStartedAt(null)
       setActiveShiftStartOdometerKm(null)
     }
-  }, [pendingFuelWriteRecoveryBlocked])
+  }, [pendingFuelWriteRecoveryBlocked, runtime])
 
   useEffect(() => {
     const openFromOverlay = () => {
@@ -163,7 +161,7 @@ export function FuelShortcut() {
     }
     setOpen(false)
     clearFuelDraft()
-    await nativeOverlay.restoreSwipeBarAfterFormSubmit()
+    await runtime.overlay.restoreSwipeBarAfterFormSubmit()
   }
 
   async function submitFuel(event: FormEvent<HTMLFormElement>) {
@@ -189,7 +187,7 @@ export function FuelShortcut() {
         // Capture once per logical write. If the bridge reports an uncertain
         // result, retry the exact payload and operation identity; do not take
         // a new GPS point or generate a new receipt key.
-        const location = await captureLocationSnapshot()
+        const location = await runtime.captureLocationSnapshot()
         attempt = {
           submission: {
             amountPaid: Number(amountPaid),
@@ -220,7 +218,7 @@ export function FuelShortcut() {
         setPendingFuelWrite(attempt)
       }
 
-      const result = await driverOperations.recordFuel(
+      const result = await runtime.operations.recordFuel(
         attempt.submission,
         attempt.eventAt,
         attempt.recordedAt,
@@ -245,14 +243,17 @@ export function FuelShortcut() {
           'invalid-fuel-location':
             'The GPS snapshot is invalid. Try saving again.',
         }
-        setMessage(messages[result.reason])
+        const validationMessage = messages[result.reason]
+        setMessage(
+          validationMessage ?? 'Please check the fuel details and try again.',
+        )
         return
       }
-      if (attempt.submission.location) requestAddressEnrichment()
+      if (attempt.submission.location) runtime.requestAddressEnrichment()
       clearFuelDraft()
       setOpen(false)
       try {
-        await nativeOverlay.restoreSwipeBarAfterFormSubmit()
+        await runtime.overlay.restoreSwipeBarAfterFormSubmit()
       } catch {
         setMessage(
           'Fuel was saved locally. The floating driver bar could not be restored.',

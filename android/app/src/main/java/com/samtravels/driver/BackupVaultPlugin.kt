@@ -15,7 +15,8 @@ class BackupVaultPlugin:Plugin(){
   val raw=prefs.getString("callback_uri",null)
   prefs.edit().remove("callback_uri").apply()
   val parsed=raw?.let(Uri::parse)
-  val valid=parsed?.takeIf{it.scheme=="samtravels"&&it.host=="backup"&&it.path=="/dropbox/callback"&&((it.getQueryParameter("ticket")?.matches(Regex("[A-Za-z0-9_-]{40,100}"))==true)||(it.getQueryParameter("error")?.isNotBlank()==true))}
+  val expectedScheme=context.getString(R.string.backup_oauth_scheme)
+  val valid=parsed?.takeIf{it.scheme==expectedScheme&&it.host=="backup"&&it.path=="/dropbox/callback"&&((it.getQueryParameter("ticket")?.matches(Regex("[A-Za-z0-9_-]{40,100}"))==true)||(it.getQueryParameter("error")?.isNotBlank()==true))}
   call.resolve(JSObject().put("uri",valid?.toString()?:JSObject.NULL))
  }
  @PluginMethod fun scheduleDailyBackup(call:PluginCall){try{BackupDueScheduler.schedule(context.applicationContext);call.resolve(JSObject().put("scheduled",true))}catch(e:Exception){call.reject("Could not schedule daily backup.","BACKUP_SCHEDULE_FAILED",e)}}

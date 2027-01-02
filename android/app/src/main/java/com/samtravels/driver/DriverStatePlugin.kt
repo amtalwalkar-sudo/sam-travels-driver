@@ -73,6 +73,19 @@ class DriverStatePlugin : Plugin() {
     }
 
     @PluginMethod
+    fun updateLocationSnapshotStatus(call: PluginCall) {
+        runSafely(call) {
+            val snapshotId = call.getString("snapshotId")?.takeIf { it.isNotBlank() }
+                ?: throw IllegalArgumentException("GPS snapshot ID is required.")
+            val status = call.getString("status")
+                ?.takeIf { it == "not-found" || it == "invalid" }
+                ?: throw IllegalArgumentException("GPS snapshot status is invalid.")
+            val updated = database.updateLocationSnapshotStatus(snapshotId, status)
+            call.resolve(JSObject().put("updated", updated))
+        }
+    }
+
+    @PluginMethod
     fun getActiveShift(call: PluginCall) {
         runSafely(call) {
             val result = JSObject()
