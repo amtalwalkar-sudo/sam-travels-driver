@@ -1,17 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Shift } from '../../domain/shift/Shift'
 import type { Trip } from '../../domain/trip/Trip'
-import { driverOperations } from '../../app/driverOperations'
+import { useDriverRuntime } from '../../runtime/DriverRuntimeContext'
 import { restoreDriveWorkspace } from './restoreDriveWorkspace'
 
 export function shouldRefreshDriveWorkspace(
   activeShift: Shift | null,
   visibilityState: DocumentVisibilityState,
+  screenActive = true,
 ): boolean {
-  return activeShift !== null && visibilityState === 'visible'
+  return screenActive && activeShift !== null && visibilityState === 'visible'
 }
 
-export function useDriveWorkspace() {
+export function useDriveWorkspace({
+  screenActive = true,
+}: { screenActive?: boolean } = {}) {
+  const { operations } = useDriverRuntime()
   const [activeShift, setActiveShift] = useState<Shift | null>(null)
   const activeShiftRef = useRef<Shift | null>(null)
   activeShiftRef.current = activeShift
@@ -30,7 +34,7 @@ export function useDriveWorkspace() {
     const restore = () => {
       const generation = ++refreshGeneration
       void restoreDriveWorkspace(
-        driverOperations,
+        operations,
         {
           setActiveShift,
           setPendingFareTrip,
@@ -58,27 +62,33 @@ export function useDriveWorkspace() {
     // Activity is backgrounded or recreated. Startup and focus/visibility
     // reconciliation plus this same-SQLite read avoid stale state without a
     // second event-delivery subsystem.
-    const refreshTimer = window.setInterval(() => {
-      // The overlay can only change workflow state during an active shift.
-      // Avoid restoring the setup screen every second: that would repeatedly
-      // overwrite a driver's edited next-shift starting odometer.
-      if (
-        shouldRefreshDriveWorkspace(
-          activeShiftRef.current,
-          document.visibilityState,
-        )
-      ) {
-        restore()
-      }
-    }, 1000)
+    const refreshTimer = screenActive
+      ? window.setInterval(() => {
+          // The overlay can only change workflow state during an active shift.
+          // Avoid restoring the setup screen every second: that would repeatedly
+          // overwrite a driver's edited next-shift starting odometer.
+          if (
+            shouldRefreshDriveWorkspace(
+              activeShiftRef.current,
+              document.visibilityState,
+              screenActive,
+            )
+          ) {
+            restore()
+          }
+        }, 1000)
+      : undefined
 
     return () => {
       mounted = false
-      window.clearInterval(refreshTimer)
+      if (refreshTimer !== undefined) window.clearInterval(refreshTimer)
       window.removeEventListener('focus', refreshWhenForegrounded)
       document.removeEventListener('visibilitychange', refreshWhenForegrounded)
     }
-  }, [])
+    // Reconcile immediately when Drive becomes the selected screen. While
+    // another feature is selected, keep startup/focus/visibility recovery but
+    // suspend the one-second poll; the native overlay continues independently.
+  }, [operations, screenActive])
 
   return {
     activeShift,

@@ -1,19 +1,58 @@
 package com.samtravels.driver
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.result.ActivityResult
+import androidx.core.content.ContextCompat
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.ActivityCallback
 import com.getcapacitor.annotation.CapacitorPlugin
+import com.getcapacitor.annotation.Permission
+import com.getcapacitor.annotation.PermissionCallback
 
-/** User-controlled permission and lifecycle bridge for the native floating bar. */
-@CapacitorPlugin(name = "OverlayControl")
+/** User-controlled permission and lifecycle bridge for the native floating bar and location capture. */
+@CapacitorPlugin(
+    name = "OverlayControl",
+    permissions = [
+        Permission(
+            alias = "location",
+            strings = [
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+                Manifest.permission.ACCESS_FINE_LOCATION,
+            ],
+        ),
+    ],
+)
 class OverlayControlPlugin : Plugin() {
+    private fun hasLocationPermission(): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    @PluginMethod
+    fun getLocationStatus(call: PluginCall) {
+        call.resolve(JSObject().put("permissionGranted", hasLocationPermission()))
+    }
+
+    @PluginMethod
+    fun requestLocationPermission(call: PluginCall) {
+        if (hasLocationPermission()) {
+            call.resolve(JSObject().put("permissionGranted", true))
+            return
+        }
+        requestPermissionForAlias("location", call, "locationPermissionResult")
+    }
+
+    @PermissionCallback
+    private fun locationPermissionResult(call: PluginCall) {
+        call.resolve(JSObject().put("permissionGranted", hasLocationPermission()))
+    }
+
     @PluginMethod
     fun getStatus(call: PluginCall) {
         call.resolve(
@@ -84,7 +123,6 @@ class OverlayControlPlugin : Plugin() {
         }
         call.resolve(JSObject().put("expanded", true))
     }
-
 
     @PluginMethod
     fun minimize(call: PluginCall) {

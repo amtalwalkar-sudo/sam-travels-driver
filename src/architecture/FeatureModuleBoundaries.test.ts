@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const featureNames = ['drive', 'fuel', 'timeline'] as const
+const featureNames = ['backup', 'drive', 'fuel', 'timeline'] as const
 type FeatureName = (typeof featureNames)[number]
 const featureRoot = new URL('../features/', import.meta.url)
 
@@ -15,7 +15,9 @@ function sourceFiles(directory: URL): URL[] {
 }
 
 function featureOwner(file: URL): FeatureName | null {
-  const match = file.pathname.match(/\/features\/(drive|fuel|timeline)(?:\/|$)/)
+  const match = file.pathname.match(
+    /\/features\/(backup|drive|fuel|timeline)(?:\/|$)/,
+  )
   return (match?.[1] as FeatureName | undefined) ?? null
 }
 

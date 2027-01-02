@@ -103,12 +103,19 @@ export default tseslint.config(
             {
               group: [
                 '**/infrastructure/persistence/**',
+                '**/infrastructure/platform/**',
                 '**/overlay-engine/**',
                 '**/android/**',
                 '@capacitor/android',
               ],
               message:
-                'Feature UI must use application contracts and must not access persistence or Android adapters directly.',
+                'Feature UI must use application contracts and shared UI primitives, not app composition, persistence, or concrete platform adapters.',
+            },
+            {
+              regex:
+                '(^|/)app/(?!ui(?:/|$)|components/SwipeAction(?:\\.|/|$)|features/FeatureDefinition(?:\\.|/|$))',
+              message:
+                'Feature UI must not import app composition; only explicit shared UI and feature contracts are allowed.',
             },
           ],
         },
