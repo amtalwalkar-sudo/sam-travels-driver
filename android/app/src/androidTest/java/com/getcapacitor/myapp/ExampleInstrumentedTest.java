@@ -11,7 +11,7 @@ import org.junit.runner.RunWith;
 /**
  * Verifies that the installed app uses one of the explicitly supported
  * application identities. Test builds must remain installable alongside
- * Production and therefore use the isolated sandbox identity.
+ * Production and therefore use the isolated Test identity.
  */
 @RunWith(AndroidJUnit4.class)
 public class ExampleInstrumentedTest {
@@ -24,7 +24,7 @@ public class ExampleInstrumentedTest {
         assertTrue(
             "Unexpected application ID: " + applicationId,
             "com.samtravels.driver".equals(applicationId)
-                || "com.samtravels.driver.sandbox".equals(applicationId)
+                || "com.samtravels.driver.test".equals(applicationId)
         );
     }
 }
