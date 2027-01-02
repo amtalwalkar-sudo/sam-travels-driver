@@ -21,7 +21,7 @@ BACKUP_ROOT_PATH = "/snapshots"
 name = "OWNER_GUARD"
 class_name = "OwnerBinding"
 
-# Use Preview-only rate-limit namespaces, distinct from Test and Production.
+# Share the existing Test-only rate-limit namespaces; Preview and Test share quotas, never Production.
 [[previews.ratelimits]]
 name = "OAUTH_RATE_LIMITER"
 namespace_id = "2026123101"
