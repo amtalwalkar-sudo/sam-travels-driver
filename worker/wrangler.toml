@@ -3,6 +3,41 @@ main = "src/index.ts"
 compatibility_date = "2026-12-30"
 workers_dev = true
 
+# Enable Cloudflare Workers Builds preview execution (wrangler preview).
+# Previews use Test-only settings and isolated preview resources.
+[previews]
+
+[previews.vars]
+APP_ENVIRONMENT = "test"
+DROPBOX_REDIRECT_URI = "https://sam-travels-backup-test.amtalwalkar.workers.dev/oauth/dropbox/callback"
+APP_RETURN_URI_ANDROID = "samtravelstest://backup/dropbox/callback"
+APP_RETURN_URI_PWA = "https://environment-test.sam-travels-driver.pages.dev/backup/oauth/callback"
+ALLOWED_APP_ORIGINS = "https://localhost,capacitor://localhost,http://localhost,https://environment-test.sam-travels-driver.pages.dev"
+ACTIVE_BACKUP_KEY_ID = "backup-test-2026-01"
+BACKUP_ROOT_PATH = "/snapshots"
+
+# Cloudflare provisions isolated Durable Object storage for each Preview.
+[[previews.durable_objects.bindings]]
+name = "OWNER_GUARD"
+class_name = "OwnerBinding"
+
+# Share the existing Test-only rate-limit namespaces; Preview and Test share quotas, never Production.
+[[previews.ratelimits]]
+name = "OAUTH_RATE_LIMITER"
+namespace_id = "2026123101"
+
+[previews.ratelimits.simple]
+limit = 8
+period = 60
+
+[[previews.ratelimits]]
+name = "API_RATE_LIMITER"
+namespace_id = "2026123102"
+
+[previews.ratelimits.simple]
+limit = 90
+period = 60
+
 [observability.logs]
 enabled = true
 invocation_logs = true

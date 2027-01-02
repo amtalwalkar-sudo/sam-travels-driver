@@ -11,6 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -157,8 +158,9 @@ jobs:
   signed-release-artifact:
     name: Signed APK and update compatibility gate
     if: >-
-      github.ref == 'refs/heads/feature/driver-acceptance-final' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      (github.ref == 'refs/heads/feature/driver-acceptance-final' &&
+       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) ||
+      (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch')
     needs:
       - debug-apk
       - database-migration-tests
