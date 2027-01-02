@@ -10,6 +10,13 @@ android {
             // Shared by the PWA and native overlay renderers.
             assets.srcDir("$projectDir/../../contracts")
         }
+        // The sandbox build type is a sibling of debug (initWith copies build
+        // settings, not source-set overlays). Include the same debug-only
+        // lifecycle harness so Test runs the real process-death checks too.
+        sandbox {
+            manifest.srcFile("src/debug/AndroidManifest.xml")
+            java.srcDir("src/debug/java")
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -20,9 +27,13 @@ android {
         jvmTarget = '21'
     }
     compileSdk rootProject.ext.compileSdkVersion
+    // Keep Production instrumentation on debug by default; CI can select the isolated sandbox variant.
+    testBuildType (project.hasProperty("androidTestBuildType") ? project.property("androidTestBuildType").toString() : "debug")
     defaultConfig {
         applicationId "com.samtravels.driver"
         manifestPlaceholders = [appScheme: "samtravels", appLabel: "Sam Travels Driver"]
+        // Runtime callback validation follows the exact scheme registered by this variant.
+        resValue "string", "backup_oauth_scheme", "samtravels"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode (project.hasProperty("androidVersionCode") ? project.property("androidVersionCode").toString().toInteger() : 1)
@@ -41,12 +52,13 @@ android {
         // isolates SQLite, WebView storage, preferences, and app files.
         sandbox {
             initWith debug
-            applicationIdSuffix ".sandbox"
+            applicationIdSuffix ".test"
             versionNameSuffix "-test"
             manifestPlaceholders = [
                 appScheme: "samtravelstest",
                 appLabel: "Sam Travels Driver TEST"
             ]
+            resValue "string", "backup_oauth_scheme", "samtravelstest"
             matchingFallbacks = ["debug"]
         }
     }
@@ -68,6 +80,22 @@ if (releaseSigningValues.every { value -> value != null && !value.isEmpty() }) {
         keyPassword System.getenv('ANDROID_KEY_PASSWORD')
     }
     android.buildTypes.release.signingConfig = android.signingConfigs.release
+}
+
+def testSigningValues = [
+    System.getenv('TEST_ANDROID_KEYSTORE_PATH'),
+    System.getenv('TEST_ANDROID_KEYSTORE_PASSWORD'),
+    System.getenv('TEST_ANDROID_KEY_ALIAS'),
+    System.getenv('TEST_ANDROID_KEY_PASSWORD')
+]
+if (testSigningValues.every { value -> value != null && !value.isEmpty() }) {
+    android.signingConfigs.create('test') {
+        storeFile rootProject.file(System.getenv('TEST_ANDROID_KEYSTORE_PATH'))
+        storePassword System.getenv('TEST_ANDROID_KEYSTORE_PASSWORD')
+        keyAlias System.getenv('TEST_ANDROID_KEY_ALIAS')
+        keyPassword System.getenv('TEST_ANDROID_KEY_PASSWORD')
+    }
+    android.buildTypes.sandbox.signingConfig = android.signingConfigs.test
 }
 
 repositories {
