@@ -108,7 +108,7 @@ If a requirement cannot be verified, report it as unverified and do not represen
 
 ## 8. Current-state warning
 
-This document defines the target model; it does not assert that current GitHub workflows, open PRs, legacy branches, infrastructure, secrets, databases or deployed APKs already comply. Audit and reconcile them in controlled steps. Existing branches and PRs are not automatically approved.
+This document defines the target model; it does not assert that current GitHub workflows, open PRs, legacy branches, infrastructure, secrets, databases or deployed APKs already comply. Audit and reconcile them in controlled steps. Existing branches and PRs are not automatically approved. GitHub status checks and provider build notifications prove build activity only; verify the active deployment target and deployed revision before claiming an environment update.
 
 ## 9. Change control
 
