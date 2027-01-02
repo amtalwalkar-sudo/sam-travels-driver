@@ -39,6 +39,10 @@ test -s "$test_apk" || { echo "Missing instrumentation APK: $test_apk" >&2; exit
   "$test_apk"
 "$apk_signer" verify --verbose "$app_apk"
 "$apk_signer" verify --verbose "$signed_test_apk"
+APP_CERT_SHA256="$("$apk_signer" verify --print-certs "$app_apk" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ { gsub(/:/, "", $2); print tolower($2); exit }')"
+KEY_CERT_SHA256="$(keytool -exportcert -keystore "$ANDROID_KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | openssl dgst -sha256 | awk '{ print tolower($NF) }')"
+test -n "$APP_CERT_SHA256"
+test "$APP_CERT_SHA256" = "$KEY_CERT_SHA256"
 
 adb install -r "$app_apk"
 adb install -r -t "$signed_test_apk"
