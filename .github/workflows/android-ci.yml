@@ -202,15 +202,45 @@ jobs:
           KEY_CERT_SHA256="$(keytool -exportcert -keystore "$RUNNER_TEMP/sam-travels-test.jks" -storepass "$TEST_KEYSTORE_PASSWORD" -alias "$TEST_KEY_ALIAS" | openssl dgst -sha256 | awk '{ print tolower($NF) }')"
           test -n "$APK_CERT_SHA256"
           test "$APK_CERT_SHA256" = "$KEY_CERT_SHA256"
-          "$AAPT" dump badging "$APK_PATH" | grep -F "package: name='com.samtravels.driver.test'"
+          BADGING="$("$AAPT" dump badging "$APK_PATH")"
+          printf '%s\\n' "$BADGING" | grep -F "package: name='com.samtravels.driver.test'"
+          APK_VERSION_CODE="$(printf '%s\\n' "$BADGING" | sed -n "1s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p")"
+          APK_VERSION_NAME="$(printf '%s\\n' "$BADGING" | sed -n "1s/.*versionName='\\([^']*\\)'.*/\\1/p")"
+          test "$APK_VERSION_CODE" -eq "$GITHUB_RUN_NUMBER"
+          APK_SHA256="$(sha256sum "$APK_PATH" | awk '{ print $1 }')"
+          {
+            echo "TEST_APK_CERT_SHA256=$APK_CERT_SHA256"
+            echo "TEST_APK_VERSION_CODE=$APK_VERSION_CODE"
+            echo "TEST_APK_VERSION_NAME=$APK_VERSION_NAME"
+            echo "TEST_APK_SHA256=$APK_SHA256"
+          } >> "$GITHUB_ENV"
           echo "Test APK signature and isolated package identity verified."
 
-      - name: Upload isolated Test APK
+      - name: Record Test APK provenance
+        run: |
+          cat > android/app/build/outputs/apk/sandbox/test-build-metadata.json <<EOF
+          {
+            "environment": "test",
+            "applicationId": "com.samtravels.driver.test",
+            "sourceCommit": "$GITHUB_SHA",
+            "workflowRunId": "$GITHUB_RUN_ID",
+            "workflowRunNumber": "$GITHUB_RUN_NUMBER",
+            "workflowRunAttempt": "$GITHUB_RUN_ATTEMPT",
+            "versionCode": "$TEST_APK_VERSION_CODE",
+            "versionName": "$TEST_APK_VERSION_NAME",
+            "signingCertificateSha256": "$TEST_APK_CERT_SHA256",
+            "apkSha256": "$TEST_APK_SHA256"
+          }
+          EOF
+
+      - name: Upload isolated Test APK and provenance
         uses: actions/upload-artifact@v4
         with:
           # Unique per run and retry so GitHub cannot confuse or suppress this Test artifact.
           name: sam-travels-driver-test-signed-apk-${{ github.run_id }}-${{ github.run_attempt }}
-          path: android/app/build/outputs/apk/sandbox/app-sandbox.apk
+          path: |
+            android/app/build/outputs/apk/sandbox/app-sandbox.apk
+            android/app/build/outputs/apk/sandbox/test-build-metadata.json
           if-no-files-found: error
           retention-days: 7
 
