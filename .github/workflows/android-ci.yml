@@ -222,11 +222,12 @@ jobs:
           {
             "environment": "test",
             "applicationId": "com.samtravels.driver.test",
+            "backupWorkerUrl": "https://sam-travels-backup-test.amtalwalkar.workers.dev",
             "sourceCommit": "$GITHUB_SHA",
-            "workflowRunId": "$GITHUB_RUN_ID",
-            "workflowRunNumber": "$GITHUB_RUN_NUMBER",
-            "workflowRunAttempt": "$GITHUB_RUN_ATTEMPT",
-            "versionCode": "$TEST_APK_VERSION_CODE",
+            "workflowRunId": $GITHUB_RUN_ID,
+            "workflowRunNumber": $GITHUB_RUN_NUMBER,
+            "workflowRunAttempt": $GITHUB_RUN_ATTEMPT,
+            "versionCode": $TEST_APK_VERSION_CODE,
             "versionName": "$TEST_APK_VERSION_NAME",
             "signingCertificateSha256": "$TEST_APK_CERT_SHA256",
             "apkSha256": "$TEST_APK_SHA256"
