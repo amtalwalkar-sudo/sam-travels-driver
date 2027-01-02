@@ -21,7 +21,7 @@ Code is shared. Environment identity, data, credentials, services, storage and d
 
 Test and Production must be separate end-to-end. Separate APK package names alone are insufficient.
 
-| Boundary               | Test                                      | Production                                      |
+| Boundary               | Test                                      | Production                                     |
 | ---------------------- | ----------------------------------------- | ---------------------------------------------- |
 | Android application ID | `com.samtravels.driver.test`              | `com.samtravels.driver`                        |
 | APK signing            | Dedicated persistent Test key/certificate | Separate persistent Production key/certificate |
@@ -30,12 +30,13 @@ Test and Production must be separate end-to-end. Separate APK package names alon
 | Authentication         | Test users and credentials                | Live users and credentials                     |
 | File storage/uploads   | Test bucket/container and policy          | Production bucket/container and policy         |
 | Backups/recovery       | Test destination and restore process      | Production destination and restore process     |
-| Push notifications    | Test app/configuration and targets       | Production app/configuration and targets       |
+| Push notifications     | Test app/configuration and targets        | Production app/configuration and targets       |
 | External integrations  | Test credentials/configuration            | Production credentials/configuration           |
 | Analytics/telemetry    | Test project and data                     | Production project and data                    |
 | Secrets and CI/CD      | Test-only secrets and targets             | Production-only secrets and targets            |
 
 Requirements:
+
 1. No Test client, credential, service identity or workflow may read, mutate, delete, overwrite or restore Production data.
 2. No Production client or workflow may use Test data, credentials or services.
 3. Enforce separation in backend authorization and infrastructure policy, not merely in client variables or UI.
@@ -68,6 +69,7 @@ Production must contain the same application source commit accepted in Test, wit
 ## 5. What counts as complete
 
 Review/testing includes, as applicable:
+
 - Application shell, navigation, routes, design system, themes, tokens and responsive layouts.
 - Login, authentication, authorization and session handling.
 - User workflows, validation, loading, empty, offline and error states.
@@ -91,6 +93,7 @@ A rendered screen or successful build alone does not make a feature complete.
 ## 7. Mandatory pre-change checklist
 
 Before relevant code/configuration/CI/CD changes:
+
 - [ ] Read this document in full.
 - [ ] Identify shared source, Test-only configuration, Production-only configuration, or both.
 - [ ] Confirm no Test-to-Production or Production-to-Test data/credential/service path is introduced.
