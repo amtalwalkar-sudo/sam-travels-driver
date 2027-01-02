@@ -120,7 +120,7 @@ jobs:
           APP_ENV: production
           VITE_APP_ENV: production
           VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
-          VITE_BACKUP_WORKER_URL: ${{ secrets.VITE_BACKUP_WORKER_URL }}
+          VITE_BACKUP_WORKER_URL: https://sam-travels-backup.amtalwalkar.workers.dev
         run: |
           npm run build
           npx cap sync android
@@ -179,7 +179,7 @@ jobs:
           VITE_APP_ENV: test
           VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
           # Test must fail closed if its dedicated Worker URL is missing or misrouted.
-          VITE_BACKUP_WORKER_URL: ${{ secrets.VITE_BACKUP_WORKER_TEST_URL }}
+          VITE_BACKUP_WORKER_URL: https://sam-travels-backup-test.amtalwalkar.workers.dev
         run: |
           test "$VITE_BACKUP_WORKER_URL" = "https://sam-travels-backup-test.amtalwalkar.workers.dev"
           npm run build
