@@ -61,7 +61,7 @@ Every new feature and fix follows this path:
 
 1. Create a short-lived feature branch from the approved `main` baseline.
 2. Implement the complete change. Scope includes UI/UX, design tokens, navigation, application shell, client logic, backend, database schema/migrations, integrations, Android behaviour, tests and operational configuration as applicable.
-3. Review the change and run relevant automated checks. Merge into `main) only when the integration is coherent and checks pass.
+3. Review the change and run relevant automated checks. Merge into `main` only when the integration is coherent and checks pass.
 4. Promote the approved source to the Test release branch and build a signed Test APK using Test-only configuration and credentials.
 5. Verify the APK identity/signature and test it on a physical Android device. Verify feature behaviour, existing workflows, data persistence, migrations, upgrades, permissions, offline/error states and relevant integrations.
 6. Record the exact source commit that passed Test and the evidence/results of acceptance.
