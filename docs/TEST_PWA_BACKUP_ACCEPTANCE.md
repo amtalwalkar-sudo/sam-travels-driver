@@ -1,5 +1,7 @@
 # Test PWA backup acceptance record
 
+> Historical record from 2026-12-31. At that time the Test PWA was served from the legacy `environment/test` branch. This is evidence of the user-observed PWA recovery cycle only; it does not define the current release architecture. See `docs/RELEASE_ARCHITECTURE.md` for the one-`main` model.
+
 **Status: PWA manual recovery cycle PASSED (user-observed).**  
 **Environment:** Test only — Pages branch `environment/test`, Test Worker `sam-travels-backup-test`, Test Dropbox app `Sam Travels Driver Backup Test`.  
 **Recorded:** 2026-12-31  
