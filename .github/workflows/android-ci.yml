@@ -288,6 +288,12 @@ jobs:
           printf '%s' "$TEST_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           test -s "$KEYSTORE_PATH"
           keytool -list -keystore "$KEYSTORE_PATH" -storepass "$TEST_KEYSTORE_PASSWORD" -alias "$TEST_KEY_ALIAS" >/dev/null
+          {
+            echo "TEST_ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH"
+            echo "TEST_ANDROID_KEYSTORE_PASSWORD=$TEST_KEYSTORE_PASSWORD"
+            echo "TEST_ANDROID_KEY_ALIAS=$TEST_KEY_ALIAS"
+            echo "TEST_ANDROID_KEY_PASSWORD=$TEST_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
           echo "Persistent Test signing key prepared for emulator validation."
 
       - name: Enable KVM for the Android emulator
