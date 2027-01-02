@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import {
   BackupEngine,
@@ -161,11 +161,15 @@ export default function BackupScreen() {
   const adapter = useBackupAdapter()
   const [token, setToken] = useState<string | null>(null),
     [connected, setConnected] = useState(false),
+    [sessionAvailable, setSessionAvailable] = useState(false),
+    [checkingConnection, setCheckingConnection] = useState(true),
+    [checkingRemote, setCheckingRemote] = useState(false),
     [history, setHistory] = useState<SnapshotSummary[]>([])
   const [last, setLast] = useState(() => localStorage.getItem(LAST)),
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState(''),
     [error, setError] = useState('')
+  const resumeInFlight = useRef(false)
   const refresh = useCallback(
     async (t: string): Promise<SnapshotSummary[]> => {
       const [status, list] = await Promise.all([
@@ -233,12 +237,17 @@ export default function BackupScreen() {
       if (Capacitor.isNativePlatform()) await nativeVault.scheduleDailyBackup()
       else window.history.replaceState({}, document.title, location.pathname)
       setToken(data.sessionToken)
-      await refresh(data.sessionToken)
-      setNotice('Dropbox connected securely.')
+      setSessionAvailable(true)
+      setCheckingRemote(true)
+      setNotice('Dropbox connected. Verifying the cloud session…')
     },
-    [base, refresh],
+    [base],
   )
   const resume = useCallback(async () => {
+    if (resumeInFlight.current) return
+    resumeInFlight.current = true
+    if (!sessionAvailable) setCheckingConnection(true)
+    let backgroundStarted = false
     try {
       const queuedUri = sessionStorage.getItem(
         'sam-travels:backup-oauth-callback',
@@ -255,29 +264,75 @@ export default function BackupScreen() {
             : 'Dropbox authorization was not completed.',
         )
       if (ticket) await finishTicket(ticket)
+
+      // Only local secure-storage work gates the initial screen state.
       const session = await vault()
-      if (!session) return
+      if (!session) {
+        setToken(null)
+        setSessionAvailable(false)
+        setConnected(false)
+        setHistory([])
+        setCheckingRemote(false)
+        return
+      }
+
       setToken(session)
-      if (Capacitor.isNativePlatform()) await nativeVault.scheduleDailyBackup()
-      const due = Capacitor.isNativePlatform()
-        ? (await nativeVault.consumeBackupDue()).due
-        : false
-      const remote = await refresh(session)
-      const hasLocalSchedule = Boolean(localStorage.getItem(LAST))
-      if (remote.length === 0 && localStorage.getItem(CLEAN) !== '1')
-        await upload(session, true)
-      else if (hasLocalSchedule) await upload(session, due)
+      setSessionAvailable(true)
+      setCheckingConnection(false)
+      setCheckingRemote(true)
+      backgroundStarted = true
+
+      // Cloud status/history and any scheduled first backup are deliberately
+      // detached from screen readiness. Local session recovery is the only
+      // prerequisite for rendering the screen's saved-session state. Keep the resume lock until this work
+      // finishes so focus/visibility events cannot start duplicate uploads.
+      void (async () => {
+        try {
+          const due = Capacitor.isNativePlatform()
+            ? await (async () => {
+                await nativeVault.scheduleDailyBackup()
+                return (await nativeVault.consumeBackupDue()).due
+              })()
+            : false
+          const remote = await refresh(session)
+          setCheckingRemote(false)
+
+          const hasLocalSchedule = Boolean(localStorage.getItem(LAST))
+          if (remote.length === 0 && localStorage.getItem(CLEAN) !== '1')
+            await upload(session, true)
+          else if (hasLocalSchedule) await upload(session, due)
+        } catch (e) {
+          const message =
+            e instanceof Error ? e.message : 'Backup service unavailable.'
+          if (message.includes('authorization expired')) {
+            await vault(null, true)
+            setToken(null)
+            setSessionAvailable(false)
+            setConnected(false)
+          }
+          setError(message)
+        } finally {
+          setCheckingRemote(false)
+          resumeInFlight.current = false
+        }
+      })()
     } catch (e) {
       const message =
         e instanceof Error ? e.message : 'Backup service unavailable.'
       if (message.includes('authorization expired')) {
         await vault(null, true)
         setToken(null)
+        setSessionAvailable(false)
         setConnected(false)
       }
       setError(message)
+    } finally {
+      if (!backgroundStarted) {
+        setCheckingConnection(false)
+        resumeInFlight.current = false
+      }
     }
-  }, [finishTicket, refresh, upload])
+  }, [finishTicket, refresh, sessionAvailable, upload])
   useEffect(() => {
     void resume()
     window.addEventListener('focus', resume)
@@ -329,6 +384,7 @@ export default function BackupScreen() {
       })
       await vault(null, true)
       setToken(null)
+      setSessionAvailable(false)
       setConnected(false)
       setHistory([])
       setNotice('Dropbox disconnected.')
@@ -341,7 +397,7 @@ export default function BackupScreen() {
   async function resetTestData() {
     if (!token || busy) return
     const confirmation = window.prompt(
-      'This permanently removes all local test records and every SAM Travels backup snapshot from Dropbox. Dropbox stays connected. Type RESET to continue.',
+      'This permanently removes local Test records from this device only. Dropbox stays connected and all cloud backup snapshots are preserved. Type RESET to continue.',
     )
     if (confirmation !== 'RESET') return
     // Mark reset intent before any local mutation. If the app is interrupted
@@ -369,21 +425,14 @@ export default function BackupScreen() {
       ) {
         throw new Error('Local cleanup verification failed.')
       }
-      const cloud = await workerRequest<{
-        deletedCount: number
-        remainingCount: number
-        verified: true
-      }>(base, '/v1/backups', token, { method: 'DELETE' })
-      if (!cloud.verified || cloud.remainingCount !== 0)
-        throw new Error('Dropbox cleanup could not be verified.')
-      await refresh(token)
+      const snapshots = await refresh(token)
       setNotice(
-        `Clean reset verified. Local records cleared; ${cloud.deletedCount} Dropbox snapshots deleted. Dropbox remains connected.`,
+        `Local Test data cleared and verified. ${snapshots.length} Dropbox snapshots preserved. Dropbox remains connected.`,
       )
     } catch (e) {
       setError(
         e instanceof Error
-          ? `Reset incomplete: ${e.message}. Local data may already be cleared; run reset again to finish cloud cleanup.`
+          ? `Local Test reset incomplete: ${e.message}. Local data may already be cleared; Dropbox snapshots were not intentionally changed.`
           : 'Reset incomplete. Check local and Dropbox storage before testing.',
       )
       try {
@@ -448,12 +497,26 @@ export default function BackupScreen() {
       )}
       <div className="backup-status-card">
         <strong>
-          {connected ? 'Dropbox connected' : 'Dropbox not connected'}
+          {checkingConnection
+            ? 'Checking saved Dropbox session…'
+            : checkingRemote
+              ? 'Saved Dropbox session · verifying cloud…'
+              : connected
+                ? 'Dropbox connected'
+                : sessionAvailable
+                  ? 'Saved session needs attention'
+                  : 'Dropbox not connected'}
         </strong>
         <span>
-          {connected
-            ? 'Encrypted backup service is authorized.'
-            : 'Connect the company Dropbox account to enable backups.'}
+          {checkingConnection
+            ? 'Restoring the saved secure session from this device.'
+            : checkingRemote
+              ? 'The screen is ready. Cloud status and backup history are loading in the background.'
+              : connected
+                ? 'Encrypted backup service is authorized.'
+                : sessionAvailable
+                  ? 'The saved session could not be verified. Reconnect Dropbox to continue.'
+                  : 'Connect the company Dropbox account to enable backups.'}
         </span>
         <span>
           Last verified backup:{' '}
@@ -462,7 +525,13 @@ export default function BackupScreen() {
             : 'Not yet backed up'}
         </span>
         <div className="backup-actions">
-          {connected ? (
+          {checkingConnection || checkingRemote ? (
+            <span role="status">
+              {checkingConnection
+                ? 'Restoring saved connection…'
+                : 'Verifying cloud connection…'}
+            </span>
+          ) : connected ? (
             <>
               <button
                 disabled={busy}
@@ -511,13 +580,18 @@ export default function BackupScreen() {
         </p>
       )}
       {connected && (
-        <div className="backup-history">
-          <h3>Backup history</h3>
+        <details className="backup-history">
+          <summary>
+            Backup history <span>({history.length})</span>
+          </summary>
           {history.length ? (
-            history.map((s) => (
+            history.map((s, index) => (
               <article className="backup-snapshot" key={s.snapshotId}>
                 <div>
-                  <strong>{new Date(s.createdAt).toLocaleString()}</strong>
+                  <strong>
+                    {index === 0 ? 'Latest · ' : ''}
+                    {new Date(s.createdAt).toLocaleString()}
+                  </strong>
                   <span>
                     {s.sizeBytes.toLocaleString()} bytes · {s.snapshotId}
                   </span>
@@ -533,7 +607,7 @@ export default function BackupScreen() {
           ) : (
             <p className="form-hint">No cloud snapshots are available.</p>
           )}
-        </div>
+        </details>
       )}
     </section>
   )

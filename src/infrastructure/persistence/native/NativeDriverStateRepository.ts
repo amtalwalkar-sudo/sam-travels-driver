@@ -87,6 +87,10 @@ interface DriverStatePlugin {
     snapshotId: string
     address: GeoLocationAddress
   }): Promise<{ updated: boolean }>
+  updateLocationSnapshotStatus(options: {
+    snapshotId: string
+    status: 'not-found' | 'invalid'
+  }): Promise<{ updated: boolean }>
   getActiveShift(): Promise<{ shift: Shift | null }>
   getLatestCompletedShift(): Promise<{ shift: Shift | null }>
   getShiftById(options: { id: string }): Promise<{ shift: Shift | null }>
@@ -274,6 +278,17 @@ export class NativeDriverStateRepository
     const result = await driverState.updateLocationSnapshotAddress({
       snapshotId,
       address,
+    })
+    return result.updated
+  }
+
+  async updateLocationSnapshotStatus(
+    snapshotId: string,
+    status: 'not-found' | 'invalid',
+  ): Promise<boolean> {
+    const result = await driverState.updateLocationSnapshotStatus({
+      snapshotId,
+      status,
     })
     return result.updated
   }

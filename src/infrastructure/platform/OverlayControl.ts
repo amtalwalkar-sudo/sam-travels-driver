@@ -6,9 +6,15 @@ interface OverlayStatus {
   running: boolean
 }
 
+interface PermissionStatus {
+  permissionGranted: boolean
+}
+
 interface OverlayControlPlugin {
   getStatus(): Promise<OverlayStatus>
-  requestPermission(): Promise<{ permissionGranted: boolean }>
+  requestPermission(): Promise<PermissionStatus>
+  getLocationStatus(): Promise<PermissionStatus>
+  requestLocationPermission(): Promise<PermissionStatus>
   start(): Promise<{ started: boolean }>
   stop(): Promise<{ stopped: boolean }>
   expand(): Promise<{ expanded: boolean }>
@@ -21,6 +27,8 @@ const overlayControl = registerPlugin<OverlayControlPlugin>('OverlayControl')
 export const nativeOverlay = {
   getStatus: () => overlayControl.getStatus(),
   requestPermission: () => overlayControl.requestPermission(),
+  getLocationStatus: () => overlayControl.getLocationStatus(),
+  requestLocationPermission: () => overlayControl.requestLocationPermission(),
   start: () => overlayControl.start(),
   stop: () => overlayControl.stop(),
   consumePendingAction: () => overlayControl.consumePendingAction(),

@@ -6,6 +6,7 @@ on:
       - main
       - 'platform/android-native-shell'
       - 'feature/driver-acceptance-final'
+      - 'environment/test'
   pull_request:
     branches: [main, 'workflow/**', 'feature/**']
   workflow_dispatch:
@@ -131,26 +132,6 @@ jobs:
         with:
           name: sam-travels-driver-production-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Build isolated Test APK
-        env:
-          APP_ENV: test
-          VITE_APP_ENV: test
-          VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
-          # No Production fallback; absent secret leaves sandbox backup disabled.
-          VITE_BACKUP_WORKER_URL: ${{ secrets.VITE_BACKUP_WORKER_TEST_URL }}
-        run: |
-          npm run build
-          npx cap sync android
-          cd android && ./gradlew --no-daemon assembleSandbox
-
-      - name: Upload isolated Test APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: sam-travels-driver-test-sandbox-apk
-          path: android/app/build/outputs/apk/sandbox/app-sandbox.apk
           if-no-files-found: error
           retention-days: 7
 

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Shift } from '../../domain/shift/Shift'
 import type { Trip } from '../../domain/trip/Trip'
 import { driverOperations } from '../../app/driverOperations'
-import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
+import { getLatestLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
 import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
 import { requestAddressEnrichment } from '../../app/addressEnrichment'
 
@@ -19,7 +19,7 @@ export function useTripActions(options: Options) {
     options.setMessage('')
     setTripBusy(true)
     try {
-      const location = await captureLocationSnapshot()
+      const location = getLatestLocationSnapshot()
       const result = await driverOperations.startPickupLeg(
         formatBusinessTimestamp(),
         location,
@@ -47,7 +47,7 @@ export function useTripActions(options: Options) {
     setTripBusy(true)
     try {
       const arrivedAt = formatBusinessTimestamp()
-      const location = await captureLocationSnapshot().catch(() => null)
+      const location = getLatestLocationSnapshot()
       const result = await driverOperations.arriveAtPickup(arrivedAt, location)
       if (result.ok) {
         if (location) requestAddressEnrichment()
@@ -75,7 +75,7 @@ export function useTripActions(options: Options) {
     options.setMessage('')
     setTripBusy(true)
     try {
-      const location = await captureLocationSnapshot()
+      const location = getLatestLocationSnapshot()
       const result = await driverOperations.startTrip(
         formatBusinessTimestamp(),
         location,
@@ -114,7 +114,7 @@ export function useTripActions(options: Options) {
     options.setMessage('')
     setTripBusy(true)
     try {
-      const location = await captureLocationSnapshot()
+      const location = getLatestLocationSnapshot()
       const result = await driverOperations.endTrip(
         formatBusinessTimestamp(),
         location,

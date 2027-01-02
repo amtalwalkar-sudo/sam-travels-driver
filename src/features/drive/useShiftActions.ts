@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { Capacitor } from '@capacitor/core'
 import type { Shift } from '../../domain/shift/Shift'
 import { driverOperations } from '../../app/driverOperations'
-import { captureLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
+import { getLatestLocationSnapshot } from '../../infrastructure/platform/LocationSnapshot'
 import { formatBusinessTimestamp } from '../../domain/shared/BusinessTime'
 import { requestAddressEnrichment } from '../../app/addressEnrichment'
 
@@ -31,7 +31,7 @@ export function useShiftActions(options: Options) {
     setSaving(true)
     try {
       const startedAt = formatBusinessTimestamp()
-      const startLocation = await captureLocationSnapshot().catch(() => null)
+      const startLocation = getLatestLocationSnapshot()
       const result = await driverOperations.startShift(
         startedAt,
         Number(odometer),
@@ -79,7 +79,7 @@ export function useShiftActions(options: Options) {
     setEnding(true)
     try {
       const endedAt = formatBusinessTimestamp()
-      const endLocation = await captureLocationSnapshot().catch(() => null)
+      const endLocation = getLatestLocationSnapshot()
       const result = await driverOperations.endShift(
         endedAt,
         Number(endOdometer),

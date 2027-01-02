@@ -23,6 +23,8 @@ android {
     defaultConfig {
         applicationId "com.samtravels.driver"
         manifestPlaceholders = [appScheme: "samtravels", appLabel: "Sam Travels Driver"]
+        // Runtime callback validation follows the exact scheme registered by this variant.
+        resValue "string", "backup_oauth_scheme", "samtravels"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode (project.hasProperty("androidVersionCode") ? project.property("androidVersionCode").toString().toInteger() : 1)
@@ -47,6 +49,7 @@ android {
                 appScheme: "samtravelstest",
                 appLabel: "Sam Travels Driver TEST"
             ]
+            resValue "string", "backup_oauth_scheme", "samtravelstest"
             matchingFallbacks = ["debug"]
         }
     }
@@ -68,6 +71,9 @@ if (releaseSigningValues.every { value -> value != null && !value.isEmpty() }) {
         keyPassword System.getenv('ANDROID_KEY_PASSWORD')
     }
     android.buildTypes.release.signingConfig = android.signingConfigs.release
+    // The isolated sandbox build type uses its own Test-only signing identity.
+    // Production release signing remains configured independently by its workflow.
+    android.buildTypes.sandbox.signingConfig = android.signingConfigs.release
 }
 
 repositories {

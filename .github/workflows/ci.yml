@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, 'foundation/**', 'feature/**']
+    branches: [main, 'foundation/**', 'feature/**', 'environment/test']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -61,9 +61,14 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const onMainPush = process.env.GITHUB_EVENT_NAME === 'push' && process.env.GITHUB_REF === 'refs/heads/main';
+          const isTestBranchPush =
+            process.env.GITHUB_EVENT_NAME === 'push' &&
+            process.env.GITHUB_REF_NAME === 'environment/test';
           const base = onMainPush
             ? 'https://sam-travels-driver.pages.dev/'
-            : 'https://audit-hardening-dec-2026.sam-travels-driver.pages.dev/';
+            : isTestBranchPush
+              ? 'https://environment-test.sam-travels-driver.pages.dev/'
+              : 'https://audit-hardening-dec-2026.sam-travels-driver.pages.dev/';
           const legacyMaps = [
             'https://sam-travels-driver.pages.dev/assets/index-CRgi_NZL.js.map',
             'https://sam-travels-driver.pages.dev/assets/index-C5M3diuT.css.map',

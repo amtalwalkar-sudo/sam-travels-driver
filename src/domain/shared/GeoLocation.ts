@@ -37,7 +37,7 @@ export interface GeoLocationSnapshot {
   accuracyMeters: number | null
   capturedAt: string
   /** Absent on legacy records; new snapshots begin pending. */
-  addressStatus?: 'pending' | 'resolved'
+  addressStatus?: 'pending' | 'resolved' | 'not-found' | 'invalid'
   address?: GeoLocationAddress
 }
 
