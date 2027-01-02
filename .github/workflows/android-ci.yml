@@ -134,22 +134,65 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Prepare persistent Test signing key
+        env:
+          TEST_KEYSTORE_BASE64: ${{ secrets.TEST_ANDROID_KEYSTORE_BASE64 }}
+          TEST_KEYSTORE_PASSWORD: ${{ secrets.TEST_ANDROID_KEYSTORE_PASSWORD }}
+          TEST_KEY_ALIAS: ${{ secrets.TEST_ANDROID_KEY_ALIAS }}
+          TEST_KEY_PASSWORD: ${{ secrets.TEST_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$TEST_KEYSTORE_BASE64" || { echo "::error::Missing TEST_ANDROID_KEYSTORE_BASE64"; exit 1; }
+          test -n "$TEST_KEYSTORE_PASSWORD" || { echo "::error::Missing TEST_ANDROID_KEYSTORE_PASSWORD"; exit 1; }
+          test -n "$TEST_KEY_ALIAS" || { echo "::error::Missing TEST_ANDROID_KEY_ALIAS"; exit 1; }
+          test -n "$TEST_KEY_PASSWORD" || { echo "::error::Missing TEST_ANDROID_KEY_PASSWORD"; exit 1; }
+          KEYSTORE_PATH="$RUNNER_TEMP/sam-travels-test.jks"
+          printf '%s' "$TEST_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass "$TEST_KEYSTORE_PASSWORD" -alias "$TEST_KEY_ALIAS" >/dev/null
+          {
+            echo "TEST_ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH"
+            echo "TEST_ANDROID_KEYSTORE_PASSWORD=$TEST_KEYSTORE_PASSWORD"
+            echo "TEST_ANDROID_KEY_ALIAS=$TEST_KEY_ALIAS"
+            echo "TEST_ANDROID_KEY_PASSWORD=$TEST_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+          echo "Persistent Test signing key validated."
+
       - name: Build isolated Test APK
         env:
           APP_ENV: test
           VITE_APP_ENV: test
           VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
-          # No Production fallback; absent secret leaves sandbox backup disabled.
+          # No Production fallback; absent secret leaves Test backup disabled.
           VITE_BACKUP_WORKER_URL: ${{ secrets.VITE_BACKUP_WORKER_TEST_URL }}
         run: |
           npm run build
           npx cap sync android
-          cd android && ./gradlew --no-daemon assembleSandbox
+          cd android && ./gradlew --no-daemon -PandroidVersionCode="$GITHUB_RUN_NUMBER" -PandroidVersionName="1.0-test.$GITHUB_RUN_NUMBER" assembleSandbox
+
+      - name: Verify Test APK package and persistent signature
+        env:
+          TEST_KEYSTORE_PASSWORD: ${{ secrets.TEST_ANDROID_KEYSTORE_PASSWORD }}
+          TEST_KEY_ALIAS: ${{ secrets.TEST_ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          APK_PATH="android/app/build/outputs/apk/sandbox/app-sandbox.apk"
+          APK_SIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          test -s "$APK_PATH"
+          "$APK_SIGNER" verify --verbose "$APK_PATH"
+          APK_CERT_SHA256="$("$APK_SIGNER" verify --print-certs "$APK_PATH" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ { gsub(/:/, "", $2); print tolower($2); exit }')"
+          KEY_CERT_SHA256="$(keytool -exportcert -keystore "$RUNNER_TEMP/sam-travels-test.jks" -storepass "$TEST_KEYSTORE_PASSWORD" -alias "$TEST_KEY_ALIAS" | openssl dgst -sha256 | awk '{ print tolower($NF) }')"
+          test -n "$APK_CERT_SHA256"
+          test "$APK_CERT_SHA256" = "$KEY_CERT_SHA256"
+          "$AAPT" dump badging "$APK_PATH" | grep -F "package: name='com.samtravels.driver.test'"
+          echo "Test APK signature and isolated package identity verified."
 
       - name: Upload isolated Test APK
         uses: actions/upload-artifact@v4
         with:
-          name: sam-travels-driver-test-sandbox-apk
+          # Unique per run and retry so GitHub cannot confuse or suppress this Test artifact.
+          name: sam-travels-driver-test-signed-apk-${{ github.run_id }}-${{ github.run_attempt }}
           path: android/app/build/outputs/apk/sandbox/app-sandbox.apk
           if-no-files-found: error
           retention-days: 7
