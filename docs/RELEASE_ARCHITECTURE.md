@@ -21,19 +21,19 @@ Code is shared; environment identity, data, credentials, services and deployment
 
 Test and Production must be separate end-to-end. Separate APK package names alone are not sufficient.
 
-| Boundary | Test | Production |
-|---|---|---|
-| Android application ID | `com.samtravels.driver.test` | `com.samtravels.driver` |
-| APK signing | Dedicated persistent Test signing certificate/key | Separate Production signing certificate/key |
-| Database | Dedicated Test database/project | Dedicated Production database/project |
-| Backend/API | Test endpoints and services | Production endpoints and services |
-| Authentication | Test users, credentials and auth configuration | Live users, credentials and auth configuration |
-| File storage/uploads | Test bucket/container and access policy | Production bucket/container and access policy |
-| Backups/recovery | Test backup destination and restore process | Production backup destination and restore process |
-| Push notifications | Test app/configuration and delivery targets | Production app/configuration and delivery targets |
-| External integrations | Test credentials/configuration where supported | Production credentials/configuration |
-| Analytics/telemetry | Test project and data | Production project and data |
-| Secrets and CI/CD | Test-only secrets and deployment targets | Production-only secrets and deployment targets |
+| Boundary               | Test                                              | Production                                        |
+| ---------------------- | ------------------------------------------------- | ------------------------------------------------- |
+| Android application ID | `com.samtravels.driver.test`                      | `com.samtravels.driver`                           |
+| APK signing            | Dedicated persistent Test signing certificate/key | Separate Production signing certificate/key       |
+| Database               | Dedicated Test database/project                   | Dedicated Production database/project             |
+| Backend/API            | Test endpoints and services                       | Production endpoints and services                 |
+| Authentication         | Test users, credentials and auth configuration    | Live users, credentials and auth configuration    |
+| File storage/uploads   | Test bucket/container and access policy           | Production bucket/container and access policy     |
+| Backups/recovery       | Test backup destination and restore process       | Production backup destination and restore process |
+| Push notifications     | Test app/configuration and delivery targets       | Production app/configuration and delivery targets |
+| External integrations  | Test credentials/configuration where supported    | Production credentials/configuration              |
+| Analytics/telemetry    | Test project and data                             | Production project and data                       |
+| Secrets and CI/CD      | Test-only secrets and deployment targets          | Production-only secrets and deployment targets    |
 
 Requirements:
 
