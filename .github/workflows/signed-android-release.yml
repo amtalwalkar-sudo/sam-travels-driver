@@ -2,6 +2,11 @@ name: Signed Android Release
 
 on:
   workflow_call:
+    inputs:
+      test_accepted_sha:
+        description: Exact main commit accepted in Test
+        required: true
+        type: string
     secrets:
       ANDROID_KEYSTORE_BASE64_1:
         required: true
@@ -23,6 +28,7 @@ on:
         required: false
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -33,14 +39,29 @@ jobs:
   release:
     name: Build permanently signed Android APK
     if: >-
-      github.ref == 'refs/heads/feature/driver-acceptance-final' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'workflow_dispatch' &&
+      inputs.test_accepted_sha == github.sha
+    environment: production
     # Pin the emulator job to the stable 22.04 hosted image. The ubuntu-latest
     # image rolled to 26.04 and the emulator process never registered with ADB.
     runs-on: ubuntu-22.04
     steps:
-      - name: Check out source
+      - name: Check out exact Test-accepted source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.test_accepted_sha }}
+
+      - name: Verify exact source commit
+        env:
+          TEST_ACCEPTED_SHA: ${{ inputs.test_accepted_sha }}
+        run: |
+          ACTUAL_SHA="$(git rev-parse HEAD)"
+          test "$ACTUAL_SHA" = "$TEST_ACCEPTED_SHA" || {
+            echo "::error::Production candidate source does not match the Test-accepted commit."
+            exit 1
+          }
+          echo "Building Production candidate from exact Test-accepted commit $ACTUAL_SHA."
 
       - name: Verify signing secrets are configured
         env:
@@ -76,6 +97,7 @@ jobs:
           VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
           VITE_BACKUP_WORKER_URL: ${{ secrets.VITE_BACKUP_WORKER_URL }}
         run: |
+          test "$VITE_BACKUP_WORKER_URL" = "https://sam-travels-backup.amtalwalkar.workers.dev"
           npm run build
           npx cap sync android
 
@@ -186,26 +208,33 @@ jobs:
           test "$TEST_CERT_SHA256" = "$EXPECTED_CERT_SHA256"
           echo "Database-update instrumentation APK is signed with the published app certificate."
 
-      - name: Prepare and verify published v16 APK before emulator startup
+      - name: Download the installed 1.0.1888 baseline APK
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53063620935
+          artifact-ids: 18369983805
+          path: ${{ runner.temp }}/baseline-1888
+
+      - name: Prepare and verify installed 1.0.1888 APK before emulator startup
         run: |
           set -euo pipefail
-          PREVIOUS_APK="$RUNNER_TEMP/sam-travels-v16.apk"
+          PREVIOUS_APK="$RUNNER_TEMP/sam-travels-1.0.1888.apk"
           CURRENT_APK="$RUNNER_TEMP/sam-travels-current.apk"
+          SOURCE_PREVIOUS_APK="$RUNNER_TEMP/baseline-1888/app-release.apk"
           SOURCE_CURRENT_APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/release/app-release.apk"
           APK_SIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           EXPECTED_CERT_SHA256="b278b9e8fac39f7dc7fa3e0cae195b01b879211e79ffcd1a5cd71073b3334d1f"
 
-          # Keep the signed APK, but remove disposable build caches before the emulator allocates writable images.
+          # Keep both APKs, but remove disposable build caches before the emulator allocates writable images.
           rm -rf "$HOME/.gradle/caches" "$HOME/.npm" android/.gradle android/build android/app/build/intermediates android/app/build/tmp
           df -h "$RUNNER_TEMP" "$GITHUB_WORKSPACE" || df -h
 
+          test -s "$SOURCE_PREVIOUS_APK"
           test -s "$SOURCE_CURRENT_APK"
+          cp "$SOURCE_PREVIOUS_APK" "$PREVIOUS_APK"
           cp "$SOURCE_CURRENT_APK" "$CURRENT_APK"
-          curl --fail --location --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
-            --output "$PREVIOUS_APK" \
-            "https://github.com/amtalwalkar-sudo/sam-travels-driver/releases/download/sam-travels-v16/app-release.apk"
-          test -s "$PREVIOUS_APK"
           "$APK_SIGNER" verify --verbose "$PREVIOUS_APK"
           PREVIOUS_CERT_SHA256="$("$APK_SIGNER" verify --print-certs "$PREVIOUS_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ { gsub(/:/, "", $2); print tolower($2); exit }')"
           test "$PREVIOUS_CERT_SHA256" = "$EXPECTED_CERT_SHA256"
@@ -213,11 +242,13 @@ jobs:
           CURRENT_BADGING="$("$AAPT" dump badging "$CURRENT_APK")"
           printf '%s\n' "$PREVIOUS_BADGING" | grep -F "package: name='com.samtravels.driver'"
           printf '%s\n' "$CURRENT_BADGING" | grep -F "package: name='com.samtravels.driver'"
-          PREVIOUS_VERSION_CODE="$(printf '%s\n' "$PREVIOUS_BADGING" | sed -n "1s/.*versionCode='\([0-9][0-9]*\)'.*/\1/p")"
-          CURRENT_VERSION_CODE="$(printf '%s\n' "$CURRENT_BADGING" | sed -n "1s/.*versionCode='\([0-9][0-9]*\)'.*/\1/p")"
-          test "$PREVIOUS_VERSION_CODE" -eq 16
+          PREVIOUS_VERSION_CODE="$(printf '%s\n' "$PREVIOUS_BADGING" | sed -n "1s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p")"
+          PREVIOUS_VERSION_NAME="$(printf '%s\n' "$PREVIOUS_BADGING" | sed -n "1s/.*versionName='\\([^']*\\)'.*/\\1/p")"
+          CURRENT_VERSION_CODE="$(printf '%s\n' "$CURRENT_BADGING" | sed -n "1s/.*versionCode='\\([0-9][0-9]*\\)'.*/\\1/p")"
+          test "$PREVIOUS_VERSION_CODE" -eq 1888
+          test "$PREVIOUS_VERSION_NAME" = "1.0.1888"
           test "$CURRENT_VERSION_CODE" -gt "$PREVIOUS_VERSION_CODE"
-          echo "Published v16 APK downloaded and verified before emulator startup."
+          echo "Installed 1.0.1888 APK and newer signed candidate verified before emulator startup."
           df -h "$RUNNER_TEMP" "$GITHUB_WORKSPACE" || df -h
 
       - name: Enable KVM for the signed update emulator
@@ -227,7 +258,7 @@ jobs:
           test -r /dev/kvm && test -w /dev/kvm
           ls -l /dev/kvm
 
-      - name: Verify in-place update against published v16 APK
+      - name: Verify in-place update from installed 1.0.1888 APK
         uses: reactivecircus/android-emulator-runner@v2
         with:
           disable-linux-hw-accel: false
