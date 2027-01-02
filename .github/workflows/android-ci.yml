@@ -209,7 +209,7 @@ jobs:
     secrets: inherit
 
   database-migration-tests:
-    name: Android database migration tests
+    name: Test Android database migration and lifecycle tests
     needs: detect-android-changes
     if: needs.detect-android-changes.outputs.android == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
@@ -226,12 +226,12 @@ jobs:
       - name: Install web dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Build and synchronize web assets
+      - name: Build Test web assets and synchronize Android
         env:
-          APP_ENV: production
-          VITE_APP_ENV: production
+          APP_ENV: test
+          VITE_APP_ENV: test
           VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
-          VITE_BACKUP_WORKER_URL: ${{ secrets.VITE_BACKUP_WORKER_URL }}
+          VITE_BACKUP_WORKER_URL: ${{ secrets.VITE_BACKUP_WORKER_TEST_URL }}
         run: |
           npm run build
           npx cap sync android
@@ -251,40 +251,46 @@ jobs:
       - name: Install Android SDK components
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Prepare persistent Test signing key
+        env:
+          TEST_KEYSTORE_BASE64: ${{ secrets.TEST_ANDROID_KEYSTORE_BASE64 }}
+          TEST_KEYSTORE_PASSWORD: ${{ secrets.TEST_ANDROID_KEYSTORE_PASSWORD }}
+          TEST_KEY_ALIAS: ${{ secrets.TEST_ANDROID_KEY_ALIAS }}
+          TEST_KEY_PASSWORD: ${{ secrets.TEST_ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$TEST_KEYSTORE_BASE64" || { echo "::error::Missing TEST_ANDROID_KEYSTORE_BASE64"; exit 1; }
+          test -n "$TEST_KEYSTORE_PASSWORD" || { echo "::error::Missing TEST_ANDROID_KEYSTORE_PASSWORD"; exit 1; }
+          test -n "$TEST_KEY_ALIAS" || { echo "::error::Missing TEST_ANDROID_KEY_ALIAS"; exit 1; }
+          test -n "$TEST_KEY_PASSWORD" || { echo "::error::Missing TEST_ANDROID_KEY_PASSWORD"; exit 1; }
+          KEYSTORE_PATH="$RUNNER_TEMP/sam-travels-test.jks"
+          printf '%s' "$TEST_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass "$TEST_KEYSTORE_PASSWORD" -alias "$TEST_KEY_ALIAS" >/dev/null
+          echo "Persistent Test signing key prepared for emulator validation."
+
       - name: Enable KVM for the Android emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run Android database migration tests in an emulator
+      - name: Run Test database migration and lifecycle tests in an emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: 'yes'
+          ANDROID_VARIANT: Sandbox
+          ANDROID_APP_ID: com.samtravels.driver.test
+          ANDROID_TEST_RUNNER: com.samtravels.driver.test.test
+          ANDROID_APK_DIR: sandbox
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/sam-travels-test.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.TEST_ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.TEST_ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.TEST_ANDROID_KEY_PASSWORD }}
         with:
           api-level: 34
           target: default
           arch: x86_64
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -no-snapshot-save
-          script: |
-            adb shell settings put global package_verifier_enable 0
-            adb shell settings put global verifier_verify_adb_installs 0
-            cd android && ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
-            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            adb install -r -t android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-            adb shell cmd appops set --user 0 com.samtravels.driver SYSTEM_ALERT_WINDOW allow
-            adb shell cmd appops get --user 0 com.samtravels.driver SYSTEM_ALERT_WINDOW
-            # Persist the emulator's special overlay grant before reboot. Without
-            # an explicit AppOps settings flush, this emulator image resets the
-            # test-only shell grant to default on reboot (unlike a user grant in Settings).
-            adb shell cmd appops write-settings
-            # Invoke AndroidJUnitRunner directly. This executes the real instrumentation
-            # tests on the emulator while bypassing the broken Gradle UTP host plugin.
-            # Run the instrumentation command and validate its complete result in one shell.
-            # adb may exit zero even when AndroidJUnitRunner reports failed tests.
-            sh -c 'set +e; TEST_OUTPUT="$(adb shell am instrument -w -r com.samtravels.driver.test/androidx.test.runner.AndroidJUnitRunner 2>&1)"; TEST_EXIT=$?; set -e; printf "%s\\n" "$TEST_OUTPUT"; if [ "$TEST_EXIT" -ne 0 ] || printf "%s" "$TEST_OUTPUT" | grep -Eq "FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed" || ! printf "%s" "$TEST_OUTPUT" | grep -Eq "OK \\([0-9]+ tests?\\)"; then echo "Android instrumentation tests failed or did not report a complete passing summary."; adb logcat -d -s DriverOverlay:V AndroidRuntime:E WindowManager:E; exit 1; fi'
-
-            # The lifecycle script seeds a committed active trip, starts the real
-            # receiver recovery path, then kills that same app process (not force-stop).
-            sh .github/scripts/android-lifecycle-recovery.sh
+          script: bash .github/scripts/android-emulator-validation.sh
