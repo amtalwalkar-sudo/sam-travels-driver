@@ -1,6 +1,6 @@
 # Test / Production Isolation — Provisioning and Acceptance
 
-**Authority:** `docs/RELEASE_ARCHITECTURE.md` is the governing release model. `main` is the only long-lived source branch. Test and Production are independent pipelines built from the same source commit; do not use permanent environment branches.
+**Authority:** the approved [one-main release architecture decision in PR #71](https://github.com/amtalwalkar-sudo/sam-travels-driver/pull/71) is the governing release model. `main` is the only long-lived source branch. Test and Production are independent pipelines built from the same source commit; do not use permanent environment branches.
 
 **Status:** This document records the target configuration and outstanding verification. It does not claim that Cloudflare, Dropbox, GitHub environment protection or all live service resources have been fully audited.
 
